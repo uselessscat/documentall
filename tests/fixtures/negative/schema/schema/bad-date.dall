@@ -1,5 +1,7 @@
 adr ADR-BAD-DATE {
-  title: "Invalid date"
-  status: accepted
+  _nid: n_45c05eef65cf459d2994ba77b72a03ba
+  _hash: h1_20c9c7c8e15cd1377acc337ca46242ec
   date: 2026-02-30
+  status: accepted
+  title: "Invalid date"
 }

@@ -627,3 +627,41 @@ fn rejects_files_over_size_limit() {
     assert_eq!(errors[0].severity, Severity::Error);
     assert_eq!(errors[0].file, "big.dall");
 }
+
+#[test]
+fn accepts_only_reserved_underscore_fields_nid_and_hash() {
+    let src = "fr X {\n  _nid: n_0123456789abcdef0123456789abcdef\n  _hash: h1_0123456789abcdef0123456789abcdef\n  title: \"x\"\n}\n";
+    let node = parse_str("reserved.dall", src).expect("_nid and _hash keys parse");
+    assert_eq!(node.fields.len(), 3);
+    assert_eq!(node.fields[0].key, "_nid");
+    assert_eq!(
+        node.fields[0].value,
+        Value::Bare {
+            value: "n_0123456789abcdef0123456789abcdef".into()
+        }
+    );
+    assert_eq!(node.fields[1].key, "_hash");
+    assert_eq!(
+        node.fields[1].value,
+        Value::Bare {
+            value: "h1_0123456789abcdef0123456789abcdef".into()
+        }
+    );
+
+    for bad in [
+        "fr X {\n  _other: x\n}\n",
+        "fr X {\n  _nid_extra: x\n}\n",
+        "fr X {\n  _: x\n}\n",
+    ] {
+        let diagnostic = expect_err("E-RESERVED-NAME", bad);
+        assert!(
+            diagnostic.message.contains("_nid"),
+            "{}",
+            diagnostic.message
+        );
+    }
+
+    // Underscore is still rejected in node types (only fields reserve _nid/_hash).
+    let diagnostic = expect_err("E-SYNTAX", "_fr X {\n}\n");
+    assert_eq!(diagnostic.line, Some(1));
+}

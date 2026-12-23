@@ -1,4 +1,6 @@
 adr ADR-1 {
-  title: "Target ADR"
+  _nid: n_e9aa2f8eecd0710be991afef69348b55
+  _hash: h1_91ea084cd1abc54ec6350c8f5cb9bedf
   status: accepted
+  title: "Target ADR"
 }

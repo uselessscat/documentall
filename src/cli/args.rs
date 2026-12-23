@@ -1,0 +1,135 @@
+//! Clap argument definitions for the command-line adapter.
+
+use std::path::PathBuf;
+
+use clap::{ColorChoice, Parser, Subcommand};
+
+pub(super) const HELP_TEMPLATE: &str = "{name} {version} — structured, verifiable documentation\n\
+\n\
+{usage-heading} {usage}\n\
+\n\
+Commands:\n\
+{subcommands}\n\
+\n\
+Options:\n\
+{options}\n\
+\n\
+If --as-of is omitted, the current UTC date is used. --ops paths are confined to the root.\n\
+Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "documentall",
+    version = env!("CARGO_PKG_VERSION"),
+    about = "structured, verifiable documentation",
+    disable_help_subcommand = true,
+    propagate_version = true,
+    color = ColorChoice::Never,
+    help_template = HELP_TEMPLATE
+)]
+pub(super) struct Cli {
+    /// Uniform JSON envelope on stdout (includes project revision)
+    #[arg(long, global = true)]
+    pub(super) json: bool,
+
+    /// Project root (defaults to current directory)
+    #[arg(long, value_name = "DIR", global = true)]
+    pub(super) root: Option<PathBuf>,
+
+    #[command(subcommand)]
+    pub(super) command: Option<Command>,
+}
+
+#[derive(Debug, Subcommand)]
+pub(super) enum Command {
+    /// Validate profile, syntax, links, sources and coverage
+    Check {
+        #[arg(value_name = "PATHS")]
+        paths: Vec<String>,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Show a node (fields, children, nid, hash, span, sources)
+    Get {
+        #[arg(value_name = "ID")]
+        id: String,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Outgoing, incoming/inverse references, mentions and sources
+    Refs {
+        #[arg(value_name = "ID")]
+        id: String,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Nodes dependent via references and mentions
+    Impact {
+        #[arg(value_name = "ID")]
+        id: String,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Minimal deterministic node context
+    Context {
+        #[arg(value_name = "ID")]
+        id: String,
+        /// Maximum output size in bytes
+        #[arg(long, value_name = "N")]
+        max_bytes: Option<usize>,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Profile coverage gaps
+    Trace {
+        /// Report coverage gaps (required)
+        #[arg(long)]
+        gaps: bool,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// External sources and their derived status
+    Sources {
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Profile schema (types, fields, roles, coverage)
+    Schema,
+    /// Check or rewrite .dall files in canonical format
+    Fmt {
+        /// Report non-canonical files without writing (exit 1)
+        #[arg(long)]
+        check: bool,
+        /// Rewrite non-canonical files atomically
+        #[arg(long)]
+        write: bool,
+        /// Optional project-relative paths limiting the scope
+        #[arg(value_name = "PATHS")]
+        paths: Vec<String>,
+    },
+    /// Apply semantic JSON operations by ID
+    Apply {
+        /// Preview changes without writing
+        #[arg(long)]
+        dry_run: bool,
+        /// Write changes atomically
+        #[arg(long)]
+        write: bool,
+        /// Operations JSON file (or - for stdin)
+        #[arg(long, value_name = "FILE|-")]
+        ops: Option<String>,
+        /// Require the current project revision to match HASH
+        #[arg(long, value_name = "HASH")]
+        expect_revision: Option<String>,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+}

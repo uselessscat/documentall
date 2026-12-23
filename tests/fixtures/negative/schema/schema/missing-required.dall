@@ -1,4 +1,6 @@
 fr FR-MISSING {
-  status: draft
+  _nid: n_64f3a0a2ff3043b978d2040b78d8cdcd
+  _hash: h1_42f0f3983de296976a6a6463ac5c4611
   statement: "Missing title."
+  status: draft
 }

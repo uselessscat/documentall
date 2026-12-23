@@ -1,9 +1,11 @@
 source S-BAD-DIGEST {
-  url: "https://example.com/bad-digest"
-  title: "Source with incorrect digest"
-  version: "v1"
+  _nid: n_0eeccbc8fdb55f99957e45a1cef6fa05
+  _hash: h1_dc4f2041977cfb81b05ba40841133161
   checked_at: 2026-01-01
-  valid_until: 2027-01-01
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
   snapshot: "assets/snap.txt"
+  title: "Source with incorrect digest"
+  url: "https://example.com/bad-digest"
+  valid_until: 2027-01-01
+  version: "v1"
 }

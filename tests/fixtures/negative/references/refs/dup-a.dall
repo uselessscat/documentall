@@ -1,5 +1,7 @@
 fr FR-DUP {
-  title: "Duplicate A"
-  status: draft
+  _nid: n_0af38a8f08029b24973111a10d81619b
+  _hash: h1_cda756ddd9ad749d0d1d3dcb992a457c
   statement: "First."
+  status: draft
+  title: "Duplicate A"
 }

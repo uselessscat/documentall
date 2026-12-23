@@ -1,5 +1,7 @@
 fr FR-BAD-ENUM {
-  title: "Invalid enum"
-  status: nope
+  _nid: n_bbef2fde205a878e42a41501ab07aad0
+  _hash: h1_e2c9dbfd62feeccadfe2bb1e07c82172
   statement: "Statement."
+  status: nope
+  title: "Invalid enum"
 }

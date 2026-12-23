@@ -1,0 +1,5 @@
+project documentall {
+  name: "neg-references"
+  schema: 1
+  use_std: true
+}

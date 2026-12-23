@@ -1,6 +1,8 @@
 fr FR-UNKNOWN-FIELD {
-  title: "Unknown field"
-  status: draft
-  statement: "Statement."
+  _nid: n_59c595c6951f10dc8932b92ae9ab05b1
+  _hash: h1_98dacb154f00c0de4a1e5af6e0a4880d
   bogus: "x"
+  statement: "Statement."
+  status: draft
+  title: "Unknown field"
 }

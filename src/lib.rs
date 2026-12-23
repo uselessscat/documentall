@@ -17,7 +17,7 @@ pub mod contract;
 pub mod domain;
 pub mod operations;
 
-pub use domain::{identity, model, syntax};
+pub use domain::{format, identity, model, syntax};
 pub use operations::{edit, query, validate};
 
 /// Compatibility facade for `profile`: pure domain profile types/parsing plus

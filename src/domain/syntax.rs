@@ -18,6 +18,7 @@ const E_BOM: &str = "E-BOM";
 const E_ENCODING: &str = "E-ENCODING";
 const E_DEPTH: &str = "E-DEPTH";
 const E_FILE_TOO_LARGE: &str = "E-FILE-TOO-LARGE";
+const E_RESERVED_NAME: &str = "E-RESERVED-NAME";
 
 /// Maximum supported nesting depth of node blocks.
 pub const MAX_DEPTH: usize = 64;
@@ -419,6 +420,25 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
+    fn check_field_key(&self, token: Token) -> Result<(), Diagnostic> {
+        let bytes = &self.bytes[token.start..token.end];
+        if bytes == b"_nid" || bytes == b"_hash" {
+            return Ok(());
+        }
+        if bytes.first() == Some(&b'_') {
+            let preview = self.tok_text(token);
+            return Err(self.diagnostic_code(
+                E_RESERVED_NAME,
+                format!(
+                    "reserved field name '{preview}': only '_nid' and '_hash' may start with '_'"
+                ),
+                token.start,
+                token.end,
+            ));
+        }
+        self.check_kind_like(token, "field key")
+    }
+
     fn check_id_like(&self, token: Token, what: &str) -> Result<(), Diagnostic> {
         let bytes = &self.bytes[token.start..token.end];
         if bytes.is_empty() {
@@ -717,7 +737,7 @@ impl<'a> Parser<'a> {
                 return Err(self.diagnostic("expected a field key", self.len(), self.len()));
             }
         };
-        self.check_kind_like(key_token, "field key")?;
+        self.check_field_key(key_token)?;
         let key = self.tok_text(key_token).to_string();
         let key_span = Span::new(key_token.start, key_token.end);
 

@@ -1,4 +1,5 @@
-//! Surgical, span-based edit operations with in-memory validation before write.
+//! Semantic, model-based edit operations with canonical serialization,
+//! in-memory validation before writing and atomic multi-file writes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -9,9 +10,12 @@ use similar::TextDiff;
 
 use crate::adapters::fs_store::write_all_atomic;
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
-use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
-use crate::domain::profile::Profile;
-use crate::domain::syntax::parse_bytes;
+use crate::domain::format::{
+    canonical_prose_content, is_bare_token, is_id_token, serialize_document,
+};
+use crate::domain::identity::{generate_nid, materialize_hash, RESERVED_NID};
+use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::profile::{FieldDef, Profile};
 use crate::operations::query::{impact_of, project_revision};
 use crate::operations::validate::validate_project;
 
@@ -32,81 +36,152 @@ struct OpsFile {
     expect_revision: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum MovePosition {
+    Start,
+    End,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Op {
-    SetField {
+    Set {
         id: String,
         field: String,
-        value: String,
-        #[serde(default)]
-        value_kind: Option<String>,
+        value: RawValue,
     },
-    AddField {
+    Add {
         id: String,
         field: String,
-        value: String,
-        #[serde(default)]
-        value_kind: Option<String>,
+        value: RawValue,
     },
-    AddRef {
+    Remove {
         id: String,
         field: String,
-        target: String,
         #[serde(default)]
-        role: Option<String>,
+        value: Option<RawValue>,
     },
-    RemoveRef {
+    Create {
+        parent: String,
+        #[serde(rename = "type")]
+        kind: String,
         id: String,
-        field: String,
-        target: String,
         #[serde(default)]
-        role: Option<String>,
+        fields: BTreeMap<String, RawValue>,
+        #[serde(default)]
+        after: Option<String>,
     },
-    AddChild {
+    Move {
         id: String,
-        child_text: String,
+        parent: String,
+        #[serde(default)]
+        after: Option<String>,
+        #[serde(default)]
+        position: Option<MovePosition>,
+    },
+    Rename {
+        id: String,
+        new_id: String,
     },
 }
 
 impl Op {
-    fn node_id(&self) -> &str {
+    fn impact_ids(&self) -> Vec<String> {
         match self {
-            Op::SetField { id, .. }
-            | Op::AddField { id, .. }
-            | Op::AddRef { id, .. }
-            | Op::RemoveRef { id, .. }
-            | Op::AddChild { id, .. } => id,
+            Op::Set { id, .. } | Op::Add { id, .. } | Op::Remove { id, .. } => vec![id.clone()],
+            Op::Create { parent, .. } => vec![parent.clone()],
+            Op::Move { id, parent, .. } => vec![id.clone(), parent.clone()],
+            Op::Rename { id, .. } => vec![id.clone()],
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ValueKind {
-    String,
-    Bare,
-    Ref,
-    Prose,
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawValue {
+    kind: String,
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    value: Option<String>,
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    role: Option<String>,
 }
 
-impl ValueKind {
-    fn from_value(value: &Value) -> Self {
-        match value {
-            Value::String { .. } => ValueKind::String,
-            Value::Bare { .. } => ValueKind::Bare,
-            Value::Ref { .. } => ValueKind::Ref,
-            Value::Prose { .. } => ValueKind::Prose,
-        }
-    }
-
-    fn parse(raw: &str) -> Result<Self, String> {
-        match raw {
-            "string" => Ok(ValueKind::String),
-            "bare" => Ok(ValueKind::Bare),
-            "ref" => Ok(ValueKind::Ref),
-            "prose" => Ok(ValueKind::Prose),
+impl RawValue {
+    fn parse(self) -> Result<Value, String> {
+        match self.kind.as_str() {
+            "string" => {
+                if self.id.is_some() || self.role.is_some() {
+                    return Err("string value only accepts 'text' (or 'value')".to_string());
+                }
+                let value = match (self.text, self.value) {
+                    (Some(text), None) | (None, Some(text)) => text,
+                    (Some(_), Some(_)) => {
+                        return Err(
+                            "string value cannot declare both 'text' and 'value'".to_string()
+                        )
+                    }
+                    (None, None) => {
+                        return Err("string value requires 'text' or 'value'".to_string())
+                    }
+                };
+                if value.contains('\n') || value.contains('\r') {
+                    return Err("string value cannot contain line breaks".to_string());
+                }
+                Ok(Value::String { value })
+            }
+            "bare" => {
+                if self.text.is_some() || self.id.is_some() || self.role.is_some() {
+                    return Err("bare value only accepts 'value'".to_string());
+                }
+                let value = self
+                    .value
+                    .ok_or_else(|| "bare value requires 'value'".to_string())?;
+                if !is_bare_token(&value) {
+                    return Err(format!(
+                        "invalid bare value '{value}': expected [A-Za-z0-9_.:+-]+"
+                    ));
+                }
+                Ok(Value::Bare { value })
+            }
+            "prose" => {
+                if self.value.is_some() || self.id.is_some() || self.role.is_some() {
+                    return Err("prose value only accepts 'text'".to_string());
+                }
+                let text = self
+                    .text
+                    .ok_or_else(|| "prose value requires 'text'".to_string())?;
+                Ok(Value::Prose {
+                    value: canonical_prose_content(&text),
+                })
+            }
+            "ref" => {
+                if self.text.is_some() || self.value.is_some() {
+                    return Err("ref value only accepts 'id' and optional 'role'".to_string());
+                }
+                let id = self
+                    .id
+                    .ok_or_else(|| "ref value requires 'id'".to_string())?;
+                if !is_id_token(&id) {
+                    return Err(format!("invalid reference ID '{id}'"));
+                }
+                let role = match self.role {
+                    Some(role) => {
+                        if !is_id_token(&role) {
+                            return Err(format!("invalid reference role '{role}'"));
+                        }
+                        Some(role)
+                    }
+                    None => None,
+                };
+                Ok(Value::Ref { id, role })
+            }
             other => Err(format!(
-                "invalid value_kind '{other}' (expected string, bare, ref or prose)"
+                "invalid value kind '{other}' (expected string, bare, prose or ref)"
             )),
         }
     }
@@ -115,17 +190,18 @@ impl ValueKind {
 struct WorkFile {
     path: String,
     original: String,
-    text: String,
     root: Node,
+    touched: bool,
 }
 
-fn apply_error(
+fn apply_code(
+    code: &str,
     message: impl Into<String>,
     file: &str,
     id: Option<&str>,
     field: Option<&str>,
 ) -> Diagnostic {
-    let mut diagnostic = Diagnostic::error("E-APPLY", message, file);
+    let mut diagnostic = Diagnostic::error(code, message, file);
     if let Some(id) = id {
         diagnostic = diagnostic.on_node(id.to_string());
     }
@@ -135,490 +211,695 @@ fn apply_error(
     diagnostic
 }
 
-fn is_id_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
-}
-
-fn is_bare_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'+' | b'-'))
-}
-
-fn render_string(value: &str) -> Result<String, String> {
-    if value.contains('\n') || value.contains('\r') {
-        return Err("string value cannot contain line breaks".to_string());
-    }
-    let mut out = String::with_capacity(value.len() + 2);
-    out.push('"');
-    for ch in value.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            other => out.push(other),
-        }
-    }
-    out.push('"');
-    Ok(out)
-}
-
-fn render_bare(value: &str) -> Result<String, String> {
-    if !is_bare_token(value) {
-        return Err(format!(
-            "invalid bare value '{value}': expected [A-Za-z0-9_.:+-]+"
-        ));
-    }
-    Ok(value.to_string())
-}
-
-fn render_ref_parts(id: &str, role: Option<&str>) -> Result<String, String> {
-    if !is_id_token(id) {
-        return Err(format!("invalid reference ID '{id}'"));
-    }
-    let mut out = format!("@{id}");
-    if let Some(role) = role {
-        if !is_id_token(role) {
-            return Err(format!("invalid reference role '{role}'"));
-        }
-        out.push_str(" as ");
-        out.push_str(role);
-    }
-    Ok(out)
-}
-
-fn parse_ref_text(value: &str) -> Result<(String, Option<String>), String> {
-    let text = value.trim();
-    if text.contains('\n') || text.contains('\r') {
-        return Err("reference cannot contain line breaks".to_string());
-    }
-    let parts: Vec<&str> = text.split_whitespace().collect();
-    let Some(first) = parts.first() else {
-        return Err("empty reference".to_string());
-    };
-    let Some(id) = first.strip_prefix('@') else {
-        return Err(format!(
-            "invalid reference '{value}': must have the form @ID or @ID as role"
-        ));
-    };
-    if !is_id_token(id) {
-        return Err(format!("invalid reference ID '{id}'"));
-    }
-    match parts.as_slice() {
-        [_] => Ok((id.to_string(), None)),
-        [_, as_kw, role] if *as_kw == "as" => {
-            if !is_id_token(role) {
-                return Err(format!("invalid reference role '{role}'"));
-            }
-            Ok((id.to_string(), Some((*role).to_string())))
-        }
-        _ => Err(format!(
-            "invalid reference '{value}': must have the form @ID or @ID as role"
-        )),
-    }
-}
-
-fn normalize_newlines(text: &str) -> String {
-    text.replace("\r\n", "\n").replace('\r', "\n")
-}
-
-/// Detect the dominant line ending of the original file: CRLF when CRLF
-/// occurrences outnumber lone LF occurrences, otherwise LF.
-fn detect_eol(text: &str) -> &'static str {
-    let crlf = text.matches("\r\n").count();
-    let total_lf = text.matches('\n').count();
-    let lone_lf = total_lf.saturating_sub(crlf);
-    if crlf > lone_lf {
-        "\r\n"
-    } else {
-        "\n"
-    }
-}
-
-fn render_prose_with_eol(value: &str, eol: &str) -> Result<String, String> {
-    let normalized = normalize_newlines(value);
-    let mut max_collision = 0usize;
-    for line in normalized.split('\n') {
-        let run = line.bytes().take_while(|b| *b == b'`').count();
-        if run > 0 {
-            let rest = &line[run..];
-            if rest.chars().all(|c| c == ' ' || c == '\t') {
-                max_collision = max_collision.max(run);
-            }
-        }
-    }
-    let fence_len = (max_collision + 1).max(3);
-    let fence = "`".repeat(fence_len);
-    let mut content = normalized;
-    if !content.is_empty() && !content.ends_with('\n') {
-        content.push('\n');
-    }
-    let content = if eol == "\n" {
-        content
-    } else {
-        content.replace('\n', eol)
-    };
-    Ok(format!("{fence}{eol}{content}{fence}"))
-}
-
-fn render_value(kind: ValueKind, value: &str, eol: &str) -> Result<String, String> {
-    match kind {
-        ValueKind::String => render_string(value),
-        ValueKind::Bare => render_bare(value),
-        ValueKind::Prose => render_prose_with_eol(value, eol),
-        ValueKind::Ref => {
-            let (id, role) = parse_ref_text(value)?;
-            render_ref_parts(&id, role.as_deref())
-        }
-    }
-}
-
-fn line_start_of(text: &str, position: usize) -> usize {
-    let end = position.min(text.len());
-    match text[..end].rfind('\n') {
-        Some(index) => index + 1,
-        None => 0,
-    }
-}
-
-fn after_line_end(text: &str, position: usize) -> usize {
-    let start = position.min(text.len());
-    match text[start..].find('\n') {
-        Some(offset) => start + offset + 1,
-        None => text.len(),
-    }
-}
-
-fn node_indent(text: &str, node: &Node) -> String {
-    if let Some(field) = node.fields.first() {
-        let line_start = line_start_of(text, field.key_span.start);
-        return text[line_start..field.key_span.start].to_string();
-    }
-    let line_start = line_start_of(text, node.span.start);
-    let header_indent = &text[line_start..node.span.start];
-    format!("{header_indent}  ")
-}
-
-fn field_insert_index(text: &str, node: &Node) -> usize {
-    if let Some(last_field) = node.fields.last() {
-        return after_line_end(text, last_field.span.end);
-    }
-    if let Some(first_child) = node.children.first() {
-        return line_start_of(text, first_child.span.start);
-    }
-    let after_header = node.header_span.end.min(text.len());
-    match text[after_header..].find('\n') {
-        Some(offset) => after_header + offset + 1,
-        None => text.len(),
-    }
-}
-
-fn find_node(work: &[WorkFile], id: &str) -> Result<(usize, Node), Diagnostic> {
-    for (idx, file) in work.iter().enumerate() {
-        if let Some(node) = file.root.find(id) {
-            return Ok((idx, node.clone()));
-        }
-    }
-    Err(apply_error(
-        format!("Node '{id}' does not exist"),
-        "",
-        Some(id),
-        None,
-    ))
-}
-
-fn commit_text(
-    work: &mut [WorkFile],
-    idx: usize,
-    id: &str,
+fn apply_error(
+    message: impl Into<String>,
+    file: &str,
+    id: Option<&str>,
     field: Option<&str>,
-    new_text: String,
-) -> Result<(), Diagnostic> {
-    let path = work[idx].path.clone();
-    match parse_bytes(&path, new_text.as_bytes()) {
-        Ok(root) => {
-            work[idx].text = new_text;
-            work[idx].root = root;
-            Ok(())
-        }
-        Err(errors) => {
-            let detail = errors
-                .iter()
-                .map(|d| d.message.clone())
-                .collect::<Vec<_>>()
-                .join("; ");
-            Err(apply_error(
-                format!("Operation on '{id}' produced invalid syntax: {detail}"),
-                &path,
-                Some(id),
-                field,
-            ))
-        }
-    }
+) -> Diagnostic {
+    apply_code("E-APPLY", message, file, id, field)
 }
 
-fn insert_field_line(
-    work: &mut Vec<WorkFile>,
-    idx: usize,
-    node: &Node,
-    id: &str,
-    field: &str,
-    rendered: &str,
-) -> Result<(), Diagnostic> {
-    let eol = detect_eol(&work[idx].original);
-    let text = &work[idx].text;
-    let indent = node_indent(text, node);
-    let insert_at = field_insert_index(text, node);
-    if insert_at > text.len() || !text.is_char_boundary(insert_at) {
-        return Err(apply_error(
-            "Could not compute insertion point",
-            &work[idx].path,
+fn reject_reserved_field(field: &str, path: &str, id: &str) -> Result<(), Diagnostic> {
+    if field == RESERVED_NID {
+        return Err(apply_code(
+            "E-NID-IMMUTABLE",
+            "Reserved field '_nid' is immutable and cannot be changed by operations",
+            path,
             Some(id),
             Some(field),
         ));
     }
-    let line = format!("{indent}{field}: {rendered}{eol}");
-    let mut new_text = String::with_capacity(text.len() + line.len());
-    new_text.push_str(&text[..insert_at]);
-    new_text.push_str(&line);
-    new_text.push_str(&text[insert_at..]);
-    commit_text(work, idx, id, Some(field), new_text)
+    if field.starts_with('_') {
+        return Err(apply_code(
+            "E-RESERVED-FIELD",
+            format!("Reserved field '{field}' cannot be modified by operations"),
+            path,
+            Some(id),
+            Some(field),
+        ));
+    }
+    Ok(())
+}
+
+fn find_node<'a>(files: &'a [WorkFile], id: &str) -> Option<&'a Node> {
+    files.iter().find_map(|file| find_node_in(&file.root, id))
+}
+
+fn find_node_in<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
+    if node.id == id {
+        return Some(node);
+    }
+    for child in &node.children {
+        if let Some(found) = find_node_in(child, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn find_node_mut_in<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
+    if node.id == id {
+        return Some(node);
+    }
+    for child in node.children.iter_mut() {
+        if let Some(found) = find_node_mut_in(child, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn find_node_mut<'a>(files: &'a mut [WorkFile], id: &str) -> Option<&'a mut Node> {
+    for file in files.iter_mut() {
+        if let Some(found) = find_node_mut_in(&mut file.root, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn find_file_index(files: &[WorkFile], id: &str) -> Option<usize> {
+    files
+        .iter()
+        .position(|file| find_node_in(&file.root, id).is_some())
+}
+
+fn parent_id_in(node: &Node, id: &str) -> Option<String> {
+    for child in &node.children {
+        if child.id == id {
+            return Some(node.id.clone());
+        }
+        if let Some(found) = parent_id_in(child, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn remove_child_by_id(node: &mut Node, id: &str) -> Option<Node> {
+    if let Some(position) = node.children.iter().position(|child| child.id == id) {
+        return Some(node.children.remove(position));
+    }
+    for child in node.children.iter_mut() {
+        if let Some(found) = remove_child_by_id(child, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn set_file_recursive(node: &mut Node, file: &str) {
+    node.file = file.to_string();
+    for child in &mut node.children {
+        set_file_recursive(child, file);
+    }
+}
+
+fn materialize_by_id(files: &mut [WorkFile], id: &str) {
+    if let Some(node) = find_node_mut(files, id) {
+        materialize_hash(node);
+    }
+}
+
+fn resolve_value(raw: RawValue, path: &str, id: &str, field: &str) -> Result<Value, Diagnostic> {
+    raw.parse()
+        .map_err(|message| apply_error(message, path, Some(id), Some(field)))
+}
+
+fn field_def<'a>(profile: &'a Profile, kind: &str, field: &str) -> Option<&'a FieldDef> {
+    profile
+        .types
+        .get(kind)
+        .and_then(|type_def| type_def.fields.get(field))
+}
+
+fn apply_set(
+    profile: &Profile,
+    work: &mut Vec<WorkFile>,
+    id: &str,
+    field: &str,
+    raw: RawValue,
+) -> Result<(), Diagnostic> {
+    let file_idx = find_file_index(work, id).ok_or_else(|| {
+        apply_error(
+            format!("Node '{id}' does not exist"),
+            "",
+            Some(id),
+            Some(field),
+        )
+    })?;
+    let path = work[file_idx].path.clone();
+    reject_reserved_field(field, &path, id)?;
+    let kind = find_node(work, id)
+        .map(|node| node.kind.clone())
+        .ok_or_else(|| {
+            apply_error(
+                format!("Node '{id}' does not exist"),
+                &path,
+                Some(id),
+                Some(field),
+            )
+        })?;
+    let Some(def) = field_def(profile, &kind, field) else {
+        return Err(apply_error(
+            format!(
+                "Field '{}' does not exist in type '{}' of '{}'",
+                field, kind, id
+            ),
+            &path,
+            Some(id),
+            Some(field),
+        ));
+    };
+    if def.many {
+        return Err(apply_error(
+            format!(
+                "Field '{}' in '{}' is repeatable (many) and does not support set; use add/remove",
+                field, id
+            ),
+            &path,
+            Some(id),
+            Some(field),
+        ));
+    }
+    let value = resolve_value(raw, &path, id, field)?;
+    let node = find_node_mut(work, id).expect("node exists");
+    let matching: Vec<usize> = node
+        .fields
+        .iter()
+        .enumerate()
+        .filter(|(_, candidate)| candidate.key == field)
+        .map(|(idx, _)| idx)
+        .collect();
+    match matching.as_slice() {
+        [] => node.fields.push(Field {
+            key: field.to_string(),
+            value,
+            span: Span::default(),
+            key_span: Span::default(),
+            value_span: Span::default(),
+        }),
+        [index] => node.fields[*index].value = value,
+        _ => {
+            return Err(apply_error(
+                format!(
+                    "Field '{}' in '{}' is present {} times; set requires at most one",
+                    field,
+                    id,
+                    matching.len()
+                ),
+                &path,
+                Some(id),
+                Some(field),
+            ))
+        }
+    }
+    materialize_hash(node);
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_add(
+    profile: &Profile,
+    work: &mut Vec<WorkFile>,
+    id: &str,
+    field: &str,
+    raw: RawValue,
+) -> Result<(), Diagnostic> {
+    let file_idx = find_file_index(work, id).ok_or_else(|| {
+        apply_error(
+            format!("Node '{id}' does not exist"),
+            "",
+            Some(id),
+            Some(field),
+        )
+    })?;
+    let path = work[file_idx].path.clone();
+    reject_reserved_field(field, &path, id)?;
+    let kind = find_node(work, id)
+        .map(|node| node.kind.clone())
+        .ok_or_else(|| {
+            apply_error(
+                format!("Node '{id}' does not exist"),
+                &path,
+                Some(id),
+                Some(field),
+            )
+        })?;
+    let Some(def) = field_def(profile, &kind, field) else {
+        return Err(apply_error(
+            format!(
+                "Field '{}' does not exist in type '{}' of '{}'",
+                field, kind, id
+            ),
+            &path,
+            Some(id),
+            Some(field),
+        ));
+    };
+    let value = resolve_value(raw, &path, id, field)?;
+    let node = find_node_mut(work, id).expect("node exists");
+    let existing = node
+        .fields
+        .iter()
+        .filter(|candidate| candidate.key == field)
+        .count();
+    if !def.many && existing > 0 {
+        return Err(apply_error(
+            format!(
+                "Field '{}' in '{}' is not repeatable and already has a value; use set",
+                field, id
+            ),
+            &path,
+            Some(id),
+            Some(field),
+        ));
+    }
+    node.fields.push(Field {
+        key: field.to_string(),
+        value,
+        span: Span::default(),
+        key_span: Span::default(),
+        value_span: Span::default(),
+    });
+    materialize_hash(node);
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_remove(
+    profile: &Profile,
+    work: &mut Vec<WorkFile>,
+    id: &str,
+    field: &str,
+    raw: Option<RawValue>,
+) -> Result<(), Diagnostic> {
+    let file_idx = find_file_index(work, id).ok_or_else(|| {
+        apply_error(
+            format!("Node '{id}' does not exist"),
+            "",
+            Some(id),
+            Some(field),
+        )
+    })?;
+    let path = work[file_idx].path.clone();
+    reject_reserved_field(field, &path, id)?;
+    let kind = find_node(work, id)
+        .map(|node| node.kind.clone())
+        .ok_or_else(|| {
+            apply_error(
+                format!("Node '{id}' does not exist"),
+                &path,
+                Some(id),
+                Some(field),
+            )
+        })?;
+    if field_def(profile, &kind, field).is_none() {
+        return Err(apply_error(
+            format!(
+                "Field '{}' does not exist in type '{}' of '{}'",
+                field, kind, id
+            ),
+            &path,
+            Some(id),
+            Some(field),
+        ));
+    }
+    let expected = match raw {
+        Some(raw) => Some(resolve_value(raw, &path, id, field)?),
+        None => None,
+    };
+    let node = find_node_mut(work, id).expect("node exists");
+    let matching: Vec<usize> = node
+        .fields
+        .iter()
+        .enumerate()
+        .filter(|(_, candidate)| {
+            candidate.key == field
+                && expected
+                    .as_ref()
+                    .map(|wanted| &candidate.value == wanted)
+                    .unwrap_or(true)
+        })
+        .map(|(idx, _)| idx)
+        .collect();
+    match (&expected, matching.as_slice()) {
+        (Some(_), [index]) => {
+            node.fields.remove(*index);
+        }
+        (Some(_), []) => {
+            return Err(apply_error(
+                format!(
+                    "remove on '{}' field '{}' found no matching value",
+                    id, field
+                ),
+                &path,
+                Some(id),
+                Some(field),
+            ))
+        }
+        (Some(_), _) => {
+            return Err(apply_error(
+                format!(
+                    "remove on '{}' field '{}' matched {} values; expected exactly one",
+                    id,
+                    field,
+                    matching.len()
+                ),
+                &path,
+                Some(id),
+                Some(field),
+            ))
+        }
+        (None, []) => {
+            return Err(apply_error(
+                format!("Field '{}' is not present in '{}'", field, id),
+                &path,
+                Some(id),
+                Some(field),
+            ))
+        }
+        (None, _) => {
+            node.fields.retain(|candidate| candidate.key != field);
+        }
+    }
+    materialize_hash(node);
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_create(
+    profile: &Profile,
+    work: &mut Vec<WorkFile>,
+    parent: &str,
+    kind: &str,
+    id: &str,
+    fields: BTreeMap<String, RawValue>,
+    after: Option<&str>,
+) -> Result<(), Diagnostic> {
+    let file_idx = find_file_index(work, parent).ok_or_else(|| {
+        apply_error(
+            format!("Parent node '{parent}' does not exist"),
+            "",
+            Some(parent),
+            None,
+        )
+    })?;
+    let path = work[file_idx].path.clone();
+    if !profile.types.contains_key(kind) {
+        return Err(apply_error(
+            format!("Unknown type '{kind}'"),
+            &path,
+            Some(parent),
+            None,
+        ));
+    }
+    if !is_id_token(id) {
+        return Err(apply_error(
+            format!("Invalid node ID '{id}'"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    if find_node(work, id).is_some() {
+        return Err(apply_error(
+            format!("Node ID '{id}' already exists"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    if let Some(after) = after {
+        let parent_node = find_node(work, parent).expect("parent exists");
+        if !parent_node.children.iter().any(|child| child.id == after) {
+            return Err(apply_error(
+                format!(
+                    "Sibling '{}' does not exist under parent '{}'",
+                    after, parent
+                ),
+                &path,
+                Some(parent),
+                None,
+            ));
+        }
+    }
+    let mut node_fields = Vec::new();
+    for (key, raw) in fields {
+        reject_reserved_field(&key, &path, id)?;
+        let value = resolve_value(raw, &path, id, &key)?;
+        node_fields.push(Field {
+            key,
+            value,
+            span: Span::default(),
+            key_span: Span::default(),
+            value_span: Span::default(),
+        });
+    }
+    let nid = generate_nid()
+        .map_err(|message| apply_error(message, &path, Some(id), Some(RESERVED_NID)))?;
+    node_fields.push(Field {
+        key: RESERVED_NID.to_string(),
+        value: Value::Bare { value: nid },
+        span: Span::default(),
+        key_span: Span::default(),
+        value_span: Span::default(),
+    });
+    let mut new_node = Node {
+        kind: kind.to_string(),
+        id: id.to_string(),
+        span: Span::default(),
+        header_span: Span::default(),
+        fields: node_fields,
+        children: Vec::new(),
+        file: path.clone(),
+    };
+    materialize_hash(&mut new_node);
+
+    let parent_node = find_node_mut(work, parent).expect("parent exists");
+    if let Some(after) = after {
+        let position = parent_node
+            .children
+            .iter()
+            .position(|child| child.id == after)
+            .ok_or_else(|| {
+                apply_error(
+                    format!(
+                        "Sibling '{}' does not exist under parent '{}'",
+                        after, parent
+                    ),
+                    &path,
+                    Some(parent),
+                    None,
+                )
+            })?;
+        parent_node.children.insert(position + 1, new_node);
+    } else {
+        parent_node.children.push(new_node);
+    }
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_move(
+    work: &mut Vec<WorkFile>,
+    id: &str,
+    parent: &str,
+    after: Option<&str>,
+    position: Option<MovePosition>,
+) -> Result<(), Diagnostic> {
+    let old_file_idx = find_file_index(work, id)
+        .ok_or_else(|| apply_error(format!("Node '{id}' does not exist"), "", Some(id), None))?;
+    let old_path = work[old_file_idx].path.clone();
+    if after.is_some() && position.is_some() {
+        return Err(apply_error(
+            "move cannot combine 'after' with 'position'",
+            &old_path,
+            Some(id),
+            None,
+        ));
+    }
+    let old_parent = parent_id_in(&work[old_file_idx].root, id).ok_or_else(|| {
+        apply_error(
+            format!("Root node '{}' cannot be moved", id),
+            &old_path,
+            Some(id),
+            None,
+        )
+    })?;
+    let dest_file_idx = find_file_index(work, parent).ok_or_else(|| {
+        apply_error(
+            format!("Parent node '{}' does not exist", parent),
+            "",
+            Some(parent),
+            None,
+        )
+    })?;
+    let dest_path = work[dest_file_idx].path.clone();
+    let moving = find_node(work, id).expect("node exists");
+    if find_node_in(moving, parent).is_some() {
+        return Err(apply_error(
+            format!(
+                "Cannot move '{}' into itself or its descendant '{}'",
+                id, parent
+            ),
+            &old_path,
+            Some(id),
+            None,
+        ));
+    }
+    if let Some(after) = after {
+        if after == id {
+            return Err(apply_error(
+                "move cannot position a node after itself",
+                &old_path,
+                Some(id),
+                None,
+            ));
+        }
+    }
+    let Some(mut moved) = remove_child_by_id(&mut work[old_file_idx].root, id) else {
+        return Err(apply_error(
+            format!("Node '{}' is not a child node", id),
+            &old_path,
+            Some(id),
+            None,
+        ));
+    };
+    set_file_recursive(&mut moved, &dest_path);
+    let parent_node = find_node_mut(work, parent).expect("parent exists");
+    match (after, position) {
+        (Some(after), None) => {
+            let Some(index) = parent_node
+                .children
+                .iter()
+                .position(|child| child.id == after)
+            else {
+                return Err(apply_error(
+                    format!(
+                        "Sibling '{}' does not exist under parent '{}'",
+                        after, parent
+                    ),
+                    &dest_path,
+                    Some(parent),
+                    None,
+                ));
+            };
+            parent_node.children.insert(index + 1, moved);
+        }
+        (None, Some(MovePosition::Start)) => {
+            parent_node.children.insert(0, moved);
+        }
+        _ => {
+            parent_node.children.push(moved);
+        }
+    }
+    work[old_file_idx].touched = true;
+    work[dest_file_idx].touched = true;
+    materialize_by_id(work, id);
+    materialize_by_id(work, parent);
+    materialize_by_id(work, &old_parent);
+    Ok(())
+}
+
+fn rename_in_tree(node: &mut Node, old: &str, new: &str, renamed: &mut bool) -> bool {
+    let mut changed = false;
+    if node.id == old {
+        node.id = new.to_string();
+        *renamed = true;
+        changed = true;
+    }
+    for field in &mut node.fields {
+        if let Value::Ref { id, .. } = &mut field.value {
+            if id == old {
+                *id = new.to_string();
+                changed = true;
+            }
+        }
+    }
+    for child in &mut node.children {
+        if rename_in_tree(child, old, new, renamed) {
+            changed = true;
+        }
+    }
+    if changed {
+        materialize_hash(node);
+    }
+    changed
+}
+
+fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), Diagnostic> {
+    let file_idx = find_file_index(work, id)
+        .ok_or_else(|| apply_error(format!("Node '{id}' does not exist"), "", Some(id), None))?;
+    let path = work[file_idx].path.clone();
+    if !is_id_token(new_id) {
+        return Err(apply_error(
+            format!("Invalid new node ID '{new_id}'"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    if new_id == id {
+        return Ok(());
+    }
+    if find_node(work, new_id).is_some() {
+        return Err(apply_error(
+            format!("Node ID '{new_id}' already exists"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    let mut renamed = false;
+    for file in work.iter_mut() {
+        if rename_in_tree(&mut file.root, id, new_id, &mut renamed) {
+            file.touched = true;
+        }
+    }
+    if !renamed {
+        return Err(apply_error(
+            format!("Node '{id}' does not exist"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    Ok(())
 }
 
 fn apply_one(profile: &Profile, work: &mut Vec<WorkFile>, op: &Op) -> Result<(), Diagnostic> {
     match op {
-        Op::SetField {
+        Op::Set { id, field, value } => apply_set(profile, work, id, field, RawValue::clone(value)),
+        Op::Add { id, field, value } => apply_add(profile, work, id, field, RawValue::clone(value)),
+        Op::Remove { id, field, value } => apply_remove(
+            profile,
+            work,
             id,
             field,
-            value,
-            value_kind,
-        } => {
-            let (idx, node) = find_node(work, id)?;
-            let path = work[idx].path.clone();
-            let eol = detect_eol(&work[idx].original);
-            let field_def = profile
-                .types
-                .get(&node.kind)
-                .and_then(|type_def| type_def.fields.get(field));
-            match field_def {
-                None => {
-                    return Err(apply_error(
-                        format!(
-                            "Field '{}' does not exist in type '{}' of '{}'",
-                            field, node.kind, id
-                        ),
-                        &path,
-                        Some(id),
-                        Some(field),
-                    ));
-                }
-                Some(def) if def.many => {
-                    return Err(apply_error(
-                        format!(
-                            "Field '{}' in '{}' is repeatable (many) and does not support set_field",
-                            field, id
-                        ),
-                        &path,
-                        Some(id),
-                        Some(field),
-                    ));
-                }
-                Some(_) => {}
-            }
-            let matching: Vec<&Field> = node.fields.iter().filter(|f| f.key == *field).collect();
-            if matching.len() != 1 {
-                return Err(apply_error(
-                    format!(
-                        "Field '{}' in '{}' must exist exactly once (found {} times)",
-                        field,
-                        id,
-                        matching.len()
-                    ),
-                    &path,
-                    Some(id),
-                    Some(field),
-                ));
-            }
-            let existing = matching[0];
-            let kind = match value_kind {
-                Some(raw) => ValueKind::parse(raw)
-                    .map_err(|m| apply_error(m, &path, Some(id), Some(field)))?,
-                None => ValueKind::from_value(&existing.value),
-            };
-            let rendered = render_value(kind, value, eol)
-                .map_err(|m| apply_error(m, &path, Some(id), Some(field)))?;
-            let text = &work[idx].text;
-            let start = existing.value_span.start;
-            let end = existing.value_span.end;
-            if end > text.len()
-                || start > end
-                || !text.is_char_boundary(start)
-                || !text.is_char_boundary(end)
-            {
-                return Err(apply_error(
-                    "Invalid value span for replacement",
-                    &path,
-                    Some(id),
-                    Some(field),
-                ));
-            }
-            let mut new_text = String::with_capacity(text.len() + rendered.len());
-            new_text.push_str(&text[..start]);
-            new_text.push_str(&rendered);
-            new_text.push_str(&text[end..]);
-            commit_text(work, idx, id, Some(field), new_text)
-        }
-        Op::AddField {
+            value.as_ref().map(RawValue::clone),
+        ),
+        Op::Create {
+            parent,
+            kind,
             id,
-            field,
-            value,
-            value_kind,
+            fields,
+            after,
         } => {
-            let (idx, node) = find_node(work, id)?;
-            let path = work[idx].path.clone();
-            let eol = detect_eol(&work[idx].original);
-            let kind = match value_kind {
-                Some(raw) => ValueKind::parse(raw)
-                    .map_err(|m| apply_error(m, &path, Some(id), Some(field)))?,
-                None => ValueKind::String,
-            };
-            let rendered = render_value(kind, value, eol)
-                .map_err(|m| apply_error(m, &path, Some(id), Some(field)))?;
-            insert_field_line(work, idx, &node, id, field, &rendered)
+            let fields = fields
+                .iter()
+                .map(|(key, value)| (key.clone(), RawValue::clone(value)))
+                .collect();
+            apply_create(profile, work, parent, kind, id, fields, after.as_deref())
         }
-        Op::AddRef {
+        Op::Move {
             id,
-            field,
-            target,
-            role,
-        } => {
-            let (idx, node) = find_node(work, id)?;
-            let path = work[idx].path.clone();
-            let rendered = render_ref_parts(target, role.as_deref())
-                .map_err(|m| apply_error(m, &path, Some(id), Some(field)))?;
-            insert_field_line(work, idx, &node, id, field, &rendered)
-        }
-        Op::RemoveRef {
-            id,
-            field,
-            target,
-            role,
-        } => {
-            let (idx, node) = find_node(work, id)?;
-            let path = work[idx].path.clone();
-            let expected_role = role.as_deref();
-            let mut matches = Vec::new();
-            for (field_idx, candidate) in node.fields.iter().enumerate() {
-                if candidate.key != *field {
-                    continue;
-                }
-                if let Value::Ref {
-                    id: target_id,
-                    role: candidate_role,
-                } = &candidate.value
-                {
-                    if target_id != target {
-                        continue;
-                    }
-                    let role_matches = match expected_role {
-                        Some(expected) => candidate_role.as_deref() == Some(expected),
-                        None => candidate_role.is_none(),
-                    };
-                    if role_matches {
-                        matches.push(field_idx);
-                    }
-                }
-            }
-            if matches.len() != 1 {
-                return Err(apply_error(
-                    format!(
-                        "remove_ref on '{}' field '{}' target @{} requires exactly one match (found {})",
-                        id,
-                        field,
-                        target,
-                        matches.len()
-                    ),
-                    &path,
-                    Some(id),
-                    Some(field),
-                ));
-            }
-            let field_ref = &node.fields[matches[0]];
-            let text = &work[idx].text;
-            let line_start = line_start_of(text, field_ref.span.start);
-            let line_end = after_line_end(text, field_ref.span.end);
-            if line_start > line_end || line_end > text.len() {
-                return Err(apply_error(
-                    "Could not compute range of line to delete",
-                    &path,
-                    Some(id),
-                    Some(field),
-                ));
-            }
-            let mut new_text = String::with_capacity(text.len());
-            new_text.push_str(&text[..line_start]);
-            new_text.push_str(&text[line_end..]);
-            commit_text(work, idx, id, Some(field), new_text)
-        }
-        Op::AddChild { id, child_text } => {
-            let (idx, node) = find_node(work, id)?;
-            let path = work[idx].path.clone();
-            let eol = detect_eol(&work[idx].original);
-            if child_text.trim().is_empty() {
-                return Err(apply_error(
-                    "child_text cannot be empty",
-                    &path,
-                    Some(id),
-                    None,
-                ));
-            }
-            let normalized_child = normalize_newlines(child_text);
-            let converted_child = if eol == "\n" {
-                normalized_child
-            } else {
-                normalized_child.replace('\n', eol)
-            };
-            let text = &work[idx].text;
-            let Some(span_slice) = text.get(node.span.start..node.span.end) else {
-                return Err(apply_error("Invalid node span", &path, Some(id), None));
-            };
-            let Some(relative_close) = span_slice.rfind('}') else {
-                return Err(apply_error(
-                    "Closing '}' of node was not found",
-                    &path,
-                    Some(id),
-                    None,
-                ));
-            };
-            let close_pos = node.span.start + relative_close;
-            let line_start = line_start_of(text, close_pos);
-            let prefix = &text[line_start..close_pos];
-            let insert_at = if prefix.chars().all(|c| c == ' ' || c == '\t') {
-                line_start
-            } else {
-                close_pos
-            };
-            let mut insertion = String::new();
-            let at_line_start =
-                insert_at == 0 || text.as_bytes().get(insert_at - 1).copied() == Some(b'\n');
-            let starts_with_break =
-                converted_child.starts_with('\n') || converted_child.starts_with("\r\n");
-            if !at_line_start && !starts_with_break {
-                insertion.push_str(eol);
-            }
-            insertion.push_str(&converted_child);
-            if !insertion.ends_with('\n') {
-                insertion.push_str(eol);
-            }
-            let mut new_text = String::with_capacity(text.len() + insertion.len());
-            new_text.push_str(&text[..insert_at]);
-            new_text.push_str(&insertion);
-            new_text.push_str(&text[insert_at..]);
-            commit_text(work, idx, id, None, new_text)
-        }
+            parent,
+            after,
+            position,
+        } => apply_move(work, id, parent, after.as_deref(), *position),
+        Op::Rename { id, new_id } => apply_rename(work, id, new_id),
     }
 }
 
@@ -654,7 +935,7 @@ fn normalize_hunk_headers(diff: &str) -> String {
     out
 }
 
-fn unified_diff(path: &str, old: &str, new: &str) -> String {
+pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
     let diff = TextDiff::from_lines(old, new);
     let old_header = format!("a/{path}");
     let new_header = format!("b/{path}");
@@ -712,8 +993,8 @@ pub fn apply_ops_with_expect(
         .map(|file| WorkFile {
             path: file.path.clone(),
             original: file.bytes.clone(),
-            text: file.bytes.clone(),
             root: file.root.clone(),
+            touched: false,
         })
         .collect();
 
@@ -721,19 +1002,31 @@ pub fn apply_ops_with_expect(
         apply_one(&project.profile, &mut work, op).map_err(|diagnostic| vec![diagnostic])?;
     }
 
+    // Serialize touched files canonically before validating the full candidate.
+    let mut canonical: Vec<Option<String>> = vec![None; work.len()];
+    for (idx, file) in work.iter().enumerate() {
+        if file.touched {
+            let text = serialize_document(&file.root)
+                .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
+            canonical[idx] = Some(text);
+        }
+    }
+
     let candidate_files: Vec<LoadedFile> = project
         .files
         .iter()
         .zip(work.iter())
-        .map(|(_, wf)| LoadedFile {
+        .enumerate()
+        .map(|(idx, (orig, wf))| LoadedFile {
             path: wf.path.clone(),
-            bytes: wf.text.clone(),
+            bytes: canonical[idx].clone().unwrap_or_else(|| orig.bytes.clone()),
             root: wf.root.clone(),
         })
         .collect();
     let candidate = LoadedProject {
         root_dir: project.root_dir.clone(),
         profile: project.profile.clone(),
+        profile_files: project.profile_files.clone(),
         files: candidate_files,
     };
     let diagnostics = validate_project(&candidate, as_of);
@@ -744,12 +1037,14 @@ pub fn apply_ops_with_expect(
         return Err(diagnostics);
     }
 
-    let mut touched: BTreeSet<String> = BTreeSet::new();
+    let mut impact_ids: BTreeSet<String> = BTreeSet::new();
     for op in &parsed.ops {
-        touched.insert(op.node_id().to_string());
+        for id in op.impact_ids() {
+            impact_ids.insert(id);
+        }
     }
     let mut impact_map: BTreeMap<String, JsonValue> = BTreeMap::new();
-    for touched_id in &touched {
+    for touched_id in &impact_ids {
         if let Ok(value) = impact_of(&project, touched_id) {
             if let Some(dependents) = value.get("dependents").and_then(|v| v.as_array()) {
                 for dep in dependents {
@@ -794,23 +1089,24 @@ pub fn apply_ops_with_expect(
 
     let mut changed_files = Vec::new();
     let mut diff = String::new();
-    for file in &work {
-        if file.text != file.original {
+    let mut writes: Vec<(String, String)> = Vec::new();
+    for (idx, file) in work.iter().enumerate() {
+        let Some(text) = &canonical[idx] else {
+            continue;
+        };
+        if *text != file.original {
             changed_files.push(file.path.clone());
-            diff.push_str(&unified_diff(&file.path, &file.original, &file.text));
+            diff.push_str(&unified_diff(&file.path, &file.original, text));
+            writes.push((file.path.clone(), text.clone()));
         }
     }
 
-    if write && !changed_files.is_empty() {
-        let mut writes: Vec<(String, &str)> = Vec::new();
-        for relative in &changed_files {
-            let file = work
-                .iter()
-                .find(|candidate| &candidate.path == relative)
-                .expect("changed file present in work set");
-            writes.push((relative.clone(), file.text.as_str()));
-        }
-        write_all_atomic(root, &writes).map_err(|diagnostic| vec![diagnostic])?;
+    if write && !writes.is_empty() {
+        let refs: Vec<(String, &str)> = writes
+            .iter()
+            .map(|(path, text)| (path.clone(), text.as_str()))
+            .collect();
+        write_all_atomic(root, &refs).map_err(|diagnostic| vec![diagnostic])?;
     }
 
     Ok(ApplyResult {

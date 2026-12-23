@@ -1,0 +1,5 @@
+project documentall {
+  name: "neg-diagrams"
+  schema: 1
+  use_std: true
+}

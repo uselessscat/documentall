@@ -1,5 +1,7 @@
 adr ADR-CYC-B {
-  title: "Cycle B"
+  _nid: n_608614c664886f5326e833418ed03305
+  _hash: h1_71bbae59919edc8aada538bc6d5099c1
   status: accepted
   supersedes: @ADR-CYC-A
+  title: "Cycle B"
 }

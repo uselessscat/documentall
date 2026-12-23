@@ -1,6 +1,8 @@
 obligation OBL-SELF {
-  title: "Self-referencing obligation"
-  status: active
-  statement: "It only references itself."
+  _nid: n_b8f66121ae6d2c367f123f6114bdcdd4
+  _hash: h1_7951b82bcd58cff2d63658fa046a7def
   selfref: @OBL-SELF
+  statement: "It only references itself."
+  status: active
+  title: "Self-referencing obligation"
 }

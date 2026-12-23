@@ -1,3 +1,5 @@
 association A-NO-FROM {
+  _nid: n_c5055e3f6a7bd96fc0664902472c5db9
+  _hash: h1_8869db30253df6df382bfb589bb10fbd
   to: @CLASS-1
 }

@@ -1,28 +1,38 @@
-//! Declarative project profile (`documentall.toml`) and embedded standard library.
+//! Declarative project profile (`documentall/` directory of `.dall` files) and
+//! the embedded standard library.
 //!
-//! [`parse_profile_str`] parses the profile and, when `use_std = true`, merges
-//! the embedded standard library ([`merge_std`] / [`try_merge_std`]). Types
-//! explicitly defined by the user always win over standard-library types with
-//! the same name.
+//! Layout of the project profile:
 //!
-//! The standard library is authored as one `.dall` file per type under
-//! `src/domain/stdlib/` plus one `.dall` file per coverage rule under
-//! `src/domain/stdlib/coverage/`. Those files use the v0 document syntax as a
-//! small meta-schema (`type` / `field` and `coverage`) and are parsed with the
-//! real v0 parser ([`crate::domain::syntax::parse_str`]).
+//! ```text
+//! documentall/
+//!   project.dall          # `project documentall { name schema use_std }`
+//!   types/<name>.dall     # root `type <name> { ... }`
+//!   coverage/<name>.dall  # root `coverage <name> { ... }`
+//! ```
+//!
+//! Every profile file is parsed with the real v0 parser. The meta-schema
+//! (`type`/`field` and `coverage`) is validated here by the bootstrap code; the
+//! `documentall/` directory is reserved and excluded from the document corpus.
+//! `use_std = true` merges the embedded standard library (one `.dall` file per
+//! type/coverage rule under `src/domain/stdlib/`); user-defined types always
+//! override standard-library types with the same name.
+//!
 //! File loading lives in `adapters::workspace::load_profile` so the domain
 //! stays free of filesystem I/O; the root `profile` facade re-exports it.
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::syntax::parse_str;
 
-pub const PROFILE_FILE: &str = "documentall.toml";
+pub const PROFILE_DIR: &str = "documentall";
+pub const PROFILE_FILE: &str = "documentall/project.dall";
+pub const PROFILE_PROJECT_ID: &str = "documentall";
+pub const PROFILE_SCHEMA: u32 = 1;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FieldType {
     String,
@@ -37,7 +47,7 @@ pub enum FieldType {
     External,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CoverageKind {
     RequiresChild,
@@ -86,261 +96,254 @@ pub struct Profile {
     pub coverage: Vec<CoverageRule>,
 }
 
-fn default_project() -> String {
-    "documentall".to_string()
+/// Bootstrap meta-schema of `documentall/project.dall`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProjectMeta {
+    pub name: String,
+    pub schema: u32,
+    pub use_std: bool,
 }
 
-fn default_severity() -> Severity {
-    Severity::Error
+#[derive(Clone, Copy)]
+struct Dialect {
+    parse_code: &'static str,
+    invalid_code: &'static str,
+    reserved_code: &'static str,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawProfile {
-    #[serde(default = "default_project")]
-    project: String,
-    #[serde(default)]
-    use_std: bool,
-    #[serde(default)]
-    types: BTreeMap<String, RawTypeDef>,
-    #[serde(default)]
-    coverage: Vec<RawCoverageRule>,
+const USER_DIALECT: Dialect = Dialect {
+    parse_code: "E-PROFILE-PARSE",
+    invalid_code: "E-PROFILE-INVALID",
+    reserved_code: "E-PROFILE-RESERVED",
+};
+
+const STDLIB_DIALECT: Dialect = Dialect {
+    parse_code: "E-STDLIB-PARSE",
+    invalid_code: "E-STDLIB-INVALID",
+    reserved_code: "E-STDLIB-INVALID",
+};
+
+fn profile_error(
+    path: &str,
+    source: &str,
+    span: Span,
+    code: &str,
+    message: impl Into<String>,
+) -> Diagnostic {
+    let (line, column) = line_col(source, span.start);
+    Diagnostic::error(code, message, path)
+        .at_span(span)
+        .at_line_col(line, column)
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawTypeDef {
-    #[serde(default)]
-    label: Option<String>,
-    #[serde(default)]
-    allow_children: Option<Vec<String>>,
-    #[serde(default)]
-    fields: BTreeMap<String, RawFieldDef>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawFieldDef {
-    #[serde(rename = "type")]
-    field_type: FieldType,
-    #[serde(default)]
-    required: bool,
-    #[serde(default)]
-    many: bool,
-    #[serde(default)]
-    values: Vec<String>,
-    #[serde(default)]
-    targets: Vec<String>,
-    #[serde(default)]
-    roles: Vec<String>,
-    #[serde(default)]
-    acyclic: bool,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawCoverageRule {
-    kind: CoverageKind,
-    #[serde(default)]
-    source_type: Option<String>,
-    #[serde(default)]
-    target_type: Option<String>,
-    #[serde(default)]
-    when_field: Option<String>,
-    #[serde(default)]
-    when_value: Option<String>,
-    #[serde(default)]
-    child_type: Option<String>,
-    #[serde(default)]
-    field: Option<String>,
-    #[serde(default)]
-    from_types: Vec<String>,
-    #[serde(default = "default_severity")]
-    severity: Severity,
-    #[serde(default)]
-    message: Option<String>,
-}
-
-impl From<RawFieldDef> for FieldDef {
-    fn from(raw: RawFieldDef) -> Self {
-        Self {
-            field_type: raw.field_type,
-            required: raw.required,
-            many: raw.many,
-            values: raw.values,
-            targets: raw.targets,
-            roles: raw.roles,
-            acyclic: raw.acyclic,
+fn parse_document_for_profile(
+    path: &str,
+    source: &str,
+    dialect: Dialect,
+) -> Result<Node, Vec<Diagnostic>> {
+    parse_str(path, source).map_err(|mut errors| {
+        for error in &mut errors {
+            error.code = dialect.parse_code.to_string();
         }
+        errors
+    })
+}
+
+/// Parse `documentall/project.dall` using the fixed bootstrap meta-schema.
+pub fn parse_project_dall(path: &str, source: &str) -> Result<ProjectMeta, Vec<Diagnostic>> {
+    let root = parse_document_for_profile(path, source, USER_DIALECT)?;
+    let mut diagnostics = Vec::new();
+
+    if root.kind != "project" {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            root.header_span,
+            USER_DIALECT.invalid_code,
+            format!(
+                "Profile project file must have root kind 'project', found '{}'",
+                root.kind
+            ),
+        ));
+    } else if root.id != PROFILE_PROJECT_ID {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            root.header_span,
+            USER_DIALECT.invalid_code,
+            format!(
+                "Profile project file must have fixed ID '{PROFILE_PROJECT_ID}', found '{}'",
+                root.id
+            ),
+        ));
+    }
+    if let Some(child) = root.children.first() {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            child.header_span,
+            USER_DIALECT.invalid_code,
+            format!(
+                "Profile project node cannot contain child nodes (found '{}')",
+                child.kind
+            ),
+        ));
+    }
+
+    let mut name: Option<String> = None;
+    let mut schema: Option<u32> = None;
+    let mut use_std: Option<bool> = None;
+    let mut seen = [false; 3];
+
+    for field in &root.fields {
+        let slot = match field.key.as_str() {
+            "name" => 0,
+            "schema" => 1,
+            "use_std" => 2,
+            other => {
+                diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    USER_DIALECT.invalid_code,
+                    format!("Unknown field '{other}' in profile project file"),
+                ));
+                continue;
+            }
+        };
+        if seen[slot] {
+            diagnostics.push(profile_error(
+                path,
+                source,
+                field.span,
+                USER_DIALECT.invalid_code,
+                format!(
+                    "Profile project file declares '{}' more than once",
+                    field.key
+                ),
+            ));
+            continue;
+        }
+        seen[slot] = true;
+        match field.key.as_str() {
+            "name" => match &field.value {
+                Value::String { value } if !value.trim().is_empty() => {
+                    name = Some(value.clone());
+                }
+                Value::String { .. } => diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    USER_DIALECT.invalid_code,
+                    "Field 'name' must be a non-empty quoted string",
+                )),
+                _ => diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    USER_DIALECT.invalid_code,
+                    "Field 'name' must be a quoted string",
+                )),
+            },
+            "schema" => match &field.value {
+                Value::Bare { value } if value.parse::<u32>().ok() == Some(PROFILE_SCHEMA) => {
+                    schema = Some(PROFILE_SCHEMA);
+                }
+                ref other => diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    USER_DIALECT.invalid_code,
+                    format!(
+                        "Field 'schema' must be the bare number {PROFILE_SCHEMA}, found '{}'",
+                        other.as_display()
+                    ),
+                )),
+            },
+            "use_std" => match &field.value {
+                Value::Bare { value } if value == "true" => use_std = Some(true),
+                Value::Bare { value } if value == "false" => use_std = Some(false),
+                ref other => diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    USER_DIALECT.invalid_code,
+                    format!(
+                        "Field 'use_std' must be true or false, found '{}'",
+                        other.as_display()
+                    ),
+                )),
+            },
+            _ => {}
+        }
+    }
+
+    if !seen[0] {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            root.header_span,
+            USER_DIALECT.invalid_code,
+            "Profile project file is missing required field 'name'",
+        ));
+    }
+    if !seen[1] {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            root.header_span,
+            USER_DIALECT.invalid_code,
+            "Profile project file is missing required field 'schema'",
+        ));
+    }
+
+    if diagnostics.is_empty() {
+        Ok(ProjectMeta {
+            name: name.unwrap_or_default(),
+            schema: schema.unwrap_or(PROFILE_SCHEMA),
+            use_std: use_std.unwrap_or(false),
+        })
+    } else {
+        Err(diagnostics)
     }
 }
 
-impl From<RawTypeDef> for TypeDef {
-    fn from(raw: RawTypeDef) -> Self {
-        Self {
-            label: raw.label,
-            allow_children: raw.allow_children,
-            fields: raw
-                .fields
-                .into_iter()
-                .map(|(name, def)| (name, def.into()))
-                .collect(),
-        }
-    }
+/// Parse one `documentall/types/<type>.dall` file.
+pub fn parse_type_dall(
+    path: &str,
+    expected_type: &str,
+    source: &str,
+) -> Result<TypeDef, Vec<Diagnostic>> {
+    parse_meta_type(path, expected_type, source, USER_DIALECT)
 }
 
-impl From<RawCoverageRule> for CoverageRule {
-    fn from(raw: RawCoverageRule) -> Self {
-        Self {
-            kind: raw.kind,
-            source_type: raw.source_type,
-            target_type: raw.target_type,
-            when_field: raw.when_field,
-            when_value: raw.when_value,
-            child_type: raw.child_type,
-            field: raw.field,
-            from_types: raw.from_types,
-            severity: raw.severity,
-            message: raw.message,
-        }
-    }
+/// Parse one `documentall/coverage/<rule>.dall` file.
+pub fn parse_coverage_dall(
+    path: &str,
+    expected_id: &str,
+    source: &str,
+) -> Result<CoverageRule, Vec<Diagnostic>> {
+    parse_meta_coverage(path, expected_id, source, USER_DIALECT)
 }
 
-fn non_empty(value: &Option<String>) -> bool {
-    value
-        .as_deref()
-        .map(|s| !s.trim().is_empty())
-        .unwrap_or(false)
-}
-
-/// Parse a profile string. When `use_std = true`, the embedded stdlib is merged
-/// before returning (user-defined types override stdlib types). Any parse or
-/// meta-schema error in the embedded stdlib is returned as a diagnostic list.
-pub fn parse_profile_str(text: &str) -> Result<Profile, Vec<Diagnostic>> {
-    let mut profile = parse_profile_only(text)?;
+/// Assemble a parsed profile and merge the embedded stdlib when `use_std`.
+pub fn assemble_profile(
+    meta: ProjectMeta,
+    types: BTreeMap<String, TypeDef>,
+    coverage: Vec<CoverageRule>,
+) -> Result<Profile, Vec<Diagnostic>> {
+    let _ = meta.schema;
+    let mut profile = Profile {
+        project: meta.name,
+        use_std: meta.use_std,
+        types,
+        coverage,
+    };
     if profile.use_std {
         try_merge_std(&mut profile)?;
     }
     validate_profile(&profile)?;
     Ok(profile)
-}
-
-/// Parse only the profile text without merging the stdlib.
-fn parse_profile_only(text: &str) -> Result<Profile, Vec<Diagnostic>> {
-    let raw: RawProfile = match toml::from_str(text) {
-        Ok(raw) => raw,
-        Err(err) => {
-            let mut diagnostic = Diagnostic::error(
-                "E-PROFILE-PARSE",
-                format!("Invalid TOML profile: {err}"),
-                PROFILE_FILE,
-            );
-            if let Some(span) = err.span() {
-                let (line, column) = line_col(text, span.start);
-                diagnostic = diagnostic
-                    .at_span(Span::new(span.start, span.end))
-                    .at_line_col(line, column);
-            }
-            return Err(vec![diagnostic]);
-        }
-    };
-
-    let mut diagnostics = Vec::new();
-    let mut types = BTreeMap::new();
-
-    for (type_name, raw_type) in raw.types {
-        if type_name.trim().is_empty() {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-INVALID",
-                "A type name cannot be empty",
-                PROFILE_FILE,
-            ));
-        }
-        let type_def: TypeDef = raw_type.into();
-        for (field_name, field_def) in &type_def.fields {
-            if field_name.trim().is_empty() {
-                diagnostics.push(Diagnostic::error(
-                    "E-PROFILE-INVALID",
-                    format!("Type '{type_name}' contains a field with an empty name"),
-                    PROFILE_FILE,
-                ));
-            }
-            if field_name == "nid" || field_name == "hash" {
-                diagnostics.push(
-                    Diagnostic::error(
-                        "E-PROFILE-RESERVED",
-                        format!(
-                            "Field '{field_name}' is reserved by the engine and cannot be declared in type '{type_name}'"
-                        ),
-                        PROFILE_FILE,
-                    )
-                    .on_field(field_name.clone()),
-                );
-            }
-            let _ = field_def;
-        }
-        types.insert(type_name, type_def);
-    }
-
-    let mut coverage = Vec::new();
-    for raw_rule in raw.coverage {
-        let rule: CoverageRule = raw_rule.into();
-        let mut valid = true;
-        match rule.kind {
-            CoverageKind::RequiresChild => {
-                if !non_empty(&rule.source_type) || !non_empty(&rule.child_type) {
-                    diagnostics.push(Diagnostic::error(
-                        "E-PROFILE-INVALID",
-                        "The requires_child rule requires source_type and child_type",
-                        PROFILE_FILE,
-                    ));
-                    valid = false;
-                }
-            }
-            CoverageKind::RequiresRef => {
-                if !non_empty(&rule.source_type) || !non_empty(&rule.field) {
-                    diagnostics.push(Diagnostic::error(
-                        "E-PROFILE-INVALID",
-                        "The requires_ref rule requires source_type and field",
-                        PROFILE_FILE,
-                    ));
-                    valid = false;
-                }
-            }
-            CoverageKind::RequiresIncoming => {
-                if !non_empty(&rule.target_type) {
-                    diagnostics.push(Diagnostic::error(
-                        "E-PROFILE-INVALID",
-                        "The requires_incoming rule requires target_type",
-                        PROFILE_FILE,
-                    ));
-                    valid = false;
-                }
-            }
-        }
-        if rule.when_value.is_some() && rule.when_field.is_none() {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-INVALID",
-                "The coverage rule declares when_value without when_field",
-                PROFILE_FILE,
-            ));
-            valid = false;
-        }
-        if valid {
-            coverage.push(rule);
-        }
-    }
-
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
-    }
-
-    Ok(Profile {
-        project: raw.project,
-        use_std: raw.use_std,
-        types,
-        coverage,
-    })
 }
 
 fn invalid_profile(diagnostics: &mut Vec<Diagnostic>, message: String) {
@@ -657,11 +660,11 @@ const STDLIB_COVERAGE_FILES: &[(&str, &str)] = &[
     ),
 ];
 
-fn stdlib_error(path: &str, source: &str, span: Span, message: impl Into<String>) -> Diagnostic {
-    let (line, column) = line_col(source, span.start);
-    Diagnostic::error("E-STDLIB-INVALID", message, path)
-        .at_span(span)
-        .at_line_col(line, column)
+fn non_empty(value: &Option<String>) -> bool {
+    value
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false)
 }
 
 fn scalar_field_text(field: &Field) -> Option<&str> {
@@ -683,16 +686,18 @@ fn parse_meta_bool(
     source: &str,
     field: &Field,
     owner: &str,
+    dialect: Dialect,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<bool> {
     match scalar_field_text(field) {
         Some("true") => Some(true),
         Some("false") => Some(false),
         _ => {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 field.span,
+                dialect.invalid_code,
                 format!("Field '{}' in {owner} must be true or false", field.key),
             ));
             None
@@ -700,39 +705,34 @@ fn parse_meta_bool(
     }
 }
 
-fn parse_stdlib_type_str(
+fn parse_meta_type(
     path: &str,
     expected_type: &str,
     source: &str,
+    dialect: Dialect,
 ) -> Result<TypeDef, Vec<Diagnostic>> {
-    let root = match parse_str(path, source) {
-        Ok(root) => root,
-        Err(mut errors) => {
-            for error in &mut errors {
-                error.code = "E-STDLIB-PARSE".to_string();
-            }
-            return Err(errors);
-        }
-    };
+    let root = parse_document_for_profile(path, source, dialect)?;
 
     let mut diagnostics = Vec::new();
     if root.kind != "type" {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             root.header_span,
+            dialect.invalid_code,
             format!(
-                "Stdlib type file must have a root 'type' node, found '{}'",
+                "Profile type file must have a root 'type' node, found '{}'",
                 root.kind
             ),
         ));
     } else if root.id != expected_type {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             root.header_span,
+            dialect.invalid_code,
             format!(
-                "Stdlib type file must declare type '{expected_type}', found '{}'",
+                "Profile type file must declare type '{expected_type}', found '{}'",
                 root.id
             ),
         ));
@@ -746,20 +746,22 @@ fn parse_stdlib_type_str(
         match field.key.as_str() {
             "label" => {
                 if seen_label {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         "Root 'type' declares 'label' more than once",
                     ));
                 } else {
                     seen_label = true;
                     match quoted_string_field_text(field) {
                         Some(value) => label = Some(value.to_string()),
-                        None => diagnostics.push(stdlib_error(
+                        None => diagnostics.push(profile_error(
                             path,
                             source,
                             field.span,
+                            dialect.invalid_code,
                             "Root field 'label' must be a quoted string",
                         )),
                     }
@@ -769,25 +771,28 @@ fn parse_stdlib_type_str(
                 let values = allow_children.get_or_insert_with(Vec::new);
                 match scalar_field_text(field) {
                     Some(value) if !value.is_empty() => values.push(value.to_string()),
-                    Some(_) => diagnostics.push(stdlib_error(
+                    Some(_) => diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         "Root field 'allow_children' cannot be empty",
                     )),
-                    None => diagnostics.push(stdlib_error(
+                    None => diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         "Root field 'allow_children' must be a scalar or string",
                     )),
                 }
             }
-            other => diagnostics.push(stdlib_error(
+            other => diagnostics.push(profile_error(
                 path,
                 source,
                 field.span,
-                format!("Unknown root field '{other}' in stdlib type file"),
+                dialect.invalid_code,
+                format!("Unknown root field '{other}' in profile type file"),
             )),
         }
     }
@@ -796,10 +801,11 @@ fn parse_stdlib_type_str(
         if values.len() == 1 && values[0] == "none" {
             values.clear();
         } else if values.iter().any(|value| value == "none") {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 root.header_span,
+                dialect.invalid_code,
                 "Root field 'allow_children' accepts 'none' only as its sole value",
             ));
         }
@@ -808,10 +814,11 @@ fn parse_stdlib_type_str(
     let mut fields = BTreeMap::new();
     for child in &root.children {
         if child.kind != "field" {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 child.header_span,
+                dialect.invalid_code,
                 format!(
                     "Type '{}' may only contain 'field' children, found '{}'",
                     root.id, child.kind
@@ -820,10 +827,11 @@ fn parse_stdlib_type_str(
             continue;
         }
         if fields.contains_key(&child.id) {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 child.header_span,
+                dialect.invalid_code,
                 format!(
                     "Type '{}' declares field '{}' more than once",
                     root.id, child.id
@@ -831,7 +839,21 @@ fn parse_stdlib_type_str(
             ));
             continue;
         }
-        if let Some(field_def) = parse_stdlib_field(path, source, &root.id, child, &mut diagnostics)
+        if child.id.starts_with('_') {
+            diagnostics.push(profile_error(
+                path,
+                source,
+                child.header_span,
+                dialect.reserved_code,
+                format!(
+                    "Field '{}' is reserved by the engine and cannot be declared in type '{}'",
+                    child.id, root.id
+                ),
+            ));
+            continue;
+        }
+        if let Some(field_def) =
+            parse_meta_field(path, source, &root.id, child, dialect, &mut diagnostics)
         {
             fields.insert(child.id.clone(), field_def);
         }
@@ -848,20 +870,22 @@ fn parse_stdlib_type_str(
     }
 }
 
-fn parse_stdlib_field(
+fn parse_meta_field(
     path: &str,
     source: &str,
     owner: &str,
     node: &Node,
+    dialect: Dialect,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<FieldDef> {
     let start_errors = diagnostics.len();
     let field_name = node.id.as_str();
     if !node.children.is_empty() {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             node.children[0].header_span,
+            dialect.invalid_code,
             format!("Field '{owner}.{field_name}' cannot contain child nodes"),
         ));
     }
@@ -882,10 +906,11 @@ fn parse_stdlib_field(
         match field.key.as_str() {
             "kind" => {
                 if seen_kind {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!("Field '{owner}.{field_name}' declares 'kind' more than once"),
                     ));
                     continue;
@@ -906,10 +931,11 @@ fn parse_stdlib_field(
                 };
                 match parsed {
                     Some(value) => kind = Some(value),
-                    None => diagnostics.push(stdlib_error(
+                    None => diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!(
                             "Field '{owner}.{field_name}' has unknown kind '{}'",
                             field.value.as_display()
@@ -919,44 +945,49 @@ fn parse_stdlib_field(
             }
             "required" => {
                 if seen_required {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!("Field '{owner}.{field_name}' declares 'required' more than once"),
                     ));
                 } else {
                     seen_required = true;
                     let owner_label = format!("field '{owner}.{field_name}'");
-                    required = parse_meta_bool(path, source, field, &owner_label, diagnostics);
+                    required =
+                        parse_meta_bool(path, source, field, &owner_label, dialect, diagnostics);
                 }
             }
             "many" => {
                 if seen_many {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!("Field '{owner}.{field_name}' declares 'many' more than once"),
                     ));
                 } else {
                     seen_many = true;
                     let owner_label = format!("field '{owner}.{field_name}'");
-                    many = parse_meta_bool(path, source, field, &owner_label, diagnostics);
+                    many = parse_meta_bool(path, source, field, &owner_label, dialect, diagnostics);
                 }
             }
             "acyclic" => {
                 if seen_acyclic {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!("Field '{owner}.{field_name}' declares 'acyclic' more than once"),
                     ));
                 } else {
                     seen_acyclic = true;
                     let owner_label = format!("field '{owner}.{field_name}'");
-                    acyclic = parse_meta_bool(path, source, field, &owner_label, diagnostics);
+                    acyclic =
+                        parse_meta_bool(path, source, field, &owner_label, dialect, diagnostics);
                 }
             }
             "values" | "target" | "role" => {
@@ -967,19 +998,21 @@ fn parse_stdlib_field(
                 };
                 match scalar_field_text(field) {
                     Some(value) if !value.is_empty() => slot.push(value.to_string()),
-                    Some(_) => diagnostics.push(stdlib_error(
+                    Some(_) => diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!(
                             "Attribute '{}' in field '{owner}.{field_name}' cannot be empty",
                             field.key
                         ),
                     )),
-                    None => diagnostics.push(stdlib_error(
+                    None => diagnostics.push(profile_error(
                         path,
                         source,
                         field.span,
+                        dialect.invalid_code,
                         format!(
                             "Attribute '{}' in field '{owner}.{field_name}' must be a scalar or string",
                             field.key
@@ -987,20 +1020,22 @@ fn parse_stdlib_field(
                     )),
                 }
             }
-            other => diagnostics.push(stdlib_error(
+            other => diagnostics.push(profile_error(
                 path,
                 source,
                 field.span,
+                dialect.invalid_code,
                 format!("Unknown attribute '{other}' in field '{owner}.{field_name}'"),
             )),
         }
     }
 
     if !seen_kind {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             node.header_span,
+            dialect.invalid_code,
             format!("Field '{owner}.{field_name}' is missing required attribute 'kind'"),
         ));
     }
@@ -1008,45 +1043,50 @@ fn parse_stdlib_field(
     if let Some(kind) = kind {
         if kind == FieldType::Enum {
             if values.is_empty() {
-                diagnostics.push(stdlib_error(
+                diagnostics.push(profile_error(
                     path,
                     source,
                     node.header_span,
+                    dialect.invalid_code,
                     format!("Enum field '{owner}.{field_name}' must declare at least one 'values'"),
                 ));
             }
         } else if !values.is_empty() {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 node.header_span,
+                dialect.invalid_code,
                 format!("Field '{owner}.{field_name}' declares 'values' but is not of kind enum"),
             ));
         }
         if kind != FieldType::Ref {
             if !targets.is_empty() {
-                diagnostics.push(stdlib_error(
+                diagnostics.push(profile_error(
                     path,
                     source,
                     node.header_span,
+                    dialect.invalid_code,
                     format!(
                         "Field '{owner}.{field_name}' declares 'target' but is not of kind ref"
                     ),
                 ));
             }
             if !roles.is_empty() {
-                diagnostics.push(stdlib_error(
+                diagnostics.push(profile_error(
                     path,
                     source,
                     node.header_span,
+                    dialect.invalid_code,
                     format!("Field '{owner}.{field_name}' declares 'role' but is not of kind ref"),
                 ));
             }
             if acyclic == Some(true) {
-                diagnostics.push(stdlib_error(
+                diagnostics.push(profile_error(
                     path,
                     source,
                     node.header_span,
+                    dialect.invalid_code,
                     format!(
                         "Field '{owner}.{field_name}' declares 'acyclic' but is not of kind ref"
                     ),
@@ -1070,35 +1110,45 @@ fn parse_stdlib_field(
     })
 }
 
-fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, Vec<Diagnostic>> {
-    let root = match parse_str(path, source) {
-        Ok(root) => root,
-        Err(mut errors) => {
-            for error in &mut errors {
-                error.code = "E-STDLIB-PARSE".to_string();
-            }
-            return Err(errors);
-        }
-    };
+fn parse_meta_coverage(
+    path: &str,
+    expected_id: &str,
+    source: &str,
+    dialect: Dialect,
+) -> Result<CoverageRule, Vec<Diagnostic>> {
+    let root = parse_document_for_profile(path, source, dialect)?;
 
     let mut diagnostics = Vec::new();
     let start_errors = diagnostics.len();
     if root.kind != "coverage" {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             root.header_span,
+            dialect.invalid_code,
             format!(
-                "Stdlib coverage file must have a root 'coverage' node, found '{}'",
+                "Profile coverage file must have a root 'coverage' node, found '{}'",
                 root.kind
+            ),
+        ));
+    } else if root.id != expected_id {
+        diagnostics.push(profile_error(
+            path,
+            source,
+            root.header_span,
+            dialect.invalid_code,
+            format!(
+                "Profile coverage file must declare rule '{expected_id}', found '{}'",
+                root.id
             ),
         ));
     }
     for child in &root.children {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             child.header_span,
+            dialect.invalid_code,
             format!(
                 "Coverage rule '{}' cannot contain child nodes (found '{}')",
                 root.id, child.kind
@@ -1131,10 +1181,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
                       field_node: &Field,
                       diagnostics: &mut Vec<Diagnostic>| {
         if *seen {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 field_node.span,
+                dialect.invalid_code,
                 format!(
                     "Coverage rule '{}' declares '{}' more than once",
                     root.id, field_node.key
@@ -1145,10 +1196,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
         *seen = true;
         match scalar_field_text(field_node) {
             Some(value) => *slot = Some(value.to_string()),
-            None => diagnostics.push(stdlib_error(
+            None => diagnostics.push(profile_error(
                 path,
                 source,
                 field_node.span,
+                dialect.invalid_code,
                 format!(
                     "Field '{}' in coverage rule '{}' must be a scalar or string",
                     field_node.key, root.id
@@ -1161,10 +1213,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
         match field_node.key.as_str() {
             "kind" => {
                 if seen_kind {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field_node.span,
+                        dialect.invalid_code,
                         format!("Coverage rule '{}' declares 'kind' more than once", root.id),
                     ));
                     continue;
@@ -1174,10 +1227,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
                     Some("requires_child") => kind = Some(CoverageKind::RequiresChild),
                     Some("requires_ref") => kind = Some(CoverageKind::RequiresRef),
                     Some("requires_incoming") => kind = Some(CoverageKind::RequiresIncoming),
-                    _ => diagnostics.push(stdlib_error(
+                    _ => diagnostics.push(profile_error(
                         path,
                         source,
                         field_node.span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' has unknown kind '{}'",
                             root.id,
@@ -1219,10 +1273,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             "field" => set_scalar(&mut field, &mut seen_field, field_node, &mut diagnostics),
             "message" => {
                 if seen_message {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field_node.span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' declares 'message' more than once",
                             root.id
@@ -1232,10 +1287,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
                     seen_message = true;
                     match quoted_string_field_text(field_node) {
                         Some(value) => message = Some(value.to_string()),
-                        None => diagnostics.push(stdlib_error(
+                        None => diagnostics.push(profile_error(
                             path,
                             source,
                             field_node.span,
+                            dialect.invalid_code,
                             format!(
                                 "Field 'message' in coverage rule '{}' must be a quoted string",
                                 root.id
@@ -1246,10 +1302,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             }
             "severity" => {
                 if seen_severity {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         field_node.span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' declares 'severity' more than once",
                             root.id
@@ -1260,10 +1317,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
                     match scalar_field_text(field_node) {
                         Some("error") => severity = Severity::Error,
                         Some("warning") => severity = Severity::Warning,
-                        _ => diagnostics.push(stdlib_error(
+                        _ => diagnostics.push(profile_error(
                             path,
                             source,
                             field_node.span,
+                            dialect.invalid_code,
                             format!(
                                 "Field 'severity' in coverage rule '{}' must be error or warning",
                                 root.id
@@ -1274,39 +1332,43 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             }
             "from_type" => match scalar_field_text(field_node) {
                 Some(value) if !value.is_empty() => from_types.push(value.to_string()),
-                Some(_) => diagnostics.push(stdlib_error(
+                Some(_) => diagnostics.push(profile_error(
                     path,
                     source,
                     field_node.span,
+                    dialect.invalid_code,
                     format!(
                         "Field 'from_type' in coverage rule '{}' cannot be empty",
                         root.id
                     ),
                 )),
-                None => diagnostics.push(stdlib_error(
+                None => diagnostics.push(profile_error(
                     path,
                     source,
                     field_node.span,
+                    dialect.invalid_code,
                     format!(
                         "Field 'from_type' in coverage rule '{}' must be a scalar or string",
                         root.id
                     ),
                 )),
             },
-            other => diagnostics.push(stdlib_error(
+            other => diagnostics.push(profile_error(
                 path,
                 source,
                 field_node.span,
+                dialect.invalid_code,
                 format!("Unknown field '{other}' in coverage rule '{}'", root.id),
             )),
         }
     }
 
     if !seen_kind {
-        diagnostics.push(stdlib_error(
+        diagnostics.push(profile_error(
             path,
             source,
             root.header_span,
+            dialect.invalid_code,
             format!(
                 "Coverage rule '{}' is missing required field 'kind'",
                 root.id
@@ -1318,10 +1380,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
         match rule_kind {
             CoverageKind::RequiresChild => {
                 if !non_empty(&source_type) || !non_empty(&child_type) {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         root.header_span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' (requires_child) requires source_type and child_type",
                             root.id
@@ -1331,10 +1394,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             }
             CoverageKind::RequiresRef => {
                 if !non_empty(&source_type) || !non_empty(&field) {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         root.header_span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' (requires_ref) requires source_type and field",
                             root.id
@@ -1344,10 +1408,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             }
             CoverageKind::RequiresIncoming => {
                 if !non_empty(&target_type) {
-                    diagnostics.push(stdlib_error(
+                    diagnostics.push(profile_error(
                         path,
                         source,
                         root.header_span,
+                        dialect.invalid_code,
                         format!(
                             "Coverage rule '{}' (requires_incoming) requires target_type",
                             root.id
@@ -1357,10 +1422,11 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
             }
         }
         if when_value.is_some() && when_field.is_none() {
-            diagnostics.push(stdlib_error(
+            diagnostics.push(profile_error(
                 path,
                 source,
                 root.header_span,
+                dialect.invalid_code,
                 format!(
                     "Coverage rule '{}' declares when_value without when_field",
                     root.id
@@ -1389,6 +1455,23 @@ fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, V
         severity,
         message,
     })
+}
+
+fn parse_stdlib_type_str(
+    path: &str,
+    expected_type: &str,
+    source: &str,
+) -> Result<TypeDef, Vec<Diagnostic>> {
+    parse_meta_type(path, expected_type, source, STDLIB_DIALECT)
+}
+
+fn parse_stdlib_coverage_str(path: &str, source: &str) -> Result<CoverageRule, Vec<Diagnostic>> {
+    let expected_id = path
+        .rsplit('/')
+        .next()
+        .and_then(|file| file.strip_suffix(".dall"))
+        .unwrap_or(path);
+    parse_meta_coverage(path, expected_id, source, STDLIB_DIALECT)
 }
 
 fn load_stdlib() -> Result<(BTreeMap<String, TypeDef>, Vec<CoverageRule>), Vec<Diagnostic>> {
@@ -1447,11 +1530,11 @@ pub fn try_merge_std(profile: &mut Profile) -> Result<(), Vec<Diagnostic>> {
 
 /// Merge the embedded standard library into `profile` when `use_std = true`.
 ///
-/// Compatibility wrapper around [`try_merge_std`]. `parse_profile_str` uses
-/// `try_merge_std` directly so malformed stdlib files surface as diagnostics;
-/// this infallible entry point panics only if the embedded stdlib is broken.
-/// User-defined types with the same name take precedence and merging is
-/// idempotent.
+/// Infallible compatibility wrapper around [`try_merge_std`]:
+/// [`assemble_profile`] uses `try_merge_std` directly so malformed stdlib files
+/// surface as diagnostics; this entry point panics only if the embedded stdlib
+/// is broken. User-defined types with the same name take precedence and
+/// merging is idempotent.
 pub fn merge_std(profile: &mut Profile) {
     if let Err(errors) = try_merge_std(profile) {
         panic!("embedded standard library is invalid: {errors:?}");
@@ -1462,38 +1545,44 @@ pub fn merge_std(profile: &mut Profile) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn defaults_apply() {
-        let profile = parse_profile_str("").unwrap();
-        assert_eq!(profile.project, "documentall");
-        assert!(!profile.use_std);
-        assert!(profile.types.is_empty());
+    fn meta(name: &str, use_std: bool) -> ProjectMeta {
+        ProjectMeta {
+            name: name.into(),
+            schema: 1,
+            use_std,
+        }
     }
 
-    #[test]
-    fn rejects_removed_pattern_field() {
-        let text = r#"
-[types.fr.fields.title]
-type = "string"
-pattern = ".*"
-"#;
-        let errors = parse_profile_str(text).unwrap_err();
-        assert!(errors.iter().any(|d| d.code == "E-PROFILE-PARSE"));
+    fn build(
+        meta: ProjectMeta,
+        types: &[(&str, &str)],
+        coverage: &[(&str, &str)],
+    ) -> Result<Profile, Vec<Diagnostic>> {
+        let mut map = BTreeMap::new();
+        let mut diagnostics = Vec::new();
+        for (name, source) in types {
+            match parse_type_dall(&format!("documentall/types/{name}.dall"), name, source) {
+                Ok(def) => {
+                    map.insert((*name).to_string(), def);
+                }
+                Err(mut errors) => diagnostics.append(&mut errors),
+            }
+        }
+        let mut rules = Vec::new();
+        for (name, source) in coverage {
+            match parse_coverage_dall(&format!("documentall/coverage/{name}.dall"), name, source) {
+                Ok(rule) => rules.push(rule),
+                Err(mut errors) => diagnostics.append(&mut errors),
+            }
+        }
+        if !diagnostics.is_empty() {
+            return Err(diagnostics);
+        }
+        assemble_profile(meta, map, rules)
     }
 
-    #[test]
-    fn rejects_reserved_fields() {
-        let text = r#"
-[types.fr.fields.hash]
-type = "string"
-"#;
-        let errors = parse_profile_str(text).unwrap_err();
-        assert!(errors.iter().any(|d| d.code == "E-PROFILE-RESERVED"));
-    }
-
-    #[test]
-    fn stdlib_meta_schema_parses_valid_type_and_coverage() {
-        let source = r#"type sample {
+    fn example_type() -> &'static str {
+        r#"type sample {
   label: "Sample type"
   allow_children: child_a
   allow_children: child_b
@@ -1518,8 +1607,81 @@ type = "string"
     acyclic: true
   }
 }
-"#;
-        let def = parse_stdlib_type_str("stdlib/sample.dall", "sample", source).unwrap();
+"#
+    }
+
+    #[test]
+    fn project_dall_requires_fixed_shape_and_schema_1() {
+        let meta = parse_project_dall(
+            PROFILE_FILE,
+            r#"project documentall {
+  name: "my-project"
+  schema: 1
+  use_std: true
+}
+"#,
+        )
+        .unwrap();
+        assert_eq!(meta.name, "my-project");
+        assert_eq!(meta.schema, 1);
+        assert!(meta.use_std);
+
+        let defaults = parse_project_dall(
+            PROFILE_FILE,
+            "project documentall {\n  name: \"p\"\n  schema: 1\n}\n",
+        )
+        .unwrap();
+        assert!(!defaults.use_std);
+
+        let cases = [
+            (
+                "project other {\n  name: \"x\"\n  schema: 1\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  schema: 1\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  name: \"x\"\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  name: \"x\"\n  schema: 2\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  name: x\n  schema: 1\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  name: \"x\"\n  schema: 1\n  extra: 1\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "project documentall {\n  name: \"x\"\n  schema: 1\n  use_std: maybe\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            ("project documentall {\n  name: \"x\"\n", "E-PROFILE-PARSE"),
+            (
+                "fr X {\n  title: \"not a profile\"\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+        ];
+        for (source, code) in cases {
+            let errors = parse_project_dall(PROFILE_FILE, source).expect_err(source);
+            assert!(
+                errors.iter().any(|d| d.code == code),
+                "{source}: {errors:?}"
+            );
+            assert!(errors.iter().all(|d| d.file == PROFILE_FILE));
+        }
+    }
+
+    #[test]
+    fn profile_type_and_coverage_meta_schema_are_validated() {
+        let def =
+            parse_type_dall("documentall/types/sample.dall", "sample", example_type()).unwrap();
         assert_eq!(def.label.as_deref(), Some("Sample type"));
         assert_eq!(
             def.allow_children,
@@ -1538,15 +1700,9 @@ type = "string"
         assert!(def.fields["link"].many);
         assert!(def.fields["link"].acyclic);
 
-        let no_children = r#"type empty {
-  allow_children: none
-
-  field title {
-    kind: string
-  }
-}
-"#;
-        let empty = parse_stdlib_type_str("stdlib/empty.dall", "empty", no_children).unwrap();
+        let no_children =
+            "type empty {\n  allow_children: none\n\n  field title {\n    kind: string\n  }\n}\n";
+        let empty = parse_type_dall("documentall/types/empty.dall", "empty", no_children).unwrap();
         assert_eq!(empty.allow_children, Some(Vec::new()));
         assert!(!empty.fields["title"].required);
 
@@ -1561,139 +1717,270 @@ type = "string"
   message: "Needs a parent"
 }
 "#;
-        let rule = parse_stdlib_coverage_str("stdlib/coverage/sample-rule.dall", coverage).unwrap();
+        let rule = parse_coverage_dall(
+            "documentall/coverage/sample-rule.dall",
+            "sample-rule",
+            coverage,
+        )
+        .unwrap();
         assert_eq!(rule.kind, CoverageKind::RequiresIncoming);
         assert_eq!(rule.target_type.as_deref(), Some("sample"));
         assert_eq!(rule.from_types, vec!["parent_a", "parent_b"]);
         assert_eq!(rule.severity, Severity::Warning);
         assert_eq!(rule.message.as_deref(), Some("Needs a parent"));
+
+        let syntax = parse_coverage_dall(
+            "documentall/coverage/bad.dall",
+            "bad",
+            "coverage bad {\n  # no\n}\n",
+        )
+        .unwrap_err();
+        assert!(syntax.iter().any(|d| d.code == "E-PROFILE-PARSE"));
+
+        let structural = [
+            ("type other {\n}\n", "sample", "E-PROFILE-INVALID"),
+            (
+                "type sample {\n  bogus: x\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field title {\n    required: true\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field title {\n    kind: widget\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field status {\n    kind: enum\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field title {\n    kind: string\n    mystery: true\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field title {\n    kind: string\n    values: x\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "type sample {\n  field title {\n    kind: string\n  }\n  weird child {\n  }\n}\n",
+                "sample",
+                "E-PROFILE-INVALID",
+            ),
+        ];
+        for (source, name, code) in structural {
+            let errors =
+                parse_type_dall("documentall/types/sample.dall", name, source).expect_err(source);
+            assert!(
+                errors.iter().any(|d| d.code == code),
+                "{source}: {errors:?}"
+            );
+            assert!(errors
+                .iter()
+                .all(|d| d.file == "documentall/types/sample.dall"));
+        }
+
+        let coverage_cases = [
+            ("coverage sample {\n}\n", "E-PROFILE-INVALID"),
+            ("coverage sample {\n  kind: other\n}\n", "E-PROFILE-INVALID"),
+            (
+                "coverage sample {\n  kind: requires_child\n  child_type: ac\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+            (
+                "coverage sample {\n  kind: requires_incoming\n  target_type: ac\n  bogus: x\n}\n",
+                "E-PROFILE-INVALID",
+            ),
+        ];
+        for (source, code) in coverage_cases {
+            let errors = parse_coverage_dall("documentall/coverage/sample.dall", "sample", source)
+                .expect_err(source);
+            assert!(
+                errors.iter().any(|d| d.code == code),
+                "{source}: {errors:?}"
+            );
+        }
     }
 
     #[test]
-    fn stdlib_meta_schema_reports_parse_and_structure_errors() {
-        let syntax_errors =
-            parse_stdlib_type_str("stdlib/broken.dall", "broken", "type broken {\n  # no\n}\n")
-                .unwrap_err();
-        assert!(syntax_errors.iter().any(|d| d.code == "E-STDLIB-PARSE"));
-        assert!(syntax_errors.iter().all(|d| d.file == "stdlib/broken.dall"));
+    fn reserved_fields_cannot_be_declared_by_profile() {
+        let errors = build(
+            meta("p", false),
+            &[(
+                "doc",
+                "type doc {\n  field _nid {\n    kind: string\n  }\n\n  field _hash {\n    kind: string\n  }\n}\n",
+            )],
+            &[],
+        )
+        .unwrap_err();
+        assert_eq!(
+            errors
+                .iter()
+                .filter(|d| d.code == "E-PROFILE-RESERVED")
+                .count(),
+            2
+        );
+    }
 
-        let cases: &[(&str, &str, &str)] = &[
-            (
-                "stdlib/wrong-root.dall",
-                "wrong-root",
-                r#"type other {
-}
-"#,
-            ),
-            (
-                "stdlib/unknown-root.dall",
-                "unknown",
-                r#"type unknown {
-  bogus: x
-}
-"#,
-            ),
-            (
-                "stdlib/missing-kind.dall",
-                "missing-kind",
-                r#"type missing_kind {
-  field title {
-    required: true
-  }
-}
-"#,
-            ),
-            (
-                "stdlib/unknown-kind.dall",
-                "unknown-kind",
-                r#"type unknown_kind {
-  field title {
-    kind: widget
-  }
-}
-"#,
-            ),
-            (
-                "stdlib/enum-empty.dall",
-                "enum-empty",
-                r#"type enum_empty {
-  field status {
-    kind: enum
-  }
-}
-"#,
-            ),
-            (
-                "stdlib/unknown-attribute.dall",
-                "unknown-attribute",
-                r#"type unknown_attribute {
-  field title {
-    kind: string
-    mystery: true
-  }
-}
-"#,
-            ),
-            (
-                "stdlib/values-non-enum.dall",
-                "values-non-enum",
-                r#"type values_non_enum {
-  field title {
-    kind: string
-    values: x
-  }
-}
-"#,
-            ),
-            (
-                "stdlib/children-field.dall",
-                "children-field",
-                r#"type children_field {
-  field title {
-    kind: string
-  }
-  weird child {
-  }
-}
-"#,
-            ),
-        ];
-        for (path, expected_type, source) in cases {
-            let errors = parse_stdlib_type_str(path, expected_type, source)
-                .expect_err(&format!("expected error for {path}"));
-            assert!(
-                errors.iter().any(|d| d.code == "E-STDLIB-INVALID"),
-                "{path}: {errors:?}"
-            );
-            assert!(errors.iter().all(|d| d.file == *path));
+    #[test]
+    fn stdlib_merges_user_override_wins_and_merge_is_idempotent() {
+        let profile = build(
+            meta("with-std", true),
+            &[(
+                "fr",
+                "type fr {\n  label: \"Custom FR\"\n\n  field status {\n    kind: enum\n    values: draft\n    values: approved\n  }\n\n  field only_this {\n    kind: string\n  }\n}\n",
+            )],
+            &[],
+        )
+        .unwrap();
+        assert!(profile.use_std);
+        assert_eq!(profile.types["fr"].label.as_deref(), Some("Custom FR"));
+        assert!(profile.types["fr"].fields.contains_key("only_this"));
+        assert!(!profile.types["fr"].fields.contains_key("title"));
+        assert!(profile.types.contains_key("ac"));
+        assert!(profile.types.contains_key("source"));
+        assert!(profile.types.contains_key("class"));
+        assert!(profile
+            .coverage
+            .iter()
+            .any(|rule| rule.kind == CoverageKind::RequiresChild
+                && rule.source_type.as_deref() == Some("fr")));
+        assert!(profile
+            .coverage
+            .iter()
+            .any(|rule| rule.kind == CoverageKind::RequiresIncoming
+                && rule.target_type.as_deref() == Some("obligation")));
+
+        let mut profile2 = profile.clone();
+        let coverage_len = profile2.coverage.len();
+        let types_len = profile2.types.len();
+        merge_std(&mut profile2);
+        assert_eq!(profile2.coverage.len(), coverage_len);
+        assert_eq!(profile2.types.len(), types_len);
+    }
+
+    #[test]
+    fn stdlib_contains_required_types_and_shapes() {
+        let profile = build(meta("std", true), &[], &[]).unwrap();
+        for kind in [
+            "fr",
+            "nfr",
+            "ac",
+            "adr",
+            "process",
+            "activity",
+            "rule",
+            "kpi",
+            "boundary",
+            "obligation",
+            "contract",
+            "risk",
+            "runbook",
+            "term",
+            "testcase",
+            "evidence",
+            "source",
+            "diagram",
+            "class",
+            "interface",
+            "component",
+            "actor",
+            "usecase",
+            "state",
+            "lifeline",
+            "entity",
+            "association",
+            "generalization",
+            "realization",
+            "dependency",
+            "include",
+            "message",
+            "transition",
+            "flow",
+        ] {
+            assert!(profile.types.contains_key(kind), "missing std type {kind}");
         }
+        let source = &profile.types["source"];
+        assert_eq!(source.fields["url"].field_type, FieldType::External);
+        assert!(source.fields["url"].required);
+        let diagram = &profile.types["diagram"];
+        assert_eq!(diagram.fields["kind"].field_type, FieldType::Enum);
+        assert!(diagram.fields["shows"].many);
+        assert_eq!(diagram.fields["shows"].targets, vec!["*"]);
+        assert_eq!(
+            profile.types["fr"].allow_children,
+            Some(vec!["ac".to_string()])
+        );
+        assert!(profile.types["adr"].fields["supersedes"].acyclic);
+        assert_eq!(profile.coverage.len(), 2);
+        let child_rule = &profile.coverage[0];
+        assert_eq!(child_rule.kind, CoverageKind::RequiresChild);
+        assert_eq!(
+            child_rule.message.as_deref(),
+            Some("An approved FR must have at least one child AC")
+        );
+        let incoming_rule = &profile.coverage[1];
+        assert_eq!(incoming_rule.kind, CoverageKind::RequiresIncoming);
+        assert_eq!(incoming_rule.from_types, vec!["fr", "adr"]);
+    }
 
-        let coverage_cases: &[(&str, &str)] = &[
+    #[test]
+    fn profile_coherence_is_validated() {
+        let cases = [
             (
-                "stdlib/coverage/missing-kind.dall",
-                "coverage sample {\n}\n",
+                "enum empty values",
+                vec![("doc", "type doc {\n  field status {\n    kind: enum\n  }\n}\n")],
+                vec![],
             ),
             (
-                "stdlib/coverage/unknown-kind.dall",
-                "coverage sample {\n  kind: other\n}\n",
+                "targets on non-ref",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n    target: doc\n  }\n}\n")],
+                vec![],
             ),
             (
-                "stdlib/coverage/missing-source.dall",
-                "coverage sample {\n  kind: requires_child\n  child_type: ac\n}\n",
+                "unknown ref target",
+                vec![("doc", "type doc {\n  field link {\n    kind: ref\n    target: missing\n  }\n}\n")],
+                vec![],
             ),
             (
-                "stdlib/coverage/unknown-field.dall",
-                "coverage sample {\n  kind: requires_incoming\n  target_type: ac\n  bogus: x\n}\n",
+                "coverage unknown source_type",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
+                vec![("rule", "coverage rule {\n  kind: requires_ref\n  source_type: nope\n  field: title\n}\n")],
+            ),
+            (
+                "coverage unknown target_type",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
+                vec![("rule", "coverage rule {\n  kind: requires_incoming\n  target_type: nope\n}\n")],
+            ),
+            (
+                "coverage unknown child_type",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
+                vec![("rule", "coverage rule {\n  kind: requires_child\n  source_type: doc\n  child_type: nope\n}\n")],
+            ),
+            (
+                "coverage missing field in source",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
+                vec![("rule", "coverage rule {\n  kind: requires_ref\n  source_type: doc\n  field: nope\n}\n")],
+            ),
+            (
+                "coverage missing when_field",
+                vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
+                vec![("rule", "coverage rule {\n  kind: requires_child\n  source_type: doc\n  child_type: doc\n  when_field: nope\n}\n")],
             ),
         ];
-        for (path, source) in coverage_cases {
-            let errors = parse_stdlib_coverage_str(path, source)
-                .expect_err(&format!("expected error for {path}"));
+        for (label, types, coverage) in cases {
+            let errors = build(meta("p", false), &types, &coverage).expect_err(label);
             assert!(
-                errors.iter().any(|d| d.code == "E-STDLIB-INVALID"),
-                "{path}: {errors:?}"
+                errors.iter().any(|d| d.code == "E-PROFILE-INVALID"),
+                "{label}: {errors:?}"
             );
-            assert!(errors.iter().all(|d| d.file == *path));
         }
     }
 }

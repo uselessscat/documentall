@@ -1,6 +1,8 @@
 fr FR-BROKEN-REF {
-  title: "Broken reference"
-  status: draft
-  statement: "Statement."
+  _nid: n_1f8e971dd8354155064a7c615567708c
+  _hash: h1_027cbbb755a63d873d8c891d272f9c12
   derives_from: @NO-EXISTE
+  statement: "Statement."
+  status: draft
+  title: "Broken reference"
 }

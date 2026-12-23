@@ -415,7 +415,7 @@ fn generated_v0_documents_roundtrip_losslessly_and_have_in_bounds_spans() {
 }
 
 #[test]
-fn apply_set_field_changes_only_target_value_dry_run_is_deterministic_and_check_stays_ok() {
+fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_stays_ok() {
     let dir = TempDir::new("apply");
     copy_dir_all(&demo_dir(), dir.path());
     let root = dir.path();
@@ -429,11 +429,10 @@ fn apply_set_field_changes_only_target_value_dry_run_is_deterministic_and_check_
         .iter()
         .find(|field| field.key == "priority")
         .expect("priority exists");
-    let value_start = priority.value_span.start;
-    let value_end = priority.value_span.end;
-    assert_eq!(&original[value_start..value_end], b"must");
+    let old_value = priority.value.as_display();
+    assert_eq!(old_value, "must");
 
-    let ops = r#"{"ops":[{"op":"set_field","id":"FR-14","field":"priority","value":"should"}]}"#;
+    let ops = r#"{"ops":[{"op":"set","id":"FR-14","field":"priority","value":{"kind":"bare","value":"should"}}]}"#;
 
     let dry_first = apply_ops(root, ops, false, Some("2026-12-22")).expect("valid dry-run");
     assert!(dry_first.dry_run);
@@ -459,30 +458,31 @@ fn apply_set_field_changes_only_target_value_dry_run_is_deterministic_and_check_
 
     let updated = fs::read(&fr_path).unwrap();
     assert_ne!(updated, original);
-    let new_value = b"should";
-    assert_eq!(
-        &updated[..value_start],
-        &original[..value_start],
-        "byte prefix before the value does not change"
-    );
-    assert_eq!(
-        &updated[value_start + new_value.len()..],
-        &original[value_end..],
-        "byte suffix after the value does not change"
-    );
-
-    let old_lines: Vec<&[u8]> = original.split(|byte| *byte == b'\n').collect();
-    let new_lines: Vec<&[u8]> = updated.split(|byte| *byte == b'\n').collect();
+    let old_text = String::from_utf8(original).unwrap();
+    let new_text = String::from_utf8(updated).unwrap();
+    let old_lines: Vec<&str> = old_text.lines().collect();
+    let new_lines: Vec<&str> = new_text.lines().collect();
     assert_eq!(old_lines.len(), new_lines.len());
     let changed: Vec<usize> = old_lines
         .iter()
         .zip(new_lines.iter())
         .enumerate()
-        .filter(|(_, (old, new))| old != new)
+        .filter(|(_, (a, b))| a != b)
         .map(|(idx, _)| idx)
         .collect();
-    assert_eq!(changed.len(), 1, "only one line must change");
-    assert_eq!(new_lines[changed[0]], b"  priority: should");
+    assert_eq!(
+        changed.len(),
+        2,
+        "only priority and _hash lines change: {changed:?}"
+    );
+    let changed_lines: Vec<&str> = changed.iter().map(|&idx| new_lines[idx]).collect();
+    assert!(
+        changed_lines.contains(&"  priority: should"),
+        "{changed_lines:?}"
+    );
+    assert!(changed_lines
+        .iter()
+        .any(|line| line.starts_with("  _hash: h1_")));
 
     let reloaded = load_project(root, Some("2026-12-22")).expect("demo reloads");
     let diagnostics = validate_project(&reloaded, Some("2026-12-22"));
@@ -490,4 +490,7 @@ fn apply_set_field_changes_only_target_value_dry_run_is_deterministic_and_check_
         diagnostics.is_empty(),
         "check must remain OK after applying: {diagnostics:?}"
     );
+    let fr = reloaded.find_node("FR-14").unwrap();
+    let hash = documentall::identity::explicit_hash(fr).unwrap();
+    assert_eq!(hash, documentall::identity::node_hash(fr));
 }

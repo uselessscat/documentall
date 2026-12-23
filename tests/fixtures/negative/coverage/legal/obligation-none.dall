@@ -1,5 +1,7 @@
 obligation OBL-NONE {
-  title: "Obligation without incoming reference"
-  status: active
+  _nid: n_4b04a2a11c5771b0b6f33c6cf819ec5e
+  _hash: h1_74d441ecdbfcc776433762c565c05f59
   statement: "Nobody references it."
+  status: active
+  title: "Obligation without incoming reference"
 }

@@ -24,11 +24,12 @@ pub fn check(
     let mut paths: Vec<String> = paths.to_vec();
 
     // Convenience: `documentall check examples/demo` from a parent directory
-    // treats a single directory containing documentall.toml as the root when
-    // --root was not given explicitly.
-    if !root_explicit && paths.len() == 1 && !root.join("documentall.toml").is_file() {
+    // treats a single directory containing documentall/project.dall as the
+    // root when --root was not given explicitly.
+    let profile_marker = crate::domain::profile::PROFILE_FILE;
+    if !root_explicit && paths.len() == 1 && !root.join(profile_marker).is_file() {
         let candidate = PathBuf::from(&paths[0]);
-        if candidate.is_dir() && candidate.join("documentall.toml").is_file() {
+        if candidate.is_dir() && candidate.join(profile_marker).is_file() {
             root = candidate;
             paths.clear();
         }

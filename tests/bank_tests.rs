@@ -6,10 +6,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value as JsonValue;
 
-use documentall::identity::{node_hash, node_nid};
-use documentall::model::{Diagnostic, Severity, Value};
+use documentall::format::serialize_document;
+use documentall::identity::{
+    explicit_hash, explicit_nid, is_valid_hash, is_valid_nid, materialize_hash, node_hash, set_nid,
+};
+use documentall::model::{Diagnostic, Node, Severity, Value};
 use documentall::profile::FieldType;
 use documentall::query;
+use documentall::syntax::parse_str;
 use documentall::validate::{load_project, validate_project, LoadedProject};
 
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -91,11 +95,48 @@ fn load_bank() -> LoadedProject {
     load_project(&bank_dir(), Some(AS_OF)).expect("examples/bank should load")
 }
 
+fn stamp_tree(node: &mut Node, prefix: &str, counter: &mut usize) {
+    *counter += 1;
+    let salt = prefix
+        .bytes()
+        .fold(0u128, |acc, b| acc.wrapping_add(b as u128));
+    let nid = format!("n_{:032x}", (*counter as u128) * 1000 + salt);
+    set_nid(node, &nid);
+    for child in &mut node.children {
+        stamp_tree(child, prefix, counter);
+    }
+    materialize_hash(node);
+}
+
+fn canonical_doc(source: &str, prefix: &str) -> String {
+    let mut node = parse_str("test.dall", source).expect("source parses");
+    let mut counter = 0usize;
+    stamp_tree(&mut node, prefix, &mut counter);
+    serialize_document(&node).expect("serializes")
+}
+
+fn write_negative_project(root: &Path, project_dall: &str, docs: &[(&str, &str)]) {
+    fs::create_dir_all(root.join("documentall/types")).unwrap();
+    fs::write(root.join("documentall/project.dall"), project_dall).unwrap();
+    for (rel, source) in docs {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, canonical_doc(source, "ab")).unwrap();
+    }
+}
+
 #[test]
 fn bank_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
     let project = load_bank();
     assert_eq!(project.profile.project, "documentall-bank");
     assert_eq!(project.files.len(), 7, "7 .dall files");
+    assert!(
+        project
+            .profile_files
+            .iter()
+            .any(|f| f.path == "documentall/project.dall"),
+        "profile files participate in the project"
+    );
 
     let diagnostics = validate_project(&project, Some(AS_OF));
     assert!(
@@ -245,20 +286,22 @@ fn bank_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
         Some("LEGAL.PRIV")
     );
 
-    // deterministic nid/hash across two independent loads.
+    // Explicit identity and local hashes are valid, unique and deterministic.
     let second = load_bank();
     let second_nodes = second.all_nodes();
     assert_eq!(nodes.len(), second_nodes.len());
+    let mut seen_nids = std::collections::BTreeSet::new();
     for (a, b) in nodes.iter().zip(second_nodes.iter()) {
         assert_eq!(a.id, b.id);
         assert_eq!(a.kind, b.kind);
-        assert_eq!(
-            node_nid(&project.profile.project, &a.kind, &a.id),
-            node_nid(&second.profile.project, &b.kind, &b.id)
-        );
-        assert!(node_nid(&project.profile.project, &a.kind, &a.id).starts_with("nid_"));
-        assert_eq!(node_hash(a), node_hash(b));
-        assert!(node_hash(a).starts_with("sha256:"));
+        let nid = explicit_nid(a).expect("_nid present");
+        assert!(is_valid_nid(nid), "{nid}");
+        assert!(seen_nids.insert(nid.to_string()), "duplicate nid {nid}");
+        assert_eq!(nid, explicit_nid(b).unwrap());
+        let hash = explicit_hash(a).expect("_hash present");
+        assert!(is_valid_hash(hash), "{hash}");
+        assert_eq!(hash, node_hash(a));
+        assert_eq!(hash, node_hash(b));
     }
 
     let gaps = query::trace_gaps(&project, Some(AS_OF));
@@ -461,17 +504,14 @@ fn source_negative_fixture_reports_expiry_digest_snapshot_and_pending() {
 fn broken_internal_links_block_graph_read_commands_with_json_envelope() {
     let dir = TempDir::new("blocking-links");
     let root = dir.path();
-    fs::write(
-        root.join("documentall.toml"),
-        "project = \"blocking-links\"\nuse_std = true\n",
-    )
-    .unwrap();
-    fs::create_dir_all(root.join("requirements")).unwrap();
-    fs::write(
-        root.join("requirements/FR-14.dall"),
-        "fr FR-14 {\n  title: \"Broken link\"\n  status: draft\n  statement: \"Nonexistent reference.\"\n  derives_from: @NO-EXISTE\n}\n",
-    )
-    .unwrap();
+    write_negative_project(
+        root,
+        "project documentall {\n  name: \"blocking-links\"\n  schema: 1\n  use_std: true\n}\n",
+        &[(
+            "requirements/FR-14.dall",
+            "fr FR-14 {\n  title: \"Broken link\"\n  status: draft\n  statement: \"Nonexistent reference.\"\n  derives_from: @NO-EXISTE\n}\n",
+        )],
+    );
 
     for args in [
         vec!["get", "FR-14", "--json"],

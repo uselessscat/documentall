@@ -1,4 +1,6 @@
 diagram D-BROKEN {
-  title: "Diagram with broken show"
+  _nid: n_4e6e3ea14e1003a15bc1b93df15fce7c
+  _hash: h1_fd15af0dc4e7176309967387f46e29b0
   shows: @NO-EXISTE
+  title: "Diagram with broken show"
 }

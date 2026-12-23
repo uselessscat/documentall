@@ -54,8 +54,11 @@ pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
 /// roles, targets, required/many flags and coverage rules).
 pub fn profile_schema_json(profile: &Profile) -> Value {
     json!({
+        "schema_version": 1,
         "project": profile.project,
+        "name": profile.project,
         "use_std": profile.use_std,
+        "reserved_fields": ["_nid", "_hash"],
         "types": &profile.types,
         "coverage": &profile.coverage,
     })

@@ -5,6 +5,7 @@
 //! Operations and the application layer receive the resulting [`LoadedProject`]
 //! instead of walking the filesystem themselves.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -12,7 +13,10 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::domain::model::{Diagnostic, Node, Span};
-use crate::domain::profile::{parse_profile_str, Profile, PROFILE_FILE};
+use crate::domain::profile::{
+    assemble_profile, parse_coverage_dall, parse_project_dall, parse_type_dall, Profile,
+    PROFILE_DIR, PROFILE_FILE,
+};
 use crate::domain::syntax::{parse_bytes, MAX_FILE_BYTES};
 
 const MAX_DIR_DEPTH: usize = 64;
@@ -25,9 +29,16 @@ pub struct LoadedFile {
 }
 
 #[derive(Clone, Debug, Serialize)]
+pub struct LoadedProfileFile {
+    pub path: String,
+    pub bytes: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct LoadedProject {
     pub root_dir: PathBuf,
     pub profile: Profile,
+    pub profile_files: Vec<LoadedProfileFile>,
     pub files: Vec<LoadedFile>,
 }
 
@@ -59,20 +70,189 @@ impl LoadedProject {
     }
 }
 
-/// Load `<root>/documentall.toml`. Calls `merge_std` when `use_std = true`.
-pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
-    let path = root.join(PROFILE_FILE);
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
+fn read_profile_file(
+    root: &Path,
+    relative: &str,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<String> {
+    let path = root.join(relative);
+    match fs::read_to_string(&path) {
+        Ok(text) => Some(text),
         Err(err) => {
-            return Err(vec![Diagnostic::error(
+            diagnostics.push(Diagnostic::error(
                 "E-PROFILE-MISSING",
-                format!("Could not read {PROFILE_FILE}: {err}"),
-                PROFILE_FILE,
-            )]);
+                format!("Could not read {relative}: {err}"),
+                relative,
+            ));
+            None
+        }
+    }
+}
+
+fn relative_profile_path(kind: &str, name: &str) -> String {
+    format!("{PROFILE_DIR}/{kind}/{name}.dall")
+}
+
+fn collect_meta_files(
+    root: &Path,
+    dir_name: &str,
+    diagnostics: &mut Vec<Diagnostic>,
+    profile_files: &mut Vec<LoadedProfileFile>,
+) -> Vec<(String, String, String)> {
+    let dir = root.join(PROFILE_DIR).join(dir_name);
+    let mut entries = Vec::new();
+    match fs::read_dir(&dir) {
+        Ok(reader) => {
+            for entry in reader {
+                match entry {
+                    Ok(entry) => entries.push(entry),
+                    Err(err) => diagnostics.push(Diagnostic::error(
+                        "E-IO",
+                        format!("Could not read profile directory {PROFILE_DIR}/{dir_name}: {err}"),
+                        format!("{PROFILE_DIR}/{dir_name}"),
+                    )),
+                }
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(err) => {
+            diagnostics.push(Diagnostic::error(
+                "E-IO",
+                format!("Could not read profile directory {PROFILE_DIR}/{dir_name}: {err}"),
+                format!("{PROFILE_DIR}/{dir_name}"),
+            ));
+            return Vec::new();
+        }
+    }
+    entries.sort_by_key(|entry| entry.file_name());
+    let mut out = Vec::new();
+    for entry in entries {
+        let file_name = entry.file_name().to_string_lossy().into_owned();
+        if file_name.starts_with('.') || !file_name.ends_with(".dall") {
+            continue;
+        }
+        let file_type = match entry.file_type() {
+            Ok(file_type) => file_type,
+            Err(err) => {
+                diagnostics.push(Diagnostic::error(
+                    "E-IO",
+                    format!("Could not inspect profile entry {PROFILE_DIR}/{dir_name}/{file_name}: {err}"),
+                    format!("{PROFILE_DIR}/{dir_name}/{file_name}"),
+                ));
+                continue;
+            }
+        };
+        if !file_type.is_file() || file_type.is_symlink() {
+            continue;
+        }
+        let Some(stem) = file_name.strip_suffix(".dall") else {
+            continue;
+        };
+        let relative = relative_profile_path(dir_name, stem);
+        match fs::read_to_string(root.join(&relative)) {
+            Ok(bytes) => {
+                profile_files.push(LoadedProfileFile {
+                    path: relative.clone(),
+                    bytes: bytes.clone(),
+                });
+                out.push((relative, stem.to_string(), bytes));
+            }
+            Err(err) => diagnostics.push(Diagnostic::error(
+                "E-PROFILE-MISSING",
+                format!("Could not read {relative}: {err}"),
+                relative,
+            )),
+        }
+    }
+    out
+}
+
+/// Load the profile from `<root>/documentall/` without touching `documentall.toml`.
+fn load_profile_bundle(root: &Path) -> Result<(Profile, Vec<LoadedProfileFile>), Vec<Diagnostic>> {
+    let mut diagnostics = Vec::new();
+    let mut profile_files = Vec::new();
+
+    let legacy = root.join("documentall.toml");
+    if legacy.exists() {
+        diagnostics.push(Diagnostic::error(
+            "E-PROFILE-INVALID",
+            "documentall.toml is not supported; use documentall/project.dall",
+            "documentall.toml",
+        ));
+    }
+
+    let Some(project_text) = read_profile_file(root, PROFILE_FILE, &mut diagnostics) else {
+        return Err(diagnostics);
+    };
+    profile_files.push(LoadedProfileFile {
+        path: PROFILE_FILE.to_string(),
+        bytes: project_text.clone(),
+    });
+
+    let meta = match parse_project_dall(PROFILE_FILE, &project_text) {
+        Ok(meta) => Some(meta),
+        Err(mut errors) => {
+            diagnostics.append(&mut errors);
+            None
         }
     };
-    parse_profile_str(&text)
+
+    let mut types = BTreeMap::new();
+    for (relative, name, source) in
+        collect_meta_files(root, "types", &mut diagnostics, &mut profile_files)
+    {
+        match parse_type_dall(&relative, &name, &source) {
+            Ok(def) => {
+                if types.insert(name.clone(), def).is_some() {
+                    diagnostics.push(Diagnostic::error(
+                        "E-PROFILE-INVALID",
+                        format!("Duplicate type '{name}' in profile"),
+                        relative,
+                    ));
+                }
+            }
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+
+    let mut coverage = Vec::new();
+    let mut coverage_ids = std::collections::BTreeSet::new();
+    for (relative, name, source) in
+        collect_meta_files(root, "coverage", &mut diagnostics, &mut profile_files)
+    {
+        match parse_coverage_dall(&relative, &name, &source) {
+            Ok(rule) => {
+                if !coverage_ids.insert(name.clone()) {
+                    diagnostics.push(Diagnostic::error(
+                        "E-PROFILE-INVALID",
+                        format!("Duplicate coverage rule '{name}' in profile"),
+                        relative,
+                    ));
+                    continue;
+                }
+                coverage.push(rule);
+            }
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+
+    if !diagnostics.is_empty() {
+        return Err(diagnostics);
+    }
+    let Some(meta) = meta else {
+        return Err(vec![Diagnostic::error(
+            "E-PROFILE-INVALID",
+            "Profile project metadata unavailable",
+            PROFILE_FILE,
+        )]);
+    };
+    let profile = assemble_profile(meta, types, coverage)?;
+    Ok((profile, profile_files))
+}
+
+/// Load `<root>/documentall/project.dall` and its types/coverage files.
+pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
+    load_profile_bundle(root).map(|(profile, _)| profile)
 }
 
 fn relative_display(path: &Path) -> String {
@@ -105,6 +285,9 @@ fn collect_doc_files(
         }
         if file_type.is_dir() {
             if depth >= MAX_DIR_DEPTH {
+                continue;
+            }
+            if depth == 0 && name == PROFILE_DIR {
                 continue;
             }
             if name.starts_with('.') || matches!(name.as_str(), "target" | "node_modules") {
@@ -150,11 +333,11 @@ fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
 pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
 
-    let profile = match load_profile(root) {
-        Ok(profile) => Some(profile),
+    let (profile, profile_files) = match load_profile_bundle(root) {
+        Ok((profile, profile_files)) => (Some(profile), Some(profile_files)),
         Err(mut errors) => {
             diagnostics.append(&mut errors);
-            None
+            (None, None)
         }
     };
 
@@ -231,6 +414,7 @@ pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, 
     Ok(LoadedProject {
         root_dir: root.to_path_buf(),
         profile,
+        profile_files: profile_files.unwrap_or_default(),
         files,
     })
 }
@@ -294,13 +478,19 @@ pub fn read_under_root(root: &Path, raw: &str) -> Option<Vec<u8>> {
 /// Deterministic project revision over a path-ordered manifest of files:
 /// for each file, `path` + NUL + exact bytes + NUL.
 pub fn project_revision(project: &LoadedProject) -> String {
-    let mut files: Vec<&LoadedFile> = project.files.iter().collect();
-    files.sort_by(|a, b| a.path.as_str().cmp(b.path.as_str()));
+    let mut manifest: Vec<(&str, &str)> = Vec::new();
+    for file in &project.files {
+        manifest.push((file.path.as_str(), file.bytes.as_str()));
+    }
+    for file in &project.profile_files {
+        manifest.push((file.path.as_str(), file.bytes.as_str()));
+    }
+    manifest.sort_by(|a, b| a.0.cmp(b.0));
     let mut hasher = Sha256::new();
-    for file in files {
-        hasher.update(file.path.as_bytes());
+    for (path, bytes) in manifest {
+        hasher.update(path.as_bytes());
         hasher.update(b"\0");
-        hasher.update(file.bytes.as_bytes());
+        hasher.update(bytes.as_bytes());
         hasher.update(b"\0");
     }
     format!("sha256:{}", hex::encode(hasher.finalize()))

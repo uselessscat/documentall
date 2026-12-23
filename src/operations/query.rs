@@ -7,7 +7,9 @@ use serde::Serialize;
 use serde_json::{json, Value as JsonValue};
 
 use crate::adapters::workspace::{load_profile, LoadedProject};
-use crate::domain::identity::{node_hash, node_nid, normalize_newlines};
+use crate::domain::identity::{
+    explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
+};
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
 use crate::operations::validate::{source_status, validate_project, SourceStatus};
 
@@ -49,13 +51,24 @@ fn field_json(field: &Field) -> JsonValue {
 pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
     let parent = project.parent_of(&node.id).map(|p| p.id.clone());
     let children: Vec<&str> = node.children.iter().map(|c| c.id.as_str()).collect();
-    let fields: Vec<JsonValue> = node.fields.iter().map(field_json).collect();
+    let fields: Vec<JsonValue> = node
+        .fields
+        .iter()
+        .filter(|field| !is_reserved_field(&field.key))
+        .map(field_json)
+        .collect();
+    let local_hash = node_hash(node);
+    let hash = explicit_hash(node)
+        .unwrap_or(local_hash.as_str())
+        .to_string();
+    let nid = explicit_nid(node).unwrap_or("").to_string();
     json!({
         "node": {
             "id": node.id,
             "kind": node.kind,
-            "nid": node_nid(&project.profile.project, &node.kind, &node.id),
-            "hash": node_hash(node),
+            "nid": nid,
+            "hash": hash,
+            "local_hash": local_hash,
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
@@ -456,7 +469,7 @@ pub fn context_for_as_of(
         };
     };
 
-    let nid = node_nid(&project.profile.project, &node.kind, &node.id);
+    let nid = explicit_nid(node).unwrap_or("").to_string();
     let hash = node_hash(node);
     let identity_text = format!(
         "id: {}\nkind: {}\nnid: {}\nhash: {}\nfile: {}\nspan: {}..{}\n",
@@ -477,8 +490,12 @@ pub fn context_for_as_of(
         });
     }
 
-    // Fields (prose is emitted complete and normalized).
-    for field in &node.fields {
+    // Fields (prose is emitted complete and normalized; reserved fields are hidden).
+    for field in node
+        .fields
+        .iter()
+        .filter(|field| !is_reserved_field(&field.key))
+    {
         let mut text = format!("field {}: {}", field.key, display_value(&field.value));
         if !text.ends_with('\n') {
             text.push('\n');
@@ -726,7 +743,7 @@ pub fn sources_report(project: &LoadedProject, as_of: Option<&str>) -> JsonValue
                 "id": node.id,
                 "kind": node.kind,
                 "file": node.file,
-                "nid": node_nid(&project.profile.project, &node.kind, &node.id),
+                "nid": explicit_nid(node).unwrap_or(""),
                 "status": source_status_label(&status),
                 "url": field_text(node, "url"),
                 "title": field_text(node, "title"),
@@ -744,8 +761,11 @@ pub fn sources_report(project: &LoadedProject, as_of: Option<&str>) -> JsonValue
 pub fn schema_json(root: &Path) -> Result<JsonValue, Vec<Diagnostic>> {
     let profile = load_profile(root)?;
     Ok(json!({
+        "schema_version": 1,
         "project": profile.project,
+        "name": profile.project,
         "use_std": profile.use_std,
+        "reserved_fields": ["_nid", "_hash"],
         "types": &profile.types,
         "coverage": &profile.coverage,
     }))

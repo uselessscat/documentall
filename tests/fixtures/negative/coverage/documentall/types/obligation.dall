@@ -1,0 +1,27 @@
+type obligation {
+  label: "Obligation"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    required: true
+    values: draft
+    values: active
+    values: superseded
+    values: deprecated
+  }
+
+  field statement {
+    kind: prose
+    required: true
+  }
+
+  field selfref {
+    kind: ref
+    target: obligation
+  }
+}

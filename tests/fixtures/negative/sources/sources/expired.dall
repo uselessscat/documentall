@@ -1,9 +1,11 @@
 source S-EXPIRED {
-  url: "https://example.com/expired"
-  title: "Expired source"
-  version: "v1"
+  _nid: n_e6292da30635146db4d3f3cb5bcde6c6
+  _hash: h1_7bc9c0f5d4bc07e5e1bc9b1636a9f405
   checked_at: 2020-01-01
-  valid_until: 2020-01-02
   digest: "sha256:adf782b454a610ca39f11b8a3f8e66d0e39db3fd2ac718d97a36b7109f1fa7ef"
   snapshot: "assets/snap.txt"
+  title: "Expired source"
+  url: "https://example.com/expired"
+  valid_until: 2020-01-02
+  version: "v1"
 }

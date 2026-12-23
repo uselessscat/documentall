@@ -1,4 +1,6 @@
 adr ADR-1 {
-  title: "ADR not allowed as endpoint"
+  _nid: n_77ca350c6e58dde9462afe7216f6e09f
+  _hash: h1_cb66610f6b9b247670f5ce0cbf161c86
   status: accepted
+  title: "ADR not allowed as endpoint"
 }

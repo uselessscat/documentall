@@ -1,6 +1,8 @@
 fr FR-NO-AC {
-  title: "Approved without AC"
-  status: approved
+  _nid: n_d88200c2ea733ff3a496bdd2c439c61b
+  _hash: h1_b7d839fd067d53a422a91955be62ff95
   priority: must
   statement: "Statement without acceptance criteria."
+  status: approved
+  title: "Approved without AC"
 }

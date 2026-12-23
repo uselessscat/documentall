@@ -7,7 +7,9 @@ use sha2::{Digest, Sha256};
 
 use crate::adapters::clock::validate_date_literal;
 use crate::adapters::workspace::{asset_exists_under_root, read_under_root, resolve_under_root};
-use crate::domain::identity::{node_nid, RESERVED_FIELDS};
+use crate::domain::identity::{
+    is_reserved_field, is_valid_hash, is_valid_nid, node_hash, RESERVED_HASH, RESERVED_NID,
+};
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType};
 
@@ -286,100 +288,8 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
     scan_unresolved_mentions(&nodes, &first_by_id, &file_texts, &mut diagnostics);
 
     for node in &nodes {
-        // Engine-wide reserved fields are checked before schema lookup.
-        for field in &node.fields {
-            if field.key == "hash" {
-                diagnostics.push(
-                    make_diag(
-                        &file_texts,
-                        &node.file,
-                        field.span,
-                        "E-RESERVED-FIELD",
-                        Severity::Error,
-                        "Field 'hash' is derived and cannot be written in the source".to_string(),
-                    )
-                    .on_node(node.id.clone())
-                    .on_field("hash"),
-                );
-            } else if field.key == "nid" {
-                let nid_value = match &field.value {
-                    Value::String { value } | Value::Bare { value } if !value.trim().is_empty() => {
-                        Some(value.clone())
-                    }
-                    Value::String { .. } | Value::Bare { .. } => None,
-                    _ => None,
-                };
-                let is_text = matches!(&field.value, Value::String { .. } | Value::Bare { .. });
-                match (is_text, nid_value) {
-                    (true, Some(value)) => {
-                        let expected = node_nid(&project.profile.project, &node.kind, &node.id);
-                        if value != expected {
-                            diagnostics.push(
-                                make_diag(
-                                    &file_texts,
-                                    &node.file,
-                                    field.span,
-                                    "E-NID-MISMATCH",
-                                    Severity::Error,
-                                    format!(
-                                        "declared nid '{}' does not match derived nid '{}'",
-                                        value, expected
-                                    ),
-                                )
-                                .on_node(node.id.clone())
-                                .on_field("nid"),
-                            );
-                        }
-                        if let Some(previous) = seen_nids.get(&value) {
-                            let message =
-                                format!("duplicate nid '{}' (already used by {})", value, previous);
-                            diagnostics.push(
-                                make_diag(
-                                    &file_texts,
-                                    &node.file,
-                                    field.span,
-                                    "E-NID-DUPLICATE",
-                                    Severity::Error,
-                                    message,
-                                )
-                                .on_node(node.id.clone())
-                                .on_field("nid"),
-                            );
-                        } else {
-                            seen_nids.insert(value, node.id.clone());
-                        }
-                    }
-                    (true, None) => {
-                        diagnostics.push(
-                            make_diag(
-                                &file_texts,
-                                &node.file,
-                                value_span(field),
-                                "E-FIELD-TYPE",
-                                Severity::Error,
-                                "Reserved field 'nid' cannot be empty".to_string(),
-                            )
-                            .on_node(node.id.clone())
-                            .on_field("nid"),
-                        );
-                    }
-                    (false, _) => {
-                        diagnostics.push(
-                            make_diag(
-                                &file_texts,
-                                &node.file,
-                                value_span(field),
-                                "E-FIELD-TYPE",
-                                Severity::Error,
-                                "Reserved field 'nid' must be String or Bare".to_string(),
-                            )
-                            .on_node(node.id.clone())
-                            .on_field("nid"),
-                        );
-                    }
-                }
-            }
-        }
+        // Explicit identity and local semantic hash are checked before schema lookup.
+        validate_node_identity(node, &file_texts, &mut seen_nids, &mut diagnostics);
 
         let Some(type_def) = project.profile.types.get(&node.kind) else {
             diagnostics.push(
@@ -423,7 +333,7 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
         let mut counts: HashMap<&str, usize> = HashMap::new();
 
         for field in &node.fields {
-            if RESERVED_FIELDS.contains(&field.key.as_str()) {
+            if is_reserved_field(&field.key) {
                 continue;
             }
             let Some(def) = type_def.fields.get(&field.key) else {
@@ -607,6 +517,194 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
 
     sort_diagnostics(&mut diagnostics);
     diagnostics
+}
+
+fn scalar_reserved_text(field: &Field) -> Option<&str> {
+    match &field.value {
+        Value::String { value } | Value::Bare { value } => Some(value.as_str()),
+        _ => None,
+    }
+}
+
+fn validate_node_identity(
+    node: &Node,
+    file_texts: &HashMap<String, &str>,
+    seen_nids: &mut HashMap<String, String>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for field in &node.fields {
+        if field.key.starts_with('_') && field.key != RESERVED_NID && field.key != RESERVED_HASH {
+            diagnostics.push(
+                make_diag(
+                    file_texts,
+                    &node.file,
+                    field.span,
+                    "E-RESERVED-NAME",
+                    Severity::Error,
+                    format!(
+                        "Reserved field name '{}' is invalid (only _nid and _hash are reserved)",
+                        field.key
+                    ),
+                )
+                .on_node(node.id.clone())
+                .on_field(field.key.clone()),
+            );
+        }
+    }
+
+    let nid_fields: Vec<&Field> = node
+        .fields
+        .iter()
+        .filter(|field| field.key == RESERVED_NID)
+        .collect();
+    if nid_fields.is_empty() {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                node_span(node),
+                "E-NID-MISSING",
+                Severity::Error,
+                format!(
+                    "Node '{}' is missing required reserved field '_nid'",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_NID),
+        );
+    } else if nid_fields.len() > 1 {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                nid_fields[1].span,
+                "E-FIELD-DUPLICATE",
+                Severity::Error,
+                format!(
+                    "Node '{}' declares reserved field '_nid' more than once",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_NID),
+        );
+    } else {
+        let field = nid_fields[0];
+        match scalar_reserved_text(field) {
+            Some(value) if is_valid_nid(value) => {
+                if let Some(previous) = seen_nids.get(value) {
+                    diagnostics.push(
+                        make_diag(
+                            file_texts,
+                            &node.file,
+                            field.span,
+                            "E-NID-DUPLICATE",
+                            Severity::Error,
+                            format!("duplicate _nid '{}' (already used by {})", value, previous),
+                        )
+                        .on_node(node.id.clone())
+                        .on_field(RESERVED_NID),
+                    );
+                } else {
+                    seen_nids.insert(value.to_string(), node.id.clone());
+                }
+            }
+            _ => diagnostics.push(
+                make_diag(
+                    file_texts,
+                    &node.file,
+                    field.span,
+                    "E-NID-INVALID",
+                    Severity::Error,
+                    format!(
+                        "Invalid '_nid' in '{}': expected 'n_' + 32 lowercase hex digits",
+                        node.id
+                    ),
+                )
+                .on_node(node.id.clone())
+                .on_field(RESERVED_NID),
+            ),
+        }
+    }
+
+    let hash_fields: Vec<&Field> = node
+        .fields
+        .iter()
+        .filter(|field| field.key == RESERVED_HASH)
+        .collect();
+    if hash_fields.is_empty() {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                node_span(node),
+                "E-HASH-MISSING",
+                Severity::Error,
+                format!(
+                    "Node '{}' is missing required reserved field '_hash'",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_HASH),
+        );
+    } else if hash_fields.len() > 1 {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                hash_fields[1].span,
+                "E-FIELD-DUPLICATE",
+                Severity::Error,
+                format!(
+                    "Node '{}' declares reserved field '_hash' more than once",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_HASH),
+        );
+    } else {
+        let field = hash_fields[0];
+        match scalar_reserved_text(field) {
+            Some(value) if is_valid_hash(value) => {
+                let expected = node_hash(node);
+                if value != expected {
+                    diagnostics.push(
+                        make_diag(
+                            file_texts,
+                            &node.file,
+                            field.span,
+                            "E-HASH-MISMATCH",
+                            Severity::Error,
+                            format!(
+                                "declared _hash '{}' does not match recalculated '{}'",
+                                value, expected
+                            ),
+                        )
+                        .on_node(node.id.clone())
+                        .on_field(RESERVED_HASH),
+                    );
+                }
+            }
+            _ => diagnostics.push(
+                make_diag(
+                    file_texts,
+                    &node.file,
+                    field.span,
+                    "E-HASH-INVALID",
+                    Severity::Error,
+                    format!(
+                        "Invalid '_hash' in '{}': expected 'h1_' + 32 lowercase hex digits",
+                        node.id
+                    ),
+                )
+                .on_node(node.id.clone())
+                .on_field(RESERVED_HASH),
+            ),
+        }
+    }
 }
 
 fn extract_mentions(text: &str) -> Vec<&str> {

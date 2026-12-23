@@ -1,8 +1,10 @@
 source S-PENDING {
-  url: "https://example.com/pending"
-  title: "Pending source"
+  _nid: n_df52c7fcc2ea09b5f674a7e6778ef466
+  _hash: h1_700c17e4995657999130e1a557013c1d
   checked_at: 2026-01-01
-  valid_until: 2027-01-01
   digest: "sha256:adf782b454a610ca39f11b8a3f8e66d0e39db3fd2ac718d97a36b7109f1fa7ef"
   snapshot: "assets/snap.txt"
+  title: "Pending source"
+  url: "https://example.com/pending"
+  valid_until: 2027-01-01
 }
