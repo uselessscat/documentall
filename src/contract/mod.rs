@@ -1,0 +1,66 @@
+//! Machine-readable contract: uniform JSON envelope and serialization helpers.
+
+use serde_json::{json, Value};
+
+use crate::domain::model::Diagnostic;
+use crate::domain::profile::Profile;
+
+pub const VERSION: &str = "0.1";
+
+pub fn envelope(
+    ok: bool,
+    data: Value,
+    diagnostics: &[Diagnostic],
+    revision: Option<&str>,
+) -> Value {
+    json!({
+        "ok": ok,
+        "version": VERSION,
+        "revision": revision,
+        "data": data,
+        "diagnostics": diagnostics,
+    })
+}
+
+pub fn output_json(ok: bool, data: Value, diagnostics: &[Diagnostic], revision: Option<&str>) {
+    let value = envelope(ok, data, diagnostics, revision);
+    println!(
+        "{}",
+        serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
+    );
+}
+
+pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
+    let location = match (diagnostic.file.as_str(), diagnostic.line, diagnostic.column) {
+        ("", _, _) => String::new(),
+        (file, Some(line), Some(column)) => format!("{file}:{line}:{column}"),
+        (file, Some(line), None) => format!("{file}:{line}"),
+        (file, _, _) => file.to_string(),
+    };
+    if location.is_empty() {
+        format!("{}: {}", diagnostic.code, diagnostic.message)
+    } else {
+        format!("{location} {}: {}", diagnostic.code, diagnostic.message)
+    }
+}
+
+pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
+    for diagnostic in diagnostics {
+        println!("{}", format_diagnostic(diagnostic));
+    }
+}
+
+/// Deterministic JSON schema description of the profile (types, fields,
+/// roles, targets, required/many flags and coverage rules).
+pub fn profile_schema_json(profile: &Profile) -> Value {
+    json!({
+        "project": profile.project,
+        "use_std": profile.use_std,
+        "types": &profile.types,
+        "coverage": &profile.coverage,
+    })
+}
+
+pub fn pretty_json(value: &Value) -> String {
+    serde_json::to_string_pretty(value).unwrap_or_else(|_| "{}".to_string())
+}

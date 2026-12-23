@@ -1,0 +1,21 @@
+type class {
+  label: "UML class"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field stereotype {
+    kind: string
+  }
+
+  field attributes {
+    kind: string
+    many: true
+  }
+}

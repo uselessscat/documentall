@@ -1,0 +1,5 @@
+adr ADR-CYC-A {
+  title: "Cycle A"
+  status: accepted
+  supersedes: @ADR-CYC-B
+}

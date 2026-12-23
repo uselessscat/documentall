@@ -1,0 +1,24 @@
+type event_contract {
+  label: "Event contract"
+  allow_children: scenario
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: deprecated
+  }
+
+  field channel {
+    kind: string
+  }
+
+  field schema {
+    kind: asset
+  }
+}

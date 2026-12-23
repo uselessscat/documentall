@@ -1,0 +1,18 @@
+type term {
+  label: "Glossary term"
+
+  field term {
+    kind: string
+    required: true
+  }
+
+  field definition {
+    kind: prose
+    required: true
+  }
+
+  field synonyms {
+    kind: string
+    many: true
+  }
+}

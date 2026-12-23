@@ -1,0 +1,6 @@
+fr FR-BROKEN-REF {
+  title: "Broken reference"
+  status: draft
+  statement: "Statement."
+  derives_from: @NO-EXISTE
+}

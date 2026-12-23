@@ -1,0 +1,26 @@
+type rule {
+  label: "Business rule"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  field applies_to {
+    kind: ref
+    many: true
+    target: activity
+  }
+}

@@ -1,0 +1,15 @@
+type include {
+  label: "Use case inclusion"
+
+  field from {
+    kind: ref
+    required: true
+    target: usecase
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: usecase
+  }
+}

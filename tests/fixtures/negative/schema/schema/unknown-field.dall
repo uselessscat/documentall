@@ -1,0 +1,6 @@
+fr FR-UNKNOWN-FIELD {
+  title: "Unknown field"
+  status: draft
+  statement: "Statement."
+  bogus: "x"
+}

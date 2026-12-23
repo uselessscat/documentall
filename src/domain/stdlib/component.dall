@@ -1,0 +1,24 @@
+type component {
+  label: "Component"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field provided_interfaces {
+    kind: ref
+    many: true
+    target: interface
+  }
+
+  field required_interfaces {
+    kind: ref
+    many: true
+    target: interface
+  }
+}

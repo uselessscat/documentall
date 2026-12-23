@@ -1,0 +1,29 @@
+type diagram {
+  label: "Diagram"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field kind {
+    kind: enum
+    values: class
+    values: component
+    values: sequence
+    values: activity
+    values: state
+    values: usecase
+    values: process
+  }
+
+  field statement {
+    kind: prose
+  }
+
+  field shows {
+    kind: ref
+    many: true
+    target: "*"
+  }
+}

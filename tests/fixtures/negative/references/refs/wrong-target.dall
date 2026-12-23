@@ -1,0 +1,6 @@
+fr FR-WRONG-TARGET {
+  title: "Wrong target type"
+  status: draft
+  statement: "Statement."
+  derives_from: @ADR-1
+}

@@ -1,0 +1,2 @@
+project = "neg-schema"
+use_std = true

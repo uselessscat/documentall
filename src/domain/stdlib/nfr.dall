@@ -1,0 +1,55 @@
+type nfr {
+  label: "Non-functional requirement"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    required: true
+    values: draft
+    values: approved
+    values: rejected
+    values: deprecated
+  }
+
+  field category {
+    kind: enum
+    values: performance
+    values: security
+    values: usability
+    values: reliability
+    values: maintainability
+    values: other
+  }
+
+  field statement {
+    kind: prose
+    required: true
+  }
+
+  field metric {
+    kind: string
+  }
+
+  field target {
+    kind: string
+  }
+
+  field relates {
+    kind: ref
+    many: true
+    target: adr
+    target: obligation
+    target: risk
+    target: contract
+    target: process
+    role: constrained_by
+    role: satisfies
+    role: refines
+    role: depends_on
+    role: relates_to
+  }
+}

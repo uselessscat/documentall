@@ -1,0 +1,15 @@
+type scenario {
+  label: "Scenario"
+
+  field statement {
+    kind: prose
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: deprecated
+  }
+}

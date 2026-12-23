@@ -1,0 +1,4 @@
+adr ADR-1 {
+  title: "ADR not allowed as endpoint"
+  status: accepted
+}

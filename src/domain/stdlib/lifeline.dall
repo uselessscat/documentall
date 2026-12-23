@@ -1,0 +1,21 @@
+type lifeline {
+  label: "Lifeline"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field represents {
+    kind: ref
+    target: actor
+    target: component
+    target: class
+    target: entity
+    target: interface
+  }
+}

@@ -1,0 +1,34 @@
+type runbook {
+  label: "Runbook"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  field statement {
+    kind: prose
+    required: true
+  }
+
+  field owner {
+    kind: string
+  }
+
+  field relates {
+    kind: ref
+    many: true
+    target: process
+    target: activity
+    target: rule
+    target: contract
+    target: source
+  }
+}

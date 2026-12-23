@@ -1,0 +1,5 @@
+fr FR-BAD-ENUM {
+  title: "Invalid enum"
+  status: nope
+  statement: "Statement."
+}

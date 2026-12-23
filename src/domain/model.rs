@@ -1,0 +1,211 @@
+//! Shared semantic model and diagnostics for documentall.
+
+use serde::{Deserialize, Serialize};
+
+/// Byte range, half-open, inside a single source file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
+}
+
+impl Span {
+    pub fn new(start: usize, end: usize) -> Self {
+        Self { start, end }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Diagnostic {
+    pub code: String,
+    pub severity: Severity,
+    pub message: String,
+    pub file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+}
+
+impl Diagnostic {
+    pub fn error(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        file: impl Into<String>,
+    ) -> Self {
+        Self {
+            code: code.into(),
+            severity: Severity::Error,
+            message: message.into(),
+            file: file.into(),
+            span: None,
+            line: None,
+            column: None,
+            node: None,
+            field: None,
+        }
+    }
+
+    pub fn warning(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        file: impl Into<String>,
+    ) -> Self {
+        Self {
+            severity: Severity::Warning,
+            ..Self::error(code, message, file)
+        }
+    }
+
+    pub fn at_span(mut self, span: Span) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    pub fn at_line_col(mut self, line: usize, column: usize) -> Self {
+        self.line = Some(line);
+        self.column = Some(column);
+        self
+    }
+
+    pub fn on_node(mut self, node: impl Into<String>) -> Self {
+        self.node = Some(node.into());
+        self
+    }
+
+    pub fn on_field(mut self, field: impl Into<String>) -> Self {
+        self.field = Some(field.into());
+        self
+    }
+}
+
+/// Compute 1-based line and column for a byte offset in UTF-8 text.
+pub fn line_col(text: &str, offset: usize) -> (usize, usize) {
+    let upto = offset.min(text.len());
+    let mut line = 1usize;
+    let mut col = 1usize;
+    for (idx, ch) in text.char_indices() {
+        if idx >= upto {
+            break;
+        }
+        if ch == '\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RefValue {
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Value {
+    String { value: String },
+    Bare { value: String },
+    Ref { id: String, role: Option<String> },
+    Prose { value: String },
+}
+
+impl Value {
+    pub fn as_display(&self) -> String {
+        match self {
+            Value::String { value } => value.clone(),
+            Value::Bare { value } => value.clone(),
+            Value::Ref { id, role } => match role {
+                Some(role) => format!("@{id} as {role}"),
+                None => format!("@{id}"),
+            },
+            Value::Prose { value } => value.clone(),
+        }
+    }
+
+    pub fn ref_parts(&self) -> Option<(&str, Option<&str>)> {
+        match self {
+            Value::Ref { id, role } => Some((id.as_str(), role.as_deref())),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Field {
+    pub key: String,
+    pub value: Value,
+    pub span: Span,
+    pub key_span: Span,
+    pub value_span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Node {
+    pub kind: String,
+    pub id: String,
+    pub span: Span,
+    pub header_span: Span,
+    pub fields: Vec<Field>,
+    pub children: Vec<Node>,
+    pub file: String,
+}
+
+impl Node {
+    /// All nodes in pre-order (root first, then children).
+    pub fn walk<'a>(&'a self, out: &mut Vec<&'a Node>) {
+        let mut stack = vec![self];
+        while let Some(node) = stack.pop() {
+            out.push(node);
+            for child in node.children.iter().rev() {
+                stack.push(child);
+            }
+        }
+    }
+
+    pub fn find(&self, id: &str) -> Option<&Node> {
+        let mut stack = vec![self];
+        while let Some(node) = stack.pop() {
+            if node.id == id {
+                return Some(node);
+            }
+            for child in node.children.iter().rev() {
+                stack.push(child);
+            }
+        }
+        None
+    }
+
+    pub fn parent_of(&self, id: &str) -> Option<&Node> {
+        let mut stack: Vec<(&Node, Option<&Node>)> = vec![(self, None)];
+        while let Some((node, parent)) = stack.pop() {
+            if let Some(parent) = parent {
+                if node.id == id {
+                    return Some(parent);
+                }
+            }
+            for child in node.children.iter().rev() {
+                stack.push((child, Some(node)));
+            }
+        }
+        None
+    }
+}

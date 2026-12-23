@@ -1,0 +1,4 @@
+adr ADR-1 {
+  title: "Target ADR"
+  status: accepted
+}

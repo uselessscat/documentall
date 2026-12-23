@@ -1,0 +1,20 @@
+type legal {
+  label: "Legal framework"
+  allow_children: obligation
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  field source {
+    kind: asset
+  }
+}

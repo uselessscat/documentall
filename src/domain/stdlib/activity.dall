@@ -1,0 +1,35 @@
+type activity {
+  label: "Activity"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field owner {
+    kind: string
+  }
+
+  field actor {
+    kind: ref
+    many: true
+    target: actor
+    target: component
+    target: process
+  }
+
+  field follows {
+    kind: ref
+    many: true
+    target: activity
+  }
+
+  field next {
+    kind: ref
+    target: activity
+  }
+}

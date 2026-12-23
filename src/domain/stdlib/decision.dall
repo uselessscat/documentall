@@ -1,0 +1,24 @@
+type decision {
+  label: "Process decision"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field condition {
+    kind: string
+  }
+
+  field outgoing {
+    kind: ref
+    many: true
+    target: activity
+    target: decision
+    target: boundary
+  }
+}

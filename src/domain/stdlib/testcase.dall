@@ -1,0 +1,43 @@
+type testcase {
+  label: "Test case"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  field kind {
+    kind: enum
+    values: unit
+    values: integration
+    values: e2e
+    values: manual
+    values: other
+  }
+
+  field verifies {
+    kind: ref
+    many: true
+    target: fr
+    target: nfr
+    target: ac
+  }
+
+  field evidence {
+    kind: ref
+    many: true
+    target: evidence
+  }
+}

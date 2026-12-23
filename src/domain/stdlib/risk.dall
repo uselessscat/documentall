@@ -1,0 +1,48 @@
+type risk {
+  label: "Risk"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    values: open
+    values: mitigated
+    values: accepted
+    values: closed
+  }
+
+  field severity {
+    kind: enum
+    values: low
+    values: medium
+    values: high
+    values: critical
+  }
+
+  field statement {
+    kind: prose
+    required: true
+  }
+
+  field mitigation {
+    kind: prose
+  }
+
+  field owner {
+    kind: string
+  }
+
+  field relates {
+    kind: ref
+    many: true
+    target: fr
+    target: nfr
+    target: adr
+    target: contract
+    target: process
+    target: obligation
+  }
+}

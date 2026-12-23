@@ -1,0 +1,8 @@
+source S-NO-SNAPSHOT {
+  url: "https://example.com/no-snapshot"
+  title: "Source without snapshot"
+  version: "v1"
+  checked_at: 2026-01-01
+  valid_until: 2027-01-01
+  digest: "sha256:adf782b454a610ca39f11b8a3f8e66d0e39db3fd2ac718d97a36b7109f1fa7ef"
+}

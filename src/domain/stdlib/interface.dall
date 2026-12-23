@@ -1,0 +1,22 @@
+type interface {
+  label: "Interface"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field attributes {
+    kind: string
+    many: true
+  }
+
+  field methods {
+    kind: string
+    many: true
+  }
+}

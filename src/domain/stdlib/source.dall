@@ -1,0 +1,41 @@
+type source {
+  label: "External source"
+
+  field url {
+    kind: external
+    required: true
+  }
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field publisher {
+    kind: string
+  }
+
+  field version {
+    kind: string
+  }
+
+  field checked_at {
+    kind: date
+  }
+
+  field valid_until {
+    kind: date
+  }
+
+  field digest {
+    kind: string
+  }
+
+  field snapshot {
+    kind: asset
+  }
+
+  field notes {
+    kind: prose
+  }
+}

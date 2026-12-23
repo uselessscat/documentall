@@ -1,0 +1,5 @@
+adr ADR-BAD-DATE {
+  title: "Invalid date"
+  status: accepted
+  date: 2026-02-30
+}

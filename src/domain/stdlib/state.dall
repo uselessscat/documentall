@@ -1,0 +1,20 @@
+type state {
+  label: "State"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field initial {
+    kind: bool
+  }
+
+  field terminal {
+    kind: bool
+  }
+}

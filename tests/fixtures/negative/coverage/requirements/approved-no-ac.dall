@@ -1,0 +1,6 @@
+fr FR-NO-AC {
+  title: "Approved without AC"
+  status: approved
+  priority: must
+  statement: "Statement without acceptance criteria."
+}

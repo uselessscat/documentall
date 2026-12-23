@@ -1,0 +1,27 @@
+type flow {
+  label: "Activity flow"
+
+  field from {
+    kind: ref
+    required: true
+    target: activity
+    target: decision
+    target: boundary
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: activity
+    target: decision
+    target: boundary
+  }
+
+  field condition {
+    kind: string
+  }
+
+  field statement {
+    kind: string
+  }
+}

@@ -1,0 +1,41 @@
+type association {
+  label: "Association"
+
+  field from {
+    kind: ref
+    required: true
+    target: class
+    target: entity
+    target: component
+    target: interface
+    target: actor
+    target: usecase
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: class
+    target: entity
+    target: component
+    target: interface
+    target: actor
+    target: usecase
+  }
+
+  field multiplicity_from {
+    kind: string
+  }
+
+  field multiplicity_to {
+    kind: string
+  }
+
+  field role {
+    kind: string
+  }
+
+  field statement {
+    kind: string
+  }
+}

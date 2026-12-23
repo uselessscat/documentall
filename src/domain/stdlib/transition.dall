@@ -1,0 +1,27 @@
+type transition {
+  label: "Transition"
+
+  field from {
+    kind: ref
+    required: true
+    target: state
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: state
+  }
+
+  field event {
+    kind: string
+  }
+
+  field guard {
+    kind: string
+  }
+
+  field statement {
+    kind: string
+  }
+}

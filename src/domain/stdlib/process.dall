@@ -1,0 +1,40 @@
+type process {
+  label: "Process"
+  allow_children: activity
+  allow_children: decision
+  allow_children: rule
+  allow_children: kpi
+  allow_children: boundary
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: prose
+  }
+
+  field scope {
+    kind: scalar
+  }
+
+  field description {
+    kind: prose
+  }
+
+  field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  field owner {
+    kind: string
+  }
+
+  field bpmn {
+    kind: asset
+  }
+}

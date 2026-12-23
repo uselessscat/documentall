@@ -1,0 +1,22 @@
+project = "neg-coverage"
+use_std = true
+
+[types.obligation]
+label = "Obligation"
+
+[types.obligation.fields.title]
+type = "string"
+required = true
+
+[types.obligation.fields.status]
+type = "enum"
+values = ["draft", "active", "superseded", "deprecated"]
+required = true
+
+[types.obligation.fields.statement]
+type = "prose"
+required = true
+
+[types.obligation.fields.selfref]
+type = "ref"
+targets = ["obligation"]

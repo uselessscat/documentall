@@ -1,0 +1,45 @@
+type evidence {
+  label: "Evidence"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field kind {
+    kind: enum
+    values: test_report
+    values: review
+    values: screenshot
+    values: document
+    values: other
+  }
+
+  field date {
+    kind: date
+  }
+
+  field artifact {
+    kind: asset
+  }
+
+  field digest {
+    kind: string
+  }
+
+  field source {
+    kind: ref
+    many: true
+    target: source
+  }
+
+  field testcase {
+    kind: ref
+    many: true
+    target: testcase
+  }
+}

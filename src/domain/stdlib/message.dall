@@ -1,0 +1,23 @@
+type message {
+  label: "Message"
+
+  field from {
+    kind: ref
+    required: true
+    target: lifeline
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: lifeline
+  }
+
+  field order {
+    kind: scalar
+  }
+
+  field statement {
+    kind: string
+  }
+}

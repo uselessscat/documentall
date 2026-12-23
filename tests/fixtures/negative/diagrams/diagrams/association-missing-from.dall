@@ -1,0 +1,3 @@
+association A-NO-FROM {
+  to: @CLASS-1
+}

@@ -1,0 +1,23 @@
+type realization {
+  label: "Realization"
+
+  field from {
+    kind: ref
+    required: true
+    target: class
+    target: component
+    target: interface
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: class
+    target: component
+    target: interface
+  }
+
+  field statement {
+    kind: string
+  }
+}

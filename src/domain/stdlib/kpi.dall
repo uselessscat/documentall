@@ -1,0 +1,61 @@
+type kpi {
+  label: "Indicator"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field metric {
+    kind: string
+  }
+
+  field unit {
+    kind: string
+  }
+
+  field target {
+    kind: number
+  }
+
+  field window {
+    kind: string
+  }
+
+  field aggregation {
+    kind: scalar
+  }
+
+  field comparison {
+    kind: enum
+    values: lt
+    values: lte
+    values: gt
+    values: gte
+    values: eq
+  }
+
+  field threshold {
+    kind: number
+  }
+
+  field window_days {
+    kind: number
+  }
+
+  field owner {
+    kind: string
+  }
+
+  field source {
+    kind: ref
+    target: activity
+    target: process
+    target: kpi
+    target: rule
+  }
+}

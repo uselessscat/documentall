@@ -1,0 +1,12 @@
+type actor {
+  label: "Actor"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+}

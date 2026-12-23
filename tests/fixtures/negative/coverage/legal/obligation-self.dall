@@ -1,0 +1,6 @@
+obligation OBL-SELF {
+  title: "Self-referencing obligation"
+  status: active
+  statement: "It only references itself."
+  selfref: @OBL-SELF
+}

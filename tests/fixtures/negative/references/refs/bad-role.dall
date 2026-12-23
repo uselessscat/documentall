@@ -1,0 +1,6 @@
+fr FR-BAD-ROLE {
+  title: "Invalid role"
+  status: draft
+  statement: "Statement."
+  relates: @ADR-1 as rol_invalido
+}

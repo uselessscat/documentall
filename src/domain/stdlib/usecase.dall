@@ -1,0 +1,18 @@
+type usecase {
+  label: "Use case"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field actors {
+    kind: ref
+    many: true
+    target: actor
+  }
+}

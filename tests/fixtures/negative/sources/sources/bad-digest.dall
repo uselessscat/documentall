@@ -1,0 +1,9 @@
+source S-BAD-DIGEST {
+  url: "https://example.com/bad-digest"
+  title: "Source with incorrect digest"
+  version: "v1"
+  checked_at: 2026-01-01
+  valid_until: 2027-01-01
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  snapshot: "assets/snap.txt"
+}

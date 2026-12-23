@@ -1,0 +1,29 @@
+type generalization {
+  label: "Generalization"
+
+  field from {
+    kind: ref
+    required: true
+    target: class
+    target: interface
+    target: entity
+    target: component
+    target: state
+    target: usecase
+  }
+
+  field to {
+    kind: ref
+    required: true
+    target: class
+    target: interface
+    target: entity
+    target: component
+    target: state
+    target: usecase
+  }
+
+  field statement {
+    kind: string
+  }
+}

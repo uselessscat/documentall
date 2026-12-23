@@ -1,0 +1,83 @@
+type adr {
+  label: "Architecture decision"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field status {
+    kind: enum
+    required: true
+    values: proposed
+    values: accepted
+    values: rejected
+    values: superseded
+    values: deprecated
+  }
+
+  field statement {
+    kind: prose
+  }
+
+  field context {
+    kind: prose
+  }
+
+  field area {
+    kind: scalar
+  }
+
+  field options {
+    kind: scalar
+    many: true
+  }
+
+  field chosen {
+    kind: scalar
+  }
+
+  field outcome {
+    kind: prose
+  }
+
+  field decision {
+    kind: prose
+  }
+
+  field consequences {
+    kind: prose
+  }
+
+  field date {
+    kind: date
+  }
+
+  field supersedes {
+    kind: ref
+    target: adr
+    acyclic: true
+  }
+
+  field relates {
+    kind: ref
+    many: true
+    target: obligation
+    target: fr
+    target: nfr
+    target: risk
+    target: contract
+    target: adr
+    role: constrained_by
+    role: satisfies
+    role: refines
+    role: depends_on
+    role: relates_to
+  }
+
+  field source {
+    kind: ref
+    many: true
+    target: source
+  }
+}

@@ -1,0 +1,10 @@
+coverage obligation-active-covered {
+  kind: requires_incoming
+  target_type: obligation
+  when_field: status
+  when_value: active
+  from_type: fr
+  from_type: adr
+  severity: error
+  message: "An active obligation must be referenced by an FR or an ADR"
+}

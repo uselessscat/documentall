@@ -1,0 +1,21 @@
+type boundary {
+  label: "Boundary / handoff"
+
+  field title {
+    kind: string
+    required: true
+  }
+
+  field statement {
+    kind: string
+  }
+
+  field next {
+    kind: ref
+    target: process
+  }
+
+  field owner {
+    kind: string
+  }
+}

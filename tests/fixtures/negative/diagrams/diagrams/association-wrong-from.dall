@@ -1,0 +1,5 @@
+association A-WRONG-FROM {
+  from: @ADR-1
+  to: @CLASS-1
+  statement: "From a disallowed type."
+}

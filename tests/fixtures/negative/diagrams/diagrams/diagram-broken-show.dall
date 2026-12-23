@@ -1,0 +1,4 @@
+diagram D-BROKEN {
+  title: "Diagram with broken show"
+  shows: @NO-EXISTE
+}

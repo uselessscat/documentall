@@ -1,0 +1,5 @@
+obligation OBL-NONE {
+  title: "Obligation without incoming reference"
+  status: active
+  statement: "Nobody references it."
+}
