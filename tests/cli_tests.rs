@@ -69,7 +69,7 @@ fn copy_dir_all(src: &Path, dst: &Path) {
 }
 
 fn run(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_documentall"))
+    Command::new(env!("CARGO_BIN_EXE_dall"))
         .current_dir(root)
         .args(args)
         .output()
@@ -1333,7 +1333,7 @@ fn help_and_version_json_envelopes_and_fmt_help() {
     assert_eq!(help_json["ok"], true);
     assert_eq!(help_json["revision"], Value::Null);
     let text = help_json["data"]["help"].as_str().unwrap();
-    assert!(text.contains("documentall"));
+    assert!(text.contains("dall"));
     assert!(text.contains("fmt"));
 
     for args in [vec!["--help"], vec!["-h"]] {
@@ -1341,7 +1341,7 @@ fn help_and_version_json_envelopes_and_fmt_help() {
         assert_eq!(exit_code(&output), 0, "args={args:?}");
         let stdout = String::from_utf8_lossy(&output.stdout);
         for expected in [
-            "documentall",
+            "dall",
             "Usage:",
             "Commands:",
             "check",
@@ -1369,7 +1369,7 @@ fn help_and_version_json_envelopes_and_fmt_help() {
         assert_eq!(exit_code(&output), 0, "args={args:?}");
         assert_eq!(
             String::from_utf8_lossy(&output.stdout).trim(),
-            "documentall 0.1.0"
+            "dall 0.1.0"
         );
     }
     let version = run(root, &["--version", "--json"]);

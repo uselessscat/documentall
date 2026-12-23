@@ -87,7 +87,7 @@ fn copy_dir_all(src: &Path, dst: &Path) {
 }
 
 fn run(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_documentall"))
+    Command::new(env!("CARGO_BIN_EXE_dall"))
         .arg("--root")
         .arg(root)
         .args(args)
@@ -236,9 +236,9 @@ fn check_reports_ack_states_and_strict_promotes_warnings_to_errors() {
     let current = subtree_hash(root, "FR-14");
     let message = found["message"].as_str().unwrap();
     assert!(message.contains(&current), "{message}");
-    assert!(message.contains("documentall context FR-14"), "{message}");
+    assert!(message.contains("dall context FR-14"), "{message}");
     assert!(
-        message.contains(&format!("documentall ack FR-14 --at {current}")),
+        message.contains(&format!("dall ack FR-14 --at {current}")),
         "{message}"
     );
 
@@ -271,7 +271,7 @@ fn check_reports_ack_states_and_strict_promotes_warnings_to_errors() {
     );
     assert!(message.contains(&current), "{message}");
     assert!(message.contains("ADR.PRIV-2.relates"), "{message}");
-    assert!(message.contains("documentall context FR-14"), "{message}");
+    assert!(message.contains("dall context FR-14"), "{message}");
     let stale_strict = run(root, &["check", "--strict", "--json"]);
     assert_eq!(exit_code(&stale_strict), 1);
     assert_eq!(

@@ -256,7 +256,7 @@ impl AckIndex {
 
 /// Human-readable suggestion appended to acknowledgement diagnostics.
 pub fn ack_hint(id: &str, subtree_hash: &str) -> String {
-    format!("run `documentall context {id}` and then `documentall ack {id} --at {subtree_hash}`")
+    format!("run `dall context {id}` and then `dall ack {id} --at {subtree_hash}`")
 }
 
 /// One acknowledged node in the `ack` result.
@@ -362,7 +362,7 @@ pub fn ack_nodes(
             return Err(vec![ack_error(
                 E_ACK_HASH_MISMATCH,
                 format!(
-                    "Node '{id}' has subtree hash '{}' but '{at}' was acknowledged; read it again (`documentall context {id}`)",
+                    "Node '{id}' has subtree hash '{}' but '{at}' was acknowledged; read it again (`dall context {id}`)",
                     entry.subtree_hash
                 ),
                 Some(id),

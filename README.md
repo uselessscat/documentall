@@ -4,6 +4,15 @@ Structured, queryable and verifiable documentation for humans and agents: requir
 
 ## Quickstart
 
+Global install (`dall` executable; package name `documentall`):
+
+```bash
+cargo install --path .
+dall --version
+```
+
+Local build:
+
 ```bash
 cargo run -- --root examples/demo check
 cargo run -- --root examples/demo check --json

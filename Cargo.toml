@@ -5,6 +5,11 @@ edition = "2021"
 rust-version = "1.85"
 description = "Local, structured, verifiable documentation for systems and agents"
 license = "MIT"
+repository = "https://github.com/uselessscat/documentall"
+
+[[bin]]
+name = "dall"
+path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }

@@ -73,7 +73,7 @@ fn has_code_for(diagnostics: &[Diagnostic], code: &str, node: &str) -> bool {
 }
 
 fn run_bin(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_documentall"))
+    Command::new(env!("CARGO_BIN_EXE_dall"))
         .arg("--root")
         .arg(root)
         .args(args)

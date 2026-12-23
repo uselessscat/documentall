@@ -22,7 +22,7 @@ Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "documentall",
+    name = "dall",
     version = env!("CARGO_PKG_VERSION"),
     about = "structured, verifiable documentation",
     disable_help_subcommand = true,

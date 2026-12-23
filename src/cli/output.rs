@@ -206,7 +206,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 let needed = pending_ids("ack_needed");
                 if !stale.is_empty() || !needed.is_empty() {
                     println!(
-                        "pending acknowledgements: stale [{}] missing [{}] (run `documentall ack <ID> --at <subtree_hash>`)",
+                        "pending acknowledgements: stale [{}] missing [{}] (run `dall ack <ID> --at <subtree_hash>`)",
                         stale.join(", "),
                         needed.join(", ")
                     );

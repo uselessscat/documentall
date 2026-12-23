@@ -29,7 +29,7 @@ pub fn run() -> i32 {
     // errors, so pre-scan argv to honor it in any position.
     let json_hint = raw.iter().any(|arg| arg == "--json");
 
-    let cli = match Cli::try_parse_from(std::iter::once("documentall".to_string()).chain(raw)) {
+    let cli = match Cli::try_parse_from(std::iter::once("dall".to_string()).chain(raw)) {
         Ok(cli) => cli,
         Err(err) => return handle_parse_error(err, json_hint),
     };
