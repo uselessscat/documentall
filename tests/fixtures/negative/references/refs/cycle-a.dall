@@ -1,6 +1,8 @@
-adr ADR-CYC-A {
+use _std::docs::adr
+
+_std::docs::adr ADR-CYC-A {
   _nid: n_547b462d95474129a3235363ddedf431
-  _hash: h1_22359ef795c1afa70d1c92d225a66775
+  _hash: h1_955008d5c498dbe6d4504d43a534e19e
   status: accepted
   supersedes: @ADR-CYC-B
   title: "Cycle A"

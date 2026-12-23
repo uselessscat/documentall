@@ -5,11 +5,12 @@ use std::path::Path;
 
 use crate::adapters::workspace::load_project;
 use crate::domain::model::{Diagnostic, Severity};
+use crate::domain::profile::STD_SOURCE_TYPE;
 use crate::operations::{query, validate};
 
 use super::{prepare_as_of, prepare_root, ExitPolicy, Outcome};
 
-pub fn sources(base_root: &Path, raw_as_of: Option<&str>) -> Outcome {
+pub fn sources(base_root: &Path, raw_as_of: Option<&str>, strict: bool) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
@@ -26,7 +27,7 @@ pub fn sources(base_root: &Path, raw_as_of: Option<&str>) -> Outcome {
     let source_ids: BTreeSet<String> = project
         .all_nodes()
         .into_iter()
-        .filter(|node| node.kind == "source")
+        .filter(|node| node.kind == STD_SOURCE_TYPE)
         .map(|node| node.id.clone())
         .collect();
     let diagnostics: Vec<Diagnostic> = validate::validate_project(&project, Some(&as_of))
@@ -42,6 +43,7 @@ pub fn sources(base_root: &Path, raw_as_of: Option<&str>) -> Outcome {
                 || diagnostic.severity == Severity::Error
         })
         .collect();
+    let diagnostics = ExitPolicy::apply_strict(diagnostics, strict);
     let ok = !ExitPolicy::has_errors(&diagnostics);
     let data = query::sources_report(&project, Some(&as_of));
     Outcome::completed(ok, data, diagnostics, Some(revision))

@@ -1,23 +1,23 @@
-type message {
+_type _std::docs::message {
   label: "Message"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: lifeline
+    target: _std::docs::lifeline
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: lifeline
+    target: _std::docs::lifeline
   }
 
-  field order {
+  _field order {
     kind: scalar
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

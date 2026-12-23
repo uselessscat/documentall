@@ -1,6 +1,8 @@
-source S-BAD-DIGEST {
+use _std::docs::source
+
+_std::docs::source S-BAD-DIGEST {
   _nid: n_0eeccbc8fdb55f99957e45a1cef6fa05
-  _hash: h1_dc4f2041977cfb81b05ba40841133161
+  _hash: h1_939d9d772eafc3ac161226cb5eea9d05
   checked_at: 2026-01-01
   digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
   snapshot: "assets/snap.txt"

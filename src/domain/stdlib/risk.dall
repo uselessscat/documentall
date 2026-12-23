@@ -1,12 +1,12 @@
-type risk {
+_type _std::docs::risk {
   label: "Risk"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: open
     values: mitigated
@@ -14,7 +14,7 @@ type risk {
     values: closed
   }
 
-  field severity {
+  _field severity {
     kind: enum
     values: low
     values: medium
@@ -22,27 +22,27 @@ type risk {
     values: critical
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field mitigation {
+  _field mitigation {
     kind: prose
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 
-  field relates {
+  _field relates {
     kind: ref
     many: true
-    target: fr
-    target: nfr
-    target: adr
-    target: contract
-    target: process
-    target: obligation
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::adr
+    target: _std::docs::contract
+    target: _std::docs::process
+    target: _std::docs::obligation
   }
 }

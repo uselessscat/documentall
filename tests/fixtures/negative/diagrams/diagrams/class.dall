@@ -1,5 +1,7 @@
-class CLASS-1 {
+use _std::docs::class
+
+_std::docs::class CLASS-1 {
   _nid: n_cbdd36cb0932e6404911fe788b370660
-  _hash: h1_8cdd2ca5429a7b836fba51ad5fc7c7b7
+  _hash: h1_21078781a6ea4b425cec33f75dac5e9b
   title: "Class"
 }

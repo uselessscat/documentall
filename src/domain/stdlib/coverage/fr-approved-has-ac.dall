@@ -1,9 +1,9 @@
-coverage fr-approved-has-ac {
+_coverage _std::coverage::fr_approved_has_ac {
   kind: requires_child
-  source_type: fr
+  source_type: _std::docs::fr
   when_field: status
   when_value: approved
-  child_type: ac
+  child_type: _std::docs::ac
   severity: error
   message: "An approved FR must have at least one child AC"
 }

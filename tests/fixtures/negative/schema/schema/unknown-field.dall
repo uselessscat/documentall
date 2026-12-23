@@ -1,6 +1,8 @@
-fr FR-UNKNOWN-FIELD {
+use _std::docs::fr
+
+_std::docs::fr FR-UNKNOWN-FIELD {
   _nid: n_59c595c6951f10dc8932b92ae9ab05b1
-  _hash: h1_98dacb154f00c0de4a1e5af6e0a4880d
+  _hash: h1_d498fefa0901db9762ac421e58b92c50
   bogus: "x"
   statement: "Statement."
   status: draft

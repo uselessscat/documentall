@@ -10,12 +10,11 @@ use similar::TextDiff;
 
 use crate::adapters::fs_store::write_all_atomic;
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
-use crate::domain::format::{
-    canonical_prose_content, is_bare_token, is_id_token, serialize_document,
-};
+use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
 use crate::domain::identity::{generate_nid, materialize_hash, RESERVED_NID};
-use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
+use crate::operations::ack::{AckIndex, AckPreview};
 use crate::operations::query::{impact_of, project_revision};
 use crate::operations::validate::validate_project;
 
@@ -26,6 +25,13 @@ pub struct ApplyResult {
     pub diff: String,
     pub diagnostics: Vec<Diagnostic>,
     pub impact: Vec<JsonValue>,
+    /// Nodes whose `_ack` no longer matches their current subtree hash after
+    /// the batch. `apply` never rewrites `_ack`: acknowledging is an explicit
+    /// `ack` operation.
+    pub stale_acks: Vec<AckPreview>,
+    /// Nodes that require an `_ack` (children or incoming references) and do
+    /// not declare one after the batch.
+    pub ack_needed: Vec<AckPreview>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -143,7 +149,7 @@ impl RawValue {
                     .ok_or_else(|| "bare value requires 'value'".to_string())?;
                 if !is_bare_token(&value) {
                     return Err(format!(
-                        "invalid bare value '{value}': expected [A-Za-z0-9_.:+-]+"
+                        "invalid bare value '{value}': expected [A-Za-z0-9_.+-]+ segments joined by '::'"
                     ));
                 }
                 Ok(Value::Bare { value })
@@ -190,6 +196,7 @@ impl RawValue {
 struct WorkFile {
     path: String,
     original: String,
+    imports: Vec<Import>,
     root: Node,
     touched: bool,
 }
@@ -218,6 +225,19 @@ fn apply_error(
     field: Option<&str>,
 ) -> Diagnostic {
     apply_code("E-APPLY", message, file, id, field)
+}
+
+fn reject_reserved_id(id: &str, path: &str) -> Result<(), Diagnostic> {
+    if id.starts_with('_') {
+        return Err(apply_code(
+            "E-RESERVED-NAME",
+            format!("Reserved ID '{id}': user IDs cannot start with '_'"),
+            path,
+            Some(id),
+            None,
+        ));
+    }
+    Ok(())
 }
 
 fn reject_reserved_field(field: &str, path: &str, id: &str) -> Result<(), Diagnostic> {
@@ -607,14 +627,39 @@ fn apply_create(
         )
     })?;
     let path = work[file_idx].path.clone();
-    if !profile.types.contains_key(kind) {
-        return Err(apply_error(
-            format!("Unknown type '{kind}'"),
+    if crate::domain::syntax::PROFILE_KINDS.contains(&kind) {
+        return Err(apply_code(
+            "E-RESERVED-NAME",
+            format!("Reserved profile kind '{kind}' cannot be used to create a document node"),
             &path,
             Some(parent),
             None,
         ));
     }
+    if !profile.types.contains_key(kind) {
+        return Err(apply_error(
+            format!("Unknown canonical type '{kind}'"),
+            &path,
+            Some(parent),
+            None,
+        ));
+    }
+    if let Some(type_def) = profile.types.get(kind) {
+        if let Some(owner) = type_def.owner.as_deref() {
+            if !has_ancestor_kind(work, parent, owner) {
+                return Err(apply_code(
+                    "E-LOCAL-TYPE-OUTSIDE",
+                    format!(
+                        "Local type '{kind}' is private to '{owner}' and can only be created inside an instance of '{owner}'"
+                    ),
+                    &path,
+                    Some(id),
+                    None,
+                ));
+            }
+        }
+    }
+    reject_reserved_id(id, &path)?;
     if !is_id_token(id) {
         return Err(apply_error(
             format!("Invalid node ID '{id}'"),
@@ -669,12 +714,17 @@ fn apply_create(
     let mut new_node = Node {
         kind: kind.to_string(),
         id: id.to_string(),
+        components: Vec::new(),
         span: Span::default(),
         header_span: Span::default(),
         fields: node_fields,
         children: Vec::new(),
         file: path.clone(),
     };
+    // A created node never receives an `_ack`: acknowledging is an explicit act
+    // and `apply` never writes `_ack`. The node is reported in `ack_needed`
+    // when it requires one (children, or an incoming reference created in the
+    // same batch); a new leaf stays acknowledgement-free.
     materialize_hash(&mut new_node);
 
     let parent_node = find_node_mut(work, parent).expect("parent exists");
@@ -700,6 +750,30 @@ fn apply_create(
     }
     work[file_idx].touched = true;
     Ok(())
+}
+
+/// True when some ancestor of `id` (or `id` itself) has kind `kind`.
+fn has_ancestor_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
+    fn walk(node: &Node, id: &str, kind: &str, seen: &mut bool) -> bool {
+        if node.id == id {
+            *seen = true;
+            return node.kind == kind;
+        }
+        for child in &node.children {
+            if walk(child, id, kind, seen) {
+                return true;
+            }
+        }
+        false
+    }
+    for file in files {
+        let mut seen = false;
+        let found = walk(&file.root, id, kind, &mut seen);
+        if seen {
+            return found;
+        }
+    }
+    false
 }
 
 fn apply_move(
@@ -833,6 +907,7 @@ fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), 
     let file_idx = find_file_index(work, id)
         .ok_or_else(|| apply_error(format!("Node '{id}' does not exist"), "", Some(id), None))?;
     let path = work[file_idx].path.clone();
+    reject_reserved_id(new_id, &path)?;
     if !is_id_token(new_id) {
         return Err(apply_error(
             format!("Invalid new node ID '{new_id}'"),
@@ -960,6 +1035,22 @@ pub fn apply_ops_with_expect(
     as_of: Option<&str>,
     expected_revision: Option<&str>,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
+    apply_ops_with_options(root, ops_json, write, as_of, expected_revision, false)
+}
+
+/// Apply a batch of semantic operations.
+///
+/// `strict` promotes every candidate warning (including pending `_ack`
+/// diagnostics) to an error: nothing is written and the command fails. Without
+/// `strict`, warnings are reported in `diagnostics` and the write proceeds.
+pub fn apply_ops_with_options(
+    root: &Path,
+    ops_json: &str,
+    write: bool,
+    as_of: Option<&str>,
+    expected_revision: Option<&str>,
+    strict: bool,
+) -> Result<ApplyResult, Vec<Diagnostic>> {
     let parsed: OpsFile = match serde_json::from_str(ops_json) {
         Ok(parsed) => parsed,
         Err(err) => {
@@ -993,6 +1084,7 @@ pub fn apply_ops_with_expect(
         .map(|file| WorkFile {
             path: file.path.clone(),
             original: file.bytes.clone(),
+            imports: file.imports.clone(),
             root: file.root.clone(),
             touched: false,
         })
@@ -1006,7 +1098,11 @@ pub fn apply_ops_with_expect(
     let mut canonical: Vec<Option<String>> = vec![None; work.len()];
     for (idx, file) in work.iter().enumerate() {
         if file.touched {
-            let text = serialize_document(&file.root)
+            let parsed = ParsedFile {
+                imports: file.imports.clone(),
+                root: file.root.clone(),
+            };
+            let text = serialize_file(&parsed)
                 .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
             canonical[idx] = Some(text);
         }
@@ -1020,22 +1116,40 @@ pub fn apply_ops_with_expect(
         .map(|(idx, (orig, wf))| LoadedFile {
             path: wf.path.clone(),
             bytes: canonical[idx].clone().unwrap_or_else(|| orig.bytes.clone()),
+            imports: wf.imports.clone(),
             root: wf.root.clone(),
         })
         .collect();
     let candidate = LoadedProject {
         root_dir: project.root_dir.clone(),
         profile: project.profile.clone(),
+        config: project.config.clone(),
+        config_path: project.config_path.clone(),
+        config_bytes: project.config_bytes.clone(),
         profile_files: project.profile_files.clone(),
         files: candidate_files,
     };
-    let diagnostics = validate_project(&candidate, as_of);
+    let mut diagnostics = validate_project(&candidate, as_of);
+    if strict {
+        for diagnostic in &mut diagnostics {
+            if diagnostic.severity == Severity::Warning {
+                diagnostic.severity = Severity::Error;
+            }
+        }
+    }
     if diagnostics
         .iter()
         .any(|diagnostic| diagnostic.severity == Severity::Error)
     {
         return Err(diagnostics);
     }
+
+    // Acknowledgement preview: `apply` never writes `_ack`, so every node whose
+    // subtree hash moved (and every node that still lacks a required `_ack`) is
+    // reported for an explicit `ack`.
+    let ack_index = AckIndex::build(&candidate);
+    let stale_acks = ack_index.stale();
+    let ack_needed = ack_index.missing();
 
     let mut impact_ids: BTreeSet<String> = BTreeSet::new();
     for op in &parsed.ops {
@@ -1115,6 +1229,8 @@ pub fn apply_ops_with_expect(
         diff,
         diagnostics,
         impact,
+        stale_acks,
+        ack_needed,
     })
 }
 

@@ -1,0 +1,13 @@
+use _std::docs::adr
+use _std::docs::fr
+
+_coverage neg_coverage::obligation_incoming {
+  from_type: fr
+  from_type: adr
+  kind: requires_incoming
+  message: "An active obligation must be referenced by an FR or an ADR"
+  severity: error
+  target_type: obligation
+  when_field: status
+  when_value: active
+}

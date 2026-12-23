@@ -1,10 +1,10 @@
-coverage obligation-active-covered {
+_coverage _std::coverage::obligation_active_covered {
   kind: requires_incoming
-  target_type: obligation
+  target_type: _std::docs::obligation
   when_field: status
   when_value: active
-  from_type: fr
-  from_type: adr
+  from_type: _std::docs::fr
+  from_type: _std::docs::adr
   severity: error
   message: "An active obligation must be referenced by an FR or an ADR"
 }

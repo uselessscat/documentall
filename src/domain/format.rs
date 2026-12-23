@@ -1,20 +1,24 @@
-//! Canonical serializer for documentall v0 files.
+//! Canonical serializer for documentall v2 files.
 //!
 //! Rules (UTF-8, no BOM, LF only, exactly one trailing newline, two-space
 //! indentation per nesting level, no trailing whitespace outside literals):
 //!
-//! - Header `kind ID {`, closing `}` at the node indentation, one field per
-//!   line `key: value`.
-//! - `_nid` then `_hash` are always emitted first when present; all other
-//!   keys are sorted lexicographically. Repeated values of the same key stay
-//!   together in their current semantic/file order.
+//! - File-local `use` imports come first, one per line, sorted by path and
+//!   alias, followed by exactly one blank line when any import is present.
+//! - Header `kind ID {`, or `kind NAME + comp comp {` for a composed `_type`,
+//!   with components in lexicographic canonical order. Closing `}` sits at the
+//!   node indentation and fields are one per line as `key: value`.
+//! - `_nid`, `_hash` then `_ack` are always emitted first when present; all
+//!   other keys are sorted lexicographically. Repeated values of the same key
+//!   stay together in their current semantic/file order.
 //! - Children keep their semantic order. A blank line separates the
 //!   header/reserved/fields block from the first child, and sibling children
 //!   from each other. There is no double blank line and no blank line before a
 //!   closing brace. An empty node is `kind ID {\n}\n`.
 //! - Strings only escape `\"` and `\\` on one line. Bare scalars are emitted
-//!   verbatim (validation rejects non-canonical variants). References are
-//!   `@ID` or `@ID as role`.
+//!   verbatim (validation rejects non-canonical variants) and may contain
+//!   `::` for canonical names but never a single `:`. References are `@ID` or
+//!   `@ID as role`.
 //! - Prose is always fenced with backticks: the fence length is
 //!   `max(3, 1 + longest leading backtick run on any content line)`, the
 //!   opening fence sits on the field line, the content is normalized to LF
@@ -24,12 +28,43 @@
 use std::collections::BTreeMap;
 
 use crate::domain::identity::normalize_newlines;
-use crate::domain::model::{Field, Node, Value};
+use crate::domain::model::{Field, Import, Node, ParsedFile, Value};
+use crate::domain::syntax::{is_bare_value, is_instance_id};
 
+/// Serialize a whole file: canonical `use` block plus the root node.
+pub fn serialize_file(file: &ParsedFile) -> Result<String, String> {
+    let mut out = String::new();
+    write_imports(&mut out, &file.imports)?;
+    write_node(&mut out, &file.root, 0)?;
+    Ok(out)
+}
+
+/// Serialize a node tree without its file-local imports.
 pub fn serialize_document(root: &Node) -> Result<String, String> {
     let mut out = String::new();
     write_node(&mut out, root, 0)?;
     Ok(out)
+}
+
+fn write_imports(out: &mut String, imports: &[Import]) -> Result<(), String> {
+    if imports.is_empty() {
+        return Ok(());
+    }
+    let mut sorted: Vec<&Import> = imports.iter().collect();
+    sorted.sort_by(|a, b| {
+        (a.path.as_str(), a.alias.as_deref()).cmp(&(b.path.as_str(), b.alias.as_deref()))
+    });
+    for import in sorted {
+        out.push_str("use ");
+        out.push_str(&import.path);
+        if let Some(alias) = &import.alias {
+            out.push_str(" as ");
+            out.push_str(alias);
+        }
+        out.push('\n');
+    }
+    out.push('\n');
+    Ok(())
 }
 
 fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String> {
@@ -38,16 +73,28 @@ fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String>
     out.push_str(&node.kind);
     out.push(' ');
     out.push_str(&node.id);
+    if !node.components.is_empty() {
+        let mut components: Vec<&str> = node
+            .components
+            .iter()
+            .map(|component| component.name.as_str())
+            .collect();
+        components.sort_unstable();
+        components.dedup();
+        out.push_str(" +");
+        for component in components {
+            out.push(' ');
+            out.push_str(component);
+        }
+    }
     out.push_str(" {\n");
 
     let ordered = ordered_fields(node);
-    let has_fields = !ordered.is_empty();
     for field in &ordered {
         write_field(out, field, depth + 1)?;
     }
 
-    let has_children = !node.children.is_empty();
-    if has_children {
+    if !node.children.is_empty() {
         // Blank line between the header/fields block and the first child.
         out.push('\n');
         for (index, child) in node.children.iter().enumerate() {
@@ -56,8 +103,6 @@ fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String>
             }
             write_node(out, child, depth + 1)?;
         }
-    } else {
-        let _ = has_fields;
     }
 
     out.push_str(&indent);
@@ -71,7 +116,7 @@ fn ordered_fields<'a>(node: &'a Node) -> Vec<&'a Field> {
         groups.entry(field.key.as_str()).or_default().push(field);
     }
     let mut out = Vec::with_capacity(node.fields.len());
-    for key in ["_nid", "_hash"] {
+    for key in ["_nid", "_hash", "_ack"] {
         if let Some(values) = groups.remove(key) {
             out.extend(values);
         }
@@ -134,18 +179,14 @@ pub fn render_string(value: &str) -> Result<String, String> {
     Ok(out)
 }
 
+/// Instance IDs and reference roles: `[A-Za-z0-9_.-]+` without a leading `_`.
 pub fn is_id_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+    is_instance_id(text)
 }
 
+/// Bare values: `[A-Za-z0-9_.+-]+` segments joined by `::`.
 pub fn is_bare_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'+' | b'-'))
+    is_bare_value(text)
 }
 
 pub fn render_bare(value: &str) -> Result<String, String> {
@@ -154,7 +195,7 @@ pub fn render_bare(value: &str) -> Result<String, String> {
     }
     if !is_bare_token(value) {
         return Err(format!(
-            "invalid bare value '{value}': expected [A-Za-z0-9_.:+-]+"
+            "invalid bare value '{value}': expected [A-Za-z0-9_.+-]+ segments joined by '::'"
         ));
     }
     Ok(value.to_string())
@@ -203,6 +244,7 @@ pub fn prose_fence(normalized_content: &str) -> String {
 mod tests {
     use super::*;
     use crate::domain::model::Span;
+    use crate::domain::syntax::parse_file_str;
 
     fn field(key: &str, value: Value) -> Field {
         Field {
@@ -218,6 +260,7 @@ mod tests {
         Node {
             kind: "fr".into(),
             id: id.into(),
+            components: Vec::new(),
             span: Span::default(),
             header_span: Span::default(),
             fields,
@@ -359,5 +402,33 @@ mod tests {
                 "sample={sample:?}"
             );
         }
+    }
+
+    #[test]
+    fn canonical_imports_are_sorted_and_idempotent() {
+        let source = "use _std::docs::fr\nuse _std::docs::diagrams::class as class\n\nfr FR-1 {\n  title: \"x\"\n}\n";
+        let parsed = parse_file_str("x.dall", source).unwrap();
+        let text = serialize_file(&parsed).unwrap();
+        assert_eq!(
+            text,
+            "use _std::docs::diagrams::class as class\nuse _std::docs::fr\n\nfr FR-1 {\n  title: \"x\"\n}\n"
+        );
+        let reparsed = parse_file_str("x.dall", &text).unwrap();
+        assert_eq!(serialize_file(&reparsed).unwrap(), text);
+    }
+
+    #[test]
+    fn composed_type_header_is_canonical() {
+        let source = "_type bank::fr + bank::auditable _std::docs::fr {\n}\n";
+        let parsed = crate::domain::syntax::parse_str("t.dall", source).unwrap();
+        assert_eq!(parsed.components.len(), 2);
+        // Components are emitted in lexicographic canonical order.
+        let text = serialize_document(&parsed).unwrap();
+        assert_eq!(
+            text,
+            "_type bank::fr + _std::docs::fr bank::auditable {\n}\n"
+        );
+        let reparsed = crate::domain::syntax::parse_str("t.dall", &text).unwrap();
+        assert_eq!(serialize_document(&reparsed).unwrap(), text);
     }
 }

@@ -1,6 +1,8 @@
-fr FR-MISSING {
+use _std::docs::fr
+
+_std::docs::fr FR-MISSING {
   _nid: n_64f3a0a2ff3043b978d2040b78d8cdcd
-  _hash: h1_42f0f3983de296976a6a6463ac5c4611
+  _hash: h1_3ffbd0e4dfad53003dcd6374e585442d
   statement: "Missing title."
   status: draft
 }

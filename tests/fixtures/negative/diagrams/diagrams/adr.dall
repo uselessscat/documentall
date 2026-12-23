@@ -1,6 +1,8 @@
-adr ADR-1 {
+use _std::docs::adr
+
+_std::docs::adr ADR-1 {
   _nid: n_77ca350c6e58dde9462afe7216f6e09f
-  _hash: h1_cb66610f6b9b247670f5ce0cbf161c86
+  _hash: h1_55f4fcd74297cb2ce949f28c907d7b5c
   status: accepted
   title: "ADR not allowed as endpoint"
 }

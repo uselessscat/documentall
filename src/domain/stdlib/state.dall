@@ -1,20 +1,20 @@
-type state {
+_type _std::docs::state {
   label: "State"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field initial {
+  _field initial {
     kind: bool
   }
 
-  field terminal {
+  _field terminal {
     kind: bool
   }
 }

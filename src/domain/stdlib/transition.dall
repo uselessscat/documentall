@@ -1,27 +1,27 @@
-type transition {
+_type _std::docs::transition {
   label: "Transition"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: state
+    target: _std::docs::state
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: state
+    target: _std::docs::state
   }
 
-  field event {
+  _field event {
     kind: string
   }
 
-  field guard {
+  _field guard {
     kind: string
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

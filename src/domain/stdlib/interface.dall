@@ -1,21 +1,21 @@
-type interface {
+_type _std::docs::interface {
   label: "Interface"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field attributes {
+  _field attributes {
     kind: string
     many: true
   }
 
-  field methods {
+  _field methods {
     kind: string
     many: true
   }

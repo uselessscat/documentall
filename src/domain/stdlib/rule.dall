@@ -1,26 +1,26 @@
-type rule {
+_type _std::docs::rule {
   label: "Business rule"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field applies_to {
+  _field applies_to {
     kind: ref
     many: true
-    target: activity
+    target: _std::docs::activity
   }
 }

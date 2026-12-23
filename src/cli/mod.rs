@@ -35,6 +35,7 @@ pub fn run() -> i32 {
     };
 
     let json_mode = cli.json;
+    let strict = cli.strict;
     let Some(command) = cli.command else {
         return usage_error(json_mode, "missing command (use --help to see help)");
     };
@@ -52,7 +53,7 @@ pub fn run() -> i32 {
 
     match command {
         Command::Check { paths, as_of } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, as_of.as_deref());
+            let outcome = app::check(&base_root, root_explicit, &paths, as_of.as_deref(), strict);
             finish(json_mode, View::Check, outcome)
         }
         Command::Get { id, as_of } => {
@@ -79,11 +80,11 @@ pub fn run() -> i32 {
             if !gaps {
                 return usage_error(json_mode, "trace requires --gaps");
             }
-            let outcome = app::trace(&base_root, as_of.as_deref());
+            let outcome = app::trace(&base_root, as_of.as_deref(), strict);
             finish(json_mode, View::Trace, outcome)
         }
         Command::Sources { as_of } => {
-            let outcome = app::sources(&base_root, as_of.as_deref());
+            let outcome = app::sources(&base_root, as_of.as_deref(), strict);
             finish(json_mode, View::Sources, outcome)
         }
         Command::Schema => {
@@ -98,7 +99,7 @@ pub fn run() -> i32 {
             if check == write {
                 return usage_error(json_mode, "fmt requires exactly one of --check or --write");
             }
-            let outcome = app::fmt(&base_root, check, write, &paths);
+            let outcome = app::fmt(&base_root, check, write, &paths, strict);
             finish(json_mode, View::Fmt, outcome)
         }
         Command::Apply {
@@ -120,8 +121,24 @@ pub fn run() -> i32 {
                 ops.as_deref(),
                 expect_revision.as_deref(),
                 as_of.as_deref(),
+                strict,
             );
             finish(json_mode, View::Apply, outcome)
+        }
+        Command::Ack {
+            targets,
+            at,
+            limit,
+            dry_run,
+        } => {
+            let request = app::AckRequest {
+                targets,
+                at,
+                limit,
+                dry_run,
+            };
+            let outcome = app::ack(&base_root, &request);
+            finish(json_mode, View::Ack, outcome)
         }
     }
 }

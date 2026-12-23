@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 
 use crate::domain::model::Diagnostic;
-use crate::domain::profile::Profile;
+use crate::domain::profile::{Profile, DEFAULT_ACK_LIMIT};
 
 pub const VERSION: &str = "0.1";
 
@@ -50,15 +50,19 @@ pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
     }
 }
 
-/// Deterministic JSON schema description of the profile (types, fields,
-/// roles, targets, required/many flags and coverage rules).
+/// Deterministic JSON schema description of the profile (canonical types,
+/// composition components, field origins, children, local types and coverage
+/// rules).
 pub fn profile_schema_json(profile: &Profile) -> Value {
     json!({
-        "schema_version": 1,
+        "schema_version": profile.schema,
         "project": profile.project,
         "name": profile.project,
-        "use_std": profile.use_std,
-        "reserved_fields": ["_nid", "_hash"],
+        "ack_limit": profile.ack_limit,
+        "ack_limit_default": DEFAULT_ACK_LIMIT,
+        "reserved_fields": ["_nid", "_hash", "_ack"],
+        "reserved_kinds": ["_type", "_field", "_coverage"],
+        "reserved_namespaces": ["_std"],
         "types": &profile.types,
         "coverage": &profile.coverage,
     })

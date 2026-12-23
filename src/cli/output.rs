@@ -19,6 +19,7 @@ pub(super) enum View {
     Schema,
     Fmt,
     Apply,
+    Ack,
 }
 
 pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
@@ -190,6 +191,26 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     .and_then(Value::as_array)
                     .map(|items| items.iter().filter_map(Value::as_str).collect())
                     .unwrap_or_default();
+                let pending_ids = |key: &str| -> Vec<&str> {
+                    data.get(key)
+                        .and_then(Value::as_array)
+                        .map(|items| {
+                            items
+                                .iter()
+                                .filter_map(|entry| entry["id"].as_str())
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                };
+                let stale = pending_ids("stale_acks");
+                let needed = pending_ids("ack_needed");
+                if !stale.is_empty() || !needed.is_empty() {
+                    println!(
+                        "pending acknowledgements: stale [{}] missing [{}] (run `documentall ack <ID> --at <subtree_hash>`)",
+                        stale.join(", "),
+                        needed.join(", ")
+                    );
+                }
                 let dry_run = data
                     .get("dry_run")
                     .and_then(Value::as_bool)
@@ -204,6 +225,49 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     println!("written: (no changes)");
                 } else {
                     println!("written: {}", changed.join(", "));
+                }
+            } else {
+                contract::print_diagnostics(&diagnostics);
+            }
+        }
+        View::Ack => {
+            if ok {
+                if let Some(diff) = data.get("diff").and_then(Value::as_str) {
+                    if !diff.is_empty() {
+                        print!("{diff}");
+                        if !diff.ends_with('\n') {
+                            println!();
+                        }
+                    }
+                }
+                contract::print_diagnostics(&diagnostics);
+                let acked = data
+                    .get("acked")
+                    .and_then(Value::as_array)
+                    .map(|items| items.len())
+                    .unwrap_or(0);
+                let changed: Vec<&str> = data
+                    .get("changed_files")
+                    .and_then(Value::as_array)
+                    .map(|items| items.iter().filter_map(Value::as_str).collect())
+                    .unwrap_or_default();
+                let dry_run = data
+                    .get("dry_run")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if dry_run {
+                    println!(
+                        "not written (dry-run): {acked} acknowledged; changed: {}",
+                        if changed.is_empty() {
+                            "(none)".to_string()
+                        } else {
+                            changed.join(", ")
+                        }
+                    );
+                } else if changed.is_empty() {
+                    println!("acknowledged: {acked} (already up to date)");
+                } else {
+                    println!("acknowledged: {acked}; written: {}", changed.join(", "));
                 }
             } else {
                 contract::print_diagnostics(&diagnostics);

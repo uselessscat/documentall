@@ -1,6 +1,8 @@
-fr FR-BROKEN-REF {
+use _std::docs::fr
+
+_std::docs::fr FR-BROKEN-REF {
   _nid: n_1f8e971dd8354155064a7c615567708c
-  _hash: h1_027cbbb755a63d873d8c891d272f9c12
+  _hash: h1_156d430b8d600793e5b8826dddbaaac9
   derives_from: @NO-EXISTE
   statement: "Statement."
   status: draft

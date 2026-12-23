@@ -1,12 +1,12 @@
-type adr {
+_type _std::docs::adr {
   label: "Architecture decision"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     required: true
     values: proposed
@@ -16,58 +16,58 @@ type adr {
     values: deprecated
   }
 
-  field statement {
+  _field statement {
     kind: prose
   }
 
-  field context {
+  _field context {
     kind: prose
   }
 
-  field area {
+  _field area {
     kind: scalar
   }
 
-  field options {
+  _field options {
     kind: scalar
     many: true
   }
 
-  field chosen {
+  _field chosen {
     kind: scalar
   }
 
-  field outcome {
+  _field outcome {
     kind: prose
   }
 
-  field decision {
+  _field decision {
     kind: prose
   }
 
-  field consequences {
+  _field consequences {
     kind: prose
   }
 
-  field date {
+  _field date {
     kind: date
   }
 
-  field supersedes {
+  _field supersedes {
     kind: ref
-    target: adr
+    target: _std::docs::adr
     acyclic: true
   }
 
-  field relates {
+  _field relates {
     kind: ref
     many: true
-    target: obligation
-    target: fr
-    target: nfr
-    target: risk
-    target: contract
-    target: adr
+    target: _std::docs::obligation
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::adr
     role: constrained_by
     role: satisfies
     role: refines
@@ -75,9 +75,9 @@ type adr {
     role: relates_to
   }
 
-  field source {
+  _field source {
     kind: ref
     many: true
-    target: source
+    target: _std::docs::source
   }
 }

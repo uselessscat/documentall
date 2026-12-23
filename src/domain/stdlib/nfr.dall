@@ -1,12 +1,12 @@
-type nfr {
+_type _std::docs::nfr {
   label: "Non-functional requirement"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     required: true
     values: draft
@@ -15,7 +15,7 @@ type nfr {
     values: deprecated
   }
 
-  field category {
+  _field category {
     kind: enum
     values: performance
     values: security
@@ -25,27 +25,27 @@ type nfr {
     values: other
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field metric {
+  _field metric {
     kind: string
   }
 
-  field target {
+  _field target {
     kind: string
   }
 
-  field relates {
+  _field relates {
     kind: ref
     many: true
-    target: adr
-    target: obligation
-    target: risk
-    target: contract
-    target: process
+    target: _std::docs::adr
+    target: _std::docs::obligation
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::process
     role: constrained_by
     role: satisfies
     role: refines

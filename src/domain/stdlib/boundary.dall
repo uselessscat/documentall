@@ -1,21 +1,21 @@
-type boundary {
+_type _std::docs::boundary {
   label: "Boundary / handoff"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field next {
+  _field next {
     kind: ref
-    target: process
+    target: _std::docs::process
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 }

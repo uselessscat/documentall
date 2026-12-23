@@ -1,6 +1,8 @@
-adr ADR-1 {
+use _std::docs::adr
+
+_std::docs::adr ADR-1 {
   _nid: n_e9aa2f8eecd0710be991afef69348b55
-  _hash: h1_91ea084cd1abc54ec6350c8f5cb9bedf
+  _hash: h1_afa5348f0dc9ad882dbba76bc577d57b
   status: accepted
   title: "Target ADR"
 }

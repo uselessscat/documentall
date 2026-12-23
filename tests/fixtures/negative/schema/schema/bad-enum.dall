@@ -1,6 +1,8 @@
-fr FR-BAD-ENUM {
+use _std::docs::fr
+
+_std::docs::fr FR-BAD-ENUM {
   _nid: n_bbef2fde205a878e42a41501ab07aad0
-  _hash: h1_e2c9dbfd62feeccadfe2bb1e07c82172
+  _hash: h1_792b64dd2c1f69c75a115c1dc1eb66e1
   statement: "Statement."
   status: nope
   title: "Invalid enum"

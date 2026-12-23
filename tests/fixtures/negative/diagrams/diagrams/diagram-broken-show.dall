@@ -1,6 +1,8 @@
-diagram D-BROKEN {
+use _std::docs::diagram
+
+_std::docs::diagram D-BROKEN {
   _nid: n_4e6e3ea14e1003a15bc1b93df15fce7c
-  _hash: h1_fd15af0dc4e7176309967387f46e29b0
+  _hash: h1_c9df005fba362f3646b6cc90f116d1d2
   shows: @NO-EXISTE
   title: "Diagram with broken show"
 }

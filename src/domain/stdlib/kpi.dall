@@ -1,36 +1,36 @@
-type kpi {
+_type _std::docs::kpi {
   label: "Indicator"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field metric {
+  _field metric {
     kind: string
   }
 
-  field unit {
+  _field unit {
     kind: string
   }
 
-  field target {
+  _field target {
     kind: number
   }
 
-  field window {
+  _field window {
     kind: string
   }
 
-  field aggregation {
+  _field aggregation {
     kind: scalar
   }
 
-  field comparison {
+  _field comparison {
     kind: enum
     values: lt
     values: lte
@@ -39,23 +39,23 @@ type kpi {
     values: eq
   }
 
-  field threshold {
+  _field threshold {
     kind: number
   }
 
-  field window_days {
+  _field window_days {
     kind: number
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 
-  field source {
+  _field source {
     kind: ref
-    target: activity
-    target: process
-    target: kpi
-    target: rule
+    target: _std::docs::activity
+    target: _std::docs::process
+    target: _std::docs::kpi
+    target: _std::docs::rule
   }
 }

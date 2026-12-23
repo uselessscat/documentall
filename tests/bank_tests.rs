@@ -6,14 +6,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value as JsonValue;
 
-use documentall::format::serialize_document;
+use documentall::format::serialize_file;
 use documentall::identity::{
     explicit_hash, explicit_nid, is_valid_hash, is_valid_nid, materialize_hash, node_hash, set_nid,
 };
-use documentall::model::{Diagnostic, Node, Severity, Value};
+use documentall::model::{Diagnostic, Node, ParsedFile, Severity, Value};
 use documentall::profile::FieldType;
 use documentall::query;
-use documentall::syntax::parse_str;
+use documentall::syntax::parse_file_str;
 use documentall::validate::{load_project, validate_project, LoadedProject};
 
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -109,15 +109,18 @@ fn stamp_tree(node: &mut Node, prefix: &str, counter: &mut usize) {
 }
 
 fn canonical_doc(source: &str, prefix: &str) -> String {
-    let mut node = parse_str("test.dall", source).expect("source parses");
+    let mut parsed = parse_file_str("test.dall", source).expect("source parses");
     let mut counter = 0usize;
-    stamp_tree(&mut node, prefix, &mut counter);
-    serialize_document(&node).expect("serializes")
+    stamp_tree(&mut parsed.root, prefix, &mut counter);
+    serialize_file(&parsed).expect("serializes")
 }
 
-fn write_negative_project(root: &Path, project_dall: &str, docs: &[(&str, &str)]) {
-    fs::create_dir_all(root.join("documentall/types")).unwrap();
-    fs::write(root.join("documentall/project.dall"), project_dall).unwrap();
+fn write_negative_project(root: &Path, project: &str, docs: &[(&str, &str)]) {
+    fs::write(
+        root.join("documentall.toml"),
+        format!("name = \"{project}\"\nschema = 2\n"),
+    )
+    .unwrap();
     for (rel, source) in docs {
         let path = root.join(rel);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -129,13 +132,14 @@ fn write_negative_project(root: &Path, project_dall: &str, docs: &[(&str, &str)]
 fn bank_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
     let project = load_bank();
     assert_eq!(project.profile.project, "documentall-bank");
-    assert_eq!(project.files.len(), 7, "7 .dall files");
+    assert_eq!(project.config.schema, 2);
+    assert_eq!(project.files.len(), 7, "7 document .dall files");
     assert!(
         project
             .profile_files
             .iter()
-            .any(|f| f.path == "documentall/project.dall"),
-        "profile files participate in the project"
+            .any(|f| f.path == "types/bank.dall"),
+        "definition files participate in the project"
     );
 
     let diagnostics = validate_project(&project, Some(AS_OF));
@@ -273,18 +277,33 @@ fn bank_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
         "exact child order of BP.AD.PR-3"
     );
 
-    for (id, kind) in [("ADR.PRIV-1", "adr"), ("ADR.PRIV-2", "adr")] {
+    // Canonical kinds: the bank requirement uses a composed project type and
+    // everything else comes from the standard library namespace.
+    assert_eq!(project.find_node("FR-14").unwrap().kind, "bank::fr");
+    for (id, kind) in [
+        ("ADR.PRIV-1", "_std::docs::adr"),
+        ("ADR.PRIV-2", "_std::docs::adr"),
+    ] {
         let adr = project
             .find_node(id)
             .unwrap_or_else(|| panic!("missing {id}"));
         assert_eq!(adr.kind, kind);
     }
     let obligation = project.find_node("OBL-12").expect("OBL-12 exists");
-    assert_eq!(obligation.kind, "obligation");
+    assert_eq!(obligation.kind, "_std::docs::obligation");
     assert_eq!(
         project.parent_of("OBL-12").map(|node| node.id.as_str()),
         Some("LEGAL.PRIV")
     );
+
+    // The composed bank type unions the standard fields and adds its own.
+    let bank_fr = &project.profile.types["bank::fr"];
+    assert_eq!(bank_fr.components, vec!["_std::docs::fr".to_string()]);
+    assert!(bank_fr.fields.contains_key("risk_class"));
+    assert!(bank_fr.fields.contains_key("statement"));
+    assert_eq!(bank_fr.fields["statement"].origin, "_std::docs::fr");
+    assert_eq!(bank_fr.fields["risk_class"].origin, "bank::fr");
+    assert_eq!(bank_fr.children, vec!["_std::docs::ac".to_string()]);
 
     // Explicit identity and local hashes are valid, unique and deterministic.
     let second = load_bank();
@@ -327,6 +346,15 @@ fn bank_cli_check_reports_expected_counts() {
     assert_eq!(json["data"]["errors"], 0);
     assert_eq!(json["data"]["warnings"], 0);
     assert!(json["diagnostics"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn bank_cli_fmt_check_is_canonical() {
+    let output = run_bin(&bank_dir(), &["fmt", "--check", "--json"]);
+    assert_eq!(output.status.code(), Some(0));
+    let json = parse_json(&output);
+    assert_eq!(json["ok"], true);
+    assert!(json["data"]["changed_files"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -506,10 +534,10 @@ fn broken_internal_links_block_graph_read_commands_with_json_envelope() {
     let root = dir.path();
     write_negative_project(
         root,
-        "project documentall {\n  name: \"blocking-links\"\n  schema: 1\n  use_std: true\n}\n",
+        "blocking-links",
         &[(
             "requirements/FR-14.dall",
-            "fr FR-14 {\n  title: \"Broken link\"\n  status: draft\n  statement: \"Nonexistent reference.\"\n  derives_from: @NO-EXISTE\n}\n",
+            "use _std::docs::fr\n\nfr FR-14 {\n  title: \"Broken link\"\n  status: draft\n  statement: \"Nonexistent reference.\"\n  derives_from: @NO-EXISTE\n}\n",
         )],
     );
 
@@ -533,4 +561,47 @@ fn broken_internal_links_block_graph_read_commands_with_json_envelope() {
             "args={args:?}: {json}"
         );
     }
+}
+
+#[test]
+fn missing_std_import_is_a_load_error() {
+    // A canonical standard-library name without a file-local `use` is a load
+    // error: the standard library must be imported manually.
+    let dir = TempDir::new("missing-import");
+    let root = dir.path();
+    write_negative_project(
+        root,
+        "missing-import",
+        &[(
+            "requirements/FR-14.dall",
+            "_std::docs::fr FR-14 {\n  title: \"No import\"\n  status: draft\n  statement: \"Body.\"\n}\n",
+        )],
+    );
+    let errors = load_project(root, None).expect_err("std type without import must not load");
+    assert!(has_code(&errors, "E-IMPORT-REQUIRED"), "{errors:?}");
+
+    // A bare name that no import provides is simply an unknown type.
+    let dir = TempDir::new("unknown-kind");
+    write_negative_project(
+        dir.path(),
+        "unknown-kind",
+        &[(
+            "requirements/FR-14.dall",
+            "fr FR-14 {\n  title: \"No import\"\n  status: draft\n  statement: \"Body.\"\n}\n",
+        )],
+    );
+    let project = load_project(dir.path(), None).expect("unknown kinds still load");
+    let diagnostics = validate_project(&project, None);
+    assert!(has_code(&diagnostics, "E-TYPE-UNKNOWN"), "{diagnostics:?}");
+}
+
+#[test]
+fn canonical_use_block_is_preserved_by_serialization() {
+    let source = "use _std::docs::fr\n\nfr FR-1 {\n  title: \"x\"\n  status: draft\n  statement: \"Body.\"\n}\n";
+    let parsed = parse_file_str("x.dall", source).expect("parses");
+    let text = serialize_file(&parsed).expect("serializes");
+    assert!(text.starts_with("use _std::docs::fr\n\n"), "{text}");
+    let reparsed: ParsedFile = parse_file_str("x.dall", &text).expect("reparses");
+    assert_eq!(reparsed.imports.len(), 1);
+    assert_eq!(serialize_file(&reparsed).unwrap(), text);
 }

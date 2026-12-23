@@ -1,6 +1,8 @@
-fr FR-DUP {
+use _std::docs::fr
+
+_std::docs::fr FR-DUP {
   _nid: n_0af38a8f08029b24973111a10d81619b
-  _hash: h1_cda756ddd9ad749d0d1d3dcb992a457c
+  _hash: h1_e2a46bfd6d352879520048d2c6cc449b
   statement: "First."
   status: draft
   title: "Duplicate A"

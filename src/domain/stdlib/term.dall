@@ -1,17 +1,17 @@
-type term {
+_type _std::docs::term {
   label: "Glossary term"
 
-  field term {
+  _field term {
     kind: string
     required: true
   }
 
-  field definition {
+  _field definition {
     kind: prose
     required: true
   }
 
-  field synonyms {
+  _field synonyms {
     kind: string
     many: true
   }

@@ -1,6 +1,8 @@
-adr ADR-BAD-DATE {
+use _std::docs::adr
+
+_std::docs::adr ADR-BAD-DATE {
   _nid: n_45c05eef65cf459d2994ba77b72a03ba
-  _hash: h1_20c9c7c8e15cd1377acc337ca46242ec
+  _hash: h1_aac6e0ae0b6b4c9f6089000ac9646d6f
   date: 2026-02-30
   status: accepted
   title: "Invalid date"

@@ -1,6 +1,8 @@
-association A-WRONG-FROM {
+use _std::docs::association
+
+_std::docs::association A-WRONG-FROM {
   _nid: n_b94bc4f8c4af4f646e615ef682dc336f
-  _hash: h1_50968d8b1886549dc86b2bf35acec87d
+  _hash: h1_8a60dccaf07acb949d2b2952a0d0017a
   from: @ADR-1
   statement: "From a disallowed type."
   to: @CLASS-1

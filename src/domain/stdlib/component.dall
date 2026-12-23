@@ -1,24 +1,24 @@
-type component {
+_type _std::docs::component {
   label: "Component"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field provided_interfaces {
+  _field provided_interfaces {
     kind: ref
     many: true
-    target: interface
+    target: _std::docs::interface
   }
 
-  field required_interfaces {
+  _field required_interfaces {
     kind: ref
     many: true
-    target: interface
+    target: _std::docs::interface
   }
 }

@@ -1,12 +1,12 @@
-type obligation {
+_type obligation {
   label: "Obligation"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     required: true
     values: draft
@@ -15,12 +15,12 @@ type obligation {
     values: deprecated
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field selfref {
+  _field selfref {
     kind: ref
     target: obligation
   }

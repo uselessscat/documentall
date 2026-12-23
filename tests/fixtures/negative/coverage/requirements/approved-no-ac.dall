@@ -1,6 +1,8 @@
-fr FR-NO-AC {
+use _std::docs::fr
+
+_std::docs::fr FR-NO-AC {
   _nid: n_d88200c2ea733ff3a496bdd2c439c61b
-  _hash: h1_b7d839fd067d53a422a91955be62ff95
+  _hash: h1_b7822009724db996ae0d975b9848f5ff
   priority: must
   statement: "Statement without acceptance criteria."
   status: approved

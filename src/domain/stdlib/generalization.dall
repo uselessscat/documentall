@@ -1,29 +1,29 @@
-type generalization {
+_type _std::docs::generalization {
   label: "Generalization"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: class
-    target: interface
-    target: entity
-    target: component
-    target: state
-    target: usecase
+    target: _std::docs::class
+    target: _std::docs::interface
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::state
+    target: _std::docs::usecase
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: class
-    target: interface
-    target: entity
-    target: component
-    target: state
-    target: usecase
+    target: _std::docs::class
+    target: _std::docs::interface
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::state
+    target: _std::docs::usecase
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

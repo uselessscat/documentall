@@ -146,6 +146,25 @@ impl ExitPolicy {
             .any(|diagnostic| diagnostic.severity == Severity::Error)
     }
 
+    /// `--strict` promotes every warning to an error. Codes stay stable
+    /// (`W-ACK-MISSING`, `W-REF-STALE`, `W-SOURCE-*`, `W-COVERAGE-*`,
+    /// `W-MENTION-UNRESOLVED`); only the reported severity changes, so a strict
+    /// run exits 1 while the default run exits 0.
+    pub fn apply_strict(diagnostics: Vec<Diagnostic>, strict: bool) -> Vec<Diagnostic> {
+        if !strict {
+            return diagnostics;
+        }
+        diagnostics
+            .into_iter()
+            .map(|mut diagnostic| {
+                if diagnostic.severity == Severity::Warning {
+                    diagnostic.severity = Severity::Error;
+                }
+                diagnostic
+            })
+            .collect()
+    }
+
     /// Missing profile or I/O errors are usage/IO failures (exit 2); any other
     /// diagnostic is a domain rejection (exit 1).
     pub fn load_exit_class(diagnostics: &[Diagnostic]) -> ExitClass {

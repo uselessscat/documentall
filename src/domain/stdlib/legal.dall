@@ -1,20 +1,20 @@
-type legal {
+_type _std::docs::legal {
   label: "Legal framework"
-  allow_children: obligation
+  child: _std::docs::obligation
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field source {
+  _field source {
     kind: asset
   }
 }

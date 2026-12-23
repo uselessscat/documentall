@@ -12,8 +12,8 @@ use documentall::identity::{
 };
 use documentall::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use documentall::profile::{
-    assemble_profile, load_profile, parse_coverage_dall, parse_type_dall, profile_schema_json,
-    CoverageKind, FieldType, Profile, ProjectMeta,
+    build_profile_from_sources, load_profile, profile_schema_json, CoverageKind, FieldType,
+    Profile, ProjectConfig, STD_SOURCE_TYPE,
 };
 use documentall::syntax::MAX_FILE_BYTES;
 use documentall::validate::{
@@ -95,6 +95,7 @@ fn node_in_file(file: &str, kind: &str, id: &str, fields: Vec<Field>, children: 
     Node {
         kind: kind.to_string(),
         id: id.to_string(),
+        components: Vec::new(),
         span: span(),
         header_span: span(),
         fields,
@@ -107,56 +108,50 @@ fn node(kind: &str, id: &str, fields: Vec<Field>, children: Vec<Node>) -> Node {
     node_in_file("test.dall", kind, id, fields, children)
 }
 
+fn config(name: &str) -> ProjectConfig {
+    ProjectConfig {
+        name: name.to_string(),
+        schema: 2,
+        ack_limit: None,
+    }
+}
+
 fn build_profile_result(
     project: &str,
-    use_std: bool,
+    with_std: bool,
     types: &[(&str, &str)],
     coverage: &[(&str, &str)],
 ) -> Result<Profile, Vec<Diagnostic>> {
-    let meta = ProjectMeta {
-        name: project.to_string(),
-        schema: 1,
-        use_std,
-    };
-    let mut diagnostics = Vec::new();
-    let mut map = BTreeMap::new();
+    let mut files: Vec<(String, String)> = Vec::new();
     for (name, source) in types {
-        match parse_type_dall(&format!("documentall/types/{name}.dall"), name, source) {
-            Ok(def) => {
-                map.insert((*name).to_string(), def);
-            }
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
+        files.push((format!("types/{name}.dall"), (*source).to_string()));
     }
-    let mut rules = Vec::new();
     for (name, source) in coverage {
-        match parse_coverage_dall(&format!("documentall/coverage/{name}.dall"), name, source) {
-            Ok(rule) => rules.push(rule),
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
+        files.push((format!("coverage/{name}.dall"), (*source).to_string()));
     }
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
-    }
-    assemble_profile(meta, map, rules)
+    let refs: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(path, source)| (path.as_str(), source.as_str()))
+        .collect();
+    build_profile_from_sources(config(project), &refs, with_std)
 }
 
 fn build_profile(
     project: &str,
-    use_std: bool,
+    with_std: bool,
     types: &[(&str, &str)],
     coverage: &[(&str, &str)],
 ) -> Profile {
-    build_profile_result(project, use_std, types, coverage).expect("valid profile")
+    build_profile_result(project, with_std, types, coverage).expect("valid profile")
 }
 
 fn profile_from(
     project: &str,
-    use_std: bool,
+    with_std: bool,
     types: &[(&str, &str)],
     coverage: &[(&str, &str)],
 ) -> Result<Profile, Vec<Diagnostic>> {
-    build_profile_result(project, use_std, types, coverage)
+    build_profile_result(project, with_std, types, coverage)
 }
 
 fn stamp_tree(node: &mut Node, counter: &mut usize) {
@@ -172,6 +167,9 @@ fn stamp_tree(node: &mut Node, counter: &mut usize) {
 fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -> LoadedProject {
     LoadedProject {
         root_dir: root_dir.to_path_buf(),
+        config: config(&profile.project),
+        config_path: "documentall.toml".to_string(),
+        config_bytes: String::new(),
         profile,
         profile_files: Vec::new(),
         files: roots
@@ -179,6 +177,7 @@ fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -
             .map(|root| LoadedFile {
                 path: root.file.clone(),
                 bytes: "x".repeat(256),
+                imports: Vec::new(),
                 root,
             })
             .collect(),
@@ -205,57 +204,54 @@ fn has_code(diagnostics: &[Diagnostic], code: &str) -> bool {
     diagnostics.iter().any(|d| d.code == code)
 }
 
-fn write_profile(
-    root: &Path,
-    project: &str,
-    use_std: bool,
-    types: &[(&str, &str)],
-    coverage: &[(&str, &str)],
-) {
-    let dir = root.join("documentall");
-    fs::create_dir_all(dir.join("types")).unwrap();
-    fs::create_dir_all(dir.join("coverage")).unwrap();
-    let project_src = format!(
-        "project documentall {{\n  name: \"{project}\"\n  schema: 1\n  use_std: {use_std}\n}}\n"
-    );
-    fs::write(dir.join("project.dall"), project_src).unwrap();
+/// Write a v2 project: `documentall.toml` plus definition files at any path.
+fn write_profile(root: &Path, project: &str, types: &[(&str, &str)], coverage: &[(&str, &str)]) {
+    fs::write(
+        root.join("documentall.toml"),
+        format!("name = \"{project}\"\nschema = 2\n"),
+    )
+    .unwrap();
     for (name, source) in types {
-        fs::write(dir.join(format!("types/{name}.dall")), source).unwrap();
+        let path = root.join(format!("types/{name}.dall"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, source).unwrap();
     }
     for (name, source) in coverage {
-        fs::write(dir.join(format!("coverage/{name}.dall")), source).unwrap();
+        let path = root.join(format!("coverage/{name}.dall"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, source).unwrap();
     }
 }
 
-const CUSTOM_FR: &str = r#"type fr {
+const CUSTOM_FR: &str = r#"_type fr {
   label: "Functional requirement"
-  allow_children: ac
+  child: ac
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: approved
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field derives_from {
+  _field derives_from {
     kind: ref
     target: process
     role: constrained_by
     many: true
   }
 
-  field relates {
+  _field relates {
     kind: ref
     target: obligation
     many: true
@@ -265,16 +261,19 @@ const CUSTOM_FR: &str = r#"type fr {
 
 const CUSTOM_PROFILE_TYPES: &[(&str, &str)] = &[
     ("fr", CUSTOM_FR),
-    ("ac", "type ac {\n  field statement {\n    kind: string\n  }\n}\n"),
-    ("adr", "type adr {\n  field relates {\n    kind: ref\n    target: obligation\n    many: true\n  }\n}\n"),
-    ("obligation", "type obligation {\n}\n"),
-    ("process", "type process {\n}\n"),
+    ("ac", "_type ac {\n  _field statement {\n    kind: string\n  }\n}\n"),
+    (
+        "adr",
+        "_type adr {\n  _field relates {\n    kind: ref\n    target: obligation\n    many: true\n  }\n}\n",
+    ),
+    ("obligation", "_type obligation {\n}\n"),
+    ("process", "_type process {\n}\n"),
 ];
 
 const CUSTOM_PROFILE_COVERAGE: &[(&str, &str)] = &[
     (
         "fr-approved-has-ac",
-        r#"coverage fr-approved-has-ac {
+        r#"_coverage fr_approved_has_ac {
   kind: requires_child
   source_type: fr
   when_field: status
@@ -287,7 +286,7 @@ const CUSTOM_PROFILE_COVERAGE: &[(&str, &str)] = &[
     ),
     (
         "obligation-requires-incoming",
-        r#"coverage obligation-requires-incoming {
+        r#"_coverage obligation_requires_incoming {
   kind: requires_incoming
   target_type: obligation
   from_type: fr
@@ -307,17 +306,19 @@ fn parses_custom_dall_profile_without_stdlib() {
         CUSTOM_PROFILE_COVERAGE,
     );
     assert_eq!(profile.project, "my-project");
-    assert!(!profile.use_std);
+    assert_eq!(profile.schema, 2);
     assert!(profile.types.contains_key("fr"));
-    assert!(!profile.types.contains_key("source"));
-    assert!(!profile.types.contains_key("class"));
+    assert!(!profile.types.contains_key("_std::docs::source"));
+    assert!(!profile.types.contains_key("_std::docs::class"));
 
     let fr = &profile.types["fr"];
     assert_eq!(fr.label.as_deref(), Some("Functional requirement"));
-    assert_eq!(fr.allow_children, Some(vec!["ac".to_string()]));
+    assert_eq!(fr.children, vec!["ac".to_string()]);
+    assert!(fr.components.is_empty());
     assert_eq!(fr.fields["title"].field_type, FieldType::String);
     assert!(fr.fields["title"].required);
     assert!(!fr.fields["title"].many);
+    assert_eq!(fr.fields["title"].origin, "fr");
     assert_eq!(fr.fields["status"].field_type, FieldType::Enum);
     assert_eq!(fr.fields["status"].values, vec!["draft", "approved"]);
     assert_eq!(fr.fields["statement"].field_type, FieldType::Prose);
@@ -328,6 +329,7 @@ fn parses_custom_dall_profile_without_stdlib() {
     assert!(!fr.fields["derives_from"].required);
 
     assert_eq!(profile.coverage.len(), 2);
+    assert_eq!(profile.coverage[0].name, "fr_approved_has_ac");
     assert_eq!(profile.coverage[0].kind, CoverageKind::RequiresChild);
     assert_eq!(profile.coverage[0].severity, Severity::Warning);
     assert_eq!(
@@ -340,65 +342,70 @@ fn parses_custom_dall_profile_without_stdlib() {
 }
 
 #[test]
-fn profile_layout_loads_and_stdlib_merges_user_override_wins() {
+fn profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collide() {
     let dir = TempDir::new("profile-layout");
     write_profile(
         dir.path(),
         "with-std",
-        true,
         &[(
             "fr",
-            "type fr {\n  label: \"Custom FR\"\n\n  field status {\n    kind: enum\n    values: draft\n    values: approved\n  }\n\n  field only_this {\n    kind: string\n  }\n}\n",
+            "_type fr {\n  label: \"Custom FR\"\n\n  _field only_this {\n    kind: string\n  }\n}\n",
         )],
         &[],
     );
     let profile = load_profile(dir.path()).unwrap();
-    assert!(profile.use_std);
+    // The standard library is always present in its own `_std` namespace and
+    // never overrides or is overridden by a user type with the same short name.
     assert_eq!(profile.types["fr"].label.as_deref(), Some("Custom FR"));
     assert!(profile.types["fr"].fields.contains_key("only_this"));
     assert!(!profile.types["fr"].fields.contains_key("title"));
-    assert!(profile.types.contains_key("ac"));
-    assert!(profile.types.contains_key("source"));
-    assert!(profile.types.contains_key("class"));
+    assert!(profile.types.contains_key("_std::docs::fr"));
+    assert!(profile.types.contains_key("_std::docs::ac"));
+    assert!(profile.types.contains_key("_std::docs::source"));
+    assert!(profile.types.contains_key("_std::docs::class"));
     assert!(profile
         .coverage
         .iter()
         .any(|rule| rule.kind == CoverageKind::RequiresChild
-            && rule.source_type.as_deref() == Some("fr")));
-    assert!(profile
-        .coverage
-        .iter()
-        .any(|rule| rule.kind == CoverageKind::RequiresIncoming
-            && rule.target_type.as_deref() == Some("obligation")));
+            && rule.source_type.as_deref() == Some("_std::docs::fr")));
+    assert!(profile.coverage.iter().any(|rule| {
+        rule.kind == CoverageKind::RequiresIncoming
+            && rule.target_type.as_deref() == Some("_std::docs::obligation")
+    }));
 
     // User coverage files are included too.
+    let dir2 = TempDir::new("profile-local-rule");
     write_profile(
-        dir.path(),
+        dir2.path(),
         "with-local-rule",
-        false,
         &[(
             "doc",
-            "type doc {\n  field title {\n    kind: string\n  }\n}\n",
+            "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
         )],
         &[(
             "doc-rule",
-            "coverage doc-rule {\n  kind: requires_ref\n  source_type: doc\n  field: title\n}\n",
+            "_coverage doc_rule {\n  kind: requires_ref\n  source_type: doc\n  field: title\n}\n",
         )],
     );
-    let local = load_profile(dir.path()).unwrap();
-    assert!(!local.use_std);
-    assert_eq!(local.coverage.len(), 1);
+    let local = load_profile(dir2.path()).unwrap();
+    assert_eq!(local.coverage.len(), 3, "2 std rules + 1 user rule");
+    assert!(local.coverage.iter().any(|rule| rule.name == "doc_rule"));
 }
 
 #[test]
-fn profile_directory_is_excluded_from_corpus_and_revision_includes_profile() {
-    let dir = TempDir::new("profile-exclusion");
-    write_profile(dir.path(), "excl", false, &[], &[]);
+fn definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions() {
+    let dir = TempDir::new("classification");
+    write_profile(
+        dir.path(),
+        "excl",
+        &[(
+            "fr",
+            "use _std::docs::ac\n\n_type fr {\n  child: _std::docs::ac\n\n  _field title {\n    kind: string\n    required: true\n  }\n\n  _field status {\n    kind: enum\n    values: draft\n    values: approved\n    required: true\n  }\n\n  _field statement {\n    kind: prose\n    required: true\n  }\n}\n",
+        )],
+        &[],
+    );
     fs::create_dir_all(dir.path().join("requirements")).unwrap();
     let source = "fr FR-1 {\n  title: \"Hello\"\n  status: draft\n  statement: \"Body.\"\n}\n";
-    // Use stdlib for a valid fr document.
-    write_profile(dir.path(), "excl", true, &[], &[]);
-    fs::create_dir_all(dir.path().join("requirements")).unwrap();
     let mut parsed = documentall::syntax::parse_str("requirements/FR-1.dall", source).unwrap();
     let mut counter = 0usize;
     stamp_tree(&mut parsed, &mut counter);
@@ -409,38 +416,39 @@ fn profile_directory_is_excluded_from_corpus_and_revision_includes_profile() {
     .unwrap();
 
     let loaded = load_project(dir.path(), None).unwrap();
-    assert_eq!(loaded.files.len(), 1, "only corpus documents are loaded");
+    assert_eq!(loaded.files.len(), 1, "only documents are corpus files");
     assert_eq!(loaded.files[0].path, "requirements/FR-1.dall");
-    assert!(!loaded
-        .profile_files
-        .iter()
-        .any(|file| file.path == "documentall/types/x.dall"));
     assert_eq!(loaded.profile_files.len(), 1);
+    assert_eq!(loaded.profile_files[0].path, "types/fr.dall");
+    assert_eq!(loaded.config_path, "documentall.toml");
 
     let revision_before = documentall::query::project_revision(&loaded);
-    // Changing only a profile file changes the revision.
-    let project_file = dir.path().join("documentall/project.dall");
-    let mut text = fs::read_to_string(&project_file).unwrap();
-    text = text.replace("excl", "excl2");
-    fs::write(&project_file, text).unwrap();
+    // Changing only the configuration changes the revision.
+    fs::write(
+        dir.path().join("documentall.toml"),
+        "name = \"excl2\"\nschema = 2\n",
+    )
+    .unwrap();
     let loaded2 = load_project(dir.path(), None).unwrap();
     assert_ne!(
         revision_before,
         documentall::query::project_revision(&loaded2)
     );
 
-    // Legacy documentall.toml is rejected.
-    let legacy = TempDir::new("legacy-profile");
-    write_profile(legacy.path(), "legacy", false, &[], &[]);
+    // Changing only a definition file changes the revision.
+    let type_file = dir.path().join("types/fr.dall");
+    let text = fs::read_to_string(&type_file)
+        .unwrap()
+        .replace("Hello", "Hello");
     fs::write(
-        legacy.path().join("documentall.toml"),
-        "project = \"legacy\"\nuse_std = false\n",
+        &type_file,
+        text.replace("draft", "draft\n    values: review"),
     )
     .unwrap();
-    let errors = load_profile(legacy.path()).unwrap_err();
-    assert!(
-        errors.iter().any(|d| d.code == "E-PROFILE-INVALID"),
-        "{errors:?}"
+    let loaded3 = load_project(dir.path(), None).unwrap();
+    assert_ne!(
+        documentall::query::project_revision(&loaded2),
+        documentall::query::project_revision(&loaded3)
     );
 }
 
@@ -452,13 +460,12 @@ fn missing_or_broken_profile_is_diagnosed() {
         errors.iter().any(|d| d.code == "E-PROFILE-MISSING"),
         "{errors:?}"
     );
-    assert!(errors.iter().all(|d| d.file == "documentall/project.dall"));
+    assert!(errors.iter().all(|d| d.file == "documentall.toml"));
 
-    let dir = TempDir::new("bad-project-profile");
-    fs::create_dir_all(dir.path().join("documentall")).unwrap();
+    let dir = TempDir::new("bad-config");
     fs::write(
-        dir.path().join("documentall/project.dall"),
-        "project documentall {\n  name: \"x\"\n  schema: 2\n}\n",
+        dir.path().join("documentall.toml"),
+        "name = \"x\"\nschema = 3\n",
     )
     .unwrap();
     let errors = load_profile(dir.path()).unwrap_err();
@@ -467,33 +474,44 @@ fn missing_or_broken_profile_is_diagnosed() {
         "{errors:?}"
     );
 
-    let dir = TempDir::new("bad-type-profile");
+    let dir = TempDir::new("unknown-config-key");
+    fs::write(
+        dir.path().join("documentall.toml"),
+        "name = \"x\"\nschema = 2\nuse_std = true\n",
+    )
+    .unwrap();
+    let errors = load_profile(dir.path()).unwrap_err();
+    assert!(
+        errors.iter().any(|d| d.code == "E-PROFILE-INVALID"),
+        "{errors:?}"
+    );
+
+    let dir = TempDir::new("reserved-field-profile");
     write_profile(
         dir.path(),
         "bad",
-        false,
         &[(
             "doc",
-            "type doc {\n  field _nid {\n    kind: string\n  }\n}\n",
+            "_type doc {\n  _field _nid {\n    kind: string\n  }\n}\n",
         )],
         &[],
     );
     let errors = load_profile(dir.path()).unwrap_err();
     assert!(
-        errors.iter().any(|d| d.code == "E-PROFILE-RESERVED"),
+        errors.iter().any(|d| d.code == "E-RESERVED-NAME"),
         "{errors:?}"
     );
 
     let dir = TempDir::new("parse-type-profile");
-    fs::create_dir_all(dir.path().join("documentall/types")).unwrap();
     fs::write(
-        dir.path().join("documentall/project.dall"),
-        "project documentall {\n  name: \"x\"\n  schema: 1\n}\n",
+        dir.path().join("documentall.toml"),
+        "name = \"x\"\nschema = 2\n",
     )
     .unwrap();
+    fs::create_dir_all(dir.path().join("types")).unwrap();
     fs::write(
-        dir.path().join("documentall/types/broken.dall"),
-        "type broken {\n  # no\n}\n",
+        dir.path().join("types/broken.dall"),
+        "_type broken {\n  # no\n}\n",
     )
     .unwrap();
     let errors = load_profile(dir.path()).unwrap_err();
@@ -501,10 +519,23 @@ fn missing_or_broken_profile_is_diagnosed() {
         errors.iter().any(|d| d.code == "E-PROFILE-PARSE"),
         "{errors:?}"
     );
+
+    let dir = TempDir::new("user-std-namespace");
+    write_profile(
+        dir.path(),
+        "bad",
+        &[("_std::docs::fr", "_type _std::docs::fr {\n}\n")],
+        &[],
+    );
+    let errors = load_profile(dir.path()).unwrap_err();
+    assert!(
+        errors.iter().any(|d| d.code == "E-RESERVED-NAME"),
+        "{errors:?}"
+    );
 }
 
 #[test]
-fn schema_json_describes_profile_and_reserved_fields() {
+fn schema_json_describes_profile_and_reserved_names() {
     let profile = build_profile(
         "my-project",
         false,
@@ -514,13 +545,19 @@ fn schema_json_describes_profile_and_reserved_fields() {
     let schema = profile_schema_json(&profile);
     assert_eq!(schema["project"], "my-project");
     assert_eq!(schema["name"], "my-project");
-    assert_eq!(schema["schema_version"], 1);
+    assert_eq!(schema["schema_version"], 2);
     assert_eq!(
         schema["reserved_fields"],
-        serde_json::json!(["_nid", "_hash"])
+        serde_json::json!(["_nid", "_hash", "_ack"])
     );
+    assert_eq!(
+        schema["reserved_kinds"],
+        serde_json::json!(["_type", "_field", "_coverage"])
+    );
+    assert_eq!(schema["reserved_namespaces"], serde_json::json!(["_std"]));
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["type"], "enum");
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["required"], true);
+    assert_eq!(schema["types"]["fr"]["fields"]["status"]["origin"], "fr");
     assert_eq!(
         schema["types"]["fr"]["fields"]["derives_from"]["roles"][0],
         "constrained_by"
@@ -533,58 +570,60 @@ fn schema_json_describes_profile_and_reserved_fields() {
         schema["types"]["fr"]["fields"]["derives_from"]["many"],
         true
     );
+    assert_eq!(schema["types"]["fr"]["children"][0], "ac");
     assert_eq!(schema["coverage"][0]["kind"], "requires_child");
     assert_eq!(schema["coverage"][0]["severity"], "warning");
+    assert_eq!(schema["coverage"][0]["name"], "fr_approved_has_ac");
 
     let std_profile = build_profile("std", true, &[], &[]);
     let std_schema = profile_schema_json(&std_profile);
     assert_eq!(
-        std_schema["types"]["source"]["fields"]["url"]["type"],
+        std_schema["types"]["_std::docs::source"]["fields"]["url"]["type"],
         "external"
     );
-    assert!(std_schema["types"].get("diagram").is_some());
+    assert!(std_schema["types"].get("_std::docs::diagram").is_some());
 }
 
-const BASIC_DOC: &str = r#"type doc {
-  allow_children: item
+const BASIC_DOC: &str = r#"_type doc {
+  child: item
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: approved
     required: true
   }
 
-  field body {
+  _field body {
     kind: prose
   }
 
-  field when {
+  _field when {
     kind: date
   }
 
-  field count {
+  _field count {
     kind: number
   }
 
-  field enabled {
+  _field enabled {
     kind: bool
   }
 
-  field snapshot {
+  _field snapshot {
     kind: asset
   }
 
-  field url {
+  _field url {
     kind: external
   }
 
-  field tags {
+  _field tags {
     kind: string
     many: true
   }
@@ -599,7 +638,7 @@ fn basic_profile() -> Profile {
             ("doc", BASIC_DOC),
             (
                 "item",
-                "type item {\n  field title {\n    kind: string\n  }\n}\n",
+                "_type item {\n  _field title {\n    kind: string\n  }\n}\n",
             ),
         ],
         &[],
@@ -667,6 +706,27 @@ fn validates_ids_types_children_and_fields() {
     );
     assert!(has_code(
         &validate_project(&project(profile.clone(), &doc2), None),
+        "E-CHILD-TYPE"
+    ));
+
+    // A type without `child:` declarations accepts no children at all.
+    let item_profile = build_profile(
+        "p",
+        false,
+        &[(
+            "item",
+            "_type item {\n  _field title {\n    kind: string\n  }\n}\n",
+        )],
+        &[],
+    );
+    let item_with_child = node(
+        "item",
+        "I-2",
+        vec![field("title", string("x"))],
+        vec![node("item", "I-3", vec![], vec![])],
+    );
+    assert!(has_code(
+        &validate_project(&project(item_profile, &item_with_child), None),
         "E-CHILD-TYPE"
     ));
 
@@ -776,18 +836,18 @@ fn validates_refs_targets_and_roles() {
         &[
             (
                 "item",
-                r#"type item {
-  field title {
+                r#"_type item {
+  _field title {
     kind: string
   }
 
-  field related {
+  _field related {
     kind: ref
     target: item
     many: true
   }
 
-  field governed {
+  _field governed {
     kind: ref
     target: item
     role: depends_on
@@ -795,7 +855,7 @@ fn validates_refs_targets_and_roles() {
     many: true
   }
 
-  field only_item {
+  _field only_item {
     kind: ref
     target: item
     many: true
@@ -805,7 +865,7 @@ fn validates_refs_targets_and_roles() {
             ),
             (
                 "special",
-                "type special {\n  field title {\n    kind: string\n  }\n}\n",
+                "_type special {\n  _field title {\n    kind: string\n  }\n}\n",
             ),
         ],
         &[],
@@ -865,7 +925,7 @@ fn detects_supersedes_cycles() {
         false,
         &[(
             "adr",
-            "type adr {\n  field title {\n    kind: string\n  }\n\n  field supersedes {\n    kind: ref\n    target: adr\n    many: true\n  }\n}\n",
+            "_type adr {\n  _field title {\n    kind: string\n  }\n\n  _field supersedes {\n    kind: ref\n    target: adr\n    many: true\n  }\n}\n",
         )],
         &[],
     );
@@ -903,7 +963,7 @@ fn custom_acyclic_field_detects_cycles() {
         false,
         &[(
             "item",
-            "type item {\n  field depends {\n    kind: ref\n    target: item\n    acyclic: true\n    many: true\n  }\n}\n",
+            "_type item {\n  _field depends {\n    kind: ref\n    target: item\n    acyclic: true\n    many: true\n  }\n}\n",
         )],
         &[],
     );
@@ -935,7 +995,7 @@ fn long_supersedes_chain_validates_iteratively() {
         false,
         &[(
             "item",
-            "type item {\n  field supersedes {\n    kind: ref\n    target: item\n    many: true\n    acyclic: true\n  }\n}\n",
+            "_type item {\n  _field supersedes {\n    kind: ref\n    target: item\n    many: true\n    acyclic: true\n  }\n}\n",
         )],
         &[],
     );
@@ -957,7 +1017,17 @@ fn long_supersedes_chain_validates_iteratively() {
     }
     let loaded = project_with_roots(Path::new("."), profile, roots);
     let diags = validate_project(&loaded, None);
-    assert!(diags.is_empty(), "{:?}", &diags[..diags.len().min(5)]);
+    // Every node but the last one is the target of a `supersedes` reference, so
+    // the anti-rot rule reports one `W-ACK-MISSING` per referenced node; the
+    // chain must still validate iteratively with no structural error.
+    assert!(
+        diags
+            .iter()
+            .all(|d| d.severity == Severity::Warning && d.code == "W-ACK-MISSING"),
+        "{:?}",
+        &diags[..diags.len().min(5)]
+    );
+    assert_eq!(diags.len(), count - 1, "one warning per referenced node");
 }
 
 #[test]
@@ -968,14 +1038,14 @@ fn evaluates_coverage_rules() {
         &[
             (
                 "req",
-                r#"type req {
-  field status {
+                r#"_type req {
+  _field status {
     kind: enum
     values: ok
     values: draft
   }
 
-  field verifies {
+  _field verifies {
     kind: ref
     target: tgt
     many: true
@@ -985,18 +1055,18 @@ fn evaluates_coverage_rules() {
             ),
             (
                 "child",
-                "type child {\n  field title {\n    kind: string\n  }\n}\n",
+                "_type child {\n  _field title {\n    kind: string\n  }\n}\n",
             ),
             (
                 "tgt",
-                r#"type tgt {
-  field status {
+                r#"_type tgt {
+  _field status {
     kind: enum
     values: active
     values: draft
   }
 
-  field link {
+  _field link {
     kind: ref
     target: "*"
   }
@@ -1007,7 +1077,7 @@ fn evaluates_coverage_rules() {
         &[
             (
                 "req-ok-child",
-                r#"coverage req-ok-child {
+                r#"_coverage req_ok_child {
   kind: requires_child
   source_type: req
   when_field: status
@@ -1020,7 +1090,7 @@ fn evaluates_coverage_rules() {
             ),
             (
                 "tgt-active-ref",
-                r#"coverage tgt-active-ref {
+                r#"_coverage tgt_active_ref {
   kind: requires_ref
   source_type: tgt
   when_field: status
@@ -1031,7 +1101,7 @@ fn evaluates_coverage_rules() {
             ),
             (
                 "tgt-active-incoming",
-                r#"coverage tgt-active-incoming {
+                r#"_coverage tgt_active_incoming {
   kind: requires_incoming
   target_type: tgt
   when_field: status
@@ -1158,35 +1228,35 @@ fn source_statuses_and_diagnostics() {
 
     let vig = node_in_file(
         "s1.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-VIG",
         source_field_set(Some("assets/snap.txt"), Some(digest.clone()), "2027-01-01"),
         vec![],
     );
     let exp = node_in_file(
         "s2.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-EXP",
         source_field_set(Some("assets/snap.txt"), Some(digest.clone()), "2026-01-01"),
         vec![],
     );
     let nosnap = node_in_file(
         "s3.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-NOSNAP",
         source_field_set(None, Some(digest.clone()), "2027-01-01"),
         vec![],
     );
     let modified = node_in_file(
         "s4.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-MOD",
         source_field_set(Some("assets/snap.txt"), Some(bad_digest), "2027-01-01"),
         vec![],
     );
     let pending = node_in_file(
         "s5.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-PEND",
         source_field_set(Some("assets/snap.txt"), None, "2027-01-01"),
         vec![],
@@ -1251,7 +1321,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
         false,
         &[(
             "doc",
-            "type doc {\n  field title {\n    kind: string\n  }\n}\n",
+            "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
         )],
         &[],
     );
@@ -1347,15 +1417,110 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
 }
 
 #[test]
+fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
+    let profile = build_profile(
+        "p",
+        false,
+        &[(
+            "doc",
+            "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
+        )],
+        &[],
+    );
+    // A malformed `_ack` is rejected with `E-ACK-INVALID`.
+    let mut malformed = node_in_file(
+        "a.dall",
+        "doc",
+        "A",
+        vec![field("title", string("A")), field("_ack", bare("pending"))],
+        vec![],
+    );
+    set_nid(&mut malformed, "n_55555555555555555555555555555555");
+    materialize_hash(&mut malformed);
+    let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![malformed]);
+    let diags = validate_project(&loaded, None);
+    assert!(has_code(&diags, "E-ACK-INVALID"), "{diags:?}");
+
+    // A well-formed `_ack` that matches the derived subtree hash is accepted,
+    // and writing it never changes `h1_` or `h2_`.
+    let mut node = node_in_file(
+        "a.dall",
+        "doc",
+        "A",
+        vec![field("title", string("A"))],
+        vec![],
+    );
+    set_nid(&mut node, "n_55555555555555555555555555555555");
+    materialize_hash(&mut node);
+    let hash_before = node_hash(&node);
+    let subtree_before = documentall::identity::compute_h2(&node, &|_: &str| None);
+    assert!(documentall::identity::is_valid_subtree_hash(
+        &subtree_before
+    ));
+    documentall::identity::set_ack(&mut node, &subtree_before);
+    assert_eq!(node_hash(&node), hash_before, "_ack is excluded from h1");
+    assert_eq!(
+        documentall::identity::compute_h2(&node, &|_: &str| None),
+        subtree_before,
+        "_ack is excluded from h2"
+    );
+    let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![node]);
+    let diags = validate_project(&loaded, None);
+    assert!(diags.is_empty(), "{diags:?}");
+
+    // An `_ack` that no longer matches the subtree hash is `W-REF-STALE`.
+    let mut stale = node_in_file(
+        "a.dall",
+        "doc",
+        "A",
+        vec![
+            field("title", string("A")),
+            field("_ack", bare("h2_00000000000000000000000000000000")),
+        ],
+        vec![],
+    );
+    set_nid(&mut stale, "n_55555555555555555555555555555555");
+    materialize_hash(&mut stale);
+    let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![stale]);
+    let diags = validate_project(&loaded, None);
+    assert!(has_code(&diags, "W-REF-STALE"), "{diags:?}");
+    assert!(!has_code(&diags, "E-ACK-INVALID"), "{diags:?}");
+
+    let mut bad = node_in_file(
+        "b.dall",
+        "doc",
+        "B",
+        vec![field("title", string("B")), field("_other", bare("x"))],
+        vec![],
+    );
+    set_nid(&mut bad, "n_66666666666666666666666666666666");
+    materialize_hash(&mut bad);
+    let loaded = raw_project_with_roots(
+        Path::new("."),
+        build_profile(
+            "p",
+            false,
+            &[(
+                "doc",
+                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
+            )],
+            &[],
+        ),
+        vec![bad],
+    );
+    let diags = validate_project(&loaded, None);
+    assert!(has_code(&diags, "E-RESERVED-NAME"), "{diags:?}");
+}
+
+#[test]
 fn load_project_roundtrip_with_parser() {
     let dir = TempDir::new("roundtrip");
     write_profile(
         dir.path(),
         "roundtrip",
-        false,
         &[(
             "doc",
-            "type doc {\n  field title {\n    kind: string\n    required: true\n  }\n}\n",
+            "_type doc {\n  _field title {\n    kind: string\n    required: true\n  }\n}\n",
         )],
         &[],
     );
@@ -1385,17 +1550,18 @@ fn load_project_missing_profile_and_empty_project() {
     assert!(errors.iter().any(|d| d.code == "E-PROFILE-MISSING"));
 
     let dir = TempDir::new("load-empty");
-    write_profile(dir.path(), "vacio", false, &[], &[]);
+    write_profile(dir.path(), "vacio", &[], &[]);
     let loaded = load_project(dir.path(), None).unwrap();
     assert_eq!(loaded.profile.project, "vacio");
     assert!(loaded.files.is_empty());
     assert!(loaded.all_nodes().is_empty());
+    assert!(!loaded.profile.types.is_empty(), "stdlib is always present");
 }
 
 #[test]
 fn load_project_reports_invalid_utf8_and_bom() {
     let dir = TempDir::new("encoding");
-    write_profile(dir.path(), "enc", false, &[], &[]);
+    write_profile(dir.path(), "enc", &[], &[]);
     fs::write(dir.path().join("bad.dall"), [b'f', b'r', b' ', 0xff, b'x']).unwrap();
     let mut bom = vec![0xef, 0xbb, 0xbf];
     bom.extend_from_slice(b"doc D-1 {\n  title: \"x\"\n}\n");
@@ -1412,7 +1578,7 @@ fn load_project_reports_invalid_utf8_and_bom() {
 #[test]
 fn load_project_rejects_oversized_dall_file() {
     let dir = TempDir::new("big-file");
-    write_profile(dir.path(), "big", false, &[], &[]);
+    write_profile(dir.path(), "big", &[], &[]);
     let mut bytes = vec![b' '; MAX_FILE_BYTES + 1];
     bytes[0] = b'd';
     fs::write(dir.path().join("big.dall"), bytes).unwrap();
@@ -1429,16 +1595,16 @@ fn unresolved_mentions_warn_and_resolved_mentions_do_not() {
         false,
         &[(
             "doc",
-            r#"type doc {
-  field title {
+            r#"_type doc {
+  _field title {
     kind: string
   }
 
-  field body {
+  _field body {
     kind: prose
   }
 
-  field link {
+  _field link {
     kind: ref
     target: doc
     many: true
@@ -1508,14 +1674,14 @@ fn snapshot_symlink_outside_root_is_not_read() {
     let profile = build_profile("p", true, &[], &[]);
     let leak = node_in_file(
         "leak.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-LEAK",
         source_field_set(Some("assets/evil.txt"), Some(leaked_digest), "2027-01-01"),
         vec![],
     );
     let bad = node_in_file(
         "bad.dall",
-        "source",
+        STD_SOURCE_TYPE,
         "S-BAD",
         source_field_set(Some("assets/evil.txt"), Some(wrong_digest), "2027-01-01"),
         vec![],
@@ -1548,28 +1714,62 @@ fn profile_invalid_coherence_is_rejected() {
     let cases: Vec<(&str, Vec<(&str, &str)>, Vec<(&str, &str)>)> = vec![
         (
             "enum empty values",
-            vec![("doc", "type doc {\n  field status {\n    kind: enum\n  }\n}\n")],
+            vec![(
+                "doc",
+                "_type doc {\n  _field status {\n    kind: enum\n  }\n}\n",
+            )],
             vec![],
         ),
         (
             "unknown ref target",
-            vec![("doc", "type doc {\n  field link {\n    kind: ref\n    target: missing\n  }\n}\n")],
+            vec![(
+                "doc",
+                "_type doc {\n  _field link {\n    kind: ref\n    target: missing\n  }\n}\n",
+            )],
             vec![],
         ),
         (
             "coverage unknown source_type",
-            vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
-            vec![("rule", "coverage rule {\n  kind: requires_ref\n  source_type: nope\n  field: title\n}\n")],
+            vec![(
+                "doc",
+                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
+            )],
+            vec![(
+                "rule",
+                "_coverage rule {\n  kind: requires_ref\n  source_type: nope\n  field: title\n}\n",
+            )],
         ),
         (
             "coverage missing field",
-            vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
-            vec![("rule", "coverage rule {\n  kind: requires_ref\n  source_type: doc\n  field: nope\n}\n")],
+            vec![(
+                "doc",
+                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
+            )],
+            vec![(
+                "rule",
+                "_coverage rule {\n  kind: requires_ref\n  source_type: doc\n  field: nope\n}\n",
+            )],
         ),
         (
             "coverage missing when_field",
-            vec![("doc", "type doc {\n  field title {\n    kind: string\n  }\n}\n")],
-            vec![("rule", "coverage rule {\n  kind: requires_child\n  source_type: doc\n  child_type: doc\n  when_field: nope\n}\n")],
+            vec![(
+                "doc",
+                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
+            )],
+            vec![(
+                "rule",
+                "_coverage rule {\n  kind: requires_child\n  source_type: doc\n  child_type: doc\n  when_field: nope\n}\n",
+            )],
+        ),
+        (
+            "unknown child type",
+            vec![("doc", "_type doc {\n  child: nope\n}\n")],
+            vec![],
+        ),
+        (
+            "unknown component",
+            vec![("doc", "_type doc + nope {\n}\n")],
+            vec![],
         ),
     ];
     for (label, types, coverage) in cases {
@@ -1579,4 +1779,83 @@ fn profile_invalid_coherence_is_rejected() {
             "{label}: {errors:?}"
         );
     }
+}
+
+#[test]
+fn profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes() {
+    let cases = [
+        // Fields must be declared with `_field`, not as bare meta fields.
+        ("_type doc {\n  title: string\n}\n", "E-PROFILE-INVALID"),
+        // Only `_field` and `_type` children are allowed.
+        (
+            "_type doc {\n  weird child {\n  }\n}\n",
+            "E-PROFILE-INVALID",
+        ),
+        // `_field` requires `kind`.
+        (
+            "_type doc {\n  _field title {\n    required: true\n  }\n}\n",
+            "E-PROFILE-INVALID",
+        ),
+        // Unknown attribute in `_field`.
+        (
+            "_type doc {\n  _field title {\n    kind: string\n    mystery: true\n  }\n}\n",
+            "E-PROFILE-INVALID",
+        ),
+        // `allow_children` no longer exists.
+        (
+            "_type doc {\n  allow_children: item\n}\n",
+            "E-PROFILE-INVALID",
+        ),
+        // Instance references are not allowed in profile values.
+        (
+            "_type doc {\n  child: @item\n}\n",
+            "E-PROFILE-REF-NOT-ALLOWED",
+        ),
+        // Coverage rules cannot contain children.
+        (
+            "_coverage rule {\n  kind: requires_ref\n  _field x {\n    kind: string\n  }\n}\n",
+            "E-PROFILE-INVALID",
+        ),
+    ];
+    for (source, code) in cases {
+        let errors = build_profile_from_sources(config("p"), &[("types/doc.dall", source)], false)
+            .expect_err(source);
+        assert!(
+            errors.iter().any(|d| d.code == code),
+            "{source}: {errors:?}"
+        );
+    }
+
+    // Parse errors inside a definition file are reported as E-PROFILE-PARSE.
+    let errors = build_profile_from_sources(
+        config("p"),
+        &[("types/broken.dall", "_type broken {\n  # no\n}\n")],
+        false,
+    )
+    .expect_err("broken definition");
+    assert!(
+        errors.iter().any(|d| d.code == "E-PROFILE-PARSE"),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn profile_types_map_is_deterministic_and_sorted() {
+    let profile = build_profile(
+        "p",
+        false,
+        &[
+            ("z", "_type z {\n}\n"),
+            ("a", "_type a {\n}\n"),
+            ("m::n", "_type m::n {\n}\n"),
+        ],
+        &[],
+    );
+    let keys: Vec<&str> = profile.types.keys().map(String::as_str).collect();
+    assert_eq!(keys, vec!["a", "m::n", "z"]);
+    let mut map = BTreeMap::new();
+    for key in keys {
+        map.insert(key.to_string(), ());
+    }
+    assert_eq!(map.len(), 3);
 }

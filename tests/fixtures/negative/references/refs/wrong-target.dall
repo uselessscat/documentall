@@ -1,6 +1,8 @@
-fr FR-WRONG-TARGET {
+use _std::docs::fr
+
+_std::docs::fr FR-WRONG-TARGET {
   _nid: n_3872db23d46f1aaffecf2c8b590ae280
-  _hash: h1_ce5a25817c64f6ce1334de4aab370fda
+  _hash: h1_e7d2f216cff9beb5e08e776be245716a
   derives_from: @ADR-1
   statement: "Statement."
   status: draft

@@ -93,7 +93,15 @@ impl Lcg {
     }
 }
 
-const KINDS: &[&str] = &["fr", "doc", "process", "item", "adr"];
+const KINDS: &[&str] = &[
+    "fr",
+    "doc",
+    "process",
+    "item",
+    "adr",
+    "bank::fr",
+    "_std::docs::ac",
+];
 const KEYS: &[&str] = &[
     "title",
     "status",
@@ -120,7 +128,7 @@ const BARE_VALUES: &[&str] = &[
     "lt",
     "foo_bar",
     "x+y",
-    "sha256:abc",
+    "bank::fr",
 ];
 const REF_IDS: &[&str] = &["FR-14", "BP.AD.PR-3", "OBL_12", "X.Y-Z", "N1"];
 const ROLES: &[&str] = &["satisfies", "relates_to", "constrained_by", "x-y"];
@@ -353,7 +361,7 @@ fn generated_v0_documents_roundtrip_losslessly_and_have_in_bounds_spans() {
     for case in 0..50 {
         let eol_mode = case % 3;
         let input = generator.generate_document(eol_mode);
-        let (green, node) = parse_cst("property.dall", &input).unwrap_or_else(|errors| {
+        let (green, file) = parse_cst("property.dall", &input).unwrap_or_else(|errors| {
             panic!("case {case} does not parse: {errors:?}\n--- input ---\n{input}\n--- end ---")
         });
 
@@ -364,10 +372,11 @@ fn generated_v0_documents_roundtrip_losslessly_and_have_in_bounds_spans() {
         );
         let parsed = parse_str("property.dall", &input)
             .unwrap_or_else(|errors| panic!("case {case}: parse_str failed: {errors:?}"));
-        assert_eq!(parsed.id, node.id);
-        assert_eq!(parsed.kind, node.kind);
+        assert_eq!(parsed.id, file.root.id);
+        assert_eq!(parsed.kind, file.root.kind);
 
-        check_node_spans(&node, input.len());
+        let node = &file.root;
+        check_node_spans(node, input.len());
 
         if input.contains("\r\n") {
             seen_crlf = true;
@@ -455,6 +464,18 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
     assert!(!written.dry_run);
     assert_eq!(written.diff, dry_first.diff);
     assert_eq!(written.changed_files, vec!["requirements/FR-14.dall"]);
+    // `apply` never rewrites `_ack`: the edited node is reported as pending.
+    let stale: Vec<&str> = written
+        .stale_acks
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .collect();
+    assert_eq!(stale, vec!["FR-14"], "stale acknowledgements: {stale:?}");
+    assert!(
+        written.ack_needed.is_empty(),
+        "no node lost a required acknowledgement: {:?}",
+        written.ack_needed
+    );
 
     let updated = fs::read(&fr_path).unwrap();
     assert_ne!(updated, original);
@@ -486,11 +507,23 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
 
     let reloaded = load_project(root, Some("2026-12-22")).expect("demo reloads");
     let diagnostics = validate_project(&reloaded, Some("2026-12-22"));
+    // The project stays structurally valid; the only diagnostic is the pending
+    // acknowledgement of the node that was just edited.
     assert!(
-        diagnostics.is_empty(),
-        "check must remain OK after applying: {diagnostics:?}"
+        diagnostics
+            .iter()
+            .all(|d| d.severity == documentall::model::Severity::Warning
+                && d.code == "W-REF-STALE"
+                && d.node.as_deref() == Some("FR-14")),
+        "check must stay error-free after applying: {diagnostics:?}"
     );
     let fr = reloaded.find_node("FR-14").unwrap();
     let hash = documentall::identity::explicit_hash(fr).unwrap();
     assert_eq!(hash, documentall::identity::node_hash(fr));
+    let ack = documentall::identity::explicit_ack(fr).unwrap();
+    assert_ne!(
+        ack,
+        documentall::identity::compute_h2(fr, &|_: &str| None),
+        "`_ack` is left untouched by apply and is now stale"
+    );
 }

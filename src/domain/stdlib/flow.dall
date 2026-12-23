@@ -1,27 +1,27 @@
-type flow {
+_type _std::docs::flow {
   label: "Activity flow"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: activity
-    target: decision
-    target: boundary
+    target: _std::docs::activity
+    target: _std::docs::decision
+    target: _std::docs::boundary
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: activity
-    target: decision
-    target: boundary
+    target: _std::docs::activity
+    target: _std::docs::decision
+    target: _std::docs::boundary
   }
 
-  field condition {
+  _field condition {
     kind: string
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

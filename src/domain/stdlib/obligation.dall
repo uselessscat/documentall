@@ -1,12 +1,12 @@
-type obligation {
+_type _std::docs::obligation {
   label: "Obligation"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     required: true
     values: draft
@@ -15,22 +15,22 @@ type obligation {
     values: deprecated
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field source {
+  _field source {
     kind: ref
     many: true
-    target: source
+    target: _std::docs::source
   }
 
-  field valid_from {
+  _field valid_from {
     kind: date
   }
 
-  field valid_until {
+  _field valid_until {
     kind: date
   }
 }

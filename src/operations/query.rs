@@ -11,6 +11,8 @@ use crate::domain::identity::{
     explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
+use crate::domain::profile::STD_SOURCE_TYPE;
+use crate::operations::ack::AckIndex;
 use crate::operations::validate::{source_status, validate_project, SourceStatus};
 
 pub use crate::adapters::workspace::project_revision;
@@ -62,6 +64,8 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
         .unwrap_or(local_hash.as_str())
         .to_string();
     let nid = explicit_nid(node).unwrap_or("").to_string();
+    let index = AckIndex::build(project);
+    let entry = index.entry(&node.id);
     json!({
         "node": {
             "id": node.id,
@@ -69,6 +73,10 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
             "nid": nid,
             "hash": hash,
             "local_hash": local_hash,
+            "subtree_hash": entry.map(|entry| entry.subtree_hash.clone()),
+            "ack": entry.and_then(|entry| entry.ack.clone()),
+            "ack_status": entry.map(|entry| entry.status.label()),
+            "needs_ack": entry.map(|entry| entry.needs_ack).unwrap_or(false),
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
@@ -93,13 +101,13 @@ fn direct_related_sources<'a>(
     node: &'a Node,
 ) -> BTreeMap<String, &'a Node> {
     let mut sources: BTreeMap<String, &'a Node> = BTreeMap::new();
-    if node.kind == "source" {
+    if node.kind == STD_SOURCE_TYPE {
         sources.insert(node.id.clone(), node);
     }
     for field in &node.fields {
         if let Value::Ref { id: target, .. } = &field.value {
             if let Some(target_node) = project.find_node(target) {
-                if target_node.kind == "source" {
+                if target_node.kind == STD_SOURCE_TYPE {
                     sources.insert(target_node.id.clone(), target_node);
                 }
             }
@@ -257,8 +265,15 @@ pub fn refs_for_as_of(
 
     let sources = direct_related_sources(project, node);
     let sources_json = sources_with_status(project, &sources, as_of);
+    let index = AckIndex::build(project);
+    let entry = index.entry(id);
 
     Ok(json!({
+        "local_hash": node_hash(node),
+        "subtree_hash": entry.map(|entry| entry.subtree_hash.clone()),
+        "ack": entry.and_then(|entry| entry.ack.clone()),
+        "ack_status": entry.map(|entry| entry.status.label()),
+        "needs_ack": entry.map(|entry| entry.needs_ack).unwrap_or(false),
         "outgoing": outgoing,
         "incoming": incoming,
         "inverses": incoming,
@@ -471,9 +486,29 @@ pub fn context_for_as_of(
 
     let nid = explicit_nid(node).unwrap_or("").to_string();
     let hash = node_hash(node);
+    let index = AckIndex::build(project);
+    let entry = index.entry(&node.id);
+    let subtree_hash = entry
+        .map(|entry| entry.subtree_hash.clone())
+        .unwrap_or_default();
+    let ack = entry
+        .and_then(|entry| entry.ack.clone())
+        .unwrap_or_else(|| "none".to_string());
+    let ack_status = entry.map(|entry| entry.status.label()).unwrap_or("ok");
+    let needs_ack = entry.map(|entry| entry.needs_ack).unwrap_or(false);
     let identity_text = format!(
-        "id: {}\nkind: {}\nnid: {}\nhash: {}\nfile: {}\nspan: {}..{}\n",
-        node.id, node.kind, nid, hash, node.file, node.span.start, node.span.end
+        "id: {}\nkind: {}\nnid: {}\nhash: {}\nsubtree_hash: {}\nack: {}\nack_status: {}\nneeds_ack: {}\nfile: {}\nspan: {}..{}\n",
+        node.id,
+        node.kind,
+        nid,
+        hash,
+        subtree_hash,
+        ack,
+        ack_status,
+        needs_ack,
+        node.file,
+        node.span.start,
+        node.span.end
     );
     let identity_item = ContextItem {
         label: format!("identity {}", node.id),
@@ -565,20 +600,20 @@ pub fn context_for_as_of(
 
     // Linked/related sources with derived status using the effective as_of.
     let mut related_sources: BTreeMap<String, &Node> = BTreeMap::new();
-    if node.kind == "source" {
+    if node.kind == STD_SOURCE_TYPE {
         related_sources.insert(node.id.clone(), node);
     }
     for field in &node.fields {
         if let Value::Ref { id: target, .. } = &field.value {
             if let Some(target_node) = project.find_node(target) {
-                if target_node.kind == "source" {
+                if target_node.kind == STD_SOURCE_TYPE {
                     related_sources.insert(target_node.id.clone(), target_node);
                 }
             }
         }
     }
     for candidate in project.all_nodes() {
-        if candidate.kind != "source" {
+        if candidate.kind != STD_SOURCE_TYPE {
             continue;
         }
         let references_node = candidate.fields.iter().any(
@@ -731,7 +766,7 @@ pub fn sources_report(project: &LoadedProject, as_of: Option<&str>) -> JsonValue
     let mut nodes: Vec<&Node> = project
         .all_nodes()
         .into_iter()
-        .filter(|node| node.kind == "source")
+        .filter(|node| node.kind == STD_SOURCE_TYPE)
         .collect();
     nodes.sort_by(|a, b| a.id.cmp(&b.id));
 
@@ -760,15 +795,7 @@ pub fn sources_report(project: &LoadedProject, as_of: Option<&str>) -> JsonValue
 
 pub fn schema_json(root: &Path) -> Result<JsonValue, Vec<Diagnostic>> {
     let profile = load_profile(root)?;
-    Ok(json!({
-        "schema_version": 1,
-        "project": profile.project,
-        "name": profile.project,
-        "use_std": profile.use_std,
-        "reserved_fields": ["_nid", "_hash"],
-        "types": &profile.types,
-        "coverage": &profile.coverage,
-    }))
+    Ok(crate::contract::profile_schema_json(&profile))
 }
 
 pub fn check_summary(project: &LoadedProject, diagnostics: &[Diagnostic]) -> JsonValue {
@@ -816,6 +843,13 @@ pub fn check_summary_scoped(
         .iter()
         .filter(|d| d.severity == Severity::Warning)
         .count();
+    let index = AckIndex::build(project);
+    let pending_acks = index
+        .entries()
+        .iter()
+        .filter(|entry| in_scope(&entry.file))
+        .filter(|entry| entry.status != crate::operations::ack::AckStatus::Ok)
+        .count();
     json!({
         "ok": errors == 0,
         "files": files,
@@ -823,5 +857,6 @@ pub fn check_summary_scoped(
         "typed_refs": typed_refs,
         "errors": errors,
         "warnings": warnings,
+        "pending_acks": pending_acks,
     })
 }

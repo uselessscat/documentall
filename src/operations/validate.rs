@@ -8,10 +8,12 @@ use sha2::{Digest, Sha256};
 use crate::adapters::clock::validate_date_literal;
 use crate::adapters::workspace::{asset_exists_under_root, read_under_root, resolve_under_root};
 use crate::domain::identity::{
-    is_reserved_field, is_valid_hash, is_valid_nid, node_hash, RESERVED_HASH, RESERVED_NID,
+    is_reserved_field, is_valid_hash, is_valid_nid, is_valid_subtree_hash, node_hash, RESERVED_ACK,
+    RESERVED_FIELDS, RESERVED_HASH, RESERVED_NID,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
-use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType};
+use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType, STD_SOURCE_TYPE};
+use crate::operations::ack::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
 
 pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 
@@ -216,7 +218,7 @@ fn analyze_source(project: &LoadedProject, node: &Node, as_of: Option<&str>) -> 
 
 /// Derived status of an external `source` node.
 pub fn source_status(project: &LoadedProject, node: &Node, as_of: Option<&str>) -> SourceStatus {
-    if node.kind != "source" {
+    if node.kind != STD_SOURCE_TYPE {
         return SourceStatus::Pending;
     }
     analyze_source(project, node, as_of).status
@@ -306,27 +308,26 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
             continue;
         };
 
-        if let Some(allowed) = &type_def.allow_children {
-            for child in &node.children {
-                let allowed_child = allowed
-                    .iter()
-                    .any(|kind| kind == "*" || kind == &child.kind);
-                if !allowed_child {
-                    diagnostics.push(
-                        make_diag(
-                            &file_texts,
-                            &child.file,
-                            node_span(child),
-                            "E-CHILD-TYPE",
-                            Severity::Error,
-                            format!(
-                                "Child '{}' of type '{}' is not allowed in '{}' ({})",
-                                child.id, child.kind, node.kind, node.id
-                            ),
-                        )
-                        .on_node(child.id.clone()),
-                    );
-                }
+        for child in &node.children {
+            let allowed_child = type_def
+                .children
+                .iter()
+                .any(|kind| kind == "*" || kind == &child.kind);
+            if !allowed_child {
+                diagnostics.push(
+                    make_diag(
+                        &file_texts,
+                        &child.file,
+                        node_span(child),
+                        "E-CHILD-TYPE",
+                        Severity::Error,
+                        format!(
+                            "Child '{}' of type '{}' is not allowed in '{}' ({})",
+                            child.id, child.kind, node.kind, node.id
+                        ),
+                    )
+                    .on_node(child.id.clone()),
+                );
             }
         }
 
@@ -404,12 +405,15 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
     // Cycles in acyclic reference fields (`supersedes` is always acyclic).
     collect_cycles(project, &first_by_id, &file_texts, &mut diagnostics);
 
+    // Anti-rot acknowledgements (`_ack`) against the derived subtree hashes.
+    check_acknowledgements(project, &file_texts, &mut diagnostics);
+
     // Coverage rules from the profile.
     check_coverage(project, &nodes, &first_by_id, &file_texts, &mut diagnostics);
 
     // External source status and diagnostics.
     for node in &nodes {
-        if node.kind != "source" {
+        if node.kind != STD_SOURCE_TYPE {
             continue;
         }
         let analysis = analyze_source(project, node, as_of);
@@ -533,7 +537,7 @@ fn validate_node_identity(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for field in &node.fields {
-        if field.key.starts_with('_') && field.key != RESERVED_NID && field.key != RESERVED_HASH {
+        if field.key.starts_with('_') && !RESERVED_FIELDS.contains(&field.key.as_str()) {
             diagnostics.push(
                 make_diag(
                     file_texts,
@@ -542,7 +546,7 @@ fn validate_node_identity(
                     "E-RESERVED-NAME",
                     Severity::Error,
                     format!(
-                        "Reserved field name '{}' is invalid (only _nid and _hash are reserved)",
+                        "Reserved field name '{}' is invalid (only _nid, _hash and _ack are reserved)",
                         field.key
                     ),
                 )
@@ -703,6 +707,137 @@ fn validate_node_identity(
                 .on_node(node.id.clone())
                 .on_field(RESERVED_HASH),
             ),
+        }
+    }
+
+    let ack_fields: Vec<&Field> = node
+        .fields
+        .iter()
+        .filter(|field| field.key == RESERVED_ACK)
+        .collect();
+    if ack_fields.len() > 1 {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                ack_fields[1].span,
+                "E-FIELD-DUPLICATE",
+                Severity::Error,
+                format!(
+                    "Node '{}' declares reserved field '_ack' more than once",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_ACK),
+        );
+    } else if let Some(field) = ack_fields.first() {
+        match scalar_reserved_text(field) {
+            Some(value) if is_valid_subtree_hash(value) => {}
+            _ => diagnostics.push(
+                make_diag(
+                    file_texts,
+                    &node.file,
+                    field.span,
+                    "E-ACK-INVALID",
+                    Severity::Error,
+                    format!(
+                        "Invalid '_ack' in '{}': expected 'h2_' + 32 lowercase hex digits",
+                        node.id
+                    ),
+                )
+                .on_node(node.id.clone())
+                .on_field(RESERVED_ACK),
+            ),
+        }
+    }
+}
+
+/// Compare every document node's `_ack` with its current derived subtree hash.
+///
+/// `_ack` is optional for leaf nodes without incoming typed references and
+/// required for every other document node; profile nodes never carry it.
+/// Missing acknowledgements are `W-ACK-MISSING` and outdated ones `W-REF-STALE`
+/// (both warnings by default; `--strict` promotes them to errors).
+fn check_acknowledgements(
+    project: &LoadedProject,
+    file_texts: &HashMap<String, &str>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let index = AckIndex::build(project);
+    for entry in index.entries() {
+        // A malformed `_ack` is already an `E-ACK-INVALID` error; do not add a
+        // staleness warning on top of it.
+        if entry
+            .ack
+            .as_deref()
+            .map(|value| !is_valid_subtree_hash(value))
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let affected = if entry.incoming.is_empty() {
+            "no incoming references".to_string()
+        } else {
+            let listed: Vec<String> = entry
+                .incoming
+                .iter()
+                .map(|reference| match &reference.role {
+                    Some(role) => format!("{}.{} as {role}", reference.from, reference.field),
+                    None => format!("{}.{}", reference.from, reference.field),
+                })
+                .collect();
+            format!("incoming references: {}", listed.join(", "))
+        };
+        match entry.status {
+            AckStatus::Ok => {}
+            AckStatus::Missing => {
+                let reason = match (entry.children, entry.incoming.len()) {
+                    (0, count) => format!("it is the target of {count} incoming reference(s)"),
+                    (children, 0) => format!("it has {children} child(ren)"),
+                    (children, count) => {
+                        format!("it has {children} child(ren) and {count} incoming reference(s)")
+                    }
+                };
+                diagnostics.push(
+                    make_diag(
+                        file_texts,
+                        &entry.file,
+                        entry.node_span,
+                        W_ACK_MISSING,
+                        Severity::Warning,
+                        format!(
+                            "Node '{}' requires an acknowledgement because {reason}; current subtree hash is {}; {}",
+                            entry.id,
+                            entry.subtree_hash,
+                            ack_hint(&entry.id, &entry.subtree_hash)
+                        ),
+                    )
+                    .on_node(entry.id.clone())
+                    .on_field(RESERVED_ACK),
+                );
+            }
+            AckStatus::Stale => {
+                let span = entry.ack_span.unwrap_or(entry.node_span);
+                diagnostics.push(
+                    make_diag(
+                        file_texts,
+                        &entry.file,
+                        span,
+                        W_REF_STALE,
+                        Severity::Warning,
+                        format!(
+                            "Node '{}' acknowledgement is stale: '_ack' is '{}' but the current subtree hash is '{}'; affected {affected}; {}",
+                            entry.id,
+                            entry.ack.clone().unwrap_or_default(),
+                            entry.subtree_hash,
+                            ack_hint(&entry.id, &entry.subtree_hash)
+                        ),
+                    )
+                    .on_node(entry.id.clone())
+                    .on_field(RESERVED_ACK),
+                );
+            }
         }
     }
 }

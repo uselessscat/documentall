@@ -1,16 +1,16 @@
-type evidence {
+_type _std::docs::evidence {
   label: "Evidence"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field kind {
+  _field kind {
     kind: enum
     values: test_report
     values: review
@@ -19,27 +19,27 @@ type evidence {
     values: other
   }
 
-  field date {
+  _field date {
     kind: date
   }
 
-  field artifact {
+  _field artifact {
     kind: asset
   }
 
-  field digest {
+  _field digest {
     kind: string
   }
 
-  field source {
+  _field source {
     kind: ref
     many: true
-    target: source
+    target: _std::docs::source
   }
 
-  field testcase {
+  _field testcase {
     kind: ref
     many: true
-    target: testcase
+    target: _std::docs::testcase
   }
 }

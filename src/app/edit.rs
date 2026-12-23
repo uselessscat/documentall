@@ -8,12 +8,19 @@ use crate::operations::{edit, query};
 
 use super::{prepare_as_of, prepare_root, Outcome};
 
+/// Apply a batch of semantic operations.
+///
+/// `strict` promotes candidate warnings (including pending `_ack`
+/// acknowledgements) to errors: the command fails without writing. Without
+/// `strict`, pending acknowledgements are reported in `stale_acks`/`ack_needed`
+/// and the write proceeds.
 pub fn apply(
     base_root: &Path,
     write: bool,
     ops_path: Option<&str>,
     expect_revision: Option<&str>,
     raw_as_of: Option<&str>,
+    strict: bool,
 ) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
@@ -38,11 +45,17 @@ pub fn apply(
     let base_revision = load_project(&root, Some(&as_of))
         .ok()
         .map(|project| query::project_revision(&project));
-    let result =
-        match edit::apply_ops_with_expect(&root, &ops_text, write, Some(&as_of), expect_revision) {
-            Ok(result) => result,
-            Err(diagnostics) => return Outcome::load_failure(diagnostics, base_revision),
-        };
+    let result = match edit::apply_ops_with_options(
+        &root,
+        &ops_text,
+        write,
+        Some(&as_of),
+        expect_revision,
+        strict,
+    ) {
+        Ok(result) => result,
+        Err(diagnostics) => return Outcome::load_failure(diagnostics, base_revision),
+    };
 
     let data = serde_json::to_value(&result).unwrap_or(serde_json::Value::Null);
     Outcome::success(data, result.diagnostics, base_revision)

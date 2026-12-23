@@ -1,13 +1,13 @@
-type fr {
+_type _std::docs::fr {
   label: "Functional requirement"
-  allow_children: ac
+  child: _std::docs::ac
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     required: true
     values: draft
@@ -16,14 +16,14 @@ type fr {
     values: deprecated
   }
 
-  field priority {
+  _field priority {
     kind: enum
     values: must
     values: should
     values: could
   }
 
-  field verification {
+  _field verification {
     kind: enum
     values: test
     values: analysis
@@ -33,26 +33,26 @@ type fr {
     values: formal
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field derives_from {
+  _field derives_from {
     kind: ref
-    target: process
+    target: _std::docs::process
   }
 
-  field relates {
+  _field relates {
     kind: ref
     many: true
-    target: adr
-    target: obligation
-    target: risk
-    target: contract
-    target: process
-    target: fr
-    target: nfr
+    target: _std::docs::adr
+    target: _std::docs::obligation
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::process
+    target: _std::docs::fr
+    target: _std::docs::nfr
     role: constrained_by
     role: satisfies
     role: refines
@@ -60,15 +60,15 @@ type fr {
     role: relates_to
   }
 
-  field bpmn {
+  _field bpmn {
     kind: asset
   }
 
-  field url {
+  _field url {
     kind: external
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 }

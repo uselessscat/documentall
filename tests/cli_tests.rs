@@ -7,12 +7,12 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use documentall::format::serialize_document;
+use documentall::format::serialize_file;
 use documentall::identity::{
     explicit_hash, explicit_nid, is_valid_hash, is_valid_nid, materialize_hash, set_nid,
 };
 use documentall::model::Node;
-use documentall::syntax::parse_str;
+use documentall::syntax::{parse_file_str, parse_str};
 
 #[cfg(unix)]
 use std::os::unix::fs::{symlink, PermissionsExt};
@@ -117,10 +117,10 @@ fn stamp_missing(node: &mut Node, seed: &str, counter: &mut usize) {
 }
 
 fn canonicalize_source(rel: &str, source: &str) -> String {
-    let mut node = parse_str(rel, source).expect("fixture source should parse");
+    let mut parsed = parse_file_str(rel, source).expect("fixture source should parse");
     let mut counter = 0usize;
-    stamp_missing(&mut node, rel, &mut counter);
-    serialize_document(&node).expect("fixture source should serialize")
+    stamp_missing(&mut parsed.root, rel, &mut counter);
+    serialize_file(&parsed).expect("fixture source should serialize")
 }
 
 fn write_doc(root: &Path, rel: &str, source: &str) {
@@ -133,12 +133,12 @@ fn rewrite_doc(root: &Path, rel: &str, transform: impl FnOnce(&str) -> String) {
     let path = root.join(rel);
     let original = fs::read_to_string(&path).unwrap();
     let changed = transform(&original);
-    let mut node = parse_str(rel, &changed).unwrap_or_else(|errors| {
+    let mut parsed = parse_file_str(rel, &changed).unwrap_or_else(|errors| {
         panic!("rewritten {rel} does not parse: {errors:?}\n---\n{changed}")
     });
     let mut counter = 0usize;
-    stamp_missing(&mut node, rel, &mut counter);
-    fs::write(path, serialize_document(&node).unwrap()).unwrap();
+    stamp_missing(&mut parsed.root, rel, &mut counter);
+    fs::write(path, serialize_file(&parsed).unwrap()).unwrap();
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn check_and_get_json_demo_deterministic() {
     assert_eq!(first_json["ok"], true);
     let node = &first_json["data"]["node"];
     assert_eq!(node["id"], "FR-14");
-    assert_eq!(node["kind"], "fr");
+    assert_eq!(node["kind"], "_std::docs::fr");
     let nid = node["nid"].as_str().unwrap();
     assert!(nid.starts_with("n_") && is_valid_nid(nid));
     let hash = node["hash"].as_str().unwrap();
@@ -325,7 +325,7 @@ fn impact_json_includes_association_and_diagram_ordered() {
         .iter()
         .find(|d| d["id"] == "PACIENTE-CONSENTIMIENTO")
         .unwrap();
-    assert_eq!(association["kind"], "association");
+    assert_eq!(association["kind"], "_std::docs::association");
     assert_eq!(association["distance"], 1);
     assert_eq!(association["via_field"], "from");
     assert!(association["via_role"].is_null());
@@ -383,7 +383,7 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
     write_doc(
         root,
         "obligations/OBL-1.dall",
-        "obligation OBL-1 {\n  title: \"Test obligation\"\n  status: active\n  statement: ```\nIt must be fulfilled.\n```\n}\n",
+        "use _std::docs::obligation\n\n_std::docs::obligation OBL-1 {\n  title: \"Test obligation\"\n  status: active\n  statement: ```\nIt must be fulfilled.\n```\n}\n",
     );
     let gapped = run(root, &["trace", "--gaps", "--json"]);
     assert_eq!(exit_code(&gapped), 1);
@@ -400,7 +400,7 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
     write_doc(
         root,
         "requirements/FR-OBL.dall",
-        "fr FR-OBL {\n  title: \"Fulfill obligation\"\n  status: draft\n  statement: ```\nFulfills obligation OBL-1.\n```\n  relates: @OBL-1 as satisfies\n\n  ac AC-FR-OBL-1 {\n    statement: \"The obligation is fulfilled.\"\n  }\n}\n",
+        "use _std::docs::ac\nuse _std::docs::fr\n\n_std::docs::fr FR-OBL {\n  title: \"Fulfill obligation\"\n  status: draft\n  statement: ```\nFulfills obligation OBL-1.\n```\n  relates: @OBL-1 as satisfies\n\n  _std::docs::ac AC-FR-OBL-1 {\n    statement: \"The obligation is fulfilled.\"\n  }\n}\n",
     );
     let resolved = run(root, &["trace", "--gaps", "--json"]);
     assert_eq!(
@@ -582,7 +582,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
     write_doc(
         root,
         "obligations/OBL-1.dall",
-        "obligation OBL-1 {\n  title: \"Test obligation\"\n  status: draft\n  statement: ```\nTest obligation.\n```\n}\n",
+        "use _std::docs::obligation\n\n_std::docs::obligation OBL-1 {\n  title: \"Test obligation\"\n  status: draft\n  statement: ```\nTest obligation.\n```\n}\n",
     );
     let add_ops = write_ops(
         root,
@@ -636,7 +636,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
     let create_ops = write_ops(
         root,
         "create.json",
-        json!({"ops": [{"op": "create", "parent": "FR-14", "type": "ac", "id": "AC-FR-14-3", "after": "AC-FR-14-1", "fields": {"statement": {"kind": "string", "value": "Additional criterion."}}}]}),
+        json!({"ops": [{"op": "create", "parent": "FR-14", "type": "_std::docs::ac", "id": "AC-FR-14-3", "after": "AC-FR-14-1", "fields": {"statement": {"kind": "string", "value": "Additional criterion."}}}]}),
     );
     let out = run(
         root,
@@ -670,7 +670,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
     let create2 = write_ops(
         root,
         "create2.json",
-        json!({"ops": [{"op": "create", "parent": "FR-14", "type": "ac", "id": "AC-FR-14-4", "fields": {"statement": {"kind": "string", "value": "Another."}}}]}),
+        json!({"ops": [{"op": "create", "parent": "FR-14", "type": "_std::docs::ac", "id": "AC-FR-14-4", "fields": {"statement": {"kind": "string", "value": "Another."}}}]}),
     );
     let out = run(
         root,
@@ -908,13 +908,16 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     let data = &json["data"];
     assert_eq!(data["project"], "documentall-demo");
     assert_eq!(data["name"], "documentall-demo");
-    assert_eq!(data["schema_version"], 1);
-    assert_eq!(data["use_std"], true);
-    assert_eq!(data["reserved_fields"], json!(["_nid", "_hash"]));
-    assert!(data["types"].get("fr").is_some());
-    assert!(data["types"].get("source").is_some());
-    assert!(data["types"].get("diagram").is_some());
-    let relates = &data["types"]["fr"]["fields"]["relates"];
+    assert_eq!(data["schema_version"], 2);
+    assert_eq!(data["reserved_fields"], json!(["_nid", "_hash", "_ack"]));
+    assert_eq!(
+        data["reserved_kinds"],
+        json!(["_type", "_field", "_coverage"])
+    );
+    assert!(data["types"].get("_std::docs::fr").is_some());
+    assert!(data["types"].get("_std::docs::source").is_some());
+    assert!(data["types"].get("_std::docs::diagram").is_some());
+    let relates = &data["types"]["_std::docs::fr"]["fields"]["relates"];
     let roles: Vec<&str> = relates["roles"]
         .as_array()
         .unwrap()
@@ -928,7 +931,11 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
         .map(|v| v.as_str().unwrap())
         .collect();
     assert!(roles.contains(&"satisfies"));
-    assert!(targets.contains(&"obligation"));
+    assert!(targets.contains(&"_std::docs::obligation"));
+    assert_eq!(
+        data["types"]["_std::docs::fr"]["fields"]["relates"]["origin"],
+        "_std::docs::fr"
+    );
     assert!(!data["coverage"].as_array().unwrap().is_empty());
 }
 
@@ -1093,7 +1100,7 @@ fn read_commands_ignore_source_and_coverage_errors_but_block_broken_graph() {
     write_doc(
         root,
         "obligations/OBL-1.dall",
-        "obligation OBL-1 {\n  title: \"Obligation\"\n  status: active\n  statement: ```\nFulfill.\n```\n}\n",
+        "use _std::docs::obligation\n\n_std::docs::obligation OBL-1 {\n  title: \"Obligation\"\n  status: active\n  statement: ```\nFulfill.\n```\n}\n",
     );
     let with_coverage = run(root, &["get", "FR-14", "--json"]);
     assert_eq!(exit_code(&with_coverage), 0);
@@ -1266,12 +1273,16 @@ fn check_paths_scopes_summary_and_validates_paths() {
     assert_eq!(exit_code(&parent), 2);
 
     fs::create_dir_all(root.join("z")).unwrap();
-    write_doc(root, "z/Z.dall", "class ZCLASS {\n  title: \"Z\"\n}\n");
+    write_doc(
+        root,
+        "z/Z.dall",
+        "use _std::docs::class\n\n_std::docs::class ZCLASS {\n  title: \"Z\"\n}\n",
+    );
     fs::create_dir_all(root.join("zz")).unwrap();
     write_doc(
         root,
         "zz/ZZ.dall",
-        "class ZZCLASS {\n  title: \"ZZ\"\n  unknown_field: \"x\"\n}\n",
+        "use _std::docs::class\n\n_std::docs::class ZZCLASS {\n  title: \"ZZ\"\n  unknown_field: \"x\"\n}\n",
     );
 
     let scoped = run(root, &["check", "z", "--json"]);
@@ -1454,7 +1465,7 @@ fn global_root_json_and_equals_forms_work_before_or_after_subcommand() {
 fn load_errors_exit_with_usage_io_code() {
     let project = TempProject::new("load-exit");
     let root = project.path();
-    fs::remove_file(root.join("documentall/project.dall")).unwrap();
+    fs::remove_file(root.join("documentall.toml")).unwrap();
     for args in [
         vec!["check", "--json"],
         vec!["get", "FR-14", "--json"],
@@ -1802,11 +1813,11 @@ fn apply_large_file_diff_is_fast() {
     let project = TempProject::new("apply-large");
     let root = project.path();
     let fr_path = root.join("requirements/FR-14.dall");
-    let mut big = String::from("fr FR-14 {\n  title: \"Record informed consent\"\n  status: approved\n  priority: must\n  verification: test\n  statement: ```\n");
+    let mut big = String::from("use _std::docs::ac\nuse _std::docs::fr\n\n_std::docs::fr FR-14 {\n  title: \"Record informed consent\"\n  status: approved\n  priority: must\n  verification: test\n  statement: ```\n");
     for i in 0..25_000 {
         big.push_str(&format!("line {i}\n"));
     }
-    big.push_str("```\n  derives_from: @BP.AD.PR-3\n  relates: @ADR.PRIV-2 as constrained_by\n\n  ac AC-FR-14-1 {\n    statement: \"Criterion one.\"\n  }\n\n  ac AC-FR-14-2 {\n    statement: \"Criterion two.\"\n  }\n}\n");
+    big.push_str("```\n  derives_from: @BP.AD.PR-3\n  relates: @ADR.PRIV-2 as constrained_by\n\n  _std::docs::ac AC-FR-14-1 {\n    statement: \"Criterion one.\"\n  }\n\n  _std::docs::ac AC-FR-14-2 {\n    statement: \"Criterion two.\"\n  }\n}\n");
     fs::write(
         &fr_path,
         canonicalize_source("requirements/FR-14.dall", &big),
@@ -1982,8 +1993,8 @@ fn fmt_check_fails_on_noncanonical_and_write_fixes_it() {
     assert_eq!(clean_json["ok"], true);
     assert_eq!(clean_json["data"]["changed_files"], json!([]));
 
-    // Profile files are included and canonicalized without adding reserved fields.
-    let project_file = root.join("documentall/project.dall");
+    // Definition files are included and canonicalized without adding reserved fields.
+    let project_file = root.join("types/demo.dall");
     let canonical_profile = fs::read_to_string(&project_file).unwrap();
     fs::write(&project_file, canonical_profile.replace('\n', "\r\n")).unwrap();
     let check = run(root, &["fmt", "--check", "--json"]);
@@ -1992,7 +2003,7 @@ fn fmt_check_fails_on_noncanonical_and_write_fixes_it() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|d| d["code"] == "E-FMT-NONCANONICAL" && d["file"] == "documentall/project.dall"));
+        .any(|d| d["code"] == "E-FMT-NONCANONICAL" && d["file"] == "types/demo.dall"));
     let write = run(root, &["fmt", "--write", "--json"]);
     assert_eq!(exit_code(&write), 0);
     let fixed_profile = fs::read_to_string(&project_file).unwrap();
@@ -2170,11 +2181,11 @@ fn apply_rejects_reserved_identity_ops_with_specific_codes() {
             "E-RESERVED-FIELD",
         ),
         (
-            json!({"ops": [{"op": "create", "parent": "FR-14", "type": "ac", "id": "AC-X", "fields": {"_nid": {"kind": "bare", "value": "n_00000000000000000000000000000000"}}}]}),
+            json!({"ops": [{"op": "create", "parent": "FR-14", "type": "_std::docs::ac", "id": "AC-X", "fields": {"_nid": {"kind": "bare", "value": "n_00000000000000000000000000000000"}}}]}),
             "E-NID-IMMUTABLE",
         ),
         (
-            json!({"ops": [{"op": "create", "parent": "FR-14", "type": "ac", "id": "AC-X", "fields": {"_hash": {"kind": "bare", "value": "h1_00000000000000000000000000000000"}}}]}),
+            json!({"ops": [{"op": "create", "parent": "FR-14", "type": "_std::docs::ac", "id": "AC-X", "fields": {"_hash": {"kind": "bare", "value": "h1_00000000000000000000000000000000"}}}]}),
             "E-RESERVED-FIELD",
         ),
     ];

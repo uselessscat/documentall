@@ -1,24 +1,24 @@
-type testcase {
+_type _std::docs::testcase {
   label: "Test case"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field kind {
+  _field kind {
     kind: enum
     values: unit
     values: integration
@@ -27,17 +27,17 @@ type testcase {
     values: other
   }
 
-  field verifies {
+  _field verifies {
     kind: ref
     many: true
-    target: fr
-    target: nfr
-    target: ac
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::ac
   }
 
-  field evidence {
+  _field evidence {
     kind: ref
     many: true
-    target: evidence
+    target: _std::docs::evidence
   }
 }

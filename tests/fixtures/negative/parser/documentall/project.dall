@@ -1,5 +1,0 @@
-project documentall {
-  name: "neg-parser"
-  schema: 1
-  use_std: true
-}

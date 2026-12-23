@@ -5,10 +5,9 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::adapters::fs_store::write_all_atomic;
-use crate::adapters::workspace::LoadedProject;
-use crate::domain::format::serialize_document;
-use crate::domain::model::Diagnostic;
-use crate::domain::syntax::parse_bytes;
+use crate::adapters::workspace::{LoadedFile, LoadedProject};
+use crate::domain::format::serialize_file;
+use crate::domain::model::{Diagnostic, ParsedFile};
 use crate::operations::edit::unified_diff;
 
 #[derive(Clone, Debug, Serialize)]
@@ -50,11 +49,15 @@ pub fn plan_format(
     let mut changes = Vec::new();
     let mut diagnostics = Vec::new();
 
-    for file in &project.files {
+    let mut plan = |file: &LoadedFile, diagnostics: &mut Vec<Diagnostic>| {
         if !in_scope(&file.path, scopes) {
-            continue;
+            return;
         }
-        match serialize_document(&file.root) {
+        let parsed = ParsedFile {
+            imports: file.imports.clone(),
+            root: file.root.clone(),
+        };
+        match serialize_file(&parsed) {
             Ok(canonical) => {
                 if canonical.as_bytes() != file.bytes.as_bytes() {
                     let original = file.bytes.clone();
@@ -67,31 +70,13 @@ pub fn plan_format(
             }
             Err(message) => diagnostics.push(serialization_diagnostic(message, &file.path)),
         }
-    }
+    };
 
+    for file in &project.files {
+        plan(file, &mut diagnostics);
+    }
     for file in &project.profile_files {
-        if !in_scope(&file.path, scopes) {
-            continue;
-        }
-        let root = match parse_bytes(&file.path, file.bytes.as_bytes()) {
-            Ok(root) => root,
-            Err(mut errors) => {
-                diagnostics.append(&mut errors);
-                continue;
-            }
-        };
-        match serialize_document(&root) {
-            Ok(canonical) => {
-                if canonical.as_bytes() != file.bytes.as_bytes() {
-                    changes.push(FormatChange {
-                        path: file.path.clone(),
-                        original: file.bytes.clone(),
-                        canonical,
-                    });
-                }
-            }
-            Err(message) => diagnostics.push(serialization_diagnostic(message, &file.path)),
-        }
+        plan(file, &mut diagnostics);
     }
 
     if diagnostics.is_empty() {

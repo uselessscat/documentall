@@ -1,5 +1,7 @@
-diagram D-NO-TITLE {
+use _std::docs::diagram
+
+_std::docs::diagram D-NO-TITLE {
   _nid: n_5180a37f20666c7073f6fc432b0a7c2f
-  _hash: h1_a127745606c2e354f9f356a315712cf8
+  _hash: h1_ab170e7073a2b64f61954c25b6042319
   shows: @CLASS-1
 }

@@ -1,15 +1,15 @@
-type include {
+_type _std::docs::include {
   label: "Use case inclusion"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: usecase
+    target: _std::docs::usecase
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: usecase
+    target: _std::docs::usecase
   }
 }

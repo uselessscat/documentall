@@ -1,4 +1,4 @@
-//! Strict parser for the documentall v0 syntax.
+//! Strict parser for the documentall v2 syntax.
 //!
 //! Internally the source is tokenized with `logos`, then parsed by recursive
 //! descent into a lossless `rowan` CST (every byte of the input, including
@@ -7,11 +7,33 @@
 //!
 //! Parsing is strict: the first error is returned as a single diagnostic and
 //! no partial model is produced.
+//!
+//! ## v2 grammar summary
+//!
+//! ```text
+//! file        := import* node
+//! import      := "use" ws qualified-name [ ws "as" ws alias ] newline
+//! node        := header body
+//! header      := kind ws name [ ws "+" ws type-ref+ ] ws "{"
+//! kind        := qualified-name | profile-kind
+//! name        := id (documents) | qualified-name (_type/_coverage) | field-key (_field)
+//! body        := ( field | node | "}" )*
+//! field       := key ws? ":" ws? value
+//! ```
+//!
+//! Reserved names: a name that starts with `_` in a name position belongs to
+//! the engine. The only accepted reserved kinds are `_type`, `_field` and
+//! `_coverage`; the only accepted reserved namespace segment is `_std`; the
+//! only accepted reserved document field keys are `_nid`, `_hash` and `_ack`.
+//! Every other `_`-prefixed name (kind, namespace segment, type name, field
+//! key, instance ID, reference role) is rejected with `E-RESERVED-NAME`.
 
 use logos::Logos;
 use rowan::{GreenNode, GreenNodeBuilder, Language};
 
-use crate::domain::model::{line_col, Diagnostic, Field, Node, Span, Value};
+use crate::domain::model::{
+    line_col, Diagnostic, Field, Import, Node, ParsedFile, Span, TypeRef, Value,
+};
 
 const E_SYNTAX: &str = "E-SYNTAX";
 const E_BOM: &str = "E-BOM";
@@ -19,12 +41,32 @@ const E_ENCODING: &str = "E-ENCODING";
 const E_DEPTH: &str = "E-DEPTH";
 const E_FILE_TOO_LARGE: &str = "E-FILE-TOO-LARGE";
 const E_RESERVED_NAME: &str = "E-RESERVED-NAME";
+const E_PROFILE_REF_NOT_ALLOWED: &str = "E-PROFILE-REF-NOT-ALLOWED";
 
 /// Maximum supported nesting depth of node blocks.
 pub const MAX_DEPTH: usize = 64;
 
 /// Maximum supported source file size in bytes (16 MiB).
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
+
+/// Reserved profile kinds (engine-owned node kinds).
+pub const PROFILE_KIND_TYPE: &str = "_type";
+pub const PROFILE_KIND_FIELD: &str = "_field";
+pub const PROFILE_KIND_COVERAGE: &str = "_coverage";
+pub const PROFILE_KINDS: &[&str] = &[PROFILE_KIND_TYPE, PROFILE_KIND_FIELD, PROFILE_KIND_COVERAGE];
+
+/// Reserved namespace root segment.
+pub const RESERVED_NAMESPACE: &str = "_std";
+
+/// Reserved document field keys.
+pub const RESERVED_DOC_FIELD_NID: &str = "_nid";
+pub const RESERVED_DOC_FIELD_HASH: &str = "_hash";
+pub const RESERVED_DOC_FIELD_ACK: &str = "_ack";
+pub const RESERVED_DOC_FIELDS: &[&str] = &[
+    RESERVED_DOC_FIELD_NID,
+    RESERVED_DOC_FIELD_HASH,
+    RESERVED_DOC_FIELD_ACK,
+];
 
 /// Syntax kinds for both tokens/trivia and CST nodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -51,6 +93,10 @@ pub enum SyntaxKind {
     RefValue,
     BareValue,
     ProseValue,
+
+    // v2 tokens and nodes.
+    ColonColon,
+    UseImport,
 }
 
 impl From<SyntaxKind> for rowan::SyntaxKind {
@@ -86,6 +132,8 @@ impl Language for DocLanguage {
             15 => SyntaxKind::RefValue,
             16 => SyntaxKind::BareValue,
             17 => SyntaxKind::ProseValue,
+            18 => SyntaxKind::ColonColon,
+            19 => SyntaxKind::UseImport,
             other => panic!("invalid documentall SyntaxKind: {other}"),
         }
     }
@@ -102,6 +150,9 @@ enum RawToken {
     LBrace,
     #[token("}")]
     RBrace,
+    // `::` wins over `:` because logos prefers the longest match.
+    #[token("::")]
+    ColonColon,
     #[token(":")]
     Colon,
     #[token("@")]
@@ -116,7 +167,8 @@ enum RawToken {
     Whitespace,
     #[regex(r"\r\n|\n")]
     Newline,
-    // Identifiers, IDs, numbers and bare scalars (colon is a separate token).
+    // Identifiers, IDs, numbers and bare scalars. `:` is a separate token and
+    // `::` is the namespace separator, so bare values never contain a colon.
     #[regex(r"[A-Za-z0-9_.+-]+")]
     Word,
 }
@@ -126,6 +178,7 @@ impl RawToken {
         match self {
             RawToken::LBrace => SyntaxKind::LBrace,
             RawToken::RBrace => SyntaxKind::RBrace,
+            RawToken::ColonColon => SyntaxKind::ColonColon,
             RawToken::Colon => SyntaxKind::Colon,
             RawToken::At => SyntaxKind::At,
             RawToken::Backtick => SyntaxKind::Backtick,
@@ -144,8 +197,13 @@ struct Token {
     end: usize,
 }
 
-/// Parse raw bytes, validating size and UTF-8 first.
+/// Parse raw bytes, validating size and UTF-8 first, returning the root node.
 pub fn parse_bytes(path: &str, bytes: &[u8]) -> Result<Node, Vec<Diagnostic>> {
+    parse_file_bytes(path, bytes).map(|file| file.root)
+}
+
+/// Parse raw bytes, validating size and UTF-8 first, returning imports + root.
+pub fn parse_file_bytes(path: &str, bytes: &[u8]) -> Result<ParsedFile, Vec<Diagnostic>> {
     if bytes.len() > MAX_FILE_BYTES {
         let diagnostic = Diagnostic::error(
             E_FILE_TOO_LARGE,
@@ -172,16 +230,21 @@ pub fn parse_bytes(path: &str, bytes: &[u8]) -> Result<Node, Vec<Diagnostic>> {
             return Err(vec![diagnostic]);
         }
     };
-    parse_str(path, text)
+    parse_file_str(path, text)
 }
 
-/// Parse a document from UTF-8 text.
+/// Parse a document from UTF-8 text, returning only the root node.
 pub fn parse_str(path: &str, text: &str) -> Result<Node, Vec<Diagnostic>> {
-    parse_cst(path, text).map(|(_, node)| node)
+    parse_file_str(path, text).map(|file| file.root)
+}
+
+/// Parse a document from UTF-8 text, returning imports and the root node.
+pub fn parse_file_str(path: &str, text: &str) -> Result<ParsedFile, Vec<Diagnostic>> {
+    parse_cst(path, text).map(|(_, file)| file)
 }
 
 /// Parse a document and return both its lossless rowan CST and semantic model.
-pub fn parse_cst(path: &str, text: &str) -> Result<(GreenNode, Node), Vec<Diagnostic>> {
+pub fn parse_cst(path: &str, text: &str) -> Result<(GreenNode, ParsedFile), Vec<Diagnostic>> {
     if text.len() > MAX_FILE_BYTES {
         let diagnostic = Diagnostic::error(
             E_FILE_TOO_LARGE,
@@ -193,14 +256,14 @@ pub fn parse_cst(path: &str, text: &str) -> Result<(GreenNode, Node), Vec<Diagno
         return Err(vec![diagnostic]);
     }
     if text.starts_with('\u{feff}') {
-        let diagnostic = Diagnostic::error(E_BOM, "BOM U+FEFF is not supported in v0 syntax", path)
+        let diagnostic = Diagnostic::error(E_BOM, "BOM U+FEFF is not supported in v2 syntax", path)
             .at_span(Span::new(0, '\u{feff}'.len_utf8()))
             .at_line_col(1, 1);
         return Err(vec![diagnostic]);
     }
 
     let parser = Parser::new(path, text);
-    match parser.parse_document() {
+    match parser.parse_file() {
         Ok(result) => Ok(result),
         Err(diagnostic) => Err(vec![diagnostic]),
     }
@@ -251,6 +314,17 @@ fn lex_lossless(text: &str) -> Vec<Token> {
     tokens
 }
 
+/// Name-position validation modes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NameMode {
+    /// Canonical type/rule names: segments are `[a-z][a-z0-9_]*` or `_std`.
+    Canonical,
+    /// Field keys: a single `[a-z][a-z0-9_]*` segment.
+    FieldKey,
+    /// Bare values: any lexer word, possibly qualified with `::`.
+    Bare,
+}
+
 struct Parser<'a> {
     path: &'a str,
     text: &'a str,
@@ -299,6 +373,10 @@ impl<'a> Parser<'a> {
 
     fn current(&self) -> Option<Token> {
         self.tokens.get(self.idx).copied()
+    }
+
+    fn peek(&self, offset: usize) -> Option<Token> {
+        self.tokens.get(self.idx + offset).copied()
     }
 
     fn tok_text(&self, token: Token) -> &'a str {
@@ -392,28 +470,169 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn check_kind_like(&self, token: Token, what: &str) -> Result<(), Diagnostic> {
-        let bytes = &self.bytes[token.start..token.end];
-        if bytes.is_empty() {
+    fn consume_spaces(&mut self) -> bool {
+        let mut saw = false;
+        while let Some(token) = self.current() {
+            if token.kind == SyntaxKind::Whitespace {
+                saw = true;
+                self.bump();
+            } else {
+                break;
+            }
+        }
+        saw
+    }
+
+    fn is_lower_name_segment(text: &str) -> bool {
+        let bytes = text.as_bytes();
+        if bytes.is_empty() || !bytes[0].is_ascii_lowercase() {
+            return false;
+        }
+        bytes
+            .iter()
+            .skip(1)
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+    }
+
+    /// Validate one name segment according to `mode`.
+    fn check_name_segment(
+        &self,
+        token: Token,
+        what: &str,
+        mode: NameMode,
+    ) -> Result<(), Diagnostic> {
+        let text = self.tok_text(token);
+        if text.is_empty() {
+            return Err(self.diagnostic(
+                format!("invalid {what}: expected a non-empty name segment"),
+                token.start,
+                token.end,
+            ));
+        }
+        if mode == NameMode::Bare {
+            return Ok(());
+        }
+        if let Some(rest) = text.strip_prefix('_') {
+            let _ = rest;
+            if mode == NameMode::Canonical && text == RESERVED_NAMESPACE {
+                return Ok(());
+            }
+            return Err(self.diagnostic_code(
+                E_RESERVED_NAME,
+                format!(
+                    "reserved name '{text}' in {what}: names starting with '_' belong to the engine (only the '{RESERVED_NAMESPACE}' namespace and the reserved kinds/fields are allowed)"
+                ),
+                token.start,
+                token.end,
+            ));
+        }
+        if !Self::is_lower_name_segment(text) {
             return Err(self.diagnostic(
                 format!("invalid {what}: expected [a-z][a-z0-9_]*"),
                 token.start,
                 token.end,
             ));
         }
-        if !bytes[0].is_ascii_lowercase() {
+        Ok(())
+    }
+
+    /// Parse a possibly qualified name (`a`, `ns::a`, `_std::docs::a`).
+    ///
+    /// Segments must be adjacent (no whitespace around `::`).
+    fn parse_qualified_name(
+        &mut self,
+        what: &str,
+        mode: NameMode,
+    ) -> Result<(String, Span), Diagnostic> {
+        let first = match self.current() {
+            Some(token) if token.kind == SyntaxKind::Word => token,
+            Some(token) => {
+                return Err(self.diagnostic(format!("expected {what}"), token.start, token.end));
+            }
+            None => {
+                return Err(self.diagnostic(format!("missing {what}"), self.len(), self.len()));
+            }
+        };
+        self.check_name_segment(first, what, mode)?;
+        let start = first.start;
+        let mut end = first.end;
+        let mut text = String::from(self.tok_text(first));
+        self.bump();
+
+        while let Some(token) = self.current() {
+            if token.kind != SyntaxKind::ColonColon {
+                break;
+            }
+            if token.start != end {
+                return Err(self.diagnostic(
+                    format!("invalid {what}: '::' must not be surrounded by whitespace"),
+                    token.start,
+                    token.end,
+                ));
+            }
+            let next = match self.peek(1) {
+                Some(next) if next.kind == SyntaxKind::Word && next.start == token.end => next,
+                _ => {
+                    return Err(self.diagnostic(
+                        format!("invalid {what}: expected a name segment after '::'"),
+                        token.start,
+                        token.end,
+                    ));
+                }
+            };
+            self.bump(); // ::
+            self.check_name_segment(next, what, mode)?;
+            text.push_str("::");
+            text.push_str(self.tok_text(next));
+            end = next.end;
+            self.bump();
+        }
+
+        if mode == NameMode::FieldKey && text.contains("::") {
             return Err(self.diagnostic(
-                format!("invalid {what}: must start with a lowercase letter ([a-z][a-z0-9_]*)"),
-                token.start,
-                token.start + 1,
+                format!("invalid {what}: field keys cannot be qualified with '::'"),
+                start,
+                end,
             ));
         }
-        for (i, &b) in bytes.iter().enumerate().skip(1) {
-            if !(b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') {
+
+        Ok((text, Span::new(start, end)))
+    }
+
+    fn check_kind(&self, kind: &str, start: usize, end: usize) -> Result<(), Diagnostic> {
+        let segments: Vec<&str> = kind.split("::").collect();
+        if segments.len() == 1 {
+            if kind.starts_with('_') {
+                if PROFILE_KINDS.contains(&kind) {
+                    return Ok(());
+                }
+                return Err(self.diagnostic_code(
+                    E_RESERVED_NAME,
+                    format!(
+                        "reserved node kind '{kind}': only {} may start with '_'",
+                        PROFILE_KINDS.join(", ")
+                    ),
+                    start,
+                    end,
+                ));
+            }
+        }
+        for segment in &segments {
+            if segment.starts_with('_') && *segment != RESERVED_NAMESPACE {
+                return Err(self.diagnostic_code(
+                    E_RESERVED_NAME,
+                    format!(
+                        "reserved name '{segment}' in node kind '{kind}': only the '{RESERVED_NAMESPACE}' namespace may start with '_'"
+                    ),
+                    start,
+                    end,
+                ));
+            }
+            if *segment != RESERVED_NAMESPACE && !Self::is_lower_name_segment(segment) {
                 return Err(self.diagnostic(
-                    format!("invalid {what}: expected [a-z][a-z0-9_]*"),
-                    token.start + i,
-                    token.start + i + 1,
+                    "invalid node type: expected [a-z][a-z0-9_]* segments separated by '::'",
+                    start,
+                    end,
                 ));
             }
         }
@@ -422,7 +641,10 @@ impl<'a> Parser<'a> {
 
     fn check_field_key(&self, token: Token) -> Result<(), Diagnostic> {
         let bytes = &self.bytes[token.start..token.end];
-        if bytes == b"_nid" || bytes == b"_hash" {
+        if RESERVED_DOC_FIELDS
+            .iter()
+            .any(|reserved| bytes == reserved.as_bytes())
+        {
             return Ok(());
         }
         if bytes.first() == Some(&b'_') {
@@ -430,13 +652,21 @@ impl<'a> Parser<'a> {
             return Err(self.diagnostic_code(
                 E_RESERVED_NAME,
                 format!(
-                    "reserved field name '{preview}': only '_nid' and '_hash' may start with '_'"
+                    "reserved field name '{preview}': only {} may start with '_'",
+                    RESERVED_DOC_FIELDS.join(", ")
                 ),
                 token.start,
                 token.end,
             ));
         }
-        self.check_kind_like(token, "field key")
+        if !Self::is_lower_name_segment(self.tok_text(token)) {
+            return Err(self.diagnostic(
+                "invalid field key: expected [a-z][a-z0-9_]*",
+                token.start,
+                token.end,
+            ));
+        }
+        Ok(())
     }
 
     fn check_id_like(&self, token: Token, what: &str) -> Result<(), Diagnostic> {
@@ -444,6 +674,15 @@ impl<'a> Parser<'a> {
         if bytes.is_empty() {
             return Err(self.diagnostic(
                 format!("invalid {what}: expected [A-Za-z0-9_.-]+"),
+                token.start,
+                token.end,
+            ));
+        }
+        if bytes[0] == b'_' {
+            let preview = self.tok_text(token);
+            return Err(self.diagnostic_code(
+                E_RESERVED_NAME,
+                format!("reserved {what} '{preview}': user IDs and roles cannot start with '_'"),
                 token.start,
                 token.end,
             ));
@@ -460,29 +699,31 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    fn consume_line_tail(&mut self, unexpected_message: &str) -> Result<(), Diagnostic> {
-        while let Some(token) = self.current() {
-            match token.kind {
-                SyntaxKind::Whitespace => self.bump(),
-                SyntaxKind::Newline => {
-                    self.bump();
-                    break;
-                }
-                _ => {
-                    return Err(self.diagnostic(unexpected_message, token.start, token.end));
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn parse_document(mut self) -> Result<(GreenNode, Node), Diagnostic> {
+    fn parse_file(mut self) -> Result<(GreenNode, ParsedFile), Diagnostic> {
         self.builder.start_node(SyntaxKind::File.into());
         self.skip_blank_trivia();
 
+        let mut imports = Vec::new();
+        loop {
+            let next = self.non_ws_index_from(self.idx);
+            if next >= self.tokens.len() {
+                break;
+            }
+            let token = self.tokens[next];
+            if token.kind != SyntaxKind::Word || self.tok_text(token) != "use" {
+                break;
+            }
+            while self.idx < next {
+                self.bump();
+            }
+            let import = self.parse_import()?;
+            imports.push(import);
+            self.skip_blank_trivia();
+        }
+
         if self.idx >= self.tokens.len() {
             return Err(self.diagnostic(
-                "file without root aggregate: expected 'type ID {'",
+                "file without root aggregate: expected 'kind ID {'",
                 self.len(),
                 self.len(),
             ));
@@ -507,7 +748,92 @@ impl<'a> Parser<'a> {
 
         self.builder.finish_node();
         let green = self.builder.finish();
-        Ok((green, root))
+        Ok((green, ParsedFile { imports, root }))
+    }
+
+    fn parse_import(&mut self) -> Result<Import, Diagnostic> {
+        let use_token = self.tokens[self.idx];
+        let start = use_token.start;
+        self.builder.start_node(SyntaxKind::UseImport.into());
+        self.bump(); // use
+
+        if !self.consume_spaces() {
+            let (err_start, err_end) = match self.current() {
+                Some(token) => (token.start, token.end),
+                None => (self.len(), self.len()),
+            };
+            return Err(self.diagnostic("expected a space after 'use'", err_start, err_end));
+        }
+
+        let (path, path_span) = self.parse_qualified_name("import path", NameMode::Canonical)?;
+        let mut end = path_span.end;
+        let mut alias = None;
+
+        let saw_space = self.consume_spaces();
+        if let Some(token) = self.current() {
+            if token.kind == SyntaxKind::Word && self.tok_text(token) == "as" {
+                if !saw_space {
+                    return Err(self.diagnostic(
+                        "expected a space before 'as' in the import",
+                        token.start,
+                        token.end,
+                    ));
+                }
+                self.bump(); // as
+                if !self.consume_spaces() {
+                    let (err_start, err_end) = match self.current() {
+                        Some(token) => (token.start, token.end),
+                        None => (self.len(), self.len()),
+                    };
+                    return Err(self.diagnostic(
+                        "expected a space after 'as' in the import",
+                        err_start,
+                        err_end,
+                    ));
+                }
+                let alias_token = match self.current() {
+                    Some(token) if token.kind == SyntaxKind::Word => token,
+                    Some(token) => {
+                        return Err(self.diagnostic(
+                            "expected an alias name after 'as'",
+                            token.start,
+                            token.end,
+                        ));
+                    }
+                    None => {
+                        return Err(self.diagnostic(
+                            "missing alias after 'as' in the import",
+                            self.len(),
+                            self.len(),
+                        ));
+                    }
+                };
+                self.check_name_segment(alias_token, "import alias", NameMode::FieldKey)?;
+                alias = Some(self.tok_text(alias_token).to_string());
+                end = alias_token.end;
+                self.bump(); // alias
+                self.consume_spaces();
+            }
+        }
+
+        match self.current() {
+            Some(token) if token.kind == SyntaxKind::Newline => self.bump(),
+            None => {}
+            Some(token) => {
+                return Err(self.diagnostic(
+                    "unexpected text after the import line",
+                    token.start,
+                    token.end,
+                ));
+            }
+        }
+
+        self.builder.finish_node(); // UseImport
+        Ok(Import {
+            path,
+            alias,
+            span: Span::new(start, end),
+        })
     }
 
     fn parse_node(&mut self) -> Result<Node, Diagnostic> {
@@ -527,104 +853,153 @@ impl<'a> Parser<'a> {
         self.depth += 1;
         self.consume_indent();
 
-        let kind_token = match self.current() {
-            Some(token) if token.kind == SyntaxKind::Word => token,
-            Some(token) => {
-                return Err(self.diagnostic(
-                    "expected a node type ([a-z][a-z0-9_]*)",
-                    token.start,
-                    token.end,
-                ));
-            }
-            None => {
-                return Err(self.diagnostic("expected 'type ID {'", self.len(), self.len()));
-            }
-        };
-        self.check_kind_like(kind_token, "node type")?;
-        let kind = self.tok_text(kind_token).to_string();
-        let kind_start = kind_token.start;
-
         self.builder.start_node(SyntaxKind::Node.into());
         self.builder.start_node(SyntaxKind::Header.into());
-        self.bump(); // kind
 
-        match self.current() {
-            Some(token) if token.kind == SyntaxKind::Whitespace => self.bump(),
-            Some(token) => {
-                return Err(self.diagnostic(
-                    "expected space and ID after the type",
-                    token.start,
-                    token.end,
-                ));
-            }
-            None => {
-                return Err(self.diagnostic(
-                    "expected space and ID after the type",
-                    self.len(),
-                    self.len(),
-                ));
-            }
-        }
-
-        let id_token = match self.current() {
-            Some(token) if token.kind == SyntaxKind::Word => token,
-            Some(token) => {
-                return Err(self.diagnostic("expected the node ID", token.start, token.end));
-            }
-            None => {
-                return Err(self.diagnostic("missing node ID", self.len(), self.len()));
-            }
-        };
-        self.check_id_like(id_token, "ID")?;
-        let id = self.tok_text(id_token).to_string();
-        self.bump(); // ID
-
-        while let Some(token) = self.current() {
-            if token.kind == SyntaxKind::Whitespace {
-                self.bump();
+        if !matches!(self.current(), Some(token) if token.kind == SyntaxKind::Word) {
+            let (start, end) = match self.current() {
+                Some(token) => (token.start, token.end),
+                None => (self.len(), self.len()),
+            };
+            let message = if self.current().is_some() {
+                "expected a node type ([a-z][a-z0-9_]* or ns::type)"
             } else {
-                break;
-            }
+                "expected 'kind ID {'"
+            };
+            return Err(self.diagnostic(message, start, end));
         }
 
-        let brace_token = match self.current() {
-            Some(token) if token.kind == SyntaxKind::LBrace => token,
-            Some(token) => {
-                return Err(self.diagnostic(
-                    "expected '{' at the end of the node header",
-                    token.start,
-                    token.end,
-                ));
+        let kind_start = self
+            .current()
+            .map(|token| token.start)
+            .unwrap_or(self.len());
+        // The kind is parsed permissively and validated by `check_kind`, which
+        // knows about the reserved profile kinds and the `_std` namespace.
+        let (kind, kind_span) = self.parse_qualified_name("node type", NameMode::Bare)?;
+        self.check_kind(&kind, kind_span.start, kind_span.end)?;
+
+        if !self.consume_spaces() {
+            let (start, end) = match self.current() {
+                Some(token) => (token.start, token.end),
+                None => (self.len(), self.len()),
+            };
+            return Err(self.diagnostic("expected space and ID after the type", start, end));
+        }
+
+        let id = match kind.as_str() {
+            PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE => {
+                let (name, _) = self.parse_qualified_name("type name", NameMode::Canonical)?;
+                name
             }
-            None => {
-                return Err(self.diagnostic(
-                    "expected '{' at the end of the node header",
-                    self.len(),
-                    self.len(),
-                ));
+            PROFILE_KIND_FIELD => {
+                let (name, _) = self.parse_qualified_name("field name", NameMode::FieldKey)?;
+                name
+            }
+            _ => {
+                let id_token = match self.current() {
+                    Some(token) if token.kind == SyntaxKind::Word => token,
+                    Some(token) => {
+                        return Err(self.diagnostic(
+                            "expected the node ID",
+                            token.start,
+                            token.end,
+                        ));
+                    }
+                    None => {
+                        return Err(self.diagnostic("missing node ID", self.len(), self.len()));
+                    }
+                };
+                if let Some(next) = self.peek(1) {
+                    if next.kind == SyntaxKind::ColonColon && next.start == id_token.end {
+                        return Err(self.diagnostic(
+                            "instance IDs cannot be qualified with '::' (IDs are global and unqualified)",
+                            next.start,
+                            next.end,
+                        ));
+                    }
+                }
+                self.check_id_like(id_token, "ID")?;
+                let id = self.tok_text(id_token).to_string();
+                self.bump(); // ID
+                id
             }
         };
+
+        let mut components: Vec<TypeRef> = Vec::new();
+        let mut saw_plus = false;
+        loop {
+            self.consume_spaces();
+            let token = match self.current() {
+                Some(token) => token,
+                None => {
+                    return Err(self.diagnostic(
+                        "expected '{' at the end of the node header",
+                        self.len(),
+                        self.len(),
+                    ));
+                }
+            };
+            match token.kind {
+                SyntaxKind::LBrace => break,
+                SyntaxKind::Word if self.tok_text(token) == "+" => {
+                    if kind != PROFILE_KIND_TYPE {
+                        return Err(self.diagnostic(
+                            "composition with '+' is only allowed in '_type' declarations",
+                            token.start,
+                            token.end,
+                        ));
+                    }
+                    saw_plus = true;
+                    self.bump(); // +
+                }
+                SyntaxKind::Word if saw_plus => {
+                    let (name, span) =
+                        self.parse_qualified_name("composition component", NameMode::Canonical)?;
+                    components.push(TypeRef { name, span });
+                }
+                SyntaxKind::At if saw_plus => {
+                    return Err(self.diagnostic_code(
+                        E_PROFILE_REF_NOT_ALLOWED,
+                        "composition components are canonical type names; '@' instance references are not allowed in profile declarations",
+                        token.start,
+                        token.end,
+                    ));
+                }
+                SyntaxKind::Word => {
+                    return Err(self.diagnostic(
+                        "expected '+' or '{' after the node name",
+                        token.start,
+                        token.end,
+                    ));
+                }
+                _ => {
+                    return Err(self.diagnostic(
+                        "expected '{' at the end of the node header",
+                        token.start,
+                        token.end,
+                    ));
+                }
+            }
+        }
+        if saw_plus && components.is_empty() {
+            let token = self.tokens[self.idx];
+            return Err(self.diagnostic(
+                "expected at least one type reference after '+'",
+                token.start,
+                token.end,
+            ));
+        }
+
+        let brace_token = self.current().expect("brace token present");
         let brace_pos = brace_token.start;
         self.bump(); // {
 
-        // Behind '{' only spaces/tabs until end of line/EOF.
-        while let Some(token) = self.current() {
-            if token.kind == SyntaxKind::Whitespace {
+        // Behind '{' only spaces/tabs until end of line, or an inline body.
+        self.consume_spaces();
+        if let Some(token) = self.current() {
+            if token.kind == SyntaxKind::Newline {
                 self.bump();
-            } else {
-                break;
             }
-        }
-        match self.current() {
-            Some(token) if token.kind == SyntaxKind::Newline => self.bump(),
-            Some(token) => {
-                return Err(self.diagnostic(
-                    "only spaces or tabs are allowed after '{'",
-                    token.start,
-                    token.end,
-                ));
-            }
-            None => {}
         }
 
         let header_span = Span::new(kind_start, brace_pos + 1);
@@ -682,6 +1057,7 @@ impl<'a> Parser<'a> {
                 return Ok(Node {
                     kind,
                     id,
+                    components,
                     span,
                     header_span,
                     fields,
@@ -692,7 +1068,7 @@ impl<'a> Parser<'a> {
 
             if first.kind == SyntaxKind::Unknown {
                 let message = if self.tok_text(first) == "#" {
-                    "comments are not allowed in v0 syntax"
+                    "comments are not allowed in v2 syntax"
                 } else {
                     "unexpected character in the block body"
                 };
@@ -789,28 +1165,23 @@ impl<'a> Parser<'a> {
             return Err(self.diagnostic("missing field value", value_token.start, value_token.end));
         }
 
-        let (value, value_span, unexpected_message) = match value_token.kind {
-            SyntaxKind::StringLit => {
-                let (value, span) = self.parse_string_value()?;
-                (value, span, "unexpected text after the string")
-            }
-            SyntaxKind::At => {
-                let (value, span) = self.parse_ref_value()?;
-                (value, span, "unexpected tokens after the reference")
-            }
-            SyntaxKind::Backtick => {
-                let (value, span) = self.parse_prose_value()?;
-                (value, span, "unexpected text after the prose")
-            }
-            SyntaxKind::Word | SyntaxKind::Colon => {
-                let (value, span) = self.parse_bare_value();
-                (value, span, "unexpected text after the value")
+        let (value, value_span) = match value_token.kind {
+            SyntaxKind::StringLit => self.parse_string_value()?,
+            SyntaxKind::At => self.parse_ref_value()?,
+            SyntaxKind::Backtick => self.parse_prose_value()?,
+            SyntaxKind::Word => self.parse_bare_value()?,
+            SyntaxKind::Colon | SyntaxKind::ColonColon => {
+                return Err(self.diagnostic(
+                    "invalid value: ':' is reserved for 'key: value'; bare values cannot contain ':'",
+                    value_token.start,
+                    value_token.end,
+                ));
             }
             SyntaxKind::Unknown => {
                 let text = self.tok_text(value_token);
                 if text == "#" {
                     return Err(self.diagnostic(
-                        "comments are not allowed in v0 syntax",
+                        "comments are not allowed in v2 syntax",
                         value_token.start,
                         value_token.end,
                     ));
@@ -837,7 +1208,7 @@ impl<'a> Parser<'a> {
             }
         };
 
-        self.consume_line_tail(unexpected_message)?;
+        self.finish_field_line()?;
         self.builder.finish_node(); // Field
 
         Ok(Field {
@@ -847,6 +1218,36 @@ impl<'a> Parser<'a> {
             key_span,
             value_span,
         })
+    }
+
+    /// Consume the tail of a field line: spaces/tabs then a newline, EOF, an
+    /// inline `}` or the start of the next field/child node on the same line.
+    fn finish_field_line(&mut self) -> Result<(), Diagnostic> {
+        self.consume_spaces();
+        match self.current() {
+            None => Ok(()),
+            Some(token) if token.kind == SyntaxKind::Newline => {
+                self.bump();
+                Ok(())
+            }
+            Some(token) if token.kind == SyntaxKind::RBrace => Ok(()),
+            Some(token) if token.kind == SyntaxKind::Word => {
+                let next = self.non_ws_index_from(self.idx + 1);
+                let starts_item = next < self.tokens.len()
+                    && matches!(
+                        self.tokens[next].kind,
+                        SyntaxKind::Colon | SyntaxKind::ColonColon
+                    );
+                if starts_item {
+                    Ok(())
+                } else {
+                    Err(self.diagnostic("unexpected text after the value", token.start, token.end))
+                }
+            }
+            Some(token) => {
+                Err(self.diagnostic("unexpected text after the value", token.start, token.end))
+            }
+        }
     }
 
     fn parse_string_value(&mut self) -> Result<(Value, Span), Diagnostic> {
@@ -905,26 +1306,49 @@ impl<'a> Parser<'a> {
         Ok((value, value_span))
     }
 
-    fn parse_bare_value(&mut self) -> (Value, Span) {
+    /// Parse a bare value: a single word, optionally qualified with `::`
+    /// (adjacent segments only). Bare values never contain a single `:`.
+    fn parse_bare_value(&mut self) -> Result<(Value, Span), Diagnostic> {
         let first = self.tokens[self.idx];
         let value_start = first.start;
         let mut value_end = first.end;
 
         self.builder.start_node(SyntaxKind::BareValue.into());
+        self.bump();
+
         while let Some(token) = self.current() {
-            if matches!(token.kind, SyntaxKind::Word | SyntaxKind::Colon) {
-                value_end = token.end;
-                self.bump();
-            } else {
+            if token.kind != SyntaxKind::ColonColon {
                 break;
             }
+            if token.start != value_end {
+                self.builder.finish_node();
+                return Err(self.diagnostic(
+                    "invalid bare value: '::' must not be surrounded by whitespace",
+                    token.start,
+                    token.end,
+                ));
+            }
+            let next = match self.peek(1) {
+                Some(next) if next.kind == SyntaxKind::Word && next.start == token.end => next,
+                _ => {
+                    self.builder.finish_node();
+                    return Err(self.diagnostic(
+                        "invalid bare value: expected a segment after '::'",
+                        token.start,
+                        token.end,
+                    ));
+                }
+            };
+            self.bump(); // ::
+            value_end = next.end;
+            self.bump();
         }
         self.builder.finish_node();
 
         let value = Value::Bare {
             value: self.text[value_start..value_end].to_string(),
         };
-        (value, Span::new(value_start, value_end))
+        Ok((value, Span::new(value_start, value_end)))
     }
 
     fn parse_ref_value(&mut self) -> Result<(Value, Span), Diagnostic> {
@@ -944,6 +1368,15 @@ impl<'a> Parser<'a> {
                 ));
             }
         };
+        if let Some(next) = self.peek(1) {
+            if next.kind == SyntaxKind::ColonColon && next.start == id_token.end {
+                return Err(self.diagnostic(
+                    "instance references cannot be qualified with '::' (IDs are global and unqualified)",
+                    next.start,
+                    next.end,
+                ));
+            }
+        }
         self.check_id_like(id_token, "reference ID")?;
         let id = self.tok_text(id_token).to_string();
         let id_end = id_token.end;
@@ -956,15 +1389,32 @@ impl<'a> Parser<'a> {
         while j < self.tokens.len() && self.tokens[j].kind == SyntaxKind::Whitespace {
             j += 1;
         }
-        let continuation = j < self.tokens.len() && self.tokens[j].kind != SyntaxKind::Newline;
+        let continuation = j < self.tokens.len()
+            && !matches!(
+                self.tokens[j].kind,
+                SyntaxKind::Newline | SyntaxKind::RBrace
+            );
 
         if continuation {
+            let next_token = self.tokens[j];
+            let starts_item = next_token.kind == SyntaxKind::Word && {
+                let after = self.non_ws_index_from(j + 1);
+                after < self.tokens.len()
+                    && matches!(
+                        self.tokens[after].kind,
+                        SyntaxKind::Colon | SyntaxKind::ColonColon
+                    )
+            };
+            if starts_item {
+                // A new field or child node starts on the same line.
+                self.builder.finish_node(); // RefValue
+                return Ok((Value::Ref { id, role }, Span::new(start, value_end)));
+            }
             if j == self.idx {
-                let token = self.tokens[self.idx];
                 return Err(self.diagnostic(
                     "unexpected character after the reference ID",
-                    token.start,
-                    token.end,
+                    next_token.start,
+                    next_token.end,
                 ));
             }
             while self.idx < j {
@@ -1124,4 +1574,80 @@ impl<'a> Parser<'a> {
 
 fn is_id_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b == b'.' || b == b'-'
+}
+
+/// True when `text` is a valid canonical name: `_std` or `[a-z][a-z0-9_]*`
+/// segments joined by `::`.
+pub fn is_canonical_name(text: &str) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    text.split("::").all(|segment| {
+        if segment == RESERVED_NAMESPACE {
+            return true;
+        }
+        Parser::is_lower_name_segment(segment)
+    })
+}
+
+/// True when `text` is a single `[a-z][a-z0-9_]*` segment that does not start
+/// with the reserved `_` prefix.
+pub fn is_user_name_segment(text: &str) -> bool {
+    Parser::is_lower_name_segment(text)
+}
+
+/// True when `text` is a bare value token: `[A-Za-z0-9_.+-]+` segments joined
+/// by `::` (a single `:` is never part of a bare value).
+pub fn is_bare_value(text: &str) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    text.split("::").all(|segment| {
+        !segment.is_empty()
+            && segment
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'+' | b'-'))
+    })
+}
+
+/// True when `text` is an instance ID token that does not start with `_`.
+pub fn is_instance_id(text: &str) -> bool {
+    !text.is_empty()
+        && !text.starts_with('_')
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+}
+
+/// True when the first meaningful token of `text` (skipping blank trivia and
+/// `use` import lines) is a reserved profile kind.
+///
+/// Used by the loader to classify files whose parse failed, so definition
+/// files can still report profile-scoped diagnostics.
+pub fn starts_with_profile_kind(text: &str) -> bool {
+    let mut lexer = RawToken::lexer(text);
+    let mut skipping_import = false;
+    while let Some(result) = lexer.next() {
+        match result {
+            Ok(RawToken::Whitespace) => continue,
+            Ok(RawToken::Newline) => {
+                skipping_import = false;
+                continue;
+            }
+            Ok(RawToken::Word) => {
+                if skipping_import {
+                    continue;
+                }
+                let span = lexer.span();
+                let word = &text[span.start..span.end];
+                if word == "use" {
+                    skipping_import = true;
+                    continue;
+                }
+                return PROFILE_KINDS.contains(&word);
+            }
+            _ => return false,
+        }
+    }
+    false
 }

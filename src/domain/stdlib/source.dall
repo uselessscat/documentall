@@ -1,41 +1,41 @@
-type source {
+_type _std::docs::source {
   label: "External source"
 
-  field url {
+  _field url {
     kind: external
     required: true
   }
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field publisher {
+  _field publisher {
     kind: string
   }
 
-  field version {
+  _field version {
     kind: string
   }
 
-  field checked_at {
+  _field checked_at {
     kind: date
   }
 
-  field valid_until {
+  _field valid_until {
     kind: date
   }
 
-  field digest {
+  _field digest {
     kind: string
   }
 
-  field snapshot {
+  _field snapshot {
     kind: asset
   }
 
-  field notes {
+  _field notes {
     kind: prose
   }
 }

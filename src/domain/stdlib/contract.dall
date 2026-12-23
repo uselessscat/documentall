@@ -1,34 +1,34 @@
-type contract {
+_type _std::docs::contract {
   label: "Contract"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field party {
+  _field party {
     kind: string
   }
 
-  field source {
+  _field source {
     kind: ref
     many: true
-    target: source
+    target: _std::docs::source
   }
 
-  field artifact {
+  _field artifact {
     kind: asset
   }
 }

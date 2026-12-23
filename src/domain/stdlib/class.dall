@@ -1,20 +1,20 @@
-type class {
+_type _std::docs::class {
   label: "UML class"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field stereotype {
+  _field stereotype {
     kind: string
   }
 
-  field attributes {
+  _field attributes {
     kind: string
     many: true
   }

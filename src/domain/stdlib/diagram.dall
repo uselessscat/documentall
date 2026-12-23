@@ -1,12 +1,12 @@
-type diagram {
+_type _std::docs::diagram {
   label: "Diagram"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field kind {
+  _field kind {
     kind: enum
     values: class
     values: component
@@ -17,11 +17,11 @@ type diagram {
     values: process
   }
 
-  field statement {
+  _field statement {
     kind: prose
   }
 
-  field shows {
+  _field shows {
     kind: ref
     many: true
     target: "*"

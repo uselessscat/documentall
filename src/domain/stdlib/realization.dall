@@ -1,23 +1,23 @@
-type realization {
+_type _std::docs::realization {
   label: "Realization"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: class
-    target: component
-    target: interface
+    target: _std::docs::class
+    target: _std::docs::component
+    target: _std::docs::interface
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: class
-    target: component
-    target: interface
+    target: _std::docs::class
+    target: _std::docs::component
+    target: _std::docs::interface
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

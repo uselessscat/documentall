@@ -1,41 +1,41 @@
-type association {
+_type _std::docs::association {
   label: "Association"
 
-  field from {
+  _field from {
     kind: ref
     required: true
-    target: class
-    target: entity
-    target: component
-    target: interface
-    target: actor
-    target: usecase
+    target: _std::docs::class
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::interface
+    target: _std::docs::actor
+    target: _std::docs::usecase
   }
 
-  field to {
+  _field to {
     kind: ref
     required: true
-    target: class
-    target: entity
-    target: component
-    target: interface
-    target: actor
-    target: usecase
+    target: _std::docs::class
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::interface
+    target: _std::docs::actor
+    target: _std::docs::usecase
   }
 
-  field multiplicity_from {
+  _field multiplicity_from {
     kind: string
   }
 
-  field multiplicity_to {
+  _field multiplicity_to {
     kind: string
   }
 
-  field role {
+  _field role {
     kind: string
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

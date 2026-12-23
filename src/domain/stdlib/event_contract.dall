@@ -1,24 +1,24 @@
-type event_contract {
+_type _std::docs::event_contract {
   label: "Event contract"
-  allow_children: scenario
+  child: _std::docs::scenario
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: approved
     values: deprecated
   }
 
-  field channel {
+  _field channel {
     kind: string
   }
 
-  field schema {
+  _field schema {
     kind: asset
   }
 }

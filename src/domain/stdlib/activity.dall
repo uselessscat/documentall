@@ -1,35 +1,35 @@
-type activity {
+_type _std::docs::activity {
   label: "Activity"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 
-  field actor {
+  _field actor {
     kind: ref
     many: true
-    target: actor
-    target: component
-    target: process
+    target: _std::docs::actor
+    target: _std::docs::component
+    target: _std::docs::process
   }
 
-  field follows {
+  _field follows {
     kind: ref
     many: true
-    target: activity
+    target: _std::docs::activity
   }
 
-  field next {
+  _field next {
     kind: ref
-    target: activity
+    target: _std::docs::activity
   }
 }

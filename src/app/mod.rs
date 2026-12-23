@@ -9,11 +9,13 @@
 //! - `sources.rs`: external source status report.
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
+//! - `ack.rs`: anti-rot acknowledgements (`ack`).
 //! - `fmt.rs`: canonical formatting (`fmt --check|--write`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
 //! not depend on the internal file layout.
 
+mod ack;
 mod edit;
 mod fmt;
 mod policy;
@@ -22,6 +24,7 @@ mod read;
 mod sources;
 mod validation;
 
+pub use ack::{ack, AckRequest};
 pub use edit::apply;
 pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};

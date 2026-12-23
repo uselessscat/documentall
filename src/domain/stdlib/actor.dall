@@ -1,12 +1,12 @@
-type actor {
+_type _std::docs::actor {
   label: "Actor"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: string
   }
 }

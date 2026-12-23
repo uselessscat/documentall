@@ -1,34 +1,34 @@
-type runbook {
+_type _std::docs::runbook {
   label: "Runbook"
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 
-  field relates {
+  _field relates {
     kind: ref
     many: true
-    target: process
-    target: activity
-    target: rule
-    target: contract
-    target: source
+    target: _std::docs::process
+    target: _std::docs::activity
+    target: _std::docs::rule
+    target: _std::docs::contract
+    target: _std::docs::source
   }
 }

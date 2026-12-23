@@ -1,5 +1,5 @@
 use documentall::model::{Diagnostic, Severity, Span, Value};
-use documentall::syntax::{parse_bytes, parse_cst, parse_str, MAX_FILE_BYTES};
+use documentall::syntax::{parse_bytes, parse_cst, parse_file_str, parse_str, MAX_FILE_BYTES};
 use rowan::{GreenNode, GreenNodeData, NodeOrToken};
 
 fn expect_err(code: &str, src: &str) -> Diagnostic {
@@ -10,7 +10,7 @@ fn expect_err(code: &str, src: &str) -> Diagnostic {
         "strict parser must emit exactly one diagnostic"
     );
     let diagnostic = errs.into_iter().next().unwrap();
-    assert_eq!(diagnostic.code, code);
+    assert_eq!(diagnostic.code, code, "source: {src}");
     assert_eq!(diagnostic.severity, Severity::Error);
     assert_eq!(diagnostic.file, "test.dall");
     assert!(
@@ -65,6 +65,7 @@ The system must record informed consent before enabling clinical care.
     assert_eq!(node.kind, "fr");
     assert_eq!(node.id, "FR-14");
     assert_eq!(node.file, "test.dall");
+    assert!(node.components.is_empty());
     assert_eq!(node.fields.len(), 6);
     assert_eq!(
         node.fields
@@ -383,7 +384,7 @@ fn rejects_unclosed_fence_and_string() {
 
 #[test]
 fn rejects_comments_bom_roots_trailing_text_info_string_and_bad_names() {
-    // Comments are not part of v0.
+    // Comments are not part of v2.
     let comment_line = "fr X {\n  # comment\n}\n";
     let diagnostic = expect_err("E-SYNTAX", comment_line);
     let hash = comment_line.find('#').unwrap();
@@ -460,14 +461,14 @@ fn rejects_comments_bom_roots_trailing_text_info_string_and_bad_names() {
     let title = upper_key.find("Title").unwrap();
     assert_eq!(diagnostic.line, Some(2));
     assert_eq!(diagnostic.column, Some(3));
-    assert_eq!(diagnostic.span, Some(Span::new(title, title + 1)));
+    assert_eq!(diagnostic.span, Some(Span::new(title, title + 5)));
 
     let hyphen_key = "fr A {\n  bad-key: \"x\"\n}\n";
     let diagnostic = expect_err("E-SYNTAX", hyphen_key);
-    let hyphen = hyphen_key.find('-').unwrap();
+    let hyphen = hyphen_key.find("bad-key").unwrap();
     assert_eq!(diagnostic.line, Some(2));
-    assert_eq!(diagnostic.column, Some(6));
-    assert_eq!(diagnostic.span, Some(Span::new(hyphen, hyphen + 1)));
+    assert_eq!(diagnostic.column, Some(3));
+    assert_eq!(diagnostic.span, Some(Span::new(hyphen, hyphen + 7)));
 
     // Invalid IDs and types.
     let bad_id = "fr A$ {\n}\n";
@@ -481,7 +482,7 @@ fn rejects_comments_bom_roots_trailing_text_info_string_and_bad_names() {
     let diagnostic = expect_err("E-SYNTAX", bad_type);
     assert_eq!(diagnostic.line, Some(1));
     assert_eq!(diagnostic.column, Some(1));
-    assert_eq!(diagnostic.span, Some(Span::new(0, 1)));
+    assert_eq!(diagnostic.span, Some(Span::new(0, 2)));
 
     // Reference errors.
     let empty_ref = "fr A {\n  ref: @\n}\n";
@@ -581,10 +582,12 @@ Here is a cafe and 😀.
 #[test]
 fn cst_is_lossless_including_crlf_prose_and_all_trivia() {
     let src = "\r\nfr F-1 {\r\n  title: \"Hello \\\"world\\\"\"\r\n  body: ```\r\n# literal\r\n@ID literal\r\n```   \r\n\r\n  child c-1 {\r\n\tx: 1\r\n  }\r\n}\r\n\r\n";
-    let (green, node) = parse_cst("lossless.dall", src).expect("source should parse");
+    let (green, file) = parse_cst("lossless.dall", src).expect("source should parse");
+    let node = &file.root;
     assert_eq!(node.kind, "fr");
     assert_eq!(node.id, "F-1");
     assert_eq!(node.children.len(), 1);
+    assert!(file.imports.is_empty());
 
     let reconstructed = cst_token_text(&green);
     assert_eq!(reconstructed, src);
@@ -629,10 +632,10 @@ fn rejects_files_over_size_limit() {
 }
 
 #[test]
-fn accepts_only_reserved_underscore_fields_nid_and_hash() {
-    let src = "fr X {\n  _nid: n_0123456789abcdef0123456789abcdef\n  _hash: h1_0123456789abcdef0123456789abcdef\n  title: \"x\"\n}\n";
-    let node = parse_str("reserved.dall", src).expect("_nid and _hash keys parse");
-    assert_eq!(node.fields.len(), 3);
+fn accepts_only_reserved_underscore_names() {
+    let src = "fr X {\n  _nid: n_0123456789abcdef0123456789abcdef\n  _hash: h1_0123456789abcdef0123456789abcdef\n  _ack: ack-1\n  title: \"x\"\n}\n";
+    let node = parse_str("reserved.dall", src).expect("_nid, _hash and _ack keys parse");
+    assert_eq!(node.fields.len(), 4);
     assert_eq!(node.fields[0].key, "_nid");
     assert_eq!(
         node.fields[0].value,
@@ -641,12 +644,7 @@ fn accepts_only_reserved_underscore_fields_nid_and_hash() {
         }
     );
     assert_eq!(node.fields[1].key, "_hash");
-    assert_eq!(
-        node.fields[1].value,
-        Value::Bare {
-            value: "h1_0123456789abcdef0123456789abcdef".into()
-        }
-    );
+    assert_eq!(node.fields[2].key, "_ack");
 
     for bad in [
         "fr X {\n  _other: x\n}\n",
@@ -661,7 +659,188 @@ fn accepts_only_reserved_underscore_fields_nid_and_hash() {
         );
     }
 
-    // Underscore is still rejected in node types (only fields reserve _nid/_hash).
-    let diagnostic = expect_err("E-SYNTAX", "_fr X {\n}\n");
-    assert_eq!(diagnostic.line, Some(1));
+    // Profile kinds are the only reserved node kinds.
+    for good in [
+        "_type fr {\n}\n",
+        "_field title {\n}\n",
+        "_coverage r {\n}\n",
+    ] {
+        let node = parse_str("profile.dall", good).expect("profile kind parses");
+        assert!(node.kind.starts_with('_'));
+    }
+    for bad in [
+        "_fr X {\n}\n",
+        "_project X {\n}\n",
+        "ns::_hidden X {\n}\n",
+        "_std::_hidden X {\n}\n",
+    ] {
+        let diagnostic = expect_err("E-RESERVED-NAME", bad);
+        assert_eq!(diagnostic.line, Some(1), "{bad}");
+    }
+
+    // User IDs and roles cannot start with '_'.
+    expect_err("E-RESERVED-NAME", "fr _X {\n}\n");
+    expect_err("E-RESERVED-NAME", "fr X {\n  ref: @_A\n}\n");
+    expect_err("E-RESERVED-NAME", "fr X {\n  ref: @A as _role\n}\n");
+
+    // Field names declared in the profile cannot start with '_'.
+    expect_err("E-RESERVED-NAME", "_field _nid {\n}\n");
+    // ... and cannot be qualified.
+    expect_err("E-SYNTAX", "_field ns::title {\n}\n");
+}
+
+#[test]
+fn parses_qualified_kinds_namespaces_and_qualified_bare_values() {
+    let src =
+        "_std::docs::diagrams::class CLASS-1 {\n  child: bank::fr\n  target: _std::docs::ac\n}\n";
+    let node = parse_str("qualified.dall", src).expect("qualified names parse");
+    assert_eq!(node.kind, "_std::docs::diagrams::class");
+    assert_eq!(node.id, "CLASS-1");
+    assert_eq!(
+        node.fields[0].value,
+        Value::Bare {
+            value: "bank::fr".into()
+        }
+    );
+    assert_eq!(
+        node.fields[1].value,
+        Value::Bare {
+            value: "_std::docs::ac".into()
+        }
+    );
+
+    // Whitespace around '::' is rejected.
+    expect_err("E-SYNTAX", "bank :: fr X {\n}\n");
+    expect_err("E-SYNTAX", "bank:: fr X {\n}\n");
+    expect_err("E-SYNTAX", "bank:: X {\n}\n");
+    expect_err("E-SYNTAX", "fr X {\n  child: bank :: fr\n}\n");
+
+    // Bare values never contain a single ':'.
+    for bad in [
+        "fr X {\n  digest: sha256:abc\n}\n",
+        "fr X {\n  url: https://example.com\n}\n",
+        "fr X {\n  x: :\n}\n",
+        "fr X {\n  x: ::\n}\n",
+    ] {
+        let diagnostic = expect_err("E-SYNTAX", bad);
+        assert!(
+            diagnostic.message.contains(':') || diagnostic.message.contains("value"),
+            "{}",
+            diagnostic.message
+        );
+    }
+
+    // Instance references stay global and unqualified.
+    let qualified_ref = "fr X {\n  ref: @ns::other\n}\n";
+    let diagnostic = expect_err("E-SYNTAX", qualified_ref);
+    assert!(
+        diagnostic.message.contains("unqualified"),
+        "{}",
+        diagnostic.message
+    );
+}
+
+#[test]
+fn parses_use_imports_and_rejects_malformed_imports() {
+    let src = "use _std::docs::diagrams::class as class\nuse _std::docs::fr\nuse _std::docs::diagrams\n\nfr X {\n  title: \"x\"\n}\n";
+    let file = parse_file_str("imports.dall", src).expect("imports parse");
+    assert_eq!(file.imports.len(), 3);
+    assert_eq!(file.imports[0].path, "_std::docs::diagrams::class");
+    assert_eq!(file.imports[0].alias.as_deref(), Some("class"));
+    assert_eq!(file.imports[1].path, "_std::docs::fr");
+    assert_eq!(file.imports[1].alias, None);
+    assert_eq!(file.imports[2].path, "_std::docs::diagrams");
+    assert_eq!(file.root.kind, "fr");
+    assert_eq!(file.root.id, "X");
+
+    // Import spans cover the statement without the newline.
+    let import_end = src.find('\n').unwrap();
+    assert_eq!(file.imports[0].span, Span::new(0, import_end));
+
+    for bad in [
+        "use\n",
+        "use _std::docs::fr\n\n",
+        "use _std::docs::fr as\n",
+        "use _std::docs::fr as _x\n\nfr X {\n}\n",
+        "use _std::docs::fr extra\n\nfr X {\n}\n",
+        "use_ns::x\n\nfr X {\n}\n",
+        "fr X {\n}\nuse _std::docs::fr\n",
+    ] {
+        let errors = parse_file_str("bad-imports.dall", bad).expect_err("must fail");
+        assert_eq!(errors.len(), 1, "{bad}");
+    }
+}
+
+#[test]
+fn parses_type_composition_headers_and_rejects_malformed_ones() {
+    let src = "_type bank::fr + bank::auditable _std::docs::fr {\n  _field priority {\n    kind: enum\n    values: must\n    values: should\n  }\n}\n";
+    let node = parse_str("compose.dall", src).expect("composition parses");
+    assert_eq!(node.kind, "_type");
+    assert_eq!(node.id, "bank::fr");
+    assert_eq!(
+        node.components
+            .iter()
+            .map(|component| component.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["bank::auditable", "_std::docs::fr"]
+    );
+    assert_eq!(node.children.len(), 1);
+    assert_eq!(node.children[0].kind, "_field");
+    assert_eq!(node.children[0].id, "priority");
+
+    // Repeated '+' separators are accepted and mean the same component list.
+    let repeated = parse_str("compose2.dall", "_type x + a + b {\n}\n").unwrap();
+    assert_eq!(repeated.components.len(), 2);
+
+    // Empty body (explicit alias) is allowed.
+    let alias = parse_str("alias.dall", "_type bank::fr + _std::docs::fr {\n}\n").unwrap();
+    assert!(alias.fields.is_empty());
+    assert!(alias.children.is_empty());
+
+    for (bad, code) in [
+        ("_type x + {\n}\n", "E-SYNTAX"),
+        ("_type x + a b c\n", "E-SYNTAX"),
+        ("fr X + a {\n}\n", "E-SYNTAX"),
+        ("_type x + @a {\n}\n", "E-PROFILE-REF-NOT-ALLOWED"),
+        ("_type x a {\n}\n", "E-SYNTAX"),
+    ] {
+        let errors = parse_str("bad-compose.dall", bad).expect_err("must fail");
+        assert_eq!(errors[0].code, code, "{bad}: {errors:?}");
+    }
+}
+
+#[test]
+fn accepts_inline_bodies_and_rejects_trailing_junk() {
+    let src = "_type bank::fr + bank::auditable _std::docs::fr {\n  _field priority { kind: enum values: must values: should }\n}\n";
+    let node = parse_str("inline.dall", src).expect("inline field body parses");
+    let field = &node.children[0];
+    assert_eq!(field.id, "priority");
+    assert_eq!(field.fields.len(), 3);
+    assert_eq!(field.fields[0].key, "kind");
+    assert_eq!(
+        field.fields[0].value,
+        Value::Bare {
+            value: "enum".into()
+        }
+    );
+    assert_eq!(field.fields[1].key, "values");
+    assert_eq!(field.fields[2].key, "values");
+
+    // Inline empty node.
+    let empty = parse_str("inline-empty.dall", "fr X { }\n").unwrap();
+    assert!(empty.fields.is_empty());
+    assert!(empty.children.is_empty());
+
+    // Trailing junk on a field line is still rejected.
+    for bad in [
+        "fr X {\n  a: b c\n}\n",
+        "fr X {\n  a: b @c\n}\n",
+        "fr X {\n  a: \"b\" c\n}\n",
+    ] {
+        let errors = parse_str("junk.dall", bad).expect_err("must fail");
+        assert_eq!(errors[0].code, "E-SYNTAX", "{bad}");
+    }
+
+    // Content after a closing brace on the same line is rejected.
+    expect_err("E-SYNTAX", "fr X {\n} extra\n");
 }

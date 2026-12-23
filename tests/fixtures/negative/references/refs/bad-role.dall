@@ -1,6 +1,8 @@
-fr FR-BAD-ROLE {
+use _std::docs::fr
+
+_std::docs::fr FR-BAD-ROLE {
   _nid: n_558401a9f906dc592871a98b646d6e6e
-  _hash: h1_4cd730f480f9d6ac70a6197d2796f9a2
+  _hash: h1_b38428c738f13d97e69c5f5c4bcabbe7
   relates: @ADR-1 as rol_invalido
   statement: "Statement."
   status: draft

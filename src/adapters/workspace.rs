@@ -4,6 +4,11 @@
 //! This is the concrete filesystem boundary for reading a documentall project.
 //! Operations and the application layer receive the resulting [`LoadedProject`]
 //! instead of walking the filesystem themselves.
+//!
+//! v2 has no reserved profile directory: every `.dall` file under the root is
+//! scanned and classified by its root kind (`_type`/`_coverage` are profile
+//! definitions, anything else is a document). Project configuration lives in
+//! `documentall.toml`.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -12,12 +17,16 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::domain::model::{Diagnostic, Node, Span};
+use crate::domain::model::{Diagnostic, Import, Node, Span};
 use crate::domain::profile::{
-    assemble_profile, parse_coverage_dall, parse_project_dall, parse_type_dall, Profile,
-    PROFILE_DIR, PROFILE_FILE,
+    assemble_profile, build_file_imports, build_registry, load_stdlib_definitions, parse_config,
+    parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile, ProjectConfig,
+    Registry, ResolveError, CONFIG_FILE, USER_DIALECT,
 };
-use crate::domain::syntax::{parse_bytes, MAX_FILE_BYTES};
+use crate::domain::syntax::{
+    parse_file_bytes, starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_COVERAGE,
+    PROFILE_KIND_FIELD, PROFILE_KIND_TYPE,
+};
 
 const MAX_DIR_DEPTH: usize = 64;
 
@@ -25,20 +34,18 @@ const MAX_DIR_DEPTH: usize = 64;
 pub struct LoadedFile {
     pub path: String,
     pub bytes: String,
+    pub imports: Vec<Import>,
     pub root: Node,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct LoadedProfileFile {
-    pub path: String,
-    pub bytes: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct LoadedProject {
     pub root_dir: PathBuf,
     pub profile: Profile,
-    pub profile_files: Vec<LoadedProfileFile>,
+    pub config: ProjectConfig,
+    pub config_path: String,
+    pub config_bytes: String,
+    pub profile_files: Vec<LoadedFile>,
     pub files: Vec<LoadedFile>,
 }
 
@@ -70,191 +77,6 @@ impl LoadedProject {
     }
 }
 
-fn read_profile_file(
-    root: &Path,
-    relative: &str,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> Option<String> {
-    let path = root.join(relative);
-    match fs::read_to_string(&path) {
-        Ok(text) => Some(text),
-        Err(err) => {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-MISSING",
-                format!("Could not read {relative}: {err}"),
-                relative,
-            ));
-            None
-        }
-    }
-}
-
-fn relative_profile_path(kind: &str, name: &str) -> String {
-    format!("{PROFILE_DIR}/{kind}/{name}.dall")
-}
-
-fn collect_meta_files(
-    root: &Path,
-    dir_name: &str,
-    diagnostics: &mut Vec<Diagnostic>,
-    profile_files: &mut Vec<LoadedProfileFile>,
-) -> Vec<(String, String, String)> {
-    let dir = root.join(PROFILE_DIR).join(dir_name);
-    let mut entries = Vec::new();
-    match fs::read_dir(&dir) {
-        Ok(reader) => {
-            for entry in reader {
-                match entry {
-                    Ok(entry) => entries.push(entry),
-                    Err(err) => diagnostics.push(Diagnostic::error(
-                        "E-IO",
-                        format!("Could not read profile directory {PROFILE_DIR}/{dir_name}: {err}"),
-                        format!("{PROFILE_DIR}/{dir_name}"),
-                    )),
-                }
-            }
-        }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(err) => {
-            diagnostics.push(Diagnostic::error(
-                "E-IO",
-                format!("Could not read profile directory {PROFILE_DIR}/{dir_name}: {err}"),
-                format!("{PROFILE_DIR}/{dir_name}"),
-            ));
-            return Vec::new();
-        }
-    }
-    entries.sort_by_key(|entry| entry.file_name());
-    let mut out = Vec::new();
-    for entry in entries {
-        let file_name = entry.file_name().to_string_lossy().into_owned();
-        if file_name.starts_with('.') || !file_name.ends_with(".dall") {
-            continue;
-        }
-        let file_type = match entry.file_type() {
-            Ok(file_type) => file_type,
-            Err(err) => {
-                diagnostics.push(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not inspect profile entry {PROFILE_DIR}/{dir_name}/{file_name}: {err}"),
-                    format!("{PROFILE_DIR}/{dir_name}/{file_name}"),
-                ));
-                continue;
-            }
-        };
-        if !file_type.is_file() || file_type.is_symlink() {
-            continue;
-        }
-        let Some(stem) = file_name.strip_suffix(".dall") else {
-            continue;
-        };
-        let relative = relative_profile_path(dir_name, stem);
-        match fs::read_to_string(root.join(&relative)) {
-            Ok(bytes) => {
-                profile_files.push(LoadedProfileFile {
-                    path: relative.clone(),
-                    bytes: bytes.clone(),
-                });
-                out.push((relative, stem.to_string(), bytes));
-            }
-            Err(err) => diagnostics.push(Diagnostic::error(
-                "E-PROFILE-MISSING",
-                format!("Could not read {relative}: {err}"),
-                relative,
-            )),
-        }
-    }
-    out
-}
-
-/// Load the profile from `<root>/documentall/` without touching `documentall.toml`.
-fn load_profile_bundle(root: &Path) -> Result<(Profile, Vec<LoadedProfileFile>), Vec<Diagnostic>> {
-    let mut diagnostics = Vec::new();
-    let mut profile_files = Vec::new();
-
-    let legacy = root.join("documentall.toml");
-    if legacy.exists() {
-        diagnostics.push(Diagnostic::error(
-            "E-PROFILE-INVALID",
-            "documentall.toml is not supported; use documentall/project.dall",
-            "documentall.toml",
-        ));
-    }
-
-    let Some(project_text) = read_profile_file(root, PROFILE_FILE, &mut diagnostics) else {
-        return Err(diagnostics);
-    };
-    profile_files.push(LoadedProfileFile {
-        path: PROFILE_FILE.to_string(),
-        bytes: project_text.clone(),
-    });
-
-    let meta = match parse_project_dall(PROFILE_FILE, &project_text) {
-        Ok(meta) => Some(meta),
-        Err(mut errors) => {
-            diagnostics.append(&mut errors);
-            None
-        }
-    };
-
-    let mut types = BTreeMap::new();
-    for (relative, name, source) in
-        collect_meta_files(root, "types", &mut diagnostics, &mut profile_files)
-    {
-        match parse_type_dall(&relative, &name, &source) {
-            Ok(def) => {
-                if types.insert(name.clone(), def).is_some() {
-                    diagnostics.push(Diagnostic::error(
-                        "E-PROFILE-INVALID",
-                        format!("Duplicate type '{name}' in profile"),
-                        relative,
-                    ));
-                }
-            }
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
-    }
-
-    let mut coverage = Vec::new();
-    let mut coverage_ids = std::collections::BTreeSet::new();
-    for (relative, name, source) in
-        collect_meta_files(root, "coverage", &mut diagnostics, &mut profile_files)
-    {
-        match parse_coverage_dall(&relative, &name, &source) {
-            Ok(rule) => {
-                if !coverage_ids.insert(name.clone()) {
-                    diagnostics.push(Diagnostic::error(
-                        "E-PROFILE-INVALID",
-                        format!("Duplicate coverage rule '{name}' in profile"),
-                        relative,
-                    ));
-                    continue;
-                }
-                coverage.push(rule);
-            }
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
-    }
-
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
-    }
-    let Some(meta) = meta else {
-        return Err(vec![Diagnostic::error(
-            "E-PROFILE-INVALID",
-            "Profile project metadata unavailable",
-            PROFILE_FILE,
-        )]);
-    };
-    let profile = assemble_profile(meta, types, coverage)?;
-    Ok((profile, profile_files))
-}
-
-/// Load `<root>/documentall/project.dall` and its types/coverage files.
-pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
-    load_profile_bundle(root).map(|(profile, _)| profile)
-}
-
 fn relative_display(path: &Path) -> String {
     path.components()
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
@@ -262,7 +84,7 @@ fn relative_display(path: &Path) -> String {
         .join("/")
 }
 
-fn collect_doc_files(
+fn collect_dall_files(
     dir: &Path,
     base: &Path,
     depth: usize,
@@ -287,13 +109,10 @@ fn collect_doc_files(
             if depth >= MAX_DIR_DEPTH {
                 continue;
             }
-            if depth == 0 && name == PROFILE_DIR {
-                continue;
-            }
             if name.starts_with('.') || matches!(name.as_str(), "target" | "node_modules") {
                 continue;
             }
-            collect_doc_files(&path, base, depth + 1, out)?;
+            collect_dall_files(&path, base, depth + 1, out)?;
         } else if file_type.is_file() {
             if name.starts_with('.') || !name.ends_with(".dall") {
                 continue;
@@ -327,22 +146,59 @@ fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
     });
 }
 
-/// Load the profile and every `*.dall` file under `root`.
-///
-/// Profile and parse diagnostics are accumulated before returning an error.
-pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, Vec<Diagnostic>> {
-    let mut diagnostics = Vec::new();
+struct ScannedFile {
+    path: String,
+    bytes: String,
+    imports: Vec<Import>,
+    root: Node,
+}
 
-    let (profile, profile_files) = match load_profile_bundle(root) {
-        Ok((profile, profile_files)) => (Some(profile), Some(profile_files)),
-        Err(mut errors) => {
-            diagnostics.append(&mut errors);
-            (None, None)
+fn read_config(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<(ProjectConfig, String)> {
+    let path = root.join(CONFIG_FILE);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) => {
+            let code = if err.kind() == std::io::ErrorKind::NotFound {
+                "E-PROFILE-MISSING"
+            } else {
+                "E-IO"
+            };
+            diagnostics.push(Diagnostic::error(
+                code,
+                format!("Could not read {CONFIG_FILE}: {err}"),
+                CONFIG_FILE,
+            ));
+            return None;
         }
     };
+    match parse_config(CONFIG_FILE, &text) {
+        Ok(config) => Some((config, text)),
+        Err(mut errors) => {
+            diagnostics.append(&mut errors);
+            None
+        }
+    }
+}
+
+/// Load the project profile (`documentall.toml`, definition files and the
+/// embedded standard library). Documents are scanned and validated as well so
+/// parse, import and classification errors surface consistently.
+pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
+    load_bundle(root).map(|project| project.profile)
+}
+
+/// Load the profile and every `*.dall` file under `root`.
+pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, Vec<Diagnostic>> {
+    load_bundle(root)
+}
+
+fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
+    let mut diagnostics = Vec::new();
+
+    let config_pair = read_config(root, &mut diagnostics);
 
     let mut relative_paths = Vec::new();
-    if let Err(err) = collect_doc_files(root, root, 0, &mut relative_paths) {
+    if let Err(err) = collect_dall_files(root, root, 0, &mut relative_paths) {
         diagnostics.push(Diagnostic::error(
             "E-IO",
             format!("Could not traverse project: {err}"),
@@ -355,7 +211,8 @@ pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, 
         .collect();
     doc_paths.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut files = Vec::new();
+    let mut scanned: Vec<ScannedFile> = Vec::new();
+    let mut sources: BTreeMap<String, String> = BTreeMap::new();
     for (relative, path) in doc_paths {
         let full_path = root.join(&path);
         if let Ok(metadata) = fs::metadata(&full_path) {
@@ -385,16 +242,152 @@ pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, 
                 continue;
             }
         };
-        match parse_bytes(&relative, &raw_bytes) {
-            Ok(root_node) => {
+        match parse_file_bytes(&relative, &raw_bytes) {
+            Ok(parsed) => {
                 let bytes = String::from_utf8_lossy(&raw_bytes).into_owned();
-                files.push(LoadedFile {
+                sources.insert(relative.clone(), bytes.clone());
+                scanned.push(ScannedFile {
                     path: relative,
                     bytes,
-                    root: root_node,
+                    imports: parsed.imports,
+                    root: parsed.root,
                 });
             }
-            Err(mut parse_errors) => diagnostics.append(&mut parse_errors),
+            Err(mut parse_errors) => {
+                let text = String::from_utf8_lossy(&raw_bytes).into_owned();
+                if starts_with_profile_kind(&text) {
+                    for error in &mut parse_errors {
+                        if error.code == "E-SYNTAX" {
+                            error.code = "E-PROFILE-PARSE".to_string();
+                        }
+                    }
+                }
+                diagnostics.append(&mut parse_errors);
+            }
+        }
+    }
+
+    // Classification: profile definitions vs documents.
+    let mut definition_files: Vec<DefinitionFile> = Vec::new();
+    let mut document_files: Vec<ScannedFile> = Vec::new();
+    for file in scanned {
+        let is_definition = matches!(
+            file.root.kind.as_str(),
+            PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
+        );
+        if is_definition {
+            definition_files.push(DefinitionFile {
+                path: file.path.clone(),
+                source: file.bytes.clone(),
+                parsed: crate::domain::model::ParsedFile {
+                    imports: file.imports.clone(),
+                    root: file.root.clone(),
+                },
+                dialect: USER_DIALECT,
+            });
+        } else {
+            document_files.push(file);
+        }
+    }
+
+    // Standard library declarations (embedded).
+    let (std_types, std_coverage) = match load_stdlib_definitions() {
+        Ok(value) => value,
+        Err(mut errors) => {
+            diagnostics.append(&mut errors);
+            (Vec::new(), Vec::new())
+        }
+    };
+    for (path, source) in stdlib_sources() {
+        sources.insert(path, source);
+    }
+
+    let mut raw_types = std_types;
+    let mut raw_coverage = std_coverage;
+    for file in &definition_files {
+        match parse_definition_file(file) {
+            Ok((mut types, mut coverage)) => {
+                raw_types.append(&mut types);
+                raw_coverage.append(&mut coverage);
+            }
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+
+    let registry = build_registry(&raw_types);
+
+    // File-local imports.
+    let mut imports_by_file: BTreeMap<String, FileImports> = BTreeMap::new();
+    for file in &definition_files {
+        match build_file_imports(
+            &file.path,
+            &file.source,
+            &file.parsed.imports,
+            &registry,
+            file.dialect,
+        ) {
+            Ok(table) => {
+                imports_by_file.insert(file.path.clone(), table);
+            }
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+
+    let Some((config, config_bytes)) = config_pair else {
+        sort_diagnostics(&mut diagnostics);
+        return Err(diagnostics);
+    };
+
+    let profile = match assemble_profile(
+        config.clone(),
+        raw_types,
+        raw_coverage,
+        &imports_by_file,
+        &sources,
+        &registry,
+    ) {
+        Ok(profile) => profile,
+        Err(mut errors) => {
+            diagnostics.append(&mut errors);
+            sort_diagnostics(&mut diagnostics);
+            return Err(diagnostics);
+        }
+    };
+
+    // Resolve document kinds and validate file-local imports.
+    let mut files: Vec<LoadedFile> = Vec::new();
+    {
+        for mut file in document_files {
+            let source = sources.get(&file.path).cloned().unwrap_or_default();
+            let table = match build_file_imports(
+                &file.path,
+                &source,
+                &file.imports,
+                &registry,
+                USER_DIALECT,
+            ) {
+                Ok(table) => table,
+                Err(mut errors) => {
+                    diagnostics.append(&mut errors);
+                    FileImports::default()
+                }
+            };
+            let mut ancestors: Vec<String> = Vec::new();
+            resolve_document_node(
+                &mut file.root,
+                &table,
+                &registry,
+                &file.path,
+                &source,
+                &mut ancestors,
+                &mut diagnostics,
+            );
+            files.push(LoadedFile {
+                path: file.path,
+                bytes: file.bytes,
+                imports: file.imports,
+                root: file.root,
+            });
         }
     }
 
@@ -403,20 +396,123 @@ pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, 
         return Err(diagnostics);
     }
 
-    let Some(profile) = profile else {
-        return Err(vec![Diagnostic::error(
-            "E-PROFILE-MISSING",
-            "Profile unavailable",
-            PROFILE_FILE,
-        )]);
-    };
+    let mut profile_files: Vec<LoadedFile> = Vec::new();
+    for file in definition_files {
+        profile_files.push(LoadedFile {
+            path: file.path.clone(),
+            bytes: file.source.clone(),
+            imports: file.parsed.imports.clone(),
+            root: file.parsed.root.clone(),
+        });
+    }
+    profile_files.sort_by(|a, b| a.path.cmp(&b.path));
+    files.sort_by(|a, b| a.path.cmp(&b.path));
 
     Ok(LoadedProject {
         root_dir: root.to_path_buf(),
         profile,
-        profile_files: profile_files.unwrap_or_default(),
+        config,
+        config_path: CONFIG_FILE.to_string(),
+        config_bytes,
+        profile_files,
         files,
     })
+}
+
+fn stdlib_sources() -> Vec<(String, String)> {
+    crate::domain::profile::stdlib_definition_files()
+        .into_iter()
+        .map(|file| (file.path, file.source))
+        .collect()
+}
+
+fn resolve_document_node(
+    node: &mut Node,
+    imports: &FileImports,
+    registry: &Registry,
+    path: &str,
+    source: &str,
+    ancestors: &mut Vec<String>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let span = node.header_span;
+    if matches!(
+        node.kind.as_str(),
+        PROFILE_KIND_TYPE | PROFILE_KIND_FIELD | PROFILE_KIND_COVERAGE
+    ) {
+        let (line, column) = crate::domain::model::line_col(source, span.start);
+        diagnostics.push(
+            Diagnostic::error(
+                "E-RESERVED-NAME",
+                format!(
+                    "Reserved node kind '{}' is not allowed inside a document",
+                    node.kind
+                ),
+                path,
+            )
+            .at_span(span)
+            .at_line_col(line, column)
+            .on_node(node.id.clone()),
+        );
+    } else {
+        match resolve_type_name(&node.kind, imports, registry, true) {
+            Ok(canonical) => {
+                if let Some(owner) = registry.local_owners.get(&canonical) {
+                    let allowed = ancestors.iter().any(|kind| kind == owner);
+                    if !allowed {
+                        let (line, column) = crate::domain::model::line_col(source, span.start);
+                        diagnostics.push(
+                            Diagnostic::error(
+                                "E-LOCAL-TYPE-OUTSIDE",
+                                format!(
+                                    "Local type '{canonical}' is private to '{owner}' and can only appear inside an instance of '{owner}'"
+                                ),
+                                path,
+                            )
+                            .at_span(span)
+                            .at_line_col(line, column)
+                            .on_node(node.id.clone()),
+                        );
+                    }
+                }
+                node.kind = canonical;
+            }
+            Err(ResolveError::ImportRequired) => {
+                let (line, column) = crate::domain::model::line_col(source, span.start);
+                diagnostics.push(
+                    Diagnostic::error(
+                        "E-IMPORT-REQUIRED",
+                        format!(
+                            "Type '{}' belongs to the standard library and requires a 'use' import in {path}",
+                            node.kind
+                        ),
+                        path,
+                    )
+                    .at_span(span)
+                    .at_line_col(line, column)
+                    .on_node(node.id.clone()),
+                );
+            }
+            Err(ResolveError::Unknown) | Err(ResolveError::LocalOutside { .. }) => {
+                // Unknown kinds stay unresolved and are reported by validation
+                // as E-TYPE-UNKNOWN.
+            }
+        }
+    }
+
+    ancestors.push(node.kind.clone());
+    for child in &mut node.children {
+        resolve_document_node(
+            child,
+            imports,
+            registry,
+            path,
+            source,
+            ancestors,
+            diagnostics,
+        );
+    }
+    ancestors.pop();
 }
 
 fn normalized_relative(raw: &str) -> Option<PathBuf> {
@@ -476,9 +572,11 @@ pub fn read_under_root(root: &Path, raw: &str) -> Option<Vec<u8>> {
 }
 
 /// Deterministic project revision over a path-ordered manifest of files:
-/// for each file, `path` + NUL + exact bytes + NUL.
+/// for each file, `path` + NUL + exact bytes + NUL. The manifest covers
+/// `documentall.toml`, every profile definition file and every document.
 pub fn project_revision(project: &LoadedProject) -> String {
     let mut manifest: Vec<(&str, &str)> = Vec::new();
+    manifest.push((project.config_path.as_str(), project.config_bytes.as_str()));
     for file in &project.files {
         manifest.push((file.path.as_str(), file.bytes.as_str()));
     }

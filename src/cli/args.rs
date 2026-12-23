@@ -15,6 +15,9 @@ Options:\n\
 {options}\n\
 \n\
 If --as-of is omitted, the current UTC date is used. --ops paths are confined to the root.\n\
+`ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
+`ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
+--strict promotes validation warnings (including pending _ack) to errors.\n\
 Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
 
 #[derive(Debug, Parser)]
@@ -35,6 +38,10 @@ pub(super) struct Cli {
     /// Project root (defaults to current directory)
     #[arg(long, value_name = "DIR", global = true)]
     pub(super) root: Option<PathBuf>,
+
+    /// Promote validation warnings (including pending acknowledgements) to errors
+    #[arg(long, global = true)]
+    pub(super) strict: bool,
 
     #[command(subcommand)]
     pub(super) command: Option<Command>,
@@ -131,5 +138,20 @@ pub(super) enum Command {
         /// Evaluation date (defaults to today UTC)
         #[arg(long, value_name = "YYYY-MM-DD")]
         as_of: Option<String>,
+    },
+    /// Record that a node was read at its current subtree hash (writes `_ack`)
+    Ack {
+        /// `<ID>` (with --at) or `<ID>=<h2_...>` pairs
+        #[arg(value_name = "TARGETS")]
+        targets: Vec<String>,
+        /// Subtree hash read from `get`/`context`; required for the single-ID form
+        #[arg(long, value_name = "H2")]
+        at: Option<String>,
+        /// Override the project `ack_limit` for this invocation
+        #[arg(long, value_name = "N")]
+        limit: Option<u64>,
+        /// Preview the canonical rewrite without writing
+        #[arg(long)]
+        dry_run: bool,
     },
 }

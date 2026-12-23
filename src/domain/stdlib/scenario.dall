@@ -1,12 +1,12 @@
-type scenario {
+_type _std::docs::scenario {
   label: "Scenario"
 
-  field statement {
+  _field statement {
     kind: prose
     required: true
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: approved

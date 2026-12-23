@@ -15,6 +15,13 @@ pub(super) fn human_print_node(data: &Value) {
         node["hash"].as_str().unwrap_or("")
     );
     println!(
+        "subtree_hash: {}  ack: {}  ack_status: {}  needs_ack: {}",
+        node["subtree_hash"].as_str().unwrap_or("-"),
+        node["ack"].as_str().unwrap_or("-"),
+        node["ack_status"].as_str().unwrap_or("-"),
+        node["needs_ack"]
+    );
+    println!(
         "file: {}  span: {}..{}",
         node["file"].as_str().unwrap_or(""),
         node["span"]["start"],

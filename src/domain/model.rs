@@ -158,15 +158,41 @@ pub struct Field {
     pub value_span: Span,
 }
 
+/// A canonical type reference written in a `_type` composition header.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TypeRef {
+    pub name: String,
+    pub span: Span,
+}
+
+/// A file-local `use` import declared before the root node.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Import {
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
+    pub span: Span,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Node {
     pub kind: String,
     pub id: String,
+    /// Composition components of a `_type` declaration (canonical names).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<TypeRef>,
     pub span: Span,
     pub header_span: Span,
     pub fields: Vec<Field>,
     pub children: Vec<Node>,
     pub file: String,
+}
+
+/// A parsed `.dall` file: file-local imports plus the single root node.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParsedFile {
+    pub imports: Vec<Import>,
+    pub root: Node,
 }
 
 impl Node {

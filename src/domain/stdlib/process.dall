@@ -1,40 +1,40 @@
-type process {
+_type _std::docs::process {
   label: "Process"
-  allow_children: activity
-  allow_children: decision
-  allow_children: rule
-  allow_children: kpi
-  allow_children: boundary
+  child: _std::docs::activity
+  child: _std::docs::decision
+  child: _std::docs::rule
+  child: _std::docs::kpi
+  child: _std::docs::boundary
 
-  field title {
+  _field title {
     kind: string
     required: true
   }
 
-  field statement {
+  _field statement {
     kind: prose
   }
 
-  field scope {
+  _field scope {
     kind: scalar
   }
 
-  field description {
+  _field description {
     kind: prose
   }
 
-  field status {
+  _field status {
     kind: enum
     values: draft
     values: active
     values: deprecated
   }
 
-  field owner {
+  _field owner {
     kind: string
   }
 
-  field bpmn {
+  _field bpmn {
     kind: asset
   }
 }

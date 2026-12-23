@@ -6,7 +6,7 @@ use crate::adapters::workspace::{self, load_project};
 use crate::domain::model::{Diagnostic, Severity};
 use crate::operations::{fmt as fmt_ops, query, validate};
 
-use super::{prepare_root, Outcome};
+use super::{prepare_root, ExitPolicy, Outcome};
 
 fn noncanonical_diagnostic(path: &str) -> Diagnostic {
     Diagnostic::error(
@@ -16,7 +16,7 @@ fn noncanonical_diagnostic(path: &str) -> Diagnostic {
     )
 }
 
-pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String]) -> Outcome {
+pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict: bool) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
@@ -35,6 +35,7 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String]) -> Outc
     };
     let revision = query::project_revision(&project);
     let validation = validate::validate_project(&project, None);
+    let validation = ExitPolicy::apply_strict(validation, strict);
     if validation
         .iter()
         .any(|diagnostic| diagnostic.severity == Severity::Error)
