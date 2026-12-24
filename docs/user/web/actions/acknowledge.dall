@@ -1,17 +1,17 @@
 selfdoc::user::web::action acknowledge {
   _nid: n_78f7bb4c79395cc74aa355c620522b44
-  _hash: h1_44950e24cf8a0800a8dc1e8c4257588f
-  _ack: h2_1e5993dc5b95e2877a0a24ec5d3961b7
+  _hash: h1_09ce15aaf200b5e8922f62bf521b440c
+  _ack: h2_47f4ad6119bf5283acddef20f384b6a8
   description: ```
-Registra un `_ack` explícito con el `subtree_hash` actual del nodo después de revisar su contenido y dependencias.
+Registers an explicit `_ack` with the node's current `subtree_hash` after reviewing its content and dependencies.
 ```
   effect: ```
-Previsualiza la operación `ack` con el hash leído; al confirmar escribe el ack solo si ese hash coincide con el actual. El visor nunca ackea automáticamente después de editar ni hace commits.
+Previews the `ack` operation with the hash read; on confirmation it writes the ack only if that hash matches the current one. The viewer never auto-acks after editing and never makes commits.
 ```
   failure: ```
-Si el nodo cambió después de la lectura, el motor responde con desajuste de hash y hay que releer antes de reconocer; el diálogo permite cargar la versión actual y reintentar.
+If the node changed after reading, the engine responds with a hash mismatch and you must re-read before acknowledging; the dialog lets you load the current version and retry.
 ```
-  title: "Reconocer nodo leído"
-  trigger: "Clic en Acknowledge as read en la tarjeta de un nodo con ack ausente u obsoleto."
-  where: "Barra de acciones de la tarjeta en modo edición."
+  title: "Acknowledge read node"
+  trigger: "Click Acknowledge as read on a node card with a missing or stale ack."
+  where: "Card action bar in edit mode."
 }

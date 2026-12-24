@@ -1,44 +1,44 @@
 selfdoc::ideation::tool pkm-tools {
   _nid: n_c450e0feccc8a99055c7ab93f19e7b85
-  _hash: h1_e10477c56ad5a6b24eb6a774d5f0eadd
+  _hash: h1_4c8555b7d2c55a88403f1ce80fed94fd
   adopt: ```
-## Qué robar
-- **Valor de las conexiones y de escribir con palabras propias** (Zettelkasten): cerca de la idea de links tipados con rol y de un glosario mantenido.
-- **Transclusión controlada** (Xanadu, Org-roam): reutilizar fragmentos con identidad (como DITA `conref` o SpecIF) sin copiar texto; idea para `GLOSSARY`/obligaciones legales referenciadas.
-- **Vistas derivadas:** grafo y backlinks como consulta, nunca escritos en la fuente.
-- **Captura de baja fricción:** útil para agentes que registran decisiones y preguntas abiertas — pero con verificación.
-- **Trazabilidad de fuentes:** Zettelkasten bien hecho cita la fuente; antecedente de `PROVENANCE` y links con evidencia.
+## What to steal
+- **Value of connections and writing in your own words** (Zettelkasten): close to the idea of typed links with roles and a maintained glossary.
+- **Controlled transclusion** (Xanadu, Org-roam): reuse fragments with identity (like DITA `conref` or SpecIF) without copying text; idea for referenced `GLOSSARY`/legal obligations.
+- **Derived views:** graph and backlinks as a query, never written to the source.
+- **Low-friction capture:** useful for agents that record decisions and open questions — but with verification.
+- **Source traceability:** well-done Zettelkasten cites the source; an antecedent of `PROVENANCE` and links with evidence.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Asimetría capturar vs procesar/mantener:** capturar y enlazar es barato; procesar y mantener es caro; se acumula un cementerio.
-- **Zettelkasten en la práctica:** "nunca usé mis notas cuando escribía; estaban ahí y me paralizaban" ([Medium](https://medium.com/＠nori.parelius/goodbye-zettelkasten-i-quit-3e1822350454)); "grandes colecciones bien organizadas y ninguna teoría general de nada" ([Aethel](https://aethel.click/blog/zettelkasten-was-never-about-the-cards)).
-- **Falacia del coleccionista** (Tietze, 2014): coleccionar no equivale a entender ([PKM Wiki](https://pkm-wiki.knowii.net/collector-s-fallacy)).
-- **PARA / "second brain" / graph view no verifican nada:** un grafo lindo no dice si una nota es cierta; PKM es conocimiento personal, no fuente de verdad de un sistema.
-- **Xanadu fracasó:** 30+ años, 300.000 líneas, nunca lanzado ([Wired 1995](https://www.wired.com/1995/06/xanadu/)); costo, perfeccionismo y gobernanza. **La adopción vence al diseño perfecto**.
-- **Link rot y content drift:** las URIs cambian por razones humanas, no técnicas (Berners-Lee, 1998, [Cool URIs](https://www.w3.org/Provider/Style/URI)). >70 % de URLs en tres revistas de derecho de Harvard y 50 % en fallos de la Corte Suprema ya no llevaban al material original ([Zittrain et al. 2014](https://harvardlawreview.org/forum/vol-127/perma-scoping-and-addressing-the-problem-of-link-and-reference-rot-in-legal-citations/)); 1 de cada 5 artículos STM sufre reference rot y 7 de cada 10 entre los que citan recursos web ([Klein et al. 2014](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115253)). Los fingerprints detectan cambios de entradas locales. Las referencias externas conservan URL, revisión y snapshot archivado cuando existe.
-- **Wikipedia funciona por masa crítica de editores y reglas de citación**, no trasladable a un equipo ni a un corpus de specs.
+## Critiques and failures
+- **Asymmetry between capturing and processing/maintaining:** capturing and linking is cheap; processing and maintaining is expensive; a graveyard accumulates.
+- **Zettelkasten in practice:** "I never used my notes when writing; they were there and paralyzed me" ([Medium](https://medium.com/＠nori.parelius/goodbye-zettelkasten-i-quit-3e1822350454)); "big well-organized collections and no general theory of anything" ([Aethel](https://aethel.click/blog/zettelkasten-was-never-about-the-cards)).
+- **Collector's fallacy** (Tietze, 2014): collecting is not the same as understanding ([PKM Wiki](https://pkm-wiki.knowii.net/collector-s-fallacy)).
+- **PARA / "second brain" / graph view don't verify anything:** a pretty graph doesn't say whether a note is true; PKM is personal knowledge, not a system's source of truth.
+- **Xanadu failed:** 30+ years, 300,000 lines, never launched ([Wired 1995](https://www.wired.com/1995/06/xanadu/)); cost, perfectionism, and governance. **Adoption beats perfect design**.
+- **Link rot and content drift:** URIs change for human reasons, not technical ones (Berners-Lee, 1998, [Cool URIs](https://www.w3.org/Provider/Style/URI)). >70% of URLs in three Harvard law journals and 50% in Supreme Court rulings no longer led to the original material ([Zittrain et al. 2014](https://harvardlawreview.org/forum/vol-127/perma-scoping-and-addressing-the-problem-of-link-and-reference-rot-in-legal-citations/)); 1 in 5 STM articles suffers reference rot and 7 in 10 among those citing web resources ([Klein et al. 2014](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115253)). Fingerprints detect changes in local entries. External references preserve the URL, revision, and archived snapshot when available.
+- **Wikipedia works through a critical mass of editors and citation rules**, not transferable to a team or a corpus of specs.
 ```
   description: ```
-Herramientas y métodos de gestión del conocimiento personal: **Zettelkasten** (Luhmann), **Roam**, **Obsidian**, **Logseq**, **Notion**, **Tana**, **Anytype**; métodos como **PARA** y "second brain"; antecedentes: commonplace books, enciclopedias, Wikipedia, **Memex** (Bush, 1945) y **Xanadu** (Nelson, 1965, transclusión). Es el linaje de "capturar conocimiento" al que la documentación de software arrastra ilusiones.
+Personal knowledge management tools and methods: **Zettelkasten** (Luhmann), **Roam**, **Obsidian**, **Logseq**, **Notion**, **Tana**, **Anytype**; methods like **PARA** and "second brain"; antecedents: commonplace books, encyclopedias, Wikipedia, **Memex** (Bush, 1945), and **Xanadu** (Nelson, 1965, transclusion). It is the lineage of "capturing knowledge" from which software documentation inherits illusions.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: captura rápida, API/plugins en algunas; sin schema ni validación de dominio. |
-| Git-diff-first | Baja: depósito/app/DB; Markdown en Obsidian es la excepción relativa. |
-| Trazabilidad dura | Muy baja: enlaces sin tipo, sin cobertura, sin revisión. |
-| Cercanía | Baja como herramienta; media como **fuente de ideas de linking/transclusión**. |
+| Agent-first | Medium: quick capture, API/plugins in some; no schema or domain validation. |
+| Git-diff-first | Low: store/app/DB; Markdown in Obsidian is the relative exception. |
+| Hard traceability | Very low: untyped links, no coverage, no review. |
+| Closeness | Low as a tool; medium as a **source of linking/transclusion ideas**. |
 
-**Conclusión:** el conocimiento no se captura, se mantiene. Sin dueño, verificación y uso, toda colección se vuelve museo de afirmaciones viejas. `documentall` especifica sistemas, no conocimiento general: mejor un schema chico y cerrado que un grafo abierto que nadie mantiene. Robar transclusión controlada, backlinks derivados y la disciplina de citar fuentes; no copiar el modelo PKM.
+**Conclusion:** knowledge isn't captured, it's maintained. Without an owner, verification, and use, any collection becomes a museum of old claims. `documentall` specifies systems, not general knowledge: better a small, closed schema than an open graph nobody maintains. Steal controlled transclusion, derived backlinks, and the discipline of citing sources; don't copy the PKM model.
 ```
   mechanics: ```
-## Mecánica
-- **Zettelkasten:** notas atómicas con ID, enlaces bidireccionales, notas permanentes escritas con palabras propias; el grafo de conexiones es el valor.
-- **Roam/Obsidian/Logseq/Notion/Tana:** captura rápida, backlinks, tags, bases de datos/vistas, plantillas, búsqueda y embeddings/IA; locales o SaaS.
-- **PARA:** organizar por accionabilidad (Projects, Areas, Resources, Archives); "second brain": capturar todo y procesar después.
-- **Hipertexto:** Memex (trails asociativos), Xanadu (transclusión bidireccional con copyright, links versionados); la Web eligió links unidireccionales simples y venció por adopción.
-- **Vistas:** graph view, backlinks, tableros; todo derivado de los enlaces.
+## Mechanics
+- **Zettelkasten:** atomic notes with an ID, bidirectional links, permanent notes written in your own words; the connection graph is the value.
+- **Roam/Obsidian/Logseq/Notion/Tana:** quick capture, backlinks, tags, databases/views, templates, search, and embeddings/AI; local or SaaS.
+- **PARA:** organize by actionability (Projects, Areas, Resources, Archives); "second brain": capture everything and process later.
+- **Hypertext:** Memex (associative trails), Xanadu (bidirectional transclusion with copyright, versioned links); the Web chose simple one-way links and won through adoption.
+- **Views:** graph view, backlinks, boards; all derived from the links.
 ```
   sources: "https://medium.com/%40nori.parelius/goodbye-zettelkasten-i-quit-3e1822350454"
   sources: "https://aethel.click/blog/zettelkasten-was-never-about-the-cards"
@@ -47,5 +47,5 @@ Herramientas y métodos de gestión del conocimiento personal: **Zettelkasten** 
   sources: "https://www.w3.org/Provider/Style/URI"
   sources: "https://harvardlawreview.org/forum/vol-127/perma-scoping-and-addressing-the-problem-of-link-and-reference-rot-in-legal-citations/"
   sources: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115253"
-  title: "PKM (Zettelkasten, Roam, Obsidian, Notion, Tana, PARA) e hipertexto"
+  title: "PKM (Zettelkasten, Roam, Obsidian, Notion, Tana, PARA) and hypertext"
 }

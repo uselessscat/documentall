@@ -1,30 +1,30 @@
 selfdoc::requirements::requirement scope-nogo {
   _nid: n_4bd65d594b4a61b1333d0dee00617b1c
-  _hash: h1_22903a61323f9330f84531f93a364470
-  _ack: h2_7c0c4e4bad3659a3817dc4ffe76d97c2
+  _hash: h1_7e9fe6de7ff49592cb6ffc662cd30eb1
+  _ack: h2_f270e6975514c26d074b8de40e623886
   category: constraint
   description: ```
-Ciertas direcciones son no-go y no vuelven al alcance del núcleo: lenguaje de programación documental, reglas programables o plugins, queries o plantillas embebidas, recuperación de parser con errores independientes múltiples, comentarios en documentos y preservación de estilos, renderer o preview de diagramas dentro del núcleo, merge semántico, CRDT, embeddings, UI como fuente de verdad o centro del flujo, estándares de intercambio sin consumidor real, PKI o Sigstore en Tier 0, perfiles declarados en TOML y lockfile de grafo. Los diagramas siguen siendo modelo consultable y dibujar es un consumidor externo futuro; el visor es un consumidor opcional que edita solo mediante operaciones semánticas del motor.
+Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins, embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore in Tier 0, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
 ```
   priority: must
   status: approved
-  title: "Exclusiones no-go del núcleo"
+  title: "Core no-go exclusions"
   verification: inspection
 
   selfdoc::requirements::ac scope-nogo-1 {
     _nid: n_5e485bc6ed815a01ab3212a9708630f0
-    _hash: h1_10a88777ced2c402d7be0de5dc694b13
+    _hash: h1_705c2c4470ef2b0aaadf8927a35c180e
     description: ```
-El núcleo no incorpora lenguaje documental programable, plugins, queries o plantillas embebidas, comentarios, recuperación de parser, renderer de diagramas, merge semántico, CRDT, embeddings, PKI o Sigstore en Tier 0, perfiles en TOML ni lockfile de grafo.
+The core does not incorporate a programmable document language, plugins, embedded queries or templates, comments, parser recovery, diagram renderer, semantic merge, CRDT, embeddings, PKI or Sigstore in Tier 0, TOML profiles, or a graph lockfile.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac scope-nogo-2 {
     _nid: n_dd8b44fcc483f31064b1a6819f600ce1
-    _hash: h1_cdb5e216d340817aefc5f39ecbd04b19
+    _hash: h1_4276ad4b8bc05a440fed7d6a7bae56f7
     description: ```
-La UI y el visor siguen siendo un consumidor opcional derivado que edita solo por operaciones semánticas, nunca fuente de verdad ni centro del flujo; los estándares de intercambio se adoptan solo con un consumidor real y los diagramas se consultan como modelo sin renderizarse en el núcleo.
+The UI and viewer remain an optional derived consumer that edits only through semantic operations, never a source of truth or center of the flow; exchange standards are adopted only with a real consumer and diagrams are queried as a model without being rendered in the core.
 ```
     status: approved
   }

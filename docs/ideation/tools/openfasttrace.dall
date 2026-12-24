@@ -1,53 +1,53 @@
 selfdoc::ideation::tool openfasttrace {
   _nid: n_968fcfdfb9fe15b6ac32f4daffa3f7c7
-  _hash: h1_d90ded70d88fb9e1e197c3b66849984d
-  _ack: h2_a68d5a8628e7d3a995a2a1994978063f
+  _hash: h1_433fa5a411d4a929bf8e2630bb7e8f5e
+  _ack: h2_a14104282dab90ab6ccc84ee681d54bb
   adopt: ```
-## Qué robar
-- **`Needs` por tipo de artefacto + cobertura profunda**: cada tipo declara qué tipos lo deben cubrir; `trace` falla si falta cobertura. Es el modelo de cobertura de documentall (`E-AC-NO-TEST`, `E-LEGAL-UNCOVERED`, etc.).
-- **Cobertura transitiva**: no alcanza con que el test exista; los ítems que cubren también deben estar cubiertos.
-- **Tags de cobertura en comentarios**: funciona en cualquier lenguaje sin parser dedicado; documentall puede aceptar marcadores `＠spec(...)` en comentarios además del atributo Rust.
-- **Defecto = exit 1**: terminología y contrato de salida claros.
-- **Invalidación por cambio semántico**: la idea de que cambiar el ítem obliga a revisar a quien lo cubre. Documentall la implementa con **hash de contenido** en el link (como Doorstop) en lugar de revisión en el ID, para no romper IDs estables.
-- **Filtros por tags** para alcance de análisis.
+## What to steal
+- **`Needs` by artifact type + deep coverage**: each type declares which types must cover it; `trace` fails if coverage is missing. It is documentall's coverage model (`E-AC-NO-TEST`, `E-LEGAL-UNCOVERED`, etc.).
+- **Transitive coverage**: it is not enough for the test to exist; the items covering it must also be covered.
+- **Coverage tags in comments**: works in any language without a dedicated parser; documentall can accept `＠spec(...)` markers in comments in addition to the Rust attribute.
+- **Defect = exit 1**: clear terminology and output contract.
+- **Invalidation by semantic change**: the idea that changing the item forces whoever covers it to review. Documentall implements it with a **content hash** in the link (like Doorstop) instead of a revision in the ID, so as not to break stable IDs.
+- **Tag filters** for analysis scope.
 ```
   avoid: ```
-## Qué evitar
-- **Revisión embebida en el ID** (`req~x~1`): acopla identidad y versión; renombrar/revisionar cambia el ID y rompe grep, enlaces y Git history. En documentall el ID es estable y la invalidación es por hash.
-- **XML de trace config**: verboso y poco agent-friendly; documentall usa `specs.toml` + schema.
-- **Sin campos ricos ni schema**: solo `Description`/`Rationale`/`Comment`/`Needs`/`Tags`; no sirve para ADRs, procesos o legal.
-- **Sin composición documental ni render**: no es un reemplazo de StrictDoc.
-- **Ecosistema Java/Maven/Gradle**: peso de toolchain; documentall es un binario Rust único.
-- **Actualización manual de revisiones**: nadie recuerda subir la revisión; mejor detectar el cambio por hash automáticamente.
+## What to avoid
+- **Revision embedded in the ID** (`req~x~1`): couples identity and version; renaming/revisioning changes the ID and breaks grep, links, and Git history. In documentall the ID is stable and invalidation is by hash.
+- **Trace config XML**: verbose and not agent-friendly; documentall uses `specs.toml` + schema.
+- **No rich fields or schema**: only `Description`/`Rationale`/`Comment`/`Needs`/`Tags`; not suitable for ADRs, processes, or legal.
+- **No document composition or rendering**: it is not a replacement for StrictDoc.
+- **Java/Maven/Gradle ecosystem**: toolchain weight; documentall is a single Rust binary.
+- **Manual revision updates**: nobody remembers to bump the revision; better to detect the change automatically by hash.
 
-## Evidencia y críticas (historia)
-- **Coverage como gate es lo que separa trazabilidad de teatro:** la historia concluye que la trazabilidad debe ser consecuencia del trabajo normal (marcadores en tests, links en la spec, JUnit en CI), no un documento paralelo (@requirements-traceability). El modelo `Needs` + cobertura profunda de OFT es el antecedente más directo de esa idea.
-- **Revisión manual en el ID no escala:** la crítica de Ruiz et al. (2023) al costo y la evidencia de Mäder & Egyed (2015) sobre trazabilidad navegable apuntan a automatizar la detección del cambio (hash) en vez de confiar en que alguien suba `~1` a `~2`.
-- **La matriz estática se desactualiza en dos semanas** si un requisito cambia y nada propaga el cambio (@requirements-traceability). OFT evita la matriz manual, pero no tiene fingerprints de revisión: si el contenido cambia sin subir la revisión, el link no se entera.
-- **Falta cubrir tipos no-requisito:** la semántica de procesos ordenados, ADR y obligaciones necesita reglas y vistas propias; ver @compliance.
+## Evidence and critiques (history)
+- **Coverage as a gate is what separates traceability from theater:** history concludes that traceability must be a consequence of normal work (markers in tests, links in the spec, JUnit in CI), not a parallel document (@requirements-traceability). OFT's `Needs` + deep coverage model is the most direct antecedent of that idea.
+- **Manual revision in the ID does not scale:** Ruiz et al.'s (2023) critique of cost and Mäder & Egyed's (2015) evidence on navigable traceability point to automating change detection (hash) instead of relying on someone bumping `~1` to `~2`.
+- **The static matrix goes stale in two weeks** if a requirement changes and nothing propagates the change (@requirements-traceability). OFT avoids the manual matrix, but it has no revision fingerprints: if the content changes without bumping the revision, the link does not notice.
+- **Missing coverage of non-requirement types:** the semantics of ordered processes, ADRs, and obligations need their own rules and views; see @compliance.
 ```
   description: ```
-Herramienta Java de análisis de cobertura de trazabilidad. Toma ítems de especificación (Markdown, RST, Gherkin, XML legado) y etiquetas de cobertura en comentarios de código/tests, y calcula si cada ítem está cubierto por los tipos de artefacto que exige. Es un *checker* de cobertura, no un gestor documental.
+Java traceability coverage analysis tool. It takes specification items (Markdown, RST, Gherkin, legacy XML) and coverage tags in code/test comments, and calculates whether each item is covered by the artifact types it requires. It is a coverage *checker*, not a document manager.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: CLI clara y exit codes, pero config XML y sin JSON de diagnóstico moderno. |
-| Git-diff-first | Alta: ítems en Markdown/RST y tags en comentarios son texto. |
-| Trazabilidad dura | Alta en cobertura; media en propagación (revisión manual). |
-| Cercanía | Media-alta: inspira el modelo de cobertura y el gate; no el formato. |
+| Agent-first | Medium: clear CLI and exit codes, but XML config and no modern diagnostic JSON. |
+| Git-diff-first | High: items in Markdown/RST and tags in comments are text. |
+| Hard traceability | High in coverage; medium in propagation (manual revision). |
+| Closeness | Medium-high: inspires the coverage model and the gate; not the format. |
 
-**Conclusión:** robar la semántica de `Needs` + cobertura profunda + defecto/exit 1, y cambiar la revisión-en-ID por fingerprints de contenido.
+**Conclusion:** steal the semantics of `Needs` + deep coverage + defect/exit 1, and replace revision-in-ID with content fingerprints.
 ```
   mechanics: ```
-## Mecánica
-- **Ítems nativos en Markdown/RST**: `` `req~nombre~1` `` (tipo `req`, nombre, revisión), con secciones opcionales `Needs: dsn, impl, utest`, `Covers:`, `Depends:`, `Tags:`, `Description`, `Rationale`, `Comment`.
-- **Tipos de artefacto**: configurables en el *trace config* (XML): qué tipos existen, qué cobertura exige cada tipo, qué tipos pueden cubrirlo.
-- **Tags de cobertura en código**: `[impl->req~id~1]`, `[utest~name~2->req~id~1]`, `[doc->req~user-guide~1]` en comentarios de cualquier lenguaje soportado; en Markdown/RST en comentarios nativos.
-- **Revisión en el ID**: `req~nombre~1`; subir la revisión (a `2`) invalida todos los links existentes hacia ese ítem y obliga a revisar/actualizar a quien lo cubre.
-- **Estados**: `COVERED`, `UNCOVERED`, `deepCoverageStatus` (cobertura transitiva: el ítem y todo lo que lo cubre están cubiertos), `defect` (duplicado, link con estado distinto de `Covers`, o no cubierto profundamente), `transitive defect`.
-- **Salidas**: reportes consola (resumen, fallos, detalles), HTML, XML, `aspec`; plugins Maven/Gradle; CLI con exit codes `0` ok, `1` error de OFT (defectos), `2` error de línea de comandos.
-- **Tags para filtrar** y `Depends` para dependencias entre ítems.
+## Mechanics
+- **Native items in Markdown/RST**: `` `req~name~1` `` (type `req`, name, revision), with optional sections `Needs: dsn, impl, utest`, `Covers:`, `Depends:`, `Tags:`, `Description`, `Rationale`, `Comment`.
+- **Artifact types**: configurable in the *trace config* (XML): which types exist, what coverage each type requires, which types can cover it.
+- **Coverage tags in code**: `[impl->req~id~1]`, `[utest~name~2->req~id~1]`, `[doc->req~user-guide~1]` in comments of any supported language; in Markdown/RST in native comments.
+- **Revision in the ID**: `req~name~1`; bumping the revision (to `2`) invalidates all existing links toward that item and forces whoever covers it to review/update.
+- **States**: `COVERED`, `UNCOVERED`, `deepCoverageStatus` (transitive coverage: the item and everything covering it are covered), `defect` (duplicate, link with a status other than `Covers`, or not covered in depth), `transitive defect`.
+- **Outputs**: console reports (summary, failures, details), HTML, XML, `aspec`; Maven/Gradle plugins; CLI with exit codes `0` ok, `1` OFT error (defects), `2` command-line error.
+- **Tags for filtering** and `Depends` for dependencies between items.
 ```
   sources: "https://openfasttrace.itsallcode.org/user_guide/introduction/concepts_and_terms.html"
   sources: "https://openfasttrace.itsallcode.org/user_guide/use_cases/writing_a_specification.html"

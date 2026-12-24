@@ -1,14 +1,14 @@
 selfdoc::user::web::element coverage-rules {
   _nid: n_e7659a1da4ae6122c8871128d4d04978
-  _hash: h1_9cf43cce5ba8cc7bb35a0f06c908c29f
-  _ack: h2_eee2e844a9ebe3eee0933abbce16d67d
+  _hash: h1_b1bcafa65b3247945387c9ff98c49778
+  _ack: h2_b57056ab5e3fe9ef45e68dd8c61c8b13
   description: ```
-Lista de las reglas declaradas por el perfil con su descripción legible, el nombre interno de la regla y su estado: `met` o la cantidad y severidad de huecos. Cada hueco enlaza el nodo origen, lo que falta y el archivo.
+List of the rules declared by the profile with their readable description, the rule's internal name, and its state: `met` or the count and severity of gaps. Each gap links the source node, what is missing, and the file.
 ```
   interaction: ```
-Los enlaces de nodos permiten abrir el origen en Explore; debajo se listan hallazgos fuera de todo nodo y archivos no canónicos si existen.
+Node links let you open the source in Explore; below are listed findings outside any node and non-canonical files if they exist.
 ```
   kind: list
-  location: "Cuerpo de la vista Coverage."
-  title: "Lista de reglas de cobertura"
+  location: "Body of the Coverage view."
+  title: "Coverage rules list"
 }

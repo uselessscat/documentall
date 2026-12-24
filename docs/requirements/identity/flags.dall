@@ -1,40 +1,40 @@
 selfdoc::requirements::requirement id-flag {
   _nid: n_1a7e31e6434694d25622de1b74cb5c90
-  _hash: h1_1ba6ee2c563c21efaff41f710de14505
-  _ack: h2_65112b12537f39eca44a6c6081d23f3d
+  _hash: h1_7f6d07d38927ed935e63c1830641824a
+  _ack: h2_000b8ff3921ca911c4c38ab64065245a
   category: functional
   derives_from: @inline-anti-rot
   description: ```
-La clave reservada opcional `_flag` admite el valor desnudo `suspicious` para señalar un nodo para revisión. Se modifica solo mediante la operación semántica `flag` (`suspicious` para marcarlo, `null` para quitarlo), queda excluida de `_hash` y `h2_` y por eso no invalida acknowledgements; las lecturas y el export la exponen como `flag`.
+The optional reserved key `_flag` accepts the bare value `suspicious` to flag a node for review. It is modified only through the `flag` semantic operation (`suspicious` to flag it, `null` to clear it), is excluded from `_hash` and `h2_`, and therefore does not invalidate acknowledgements; reads and export expose it as `flag`.
 ```
   priority: must
   status: approved
-  title: "Marca de revisión _flag"
+  title: "Review flag _flag"
   verification: test
 
   selfdoc::requirements::ac id-flag-1 {
     _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
-    _hash: h1_c8b69c1d5b6519ef865b9a903cce9fb1
+    _hash: h1_cbf111adee25afa79c6b974bd0a5b5d0
     description: ```
-`_flag` solo acepta `suspicious`, rechaza valores inválidos con E-FLAG-INVALID, repeticiones con E-FIELD-DUPLICATE y nodos de perfil con E-FLAG-PROFILE.
+`_flag` only accepts `suspicious`, rejects invalid values with E-FLAG-INVALID, repetitions with E-FIELD-DUPLICATE, and profile nodes with E-FLAG-PROFILE.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-flag-2 {
     _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
-    _hash: h1_00d92422dcf2da64b5d8280f2780afd3
+    _hash: h1_76b5ad8ddcf081c24df486abaa6c531b
     description: ```
-Marcar o desmarcar con `flag` no cambia el `_hash` ni el `h2_` ni deja stale ningún `_ack`, pero sí modifica la revisión del proyecto.
+Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does not leave any `_ack` stale, but it does modify the project revision.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-flag-3 {
     _nid: n_27347d85d3278a3216931dec02eaaa15
-    _hash: h1_3eb94bf493be4b4b1369647c260b9cba
+    _hash: h1_f5a1900560c54141f0bccba2c7da1e69
     description: ```
-`_flag` no puede fijarse mediante `set` (E-RESERVED-FIELD) y se refleja en `get --json` y en el export.
+`_flag` cannot be set via `set` (E-RESERVED-FIELD) and is reflected in `get --json` and in the export.
 ```
     status: approved
   }

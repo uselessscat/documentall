@@ -1,20 +1,20 @@
 selfdoc::user::web::action create {
   _nid: n_c75cd9772811c2193fd9248f7b5cbde0
-  _hash: h1_0df76c21a175283f1b3965857bdca8d2
-  _ack: h2_3062c37befcaaa37b5dc403b181a95c7
+  _hash: h1_cda0afa5e7355f193f1b79f716e8a8bf
+  _ack: h2_7e57994288783c3bfd61e9c22b4efd1b
   description: ```
-Crea un documento raíz o un hijo permitido con tipo, ID y campos iniciales; el motor genera `_nid` y `_hash` y nunca materializa `_ack` por su cuenta.
+Creates a root document or an allowed child with type, ID, and initial fields; the engine generates `_nid` and `_hash` and never materializes `_ack` on its own.
 ```
   effect: ```
-La previsualización muestra el alta y su diff; al confirmar se crea el nodo y su archivo si corresponde, se refresca el modelo y la vista navega al nuevo nodo.
+The preview shows the addition and its diff; on confirmation the node and its file (if applicable) are created, the model is refreshed, and the view navigates to the new node.
 ```
   failure: ```
-ID inválido o duplicado, campos obligatorios vacíos, tipo no permitido o archivo inválido impiden previsualizar; el motor valida además el proyecto completo y rechaza la operación si algo no cuadra.
+An invalid or duplicate ID, empty required fields, a disallowed type, or an invalid file prevent previewing; the engine also validates the whole project and rejects the operation if anything does not add up.
 ```
   input: ```
-Tipo permitido por el perfil (raíz sin tipo propietario o hijo aceptado por el padre), ID único, archivo relativo para un documento raíz o posición para un hijo, y campos obligatorios y opcionales.
+Type allowed by the profile (a root without an owning type or a child accepted by the parent), unique ID, relative file for a root document or position for a child, and required and optional fields.
 ```
-  title: "Crear nodo"
-  trigger: "Clic en New document en Explore o Table, o Add child en la tarjeta."
-  where: "Formulario de creación en modo edición."
+  title: "Create node"
+  trigger: "Click New document in Explore or Table, or Add child on the card."
+  where: "Creation form in edit mode."
 }

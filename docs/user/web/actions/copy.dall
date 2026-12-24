@@ -1,17 +1,17 @@
 selfdoc::user::web::action copy {
   _nid: n_91cdf5b120992d1b638a01f44a63c447
-  _hash: h1_705855d10b4d0bd79459b9f02719fa3d
-  _ack: h2_e3266cabb105781252ecc87dbca12778
+  _hash: h1_378e11fe24007dcdc8fedd0411c18ca2
+  _ack: h2_f18c7f4588b4a19adcf0a03cb40a0d55
   description: ```
-Copia al portapapeles el ID de un nodo, el contenido de un campo o la tarjeta completa como Markdown.
+Copies a node's ID, a field's content, or the whole card as Markdown to the clipboard.
 ```
   effect: ```
-Intenta `navigator.clipboard.writeText` y muestra durante unos instantes una confirmación visual; el texto permanece seleccionable en la tarjeta.
+Tries `navigator.clipboard.writeText` and shows a visual confirmation for a few moments; the text remains selectable on the card.
 ```
   failure: ```
-Si el navegador no permite usar el portapapeles se muestra un estado de error en el botón sin afectar el modelo.
+If the browser does not allow using the clipboard, an error state is shown on the button without affecting the model.
 ```
-  title: "Copiar ID, campo o tarjeta"
-  trigger: "Clic en un botón de copiar de la cabecera o de un campo de la tarjeta."
-  where: "Cabecera, título y campos de la tarjeta."
+  title: "Copy ID, field, or card"
+  trigger: "Click a copy button in the card header or on a field."
+  where: "Card header, title, and fields."
 }

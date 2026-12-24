@@ -1,53 +1,53 @@
 selfdoc::ideation::tool sdd-tools {
   _nid: n_c180372d839c7e3a0e425eb0a089440a
-  _hash: h1_d1e408079878c195131e8a52f205b9ba
-  _ack: h2_87b9bc3ad14810c0ba617e5a84158f1e
+  _hash: h1_2e2f275f27966223d754e56c0c5913e1
+  _ack: h2_003892ed2203a770e9c1877c0a0302a2
   adopt: ```
-## Qué robar
-- **EARS para criterios de aceptación**: estructura `WHEN ... THE SYSTEM SHALL ...` para ACs; documentall puede usarlo como convención de redacción o validación de forma (warning, no error).
-- **Separar spec viva de registro de cambios** (OpenSpec): `specs` describe el estado actual; el historial de cambios vive en Git (o en un changelog derivado). Evita mezclar "cómo era" con "qué debe ser".
-- **`clarify` / `analyze` / `converge` como gates de revisión**: preguntas de clarificación, chequeo de consistencia entre artefactos, verificación de convergencia. En documentall: `validate`, `trace --gaps`, `diff` y revisión humana.
-- **`constitution`**: reglas del proyecto (convenciones, principios) en un lugar versionado; documentall lo tiene en `specs.toml` + `types/`.
-- **Tasks como unidad de trabajo del agente**: `specs context` puede devolver el AC y las tareas sugeridas; el agente trabaja por AC.
-- **Selectividad**: usar el flujo completo solo para cambios grandes; documentall no debe obligar a especificar todo con el mismo peso.
+## What to steal
+- **EARS for acceptance criteria**: `WHEN ... THE SYSTEM SHALL ...` structure for ACs; documentall can use it as a writing convention or form validation (warning, not error).
+- **Separate living spec from change log** (OpenSpec): `specs` describes the current state; the change history lives in Git (or in a derived changelog). Avoids mixing "how it was" with "what it should be".
+- **`clarify` / `analyze` / `converge` as review gates**: clarification questions, consistency check between artifacts, convergence verification. In documentall: `validate`, `trace --gaps`, `diff`, and human review.
+- **`constitution`**: project rules (conventions, principles) in one versioned place; documentall has that in `specs.toml` + `types/`.
+- **Tasks as the agent's unit of work**: `specs context` can return the AC and suggested tasks; the agent works per AC.
+- **Selectivity**: use the full flow only for big changes; documentall shouldn't force specifying everything with the same weight.
 ```
   avoid: ```
-## Qué evitar
-- **Markdown como formato de especificación**: sin IDs por enunciado/AC, sin links verificados, sin schema, sin tests asociados; se pudre (ver @research).
-- **Prosa generada por el agente sin revisión humana**: el estudio estima un 77,6 % con detalle de implementación en la muestra juzgada; el mismo agente escribe spec, código y tests → un malentendido se contagia.
-- **"Herramienta" que es un conjunto de prompts**: no hay validación, ni índice, ni gate; el cumplimiento depende de que el agente obedezca.
-- **Checks solo al finalizar el cambio**: el estudio encontró que los checks spec-código se hacen al completar, no de forma continua; documentall los corre en CI siempre.
-- **Archivos por feature que se archivan y quedan obsoletos**: 81,5 % de los specs tienen un solo commit; el archivo de cambios no garantiza que la spec viva esté actualizada.
-- **Dependencia de un IDE/agente propietario** (Kiro): documentall es agnóstico, CLI + MCP.
-- **"Waterfall con pasos extra":** más planificación y revisión no garantizan un mejor resultado; una spec en prosa escrita una vez repite los modos de falla de un SRS de 1990.
+## What to avoid
+- **Markdown as specification format**: no per-statement/AC IDs, no verified links, no schema, no associated tests; it rots (see @research).
+- **Agent-generated prose without human review**: the study estimates 77.6% with implementation detail in the judged sample; the same agent writes spec, code, and tests → a misunderstanding spreads.
+- **A "tool" that is a set of prompts**: there's no validation, index, or gate; compliance depends on the agent obeying.
+- **Checks only when a change is finished**: the study found that spec-code checks are done on completion, not continuously; documentall runs them in CI always.
+- **Per-feature files that get archived and become obsolete**: 81.5% of specs have a single commit; the change archive doesn't guarantee the living spec is up to date.
+- **Dependence on a proprietary IDE/agent** (Kiro): documentall is agnostic, CLI + MCP.
+- **"Waterfall with extra steps":** more planning and review doesn't guarantee a better result; a prose spec written once repeats the failure modes of a 1990 SRS.
 
-## Evidencia y críticas (historia)
-- **Contaminación con implementación:** el estudio detecta nombres de librerías, clases, funciones y estructuras en la muestra. El plan trata el aviso de detalle efímero como una heurística a calibrar ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202); @agentic-era).
-- **Selectividad:** SDD se usa sobre todo para features nuevas (82 % de las specs) y de forma selectiva; el costo de planificación y revisión sube. El plan traduce la selectividad a una política por tipo de cambio (@synthesis).
-- **Sobrecosto de revisión medido en casos:** Scott Logic probó Spec Kit: 2.577 líneas de Markdown, 3 h 30 min de revisión, 33 min de agente y 689 líneas de código con un bug obvio; "no vi ningún beneficio cualitativo que justifique el overhead"; "el código es la ley porque es un lenguaje formal... las specs de Markdown carecen de esta formalidad" ([Scott Logic](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)). Zaninotto ("The Waterfall Strikes Back", nov 2025) reporta 8 archivos y ~1.300 líneas para un feature trivial ([resumen](https://augmentengineer.com/your-spec-driven-workflow-is-just-waterfall-with-extra-steps)). Son casos únicos; la crítica "waterfall reborn" es parcialmente injusta (es iterativo), pero apunta a algo real.
-- **Verificación endogámica:** si el mismo agente escribe spec, código y tests, un malentendido se contagia a los tres; la verificación es "hard or unsolved" para muchos participantes del estudio (@research, @vibe-coding).
-- **Chequeos y vigencia:** las entrevistas describen chequeos al cerrar cambios. El historial mide commits por ruta y también refleja cómo se archivan los cambios. El gate de documentall comprueba el candidato de integración (plan).
-- **Evidencia temprana:** 266 repositorios, 36.890 archivos estudiados y 21 entrevistas; es lo mejor disponible pero no representa a toda la industria, y los críticos (Scott Logic, Zaninotto, HN) son opinión informada/casos (@synthesis).
+## Evidence and critiques (history)
+- **Contamination with implementation:** the study detects library, class, function, and structure names in the sample. The plan treats the ephemeral-detail warning as a heuristic to calibrate ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202); @agentic-era).
+- **Selectivity:** SDD is mainly used for new features (82% of specs) and selectively; planning and review cost goes up. The plan translates selectivity into a policy per change type (@synthesis).
+- **Review overhead measured in cases:** Scott Logic tested Spec Kit: 2,577 lines of Markdown, 3 h 30 min of review, 33 min of agent, and 689 lines of code with an obvious bug; "I saw no qualitative benefit that justifies the overhead"; "code is law because it is a formal language... Markdown specs lack this formality" ([Scott Logic](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)). Zaninotto ("The Waterfall Strikes Back", Nov 2025) reports 8 files and ~1,300 lines for a trivial feature ([summary](https://augmentengineer.com/your-spec-driven-workflow-is-just-waterfall-with-extra-steps)). These are single cases; the "waterfall reborn" critique is partly unfair (it is iterative), but it points to something real.
+- **Endogenous verification:** if the same agent writes spec, code, and tests, a misunderstanding spreads to all three; verification is "hard or unsolved" for many study participants (@research, @vibe-coding).
+- **Checks and currency:** the interviews describe checks when closing changes. The history measures commits per path and also reflects how changes are archived. documentall's gate checks the integration candidate (plan).
+- **Early evidence:** 266 repositories, 36,890 files studied, and 21 interviews; it's the best available but not representative of the whole industry, and the critics (Scott Logic, Zaninotto, HN) are informed opinion/cases (@synthesis).
 ```
   description: ```
-Una familia de herramientas/flujos de *Spec-Driven Development* para agentes de código. No son motores de trazabilidad: son andamiaje de prompts, plantillas y comandos que producen documentos Markdown (spec, plan, tasks) y guían al agente. Se analizan porque son el enfoque que documentall quiere evitar.
+A family of *Spec-Driven Development* tools/flows for code agents. They are not traceability engines: they are scaffolding of prompts, templates, and commands that produce Markdown documents (spec, plan, tasks) and guide the agent. They are analyzed because they are the approach documentall wants to avoid.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Alta: pensadas para agentes. |
-| Git-diff-first | Alta: Markdown en el repo. |
-| Trazabilidad dura | Muy baja: no hay motor de links, cobertura ni propagación. |
-| Cercanía | Baja como herramienta; media como **flujo de trabajo** (EARS, clarify/analyze/converge, delta vs viva). |
+| Agent-first | High: designed for agents. |
+| Git-diff-first | High: Markdown in the repo. |
+| Hard traceability | Very low: no link engine, coverage, or propagation. |
+| Closeness | Low as a tool; medium as a **workflow** (EARS, clarify/analyze/converge, delta vs living). |
 
-**Conclusión:** no son competencia en trazabilidad; son el anti-ejemplo que motiva documentall. Robar EARS, la separación spec viva / registro de cambios y los conceptos de clarify/analyze/converge como comandos de revisión.
+**Conclusion:** they don't compete on traceability; they are the anti-example that motivates documentall. Steal EARS, the living spec / change log separation, and the clarify/analyze/converge concepts as review commands.
 ```
   mechanics: ```
-## Mecánica por herramienta
-- **Kiro (AWS, comercial):** por cada feature genera `.kiro/specs/<name>/requirements.md` (historias + criterios en notación **EARS**: `WHEN [condición] THE SYSTEM SHALL [comportamiento]`), `design.md` y `tasks.md`. Flujos Requirements-First / Design-First / Quick Spec; review por fase; "Analyze Requirements"; "Correctness" con property-based testing (solo IDE). Specs vivas por feature; el historial queda en Git.
-- **GitHub Spec Kit (MIT):** CLI `specify` + comandos/skills: `/speckit.constitution`, `specify`, `clarify`, `plan`, `tasks`, `checklist`, `analyze`, `implement`, `converge`. Plantillas Markdown por feature en `.specify/feature.json`; ~40 integraciones de agentes. `analyze` es read-only y reporta conflictos/gaps; `checklist` son "unit tests de los requisitos" revisados por humanos.
-- **OpenSpec (MIT, Fission AI):** unidad = **cambio** (`openspec/changes/<change>/` con `proposal.md`, delta de specs, `design.md`, `tasks.md`); `archive-change` fusiona los deltas en `openspec/specs/` (specs vivas por capacidad). ~30 herramientas; sin fases rígidas; "agree before you build".
-- **BMAD Method (MIT):** agentes con roles (analyst, PM, architect, dev, QA) y artefactos por iniciativa/epic/story; skills para agentes.
+## Mechanics by tool
+- **Kiro (AWS, commercial):** for each feature it generates `.kiro/specs/<name>/requirements.md` (stories + criteria in **EARS** notation: `WHEN [condition] THE SYSTEM SHALL [behavior]`), `design.md`, and `tasks.md`. Requirements-First / Design-First / Quick Spec flows; per-phase review; "Analyze Requirements"; "Correctness" with property-based testing (IDE only). Living per-feature specs; history stays in Git.
+- **GitHub Spec Kit (MIT):** `specify` CLI + commands/skills: `/speckit.constitution`, `specify`, `clarify`, `plan`, `tasks`, `checklist`, `analyze`, `implement`, `converge`. Markdown templates per feature in `.specify/feature.json`; ~40 agent integrations. `analyze` is read-only and reports conflicts/gaps; `checklist` are "unit tests of the requirements" reviewed by humans.
+- **OpenSpec (MIT, Fission AI):** unit = **change** (`openspec/changes/<change>/` with `proposal.md`, spec deltas, `design.md`, `tasks.md`); `archive-change` merges deltas into `openspec/specs/` (living per-capability specs). ~30 tools; no rigid phases; "agree before you build".
+- **BMAD Method (MIT):** agents with roles (analyst, PM, architect, dev, QA) and artifacts per initiative/epic/story; skills for agents.
 ```
   sources: "https://arxiv.org/abs/2608.25202"
   sources: "https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html"
@@ -59,5 +59,5 @@ Una familia de herramientas/flujos de *Spec-Driven Development* para agentes de 
   sources: "https://openspec.dev/"
   sources: "https://oshy.tech/en/blog/sdd-frameworks-spec-kit-openspec-kiro-bmad/"
   sources: "https://arxiv.org/html/2608.25202"
-  title: "Herramientas SDD (Kiro, GitHub Spec Kit, OpenSpec, BMAD)"
+  title: "SDD tools (Kiro, GitHub Spec Kit, OpenSpec, BMAD)"
 }

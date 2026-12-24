@@ -1,20 +1,20 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
-  _hash: h1_c52cc54800a7a84bf80ba617a0c37194
-  _ack: h2_45a1e48d3570fadb48e24bea89a3b7e1
+  _hash: h1_987fbfb7395dc213a3738b0cd9337460
+  _ack: h2_77831e52f2f78ac29374f16997284dc1
   description: ```
-Filtra por texto y por las facetas del lenguaje y la navegación —tipo, carpeta y qué requiere atención—, que son las mismas para todo modelo y no dependen de los campos de un perfil concreto.
+Filters by text and by the language's and navigation's facets—type, folder, and what requires attention—which are the same for every model and do not depend on the fields of a specific profile.
 ```
   effect: ```
-Actualiza los parámetros `q`, `kind`, `folder` y `attention` del hash. En Explore deja en la primera columna lo que pide el filtro y aparta lo abierto antes, que vuelve al limpiar; en Traceability elige entre lo alcanzado sin cortar el camino que lleva a cada resultado. Table y Coverage también respetan el estado del filtro cuando corresponde.
+Updates the `q`, `kind`, `folder`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table and Coverage also respect the filter state where applicable.
 ```
   failure: ```
-Si ningún nodo cumple, se muestra el estado sin resultados y el contador `0 of N nodes`; borrar el texto o limpiar filtros restaura la vista sin recargar.
+If no node matches, the no-results state is shown with the counter `0 of N nodes`; clearing the text or clearing filters restores the view without reloading.
 ```
   input: ```
-Texto libre por ID, título o prosa; valores repetidos de tipo (`kind`), carpeta (`folder`) o motivo de atención (`attention`). Los valores de una misma faceta se combinan como alternativa y facetas distintas se exigen todas a la vez.
+Free text by ID, title, or prose; repeated values of type (`kind`), folder (`folder`), or attention reason (`attention`). Values of the same facet combine as alternatives and different facets are all required at once.
 ```
-  title: "Filtrar modelo"
-  trigger: "Escribir en el campo de filtro o marcar opciones de una faceta."
-  where: "Barra de filtros de Explore, Table y Traceability."
+  title: "Filter model"
+  trigger: "Type in the filter field or check options of a facet."
+  where: "Filter bar of Explore, Table, and Traceability."
 }

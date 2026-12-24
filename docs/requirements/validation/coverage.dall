@@ -1,50 +1,50 @@
 selfdoc::requirements::requirement val-coverage {
   _nid: n_6cc9c4278daf3addb1f610532a90952c
-  _hash: h1_1b1eaea7770d3fe4b2dfbcc28c773938
-  _ack: h2_57c85fc5e3bdf2084a9c050ca6c01617
+  _hash: h1_a86c763a47d0a6069f10fa3e8d05e508
+  _ack: h2_5ea8d841b4b5383f48f2c74cc2b643b5
   category: functional
   derives_from: @verifiable-gates
   derives_from: @typed-documentation
   description: ```
-El perfil declara reglas `_coverage` de tipo `requires_child`, `requires_ref` o `requires_incoming`, opcionalmente acotadas por `when_field`/`when_value`, severidad y mensaje. El motor evalúa las reglas junto con las reglas embebidas de la biblioteca estándar, reporta incumplimientos con códigos E-COVERAGE-* o W-COVERAGE-* y `trace --gaps` nombra cada hueco. Las reglas no se heredan por composición de tipos y no pueden usar tipos locales fuera de su dueño.
+The profile declares `_coverage` rules of type `requires_child`, `requires_ref`, or `requires_incoming`, optionally scoped by `when_field`/`when_value`, severity, and message. The engine evaluates the rules together with the built-in rules of the standard library, reports violations with E-COVERAGE-* or W-COVERAGE-* codes and `trace --gaps` names each gap. Rules are not inherited through type composition and cannot use local types outside their owner.
 ```
   priority: must
   status: approved
-  title: "Cobertura declarativa y detección de huecos"
+  title: "Declarative coverage and gap detection"
   verification: test
 
   selfdoc::requirements::ac val-coverage-1 {
     _nid: n_7e9cb175167b2f4fde957aa4db040d54
-    _hash: h1_bcd8325930127abc679f9b9755519d74
+    _hash: h1_4a7a9af659a9e7f27b881c94e2360041
     description: ```
-Un FR aprobado sin AC hijo falla con E-COVERAGE-REQUIRES_CHILD y una obligación activa sin referencia entrante de FR o ADR falla con E-COVERAGE-REQUIRES_INCOMING.
+An approved FR without a child AC fails with E-COVERAGE-REQUIRES_CHILD and an active obligation without an incoming reference from an FR or ADR fails with E-COVERAGE-REQUIRES_INCOMING.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-coverage-2 {
     _nid: n_da3e298971b48695a050119c5a3e888a
-    _hash: h1_71e3001afe656ea7da8de4f2c9be1774
+    _hash: h1_67f549e4180051aa6012c722252467d6
     description: ```
-Las reglas respetan `when_field`/`when_value`, distinguen severidad error o warning y generan códigos y mensajes estables por regla.
+Rules respect `when_field`/`when_value`, distinguish error or warning severity, and generate stable codes and messages per rule.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-coverage-3 {
     _nid: n_de446e19cb1851abc63c6dec8e370e45
-    _hash: h1_269528e5287ce0935dec05706600d723
+    _hash: h1_444b277992ef0a1d75dc791f2dabb927
     description: ```
-`trace --gaps` lista los huecos de cobertura y diagnósticos del perfil; con `--strict` los warnings también hacen fallar el comando.
+`trace --gaps` lists coverage gaps and profile diagnostics; with `--strict`, warnings also make the command fail.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-coverage-4 {
     _nid: n_2c8d5c3688e6d21401748e3d63ba896a
-    _hash: h1_755811a69106f7bd13eace5ea207f38b
+    _hash: h1_f9d799d55ed7d60ef03c5c1e09e34183
     description: ```
-El perfil rechaza reglas que referencian tipos inexistentes o tipos locales fuera de su dueño con E-PROFILE-INVALID.
+The profile rejects rules that reference nonexistent types or local types outside their owner with E-PROFILE-INVALID.
 ```
     status: approved
   }

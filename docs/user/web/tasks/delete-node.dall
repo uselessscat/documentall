@@ -1,65 +1,65 @@
 selfdoc::user::web::task delete-node {
   _nid: n_410f2507b486e10fa5d3a93e8ec2f089
-  _hash: h1_73b3e55b09ef278b01c06b840ecd9cac
-  _ack: h2_cc8dec330bed00924129fa86d34154b0
+  _hash: h1_e89560d57932be11c289fed28c385eae
+  _ack: h2_31f46c40607000e0269882eb3d5a98fa
   goal: ```
-Eliminar un nodo y su subárbol en cascada, o su archivo si es raíz, después de revisar qué se quitaría y sin dejar referencias entrantes rotas.
+Delete a node and its subtree in cascade, or its file if it is a root, after reviewing what would be removed and without leaving broken incoming references.
 ```
   prerequisites: ```
-Estar en `dall view --edit` con token y haber revisado si otros nodos referencian al nodo que se quiere eliminar.
+Be in `dall view --edit` with a token and have reviewed whether other nodes reference the node to be deleted.
 ```
   related: @rename-node
   related: @move-node
   result: ```
-El nodo y sus descendientes dejan de existir en el modelo y, si era raíz, su archivo `.dall` se elimina atómicamente. La vista vuelve al padre o a Explore.
+The node and its descendants cease to exist in the model and, if it was a root, its `.dall` file is deleted atomically. The view returns to the parent or to Explore.
 ```
   start: @explore
-  title: "Eliminar un nodo"
+  title: "Delete a node"
   troubleshooting: ```
-Si el motor rechaza la eliminación porque quedarían referencias entrantes, quitar esas referencias o eliminar los referentes en el mismo cambio y volver a previsualizar. El borrador de un nodo eliminado permanece visible hasta pulsar Discard draft.
+If the engine rejects the deletion because incoming references would remain, remove those references or delete the referrers in the same change and preview again. The draft of a deleted node remains visible until you press Discard draft.
 ```
 
   selfdoc::user::web::step delete-open-panel {
     _nid: n_1ffadb5d004bb0c61904baa86c0b8ce9
-    _hash: h1_b633111f4864422edcfc035f1f3bd716
+    _hash: h1_efcaec71eeac2ab08991c53652c92691
     action: @delete
     expected: ```
-El panel de eliminación anuncia el nodo, cuántos descendientes se quitarán y, si es raíz, el archivo que se borrará.
+The deletion panel announces the node, how many descendants will be removed, and, if it is a root, the file that will be deleted.
 ```
-    instruction: "Abrí la tarjeta del nodo y pulsá Delete."
+    instruction: "Open the node's card and press Delete."
     screen: @explore
   }
 
   selfdoc::user::web::step delete-review {
     _nid: n_ad16f919b2808472877726ce2716c2fd
-    _hash: h1_c093dadd3489df23bd46e2fe82e04362
+    _hash: h1_4cb3de3e422148924c38bec3a64b865e
     action: @delete
     expected: ```
-La lista muestra todos los hijos en cascada y se advierte que las referencias entrantes deben quitarse o eliminarse en el mismo cambio.
+The list shows all children in cascade and warns that incoming references must be removed or deleted in the same change.
 ```
-    instruction: "Desplegá Also removed si hay descendientes y revisá las referencias entrantes."
+    instruction: "Expand Also removed if there are descendants and review the incoming references."
     screen: @explore
   }
 
   selfdoc::user::web::step delete-preview {
     _nid: n_c49a1fb6aa8ed02769a08f0727cc070d
-    _hash: h1_aa3aab7fd11c1e2635b0d3338071313f
+    _hash: h1_cf2c816d6ae0ba78ab64bb57a01e6680
     action: @delete
     expected: ```
-El diálogo muestra el diff de eliminación y, si hay referencias entrantes sin resolver, el motor rechaza la operación con diagnósticos.
+The dialog shows the deletion diff and, if there are unresolved incoming references, the engine rejects the operation with diagnostics.
 ```
-    instruction: "Pulsá Preview deletion."
+    instruction: "Click Preview deletion."
     screen: @explore
   }
 
   selfdoc::user::web::step delete-confirm {
     _nid: n_ef6f2c1338559e9d7a0b183f1a21a234
-    _hash: h1_88dac7e67cce612a4f1ce3d3153569fa
+    _hash: h1_37c37cd6db6a0306a195008ef26b777f
     action: @confirm-change
     expected: ```
-El nodo desaparece del modelo, la vista vuelve al padre o a Explore y el aviso enumera los archivos afectados.
+The node disappears from the model, the view returns to the parent or to Explore, and the notice lists the affected files.
 ```
-    instruction: "Si el diff es correcto, confirmá con Write to working tree."
+    instruction: "If the diff is correct, confirm with Write to working tree."
     screen: @explore
   }
 }

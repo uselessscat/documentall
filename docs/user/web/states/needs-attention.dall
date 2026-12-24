@@ -1,16 +1,16 @@
 selfdoc::user::web::state needs-attention {
   _nid: n_2a7aab6f3b2e501fb1c805c774b26318
-  _hash: h1_1e5045246bb38fbc18b3ab542c22d09a
-  _ack: h2_eb358d92d0b462314981397d892f1888
+  _hash: h1_ccae1c38fa504a76fde03d62f4aad009
+  _ack: h2_fab20bf37059cef243ca7c4c94bcb6f9
   description: ```
-Estado de nodos y cajas que destaca los motivos de revisión: `flagged`, `outdated ack`, `never acknowledged`, `source`, `coverage gap` y `diagnostic`. Es un estado transversal, no una pantalla independiente: se marca en cada caja y se filtra con la faceta Needs attention.
+State of nodes and boxes that highlights review reasons: `flagged`, `outdated ack`, `never acknowledged`, `source`, `coverage gap`, and `diagnostic`. It is a cross-cutting state, not a separate screen: it is marked on each box and filtered with the Needs attention facet.
 ```
   kind: other
   recovery: ```
-Abrir el nodo, revisar qué motivo figura y resolverlo: reconocer con Acknowledge as read, quitar la marca, corregir el nodo o actualizar la fuente y volver a validar. El filtro por motivo permite aislar cada caso.
+Open the node, review which reason appears, and resolve it: acknowledge with Acknowledge as read, clear the mark, fix the node or update the source, and validate again. Filtering by reason lets you isolate each case.
 ```
-  title: "Requiere atención"
+  title: "Needs attention"
   trigger: ```
-Un nodo tiene flag suspicious, ack obsoleto o ausente, fuente externa no vigente, un hueco de cobertura o un diagnóstico propio. Los diagnósticos sin nodo y los archivos no canónicos cuentan aparte en Coverage.
+A node has flag suspicious, stale or missing ack, non-current external source, a coverage gap, or a diagnostic of its own. Diagnostics without a node and non-canonical files count separately in Coverage.
 ```
 }

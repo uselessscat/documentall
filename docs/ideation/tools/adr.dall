@@ -1,44 +1,44 @@
 selfdoc::ideation::tool adr {
   _nid: n_2061328eed5a9af3438efbaf407ba9ac
-  _hash: h1_463855e6d4026cdc6a0c23cc02b55162
-  _ack: h2_f771f9dfb24c06135d7995b3a056ddb3
+  _hash: h1_c31e95c86e4909ad763acdf3cf401080
+  _ack: h2_1d91ade1a08246acb89d6ce981699c75
   adopt: ```
-## Qué robar
-- **Un archivo por decisión, inmutable al aceptarse:** base de `E-ADR-IMMUTABLE`; modificar un ADR aceptado sin supersede es error.
-- **`supersedes` / `superseded_by` sin ciclos:** `supersedes` se valida sin ciclos (`E-CYCLE`) y `superseded_by` se deriva; quién reemplaza a quién se consulta por ID.
-- **Campos `status`, `context`, `decision`, `consequences`, `options`/`chosen`:** schema cerrado para el tipo `ADR`.
-- **Vistas derivadas:** `adr generate toc/graph` confirma que índice y grafo son consultas, no datos en la fuente.
-- **Contexto del ADR en `specs context`:** el agente que implementa un FR debe recibir los ADRs linkeados (p. ej. `relates: ＠ADR-CARD-2 [role: constrained_by]`).
-- **Link desde FR/proceso al ADR aceptado:** cobertura configurable ("ADR aceptado linkeado desde un FR/proceso") como regla de `trace`.
+## What to steal
+- **One file per decision, immutable once accepted:** basis of `E-ADR-IMMUTABLE`; modifying an accepted ADR without supersession is an error.
+- **`supersedes` / `superseded_by` without cycles:** `supersedes` is validated without cycles (`E-CYCLE`) and `superseded_by` is derived; who replaces whom is queried by ID.
+- **`status`, `context`, `decision`, `consequences`, `options`/`chosen` fields:** closed schema for the `ADR` type.
+- **Derived views:** `adr generate toc/graph` confirms that index and graph are queries, not data in the source.
+- **ADR context in `specs context`:** the agent implementing an FR must receive the linked ADRs (e.g. `relates: ＠ADR-CARD-2 [role: constrained_by]`).
+- **Link from FR/process to the accepted ADR:** configurable coverage ("accepted ADR linked from an FR/process") as a `trace` rule.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Estado "accepted" para siempre:** no hay transiciones ni verificación de que las consecuencias se cumplan; el ADR queda como foto vieja.
-- **Supersesión tácita:** se cambia la decisión en el código y nadie marca el ADR anterior; no se sabe cuál rige.
-- **Falta de lectores:** se los describe como "write-only"; "la documentación vieja es peor que no tener" ([Java Code Geeks](https://www.javacodegeeks.com/2026/05/the-reason-most-architecture-decision-records-get-written-and-never-read-is-architectural-not-cultural.html); [olmene](https://olmene.com/article/why-architecture-decision-records-rot-and-how-to-keep-them-useful)). **No hay estudio que mida lectura de ADRs:** es opinión plausible por ausencia de enforcement (@synthesis).
-- **Burocracia:** se escriben para cumplir el proceso, a veces como justificación retroactiva, y se exigen para cambios triviales.
-- **Sin cobertura ni gate:** nada falla si un ADR no se linkea, si dos ADRs se contradicen o si un ADR `accepted` nunca se implementó.
-- **Numeración y supersede manuales:** sin validación, los links `supersedes` se rompen o quedan obsoletos.
+## Criticisms and failures
+- **"accepted" state forever:** there are no transitions or verification that consequences are met; the ADR remains as an old photo.
+- **Tacit supersession:** the decision is changed in code and nobody marks the previous ADR; it is unknown which one governs.
+- **Lack of readers:** they are described as "write-only"; "old documentation is worse than none" ([Java Code Geeks](https://www.javacodegeeks.com/2026/05/the-reason-most-architecture-decision-records-get-written-and-never-read-is-architectural-not-cultural.html); [olmene](https://olmene.com/article/why-architecture-decision-records-rot-and-how-to-keep-them-useful)). **There is no study measuring ADR reading:** it is a plausible opinion due to absence of enforcement (@synthesis).
+- **Bureaucracy:** they are written to satisfy the process, sometimes as retrospective justification, and required for trivial changes.
+- **No coverage or gate:** nothing fails if an ADR is not linked, if two ADRs contradict each other, or if an `accepted` ADR was never implemented.
+- **Manual numbering and supersede:** without validation, `supersedes` links break or become stale.
 ```
   description: ```
-Práctica de registrar cada decisión de arquitectura en un archivo corto e inmutable: **Nygard (2011)** originó el formato, **MADR** (Markdown Architectural Decision Records) lo estructuró con plantilla, **adr-tools** lo automatizó. Un ADR por decisión, versionado en Git, visible en el PR; decisiones sucesivas se reemplazan por nuevos ADRs.
+Practice of recording each architecture decision in a short, immutable file: **Nygard (2011)** originated the format, **MADR** (Markdown Architectural Decision Records) structured it with a template, and **adr-tools** automated it. One ADR per decision, versioned in Git, visible in the PR; successive decisions are replaced by new ADRs.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: texto en Git y fácil de leer; sin CLI/JSON/MCP. |
-| Git-diff-first | Alta: un archivo por decisión, cambios localizados e inmutables. |
-| Trazabilidad dura | Media: si se agregan links a FR/legal y máquina de estados, alta; hoy queda en disciplina. |
-| Cercanía | Alta: el banco incluye decisiones con enlaces a obligaciones y requisitos. |
+| Agent-first | Medium: text in Git and easy to read; no CLI/JSON/MCP. |
+| Git-diff-first | High: one file per decision, localized and immutable changes. |
+| Hard traceability | Medium: high if links to FR/legal and a state machine are added; today it rests on discipline. |
+| Closeness | High: the bank includes decisions with links to obligations and requirements. |
 
-**Conclusión:** el ADR es el caso donde `documentall` más agrega sobre la práctica: `status` con transiciones validadas (`E-STATUS-TRANSITION`), supersesión explícita mediante `supersedes` e inversa derivada, inmutabilidad, cobertura y entrega por `context`. Robar el formato mínimo de Nygard/MADR; evitar el "accepted para siempre" y la supersesión tácita.
+**Conclusion:** the ADR is the case where `documentall` adds the most over the practice: `status` with validated transitions (`E-STATUS-TRANSITION`), explicit supersession via `supersedes` and derived inverse, immutability, coverage, and delivery via `context`. Steal the minimal Nygard/MADR format; avoid "accepted forever" and tacit supersession.
 ```
   mechanics: ```
-## Mecánica
-- **Nygard:** archivo `NNNN-titulo.md` con título, **status** (`proposed`/`accepted`/`deprecated`/`superseded`), **context**, **decision**, **consequences**. La decisión es un registro histórico: no se edita; se supersede.
-- **MADR:** plantilla Markdown con frontmatter YAML (`status`, `date`, `deciders`, `consulted`, `informed`), contexto y problema, opciones consideradas con pros/cons, decisión, consecuencias (positivas/negativas), confirmación y más información. Variantes minimal/full.
-- **adr-tools:** `adr init`, `adr new`, `adr link`, `adr supersede`, `adr generate toc`, `adr generate graph`; numeración y enlaces entre decisiones.
-- **Práctica:** ~5 minutos por ADR, en el repo junto al código, visible en la revisión del PR.
+## Mechanics
+- **Nygard:** file `NNNN-titulo.md` with title, **status** (`proposed`/`accepted`/`deprecated`/`superseded`), **context**, **decision**, **consequences**. The decision is a historical record: it is not edited; it is superseded.
+- **MADR:** Markdown template with YAML frontmatter (`status`, `date`, `deciders`, `consulted`, `informed`), context and problem, options considered with pros/cons, decision, consequences (positive/negative), confirmation, and more information. Minimal/full variants.
+- **adr-tools:** `adr init`, `adr new`, `adr link`, `adr supersede`, `adr generate toc`, `adr generate graph`; numbering and links between decisions.
+- **Practice:** ~5 minutes per ADR, in the repo next to the code, visible in the PR review.
 ```
   sources: "https://www.javacodegeeks.com/2026/05/the-reason-most-architecture-decision-records-get-written-and-never-read-is-architectural-not-cultural.html"
   sources: "https://olmene.com/article/why-architecture-decision-records-rot-and-how-to-keep-them-useful"

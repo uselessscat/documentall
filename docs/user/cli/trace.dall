@@ -1,22 +1,22 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_06a3418cb15280bcd733819efb5038ac
-  arguments: "Sin argumentos posicionales."
+  _hash: h1_429a92ea9ce84ad68e8f6d418d0a53c0
+  arguments: "No positional arguments."
   command: "trace"
   description: ```
-Recorre las reglas de cobertura del perfil y devuelve en `data.gaps` las reglas incumplidas, junto con todos los diagnósticos de validación. Falla con cualquier error estructural del grafo. Códigos de salida: 0 sin brechas ni errores; 1 con brechas o errores de validación (incluidos warnings bajo `--strict`); 2 uso o E/S, por ejemplo si se omite `--gaps`.
+Walks the profile's coverage rules and returns the violated rules in `data.gaps`, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 no gaps or errors; 1 with gaps or validation errors (including warnings under `--strict`); 2 usage or I/O, for example if `--gaps` is omitted.
 ```
   examples: ````
-Listar brechas de cobertura en modo estricto:
+List coverage gaps in strict mode:
 
 ```bash
 dall --root docs-dall trace --gaps --strict --json
 ```
 ````
-  options: "--gaps (obligatorio): enumera las brechas de cobertura que exige el perfil."
-  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes externas."
-  options: "--json: emite el sobre JSON uniforme."
-  options: "--strict: promueve los warnings de validación a errores."
-  title: "Comando trace"
+  options: "--gaps (mandatory): lists the coverage gaps required by the profile."
+  options: "--as-of YYYY-MM-DD: reference date for external sources."
+  options: "--json: emits the uniform JSON envelope."
+  options: "--strict: promotes validation warnings to errors."
+  title: "trace command"
   usage: "dall trace --gaps [--as-of DATE]"
 }

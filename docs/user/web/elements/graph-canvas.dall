@@ -1,14 +1,14 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
-  _hash: h1_5ea70045fbd9d7bf74e9ee225cb735f0
-  _ack: h2_7ebf09c120861848428db0f74be4fb0c
+  _hash: h1_15e6eeffb92c5ffc5d8d7532eda096ac
+  _ack: h2_d51d25f84c002fef5c29fc390bd6e4ac
   description: ```
-Grafo semántico de la vista: distingue contención de referencia y usa aristas tipadas por campo y rol. En Explore muestra relaciones locales alrededor de lo abierto; en Traceability muestra el alcance de la traza con nodos más tenues a cada paso y las aristas del camino resaltadas.
+Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```
   interaction: ```
-Clic en un nodo lo abre, clic derecho lo quita y clic en una arista muestra su detalle con campo, rol, origen, destino e inversa. Arrastrar mueve, la rueda o los botones hacen zoom y Rearrange reorganiza. El grafo se limita a 150 nodos visibles y 600 aristas en trazas extensas.
+Clicking a node opens it, right-clicking removes it, and clicking an edge shows its detail with field, role, origin, destination, and inverse. Dragging moves, the wheel or buttons zoom, and Rearrange reorganizes. The graph is limited to 150 visible nodes and 600 edges in extensive traces.
 ```
   kind: graph
-  location: "Segunda columna del espacio dividido en Explore y Traceability."
-  title: "Lienzo de grafo"
+  location: "Second column of the split space in Explore and Traceability."
+  title: "Graph canvas"
 }

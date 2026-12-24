@@ -1,46 +1,46 @@
 selfdoc::ideation::tool bdd-living-documentation {
   _nid: n_0d92e59a3bd1faa442f82b2a4f8a9cd8
-  _hash: h1_58ef96f0cf845e53dd86beafd466b3a1
-  _ack: h2_f707b0ef8634342daddb70d5bc942bde
+  _hash: h1_0559f8b7cd1716954a641557184b5de7
+  _ack: h2_460aba0fa8ef1baeb18999bd608344cf
   adopt: ```
-## Qué robar
-- **Ejemplos ejecutables como criterios de aceptación:** `ac` con test asociado y JUnit; Given/When/Then como convención de redacción (o EARS, ver @sdd-tools).
-- **Lenguaje de negocio verificable:** los ejemplos concretos son más difíciles de malinterpretar que la prosa abstracta.
-- **Living documentation del "qué hace":** derivar de tests/sistema lo observable; el "porqué" queda en specs/ADR.
-- **FitNesse — tablas de ejemplos:** captura de casos borde y valores concretos en formato estructurado, ejecutable.
-- **Correlación AC ↔ test ↔ resultado:** reportes JUnit/CTRF como evidencia; `trace`/`verify` como gate.
-- **Verificación independiente:** los ACs los escribe quien no implementa; los tests no los escribe el mismo agente (ver @vibe-coding).
+## What to steal
+- **Executable examples as acceptance criteria:** `ac` with an associated test and JUnit; Given/When/Then as a writing convention (or EARS, see @sdd-tools).
+- **Verifiable business language:** concrete examples are harder to misinterpret than abstract prose.
+- **Living documentation of "what it does":** derive the observable from tests/system; the "why" stays in specs/ADRs.
+- **FitNesse — example tables:** capture edge cases and concrete values in a structured, executable format.
+- **AC ↔ test ↔ result correlation:** JUnit/CTRF reports as evidence; `trace`/`verify` as a gate.
+- **Independent verification:** ACs are written by someone who does not implement; tests are not written by the same agent (see @vibe-coding).
 ```
   avoid: ```
-## Críticas y fracasos
-- **Gherkin como test imperativo de UI:** los pasos describen clics y campos; el suite se rompe con cada refactor; "si los product owners no leen los `.feature`, estás manteniendo un DSL para una audiencia de cero" ([Scrolltest](https://scrolltest.com/bdd-gherkin-feature-files-maintenance-nightmare-truth), opinión).
-- **Explosión de step definitions:** "si el ingeniero de automatización los escribió después de que la app estaba hecha, no es BDD, es scraping de tests" ([rotebit](https://rotebit.com/why-most-cucumber-projects-are-not-actually-doing-bdd)).
-- **La spec no es general:** Fowler lo reconoce: "los ejemplos solo resaltan algunos puntos, tenés que inferir las generalizaciones vos mismo" ([Fowler](https://martinfowler.com/bliki/SpecificationByExample.html)); bordes y no funcionales quedan fuera.
-- **Living Documentation no captura el porqué:** genera lo que el sistema hace, no la intención; un oráculo malo produce documentación "voluminosa y a la vez mentirosa" ([Paelladoc](https://paelladoc.com/blog/living-documentation), opinión).
-- **Costo y mantenimiento:** escenarios duplicados, suites lentas, step defs frágiles; sin revisión independiente, el test refleja el mismo malentendido que el código.
-- **Herramientas pesadas:** Cucumber/FitNesse agregan runtime y capas; la sintaxis Gherkin no es un formato estricto.
+## Criticisms and failures
+- **Gherkin as an imperative UI test:** steps describe clicks and fields; the suite breaks with every refactor; "if product owners don't read the `.feature` files, you're maintaining a DSL for an audience of zero" ([Scrolltest](https://scrolltest.com/bdd-gherkin-feature-files-maintenance-nightmare-truth), opinion).
+- **Step definition explosion:** "if the automation engineer wrote them after the app was built, it's not BDD, it's test scraping" ([rotebit](https://rotebit.com/why-most-cucumber-projects-are-not-actually-doing-bdd)).
+- **The spec is not general:** Fowler acknowledges it: "examples only highlight some points, you have to infer the generalizations yourself" ([Fowler](https://martinfowler.com/bliki/SpecificationByExample.html)); edge cases and non-functional aspects are left out.
+- **Living Documentation does not capture the why:** it generates what the system does, not the intent; a bad oracle produces documentation that is "voluminous and at the same time lying" ([Paelladoc](https://paelladoc.com/blog/living-documentation), opinion).
+- **Cost and maintenance:** duplicated scenarios, slow suites, fragile step defs; without independent review, the test reflects the same misunderstanding as the code.
+- **Heavyweight tools:** Cucumber/FitNesse add runtime and layers; Gherkin syntax is not a strict format.
 ```
   description: ```
-Prácticas que convierten ejemplos acordados en tests de aceptación ejecutables y documentación viva: **BDD** (Dan North, 2006), **Gherkin/Cucumber** (`Given/When/Then` + step definitions), **Specification by Example** (Adzic, 2011), **Living Documentation** (Martraire) y **FitNesse** (wiki de tests de aceptación, Ward Cunningham).
+Practices that turn agreed examples into executable acceptance tests and living documentation: **BDD** (Dan North, 2006), **Gherkin/Cucumber** (`Given/When/Then` + step definitions), **Specification by Example** (Adzic, 2011), **Living Documentation** (Martraire), and **FitNesse** (acceptance test wiki, Ward Cunningham).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: texto legible y ejecutable, pero tooling atado a frameworks de test. |
-| Git-diff-first | Media-alta: `.feature` en el repo, diffs claros; step defs en código. |
-| Trazabilidad dura | Media: ejecución real y correlación; sin cobertura por tipo ni fingerprint. |
-| Cercanía | Media: inspira ACs ejecutables y Living Docs; no el formato ni el runtime. |
+| Agent-first | Medium: readable and executable text, but tooling tied to test frameworks. |
+| Git-diff-first | Medium-high: `.feature` in the repo, clear diffs; step defs in code. |
+| Hard traceability | Medium: real execution and correlation; no coverage per type or fingerprint. |
+| Closeness | Medium: inspires executable ACs and Living Docs; not the format or the runtime. |
 
-**Conclusión:** usar ejemplos ejecutables como ACs y como evidencia (`ac` + test + JUnit), sin confiar en que los ejemplos cubran todo el comportamiento ni reemplacen la intención. "Qué hace" = Living Documentation/tests; "por qué" = specs/ADR. Gherkin/Given-When-Then es una convención de redacción, no el formato fuente.
+**Conclusion:** use executable examples as ACs and as evidence (`ac` + test + JUnit), without trusting that examples cover all behavior or replace intent. "What it does" = Living Documentation/tests; "why" = specs/ADRs. Gherkin/Given-When-Then is a writing convention, not the source format.
 ```
   mechanics: ```
-## Mecánica
-- **Gherkin:** `Feature`, `Scenario`, `Given`/`When`/`Then`/`And`; cada paso se mapea a un **step definition** en código; Cucumber los ejecuta contra el sistema y produce reportes.
-- **BDD:** colaboración entre negocio, desarrollo y QA alrededor de ejemplos concretos ("tres amigos"); el lenguaje ubicuo se verifica con escenarios.
-- **Specification by Example:** derivar la especificación de ejemplos reales, automatizarlos y usarlos como documentación viva; iterar sobre ejemplos antes de codificar.
-- **Living Documentation:** documentación generada o verificada contra el sistema y los tests; describe lo que el sistema hace.
-- **FitNesse:** páginas wiki con tablas de decisión/fixtures que se ejecutan como tests; captura de ejemplos concretos legibles por negocio.
-- **Convergencia:** ACs con ejemplos ejecutables, marcadores en tests y reporte JUnit (lo que `documentall` ya propone con `ac` + `#[spec]` + `verify`).
+## Mechanics
+- **Gherkin:** `Feature`, `Scenario`, `Given`/`When`/`Then`/`And`; each step maps to a **step definition** in code; Cucumber runs them against the system and produces reports.
+- **BDD:** collaboration between business, development, and QA around concrete examples ("three amigos"); ubiquitous language is verified with scenarios.
+- **Specification by Example:** derive the specification from real examples, automate them, and use them as living documentation; iterate over examples before coding.
+- **Living Documentation:** documentation generated or verified against the system and tests; describes what the system does.
+- **FitNesse:** wiki pages with decision tables/fixtures that run as tests; capture of concrete examples readable by the business.
+- **Convergence:** ACs with executable examples, markers in tests, and JUnit report (what `documentall` already proposes with `ac` + `#[spec]` + `verify`).
 ```
   sources: "https://scrolltest.com/bdd-gherkin-feature-files-maintenance-nightmare-truth"
   sources: "https://rotebit.com/why-most-cucumber-projects-are-not-actually-doing-bdd"
@@ -48,5 +48,5 @@ Prácticas que convierten ejemplos acordados en tests de aceptación ejecutables
   sources: "https://paelladoc.com/blog/living-documentation"
   sources: "https://dannorth.net/introducing-bdd/"
   sources: "https://www.infoq.com/articles/book-review-living-documentation"
-  title: "BDD, Gherkin, Cucumber, Specification by Example, Living Documentation y FitNesse"
+  title: "BDD, Gherkin, Cucumber, Specification by Example, Living Documentation, and FitNesse"
 }

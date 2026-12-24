@@ -1,47 +1,47 @@
 selfdoc::ideation::tool mda-mdd {
   _nid: n_774f02215af9fe954d3300f8d501cff9
-  _hash: h1_c1127ee132c2cf7028cf73ea77fc9021
-  _ack: h2_d5d205f6e4b65b1f05758db908643a08
+  _hash: h1_dcae268f1980b639edc1bc3b5e27f0cb
+  _ack: h2_2be265666136f537579d87fcb90216fe
   adopt: ```
-## Qué robar
-- **Metamodelo y contención ordenada (Ecore):** la parte que envejeció bien; `documentall` es un Ecore mínimo en Rust.
-- **DSLs y codegen acotados:** los que funcionan tienen parser, validador y consumidor real: Protobuf, OpenAPI, GraphQL generan clientes, validadores y gateways todos los días (ver @contracts).
-- **Generación como etapa separada del modelo:** render/codegen es una transformación, no la fuente de verdad.
-- **Xtext/MPS — ergonomía de lenguajes:** demuestran que se puede construir un lenguaje con buen tooling; inspiración lejana, no stack.
-- **La idea de "vista derivada del modelo":** el diagrama o el reporte es una transformación del modelo, no un artefacto paralelo.
+## What to steal
+- **Metamodel and ordered containment (Ecore):** the part that aged well; `documentall` is a minimal Ecore in Rust.
+- **Scoped DSLs and codegen:** the ones that work have a parser, validator, and real consumer: Protobuf, OpenAPI, GraphQL generate clients, validators, and gateways every day (see @contracts).
+- **Generation as a stage separate from the model:** render/codegen is a transformation, not the source of truth.
+- **Xtext/MPS — language ergonomics:** they show you can build a language with good tooling; distant inspiration, not a stack.
+- **The idea of a "view derived from the model":** the diagram or report is a transformation of the model, not a parallel artifact.
 
-## Lección para documentall
-`documentall` **no es MDA**. Las specs no generan código en v0 y no deben convertirse en un lenguaje de programación: el riesgo de plataforma interna es real, y es la razón por la que el plan excluye queries, plantillas y plugins. La gramática crece por **datos** (schema declarativo), no por features del parser. Sin round-trip: spec → contexto → código/tests → marcadores → verificación, en una dirección.
+## Lesson for documentall
+`documentall` **is not MDA**. Specs do not generate code in v0 and must not become a programming language: the risk of an inner platform is real, and it is the reason the plan excludes queries, templates, and plugins. The grammar grows through **data** (declarative schema), not parser features. No round-trip: spec → context → code/tests → markers → verification, in one direction.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Sobreventa de la abstracción:** los PIM no eran independientes de plataforma; el PSM/código exigía tanta atención como el código a mano; "el modelo es tan grande como el código"; "code is the design" ([HandWiki](https://handwiki.org/wiki/Round-trip_engineering)).
-- **Economía y organización:** MDE requiere inversión inicial grande, herramientas maduras y disciplina. Un estudio empírico en cuatro casos industriales encontró poca evidencia de aceptación ([EMSE 2014](https://link.springer.com/article/10.1007/s10664-012-9196-x)); el éxito depende **más de factores organizacionales que técnicos** ([Whittle et al.](http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf)).
-- **Round-trip irresoluble:** editar el modelo o el código generado y volver atrás no se sostiene; tras dos o tres iteraciones modelo y código divergen (ver @uml-sysml-bpmn).
-- **Efecto plataforma interna:** un DSL que crece hacia condicionales, bucles, plugins y parsers termina siendo "una pobre réplica de la plataforma sobre la que está construido", inmantenible y entendido por nadie ([The Art of Machinery](https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html)).
-- **Software Factories:** los foros de Microsoft se llenaron de usuarios diciendo que la instalación era un desastre y que "nunca terminan de funcionar en el mundo real" ([archivo MS](https://learn.microsoft.com/en-us/archive/blogs/gblock/tell-us-what-you-think-about-our-software-factories); [exit poll](https://learn.microsoft.com/en-us/archive/blogs/tomholl/software-factories-exit-poll)).
-- **Executable UML:** nunca llegó a semántica ejecutable completa; UML no define semántica de programación ([Wikipedia](https://en.wikipedia.org/wiki/Executable_UML); [arXiv:2407.08281](https://arxiv.org/pdf/2407.08281)).
-- **Nicho actual:** MDE sobrevive en DSLs y generación de clientes/validadores; no como fuente de verdad del ciclo de vida.
+## Critiques and failures
+- **Overselling of abstraction:** PIMs were not platform-independent; PSM/code required as much attention as hand-written code; "the model is as big as the code"; "code is the design" ([HandWiki](https://handwiki.org/wiki/Round-trip_engineering)).
+- **Economics and organization:** MDE requires large initial investment, mature tools, and discipline. An empirical study of four industrial cases found little evidence of adoption ([EMSE 2014](https://link.springer.com/article/10.1007/s10664-012-9196-x)); success depends **more on organizational than technical factors** ([Whittle et al.](http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf)).
+- **Unsolvable round-trip:** editing the model or the generated code and going back does not hold; after two or three iterations, model and code diverge (see @uml-sysml-bpmn).
+- **Inner-platform effect:** a DSL that grows toward conditionals, loops, plugins, and parsers ends up being "a poor replica of the platform it is built on", unmaintainable and understood by no one ([The Art of Machinery](https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html)).
+- **Software Factories:** Microsoft's forums filled with users saying the install was a disaster and that they "never work in the real world" ([MS archive](https://learn.microsoft.com/en-us/archive/blogs/gblock/tell-us-what-you-think-about-our-software-factories); [exit poll](https://learn.microsoft.com/en-us/archive/blogs/tomholl/software-factories-exit-poll)).
+- **Executable UML:** never reached full executable semantics; UML does not define programming semantics ([Wikipedia](https://en.wikipedia.org/wiki/Executable_UML); [arXiv:2407.08281](https://arxiv.org/pdf/2407.08281)).
+- **Current niche:** MDE survives in DSLs and client/validator generation; not as the source of truth for the lifecycle.
 ```
   description: ```
-Familia de enfoques de *Model-Driven Architecture / Development* que prometen elevar la abstracción y generar código desde modelos: **MDA** (OMG, 2001; PIM → PSM → código), **Executable UML** (xUML, fUML), **Software Factories** (Microsoft, 2004) y **MDE** con Ecore/EMF, Xtext, MPS y DSLs. La ficha de @ecore-emf cubre el metamodelo; esta cubre la promesa y el fracaso del enfoque.
+A family of *Model-Driven Architecture / Development* approaches that promise to raise the level of abstraction and generate code from models: **MDA** (OMG, 2001; PIM → PSM → code), **Executable UML** (xUML, fUML), **Software Factories** (Microsoft, 2004), and **MDE** with Ecore/EMF, Xtext, MPS, and DSLs. The @ecore-emf entry covers the metamodel; this one covers the promise and failure of the approach.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja: modelar/transformar agrega capas y lenguajes; agentes prefieren texto + CLI. |
-| Git-diff-first | Baja en MDA (modelos XML/XMI); media en DSLs textuales. |
-| Trazabilidad dura | Media: el modelo puede ser consistente, pero la brecha modelo–código no se cierra. |
-| Cercanía | Baja como enfoque; media como **advertencia de diseño** (inner platform, round-trip). |
+| Agent-first | Low: modeling/transforming adds layers and languages; agents prefer text + CLI. |
+| Git-diff-first | Low in MDA (XML/XMI models); medium in textual DSLs. |
+| Hard traceability | Medium: the model can be consistent, but the model–code gap is not closed. |
+| Closeness | Low as an approach; medium as a **design warning** (inner platform, round-trip). |
 
-**Conclusión:** tomar los DSLs acotados con codegen real (contratos) y la separación modelo/vista; rechazar la fuente de verdad en el modelo y el lenguaje de programación documental. Mantener el schema chico y declarativo; no prometer generación de código desde specs.
+**Conclusion:** take scoped DSLs with real codegen (contracts) and the separation of model/view; reject the model as source of truth and the documentary programming language. Keep the schema small and declarative; do not promise code generation from specs.
 ```
   mechanics: ```
-## Qué prescribe
-- **MDA:** modelar el sistema independiente de plataforma (PIM), transformarlo a un modelo específico de plataforma (PSM) y generar el código; el modelo es la fuente de verdad.
-- **Executable UML:** el comportamiento se especifica en el modelo y se ejecuta/compila; sin código manual.
-- **Software Factories:** empaquetar DSL + generadores + frameworks + guías para una familia de productos.
-- **MDE/DSLs:** construir lenguajes específicos de dominio con herramientas (Xtext, MPS) y generar artefactos.
+## What it prescribes
+- **MDA:** model the system independently of the platform (PIM), transform it into a platform-specific model (PSM), and generate the code; the model is the source of truth.
+- **Executable UML:** behavior is specified in the model and executed/compiled; no manual code.
+- **Software Factories:** package DSL + generators + frameworks + guidance for a product family.
+- **MDE/DSLs:** build domain-specific languages with tools (Xtext, MPS) and generate artifacts.
 ```
   sources: "https://handwiki.org/wiki/Round-trip_engineering"
   sources: "https://link.springer.com/article/10.1007/s10664-012-9196-x"
@@ -51,5 +51,5 @@ Familia de enfoques de *Model-Driven Architecture / Development* que prometen el
   sources: "https://learn.microsoft.com/en-us/archive/blogs/tomholl/software-factories-exit-poll"
   sources: "https://en.wikipedia.org/wiki/Executable_UML"
   sources: "https://arxiv.org/pdf/2407.08281"
-  title: "MDA/MDD, Executable UML y Software Factories"
+  title: "MDA/MDD, Executable UML, and Software Factories"
 }

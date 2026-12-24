@@ -1,59 +1,59 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_d8ad79c75c3cb907d18deaf0f9723fb6
-  _ack: h2_85af374a7c2e800b83e5d1421109ce2a
+  _hash: h1_bd4c6fe67bd5375d9cc2b0471a709449
+  _ack: h2_8297d187db884f6e303d59f5d7026b3c
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
   description: ```
-dall view sirve un visor offline embebido en el binario, enlazado solo a 127.0.0.1 con puerto efímero por defecto, sin red saliente, base de datos ni Node en runtime. El visor consume el export versionado y nunca parsea, serializa ni reescribe .dall por su cuenta. Por defecto es de solo lectura; --edit habilita la edición local mediante POST /api/ops y POST /api/ack, que delegan siempre en las operaciones semánticas del motor Rust. Toda escritura exige el token aleatorio por ejecución en X-Dall-Token, valida Origin o Referer y Content-Type application/json, no usa CORS, limita tamaño de cuerpo y cantidad de operaciones, aplica CSP estricta y confina assets y rutas a la raíz. La UI se genera desde el perfil exportado y ofrece navegación por tarjetas, búsqueda, filtros, backlinks, grafo local de uno o dos saltos, trazabilidad, vistas derivadas de tabla, matriz y cobertura, marca suspicious y edición con preview obligatorio en dry_run del diff canónico con diagnósticos, impacto, stale_acks y ack_needed. expect_revision es obligatorio en cada escritura: un conflicto se rechaza, se pide recargar y nunca se hace merge silencioso. El ack se ofrece como acción explícita con el subtree_hash actual, nunca automáticamente tras editar; tampoco hay auto-commit ni acceso a Git. La implementación usa Svelte 5, Svelte Flow, d3-force, graphology y MiniSearch con viewer/dist commiteado y embebido.
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and coverage views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
   priority: should
   status: approved
-  title: "Visor local embebido y edición semántica opt-in"
+  title: "Embedded local viewer and opt-in semantic editing"
   verification: demo
 
   selfdoc::requirements::ac viewer-local-1 {
     _nid: n_6ac9fc65dd14d1974091eccf68826bfc
-    _hash: h1_439e4cc4da85518b81694d0aeec25d00
+    _hash: h1_1987fbdfa1ef91cd1773919f6f3b8f98
     description: ```
-dall view sirve assets embebidos solo en 127.0.0.1 con puerto efímero por defecto, sin red externa ni base de datos; el visor lee el export v1, no reimplementa parser, serializador, hashes ni reglas de perfil, y funciona sin Node en runtime.
+dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by default, with no external network or database; the viewer reads export v1, does not reimplement the parser, serializer, hashes, or profile rules, and works without Node at runtime.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac viewer-local-2 {
     _nid: n_75fd2996fde08966807cd719b6ab7b7b
-    _hash: h1_9d1479b43af463c602fa9a8b15b323af
+    _hash: h1_daa8a7d194d633ee3654d5ef4c3c80f1
     description: ```
-Sin --edit el visor no expone rutas mutantes y oculta controles de edición. Con --edit, cada POST exige token por ejecución, Origin o Referer válido, application/json, respeta límites de cuerpo y operaciones, aplica CSP estricta sin CORS, confina assets y rutas a la raíz y no permite directory listing.
+Without --edit the viewer exposes no mutating routes and hides editing controls. With --edit, each POST requires a per-run token, valid Origin or Referer, application/json, respects body and operation limits, applies strict CSP without CORS, confines assets and paths to the root, and does not allow directory listing.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac viewer-local-3 {
     _nid: n_a8e40fed9664b48cde345073bd6a0a2b
-    _hash: h1_381984eb2061f3f0f4ae30c738dd746c
+    _hash: h1_f95855628b8e873af5f9d53f43e1343e
     description: ```
-La edición envía operaciones semánticas set, add, remove, create, move, rename, flag y delete al motor; el preview dry_run muestra diff canónico, diagnósticos, impacto, stale_acks y ack_needed antes de confirmar; expect_revision es obligatorio, un conflicto se rechaza con mensaje de recarga y no hay merge silencioso, auto-ack ni auto-commit.
+Editing sends semantic operations set, add, remove, create, move, rename, flag, and delete to the engine; the dry_run preview shows the canonical diff, diagnostics, impact, stale_acks, and ack_needed before confirming; expect_revision is mandatory, a conflict is rejected with a reload message, and there is no silent merge, auto-ack, or auto-commit.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac viewer-local-4 {
     _nid: n_b9223452f0e7529cff20d296b981f9b1
-    _hash: h1_5a60985326b3e69a43a302bc22b83693
+    _hash: h1_5e3f0ff6cc9cbd9f45bfe8bbc6a5948d
     description: ```
-La interfaz permite navegar tarjetas, búsqueda, filtros, backlinks, grafo local de uno o dos saltos con grafo global acotado y filtrable, trazabilidad, vistas derivadas de tabla, matriz y cobertura, señales de atención, flag suspicious y formularios de edición generados desde el perfil; está construida con Svelte 5, Svelte Flow, d3-force, graphology y MiniSearch con viewer/dist commiteado y embebido.
+The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and coverage views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac viewer-local-5 {
     _nid: n_473dbc0986f464ef59d55d9d52cdd468
-    _hash: h1_acac01d53763e55062ce1a49baa25fdb
+    _hash: h1_0f7694c7755ea5bcb782a9c7f116b340
     description: ```
-El ack desde el visor usa el subtree_hash actual y solo se ejecuta por acción explícita; tras una escritura exitosa la UI recibe la nueva revision y recarga el export local. Git sigue siendo historial, revisión y undo, sin caché persistente ni acceso a Git desde el visor.
+Ack from the viewer uses the current subtree_hash and only runs through an explicit action; after a successful write the UI receives the new revision and reloads the local export. Git remains the history, review, and undo mechanism, with no persistent cache or Git access from the viewer.
 ```
     status: approved
   }

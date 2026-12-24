@@ -1,17 +1,17 @@
 selfdoc::user::web::action reload {
   _nid: n_09f553ac20e3b6ae2de1db5f44745d49
-  _hash: h1_27015e353840f7e09c5adf1472dae12c
-  _ack: h2_d5307bc97a1c2e436b22807fd602fa0a
+  _hash: h1_7d9d92ec190197c52ef50af832b288c3
+  _ack: h2_c586dd6deabcc84d54d26250b2721ee5
   description: ```
-Vuelve a leer el export desde el servidor local sin mover lo que está abierto ni descartar borradores. La pestaña visible también sondea las fuentes cada dos segundos.
+Re-reads the export from the local server without moving what is open or discarding drafts. The visible tab also polls the sources every two seconds.
 ```
   effect: ```
-Solicita `GET /api/model` con ETag; si la revisión cambió actualiza tarjetas, tabla, matriz, cobertura y potestad de edición conservando borradores, cajas abiertas y filtros. La revisión, la fecha `as_of`, la versión del export y el modo se muestran siempre en la barra de procedencia.
+Requests `GET /api/model` with ETag; if the revision changed it updates cards, table, matrix, coverage, and editing capability while preserving drafts, open boxes, and filters. The revision, the `as_of` date, the export version, and the mode are always shown in the provenance bar.
 ```
   failure: ```
-Si los archivos dejan de ser válidos conserva el último modelo válido en pantalla y muestra los diagnósticos en un cartel; si nunca se pudo cargar, muestra `The model cannot be shown`. Un cambio hecho por otra pestaña, la CLI o un editor aparece solo cuando Git y el disco lo reflejan en este checkout.
+If the files stop being valid, it keeps the last valid model on screen and shows diagnostics in a banner; if it could never be loaded, it shows `The model cannot be shown`. A change made by another tab, the CLI, or an editor appears only when Git and the disk reflect it in this checkout.
 ```
-  title: "Recargar modelo"
-  trigger: "Clic en Reload de la barra superior o sondeo automático mientras la pestaña está visible."
-  where: "Barra superior y ciclo de lectura del servidor local."
+  title: "Reload model"
+  trigger: "Click Reload in the top bar or automatic polling while the tab is visible."
+  where: "Top bar and read cycle of the local server."
 }

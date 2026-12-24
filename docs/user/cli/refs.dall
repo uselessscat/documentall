@@ -1,20 +1,20 @@
 selfdoc::user::cli refs {
   _nid: n_1d0f5b255330be24b89c0f93a445c3ba
-  _hash: h1_b33cc8c5e8b7bf0db3da3be57223809a
-  arguments: "ID: identificador global del nodo consultado."
+  _hash: h1_9aa1e7266a9cd825aaf59d111acdc1d4
+  arguments: "ID: global identifier of the queried node."
   command: "refs"
   description: ```
-Muestra las referencias salientes del nodo (campo, rol y destino), las entrantes (origen, campo y rol), las inversas, las menciones de texto filtradas al nodo consultado, las fuentes enlazadas, `ack`, `ack_status`, `needs_ack`, `subtree_hash` y `local_hash`. Códigos de salida: 0 éxito; 1 nodo inexistente o error estructural; 2 uso o E/S.
+Shows the node's outgoing references (field, role, and target), incoming references (source, field, and role), inverses, text mentions filtered to the queried node, linked sources, `ack`, `ack_status`, `needs_ack`, `subtree_hash`, and `local_hash`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O.
 ```
   examples: ````
-Consultar relaciones entrantes y salientes:
+Query incoming and outgoing relations:
 
 ```bash
 dall --root docs-dall refs objective --json
 ```
 ````
-  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes enlazadas."
-  options: "--json: emite el sobre JSON uniforme."
-  title: "Comando refs"
+  options: "--as-of YYYY-MM-DD: reference date for linked sources."
+  options: "--json: emits the uniform JSON envelope."
+  title: "refs command"
   usage: "dall refs <ID> [--as-of DATE]"
 }

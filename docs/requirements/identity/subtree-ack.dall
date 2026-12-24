@@ -1,86 +1,86 @@
 selfdoc::requirements::requirement id-anti-rot {
   _nid: n_030c6e3f01f398a93802f6a58b68b20d
-  _hash: h1_b57b53dfd4936ba782995199533ff147
-  _ack: h2_c98794ac9f9d43f49025cfee0182f27b
+  _hash: h1_2baa00361608cdfa038bd779e50ca180
+  _ack: h2_4bc6cded59af652e833bfd95b8036666
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
   description: ```
-El motor deriva para cada nodo un hash de subárbol `h2_` (32 hex minúsculas) sobre la preimagen versionada `documentall:subtree:v1`: su `_hash` local, los hijos ordenados con su `_nid` y `h2_`, y las referencias tipadas salientes ordenadas por campo y ocurrencia con campo, rol y `_nid` destino. `h2_` nunca se escribe en `.dall` y se expone como `subtree_hash`. Los nodos con hijos o con referencias tipadas entrantes guardan en `_ack` el último `h2_` leído y aceptado; `check` reporta `W-ACK-MISSING` y `W-REF-STALE` y `--strict` los promueve a error, sin lockfile externo.
+For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v1`: its local `_hash`, its ordered children with their `_nid` and `h2_`, and its outgoing typed references sorted by field and occurrence with field, role, and target `_nid`. `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children or incoming typed references store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile.
 ```
   priority: must
   status: approved
-  title: "Anti-rot inline con hash de subárbol h2_ y _ack"
+  title: "Inline anti-rot with subtree hash h2_ and _ack"
   verification: test
 
   selfdoc::requirements::ac id-anti-rot-1 {
     _nid: n_3261dc97e58818d7b256bba5afa315de
-    _hash: h1_b2aa05057a4eb0c585a5f7f014c9105f
+    _hash: h1_0a1b6520f423c3abf602bc686653adca
     description: ```
-Cambiar contenido, agregar, quitar o reordenar hijos propaga el cambio de `h2_` al nodo y a todos sus ancestros.
+Changing content, adding, removing, or reordering children propagates the `h2_` change to the node and all its ancestors.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-2 {
     _nid: n_d857614c81fb8a463d132f8faab46bb6
-    _hash: h1_68049878af4db6ea383ebf9e0ed9ba9a
+    _hash: h1_af9a7e625c1e9f8b2a4154c70c28a8ef
     description: ```
-Cambiar el destino o el rol de una referencia saliente cambia el `h2_` del origen, mientras que renombrar el destino no lo cambia porque la preimagen usa `_nid`.
+Changing the target or role of an outgoing reference changes the `h2_` of the source, whereas renaming the target does not change it because the preimage uses `_nid`.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-3 {
     _nid: n_55ace364d2f5c5729cde29e79df9c880
-    _hash: h1_072b0be123df5ae65331d154c50193be
+    _hash: h1_8a82f5810b213ec720df369fef87c747
     description: ```
-`h2_` se calcula en demanda, no se materializa en el archivo y usa un placeholder determinista cuando falta un `_nid` o un destino para no fallar con pánico.
+`h2_` is computed on demand, is not materialized in the file, and uses a deterministic placeholder when an `_nid` or a target is missing so it does not panic.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-4 {
     _nid: n_27ea3b0e54249544a9643c90374c5e01
-    _hash: h1_aca4424cb9db7c31c4641bfe558c2ab6
+    _hash: h1_942a2c3272429b7abef7caf6cbc8ca8b
     description: ```
-`_ack` solo es obligatorio en nodos con hijos o con referencias tipadas entrantes; las hojas sin referencias entrantes pueden omitirlo y los nodos de perfil lo rechazan con E-ACK-PROFILE.
+`_ack` is mandatory only on nodes with children or incoming typed references; leaves without incoming references may omit it and profile nodes reject it with E-ACK-PROFILE.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-5 {
     _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
-    _hash: h1_127acea0df414e82971281abdeca9d18
+    _hash: h1_4275d1653d4cbcfec9b5161428b70bb8
     description: ```
-`ack <ID> --at <h2_>` y la forma en lote escriben únicamente `_ack` si el hash coincide, son idempotentes y fallan sin escribir ante E-ACK-HASH-MISMATCH, E-ACK-LIMIT o proyecto inválido.
+`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, and fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, or an invalid project.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-6 {
     _nid: n_708f3a2ec47c86d4938fbc0791247077
-    _hash: h1_0cc50cc1742036bd5d523e52f4df2af4
+    _hash: h1_d112e3c821bbe00bc62146f653df9bfe
     description: ```
-El límite efectivo de acknowledgements es `ack_limit` del TOML o `--limit N`, con default 30; pedir más nodos que el límite falla con E-ACK-LIMIT.
+The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, defaulting to 30; requesting more nodes than the limit fails with E-ACK-LIMIT.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-7 {
     _nid: n_1d0200e54cb492ca32d9ca6dc0115059
-    _hash: h1_cf3540e47544b24a2f711a44423c2205
+    _hash: h1_a8fa0c9e7baeddb2868ba71bdc9234b1
     description: ```
-`create` y `apply` nunca escriben `_ack`; `apply` informa `stale_acks` y `ack_needed` con el `subtree_hash` vigente y con `--strict` falla sin escribir si quedan pendientes.
+`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and with `--strict` fails without writing if any are pending.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-anti-rot-8 {
     _nid: n_d63de19c77c7b54c74487b1681ade731
-    _hash: h1_09d687f311f2e37224980161d084c27b
+    _hash: h1_aef55197bcc289e6196c95c0a7240f43
     description: ```
-El flujo de lectura-aceptación se completa con `context`/`get`, `ack --at` y `check --strict`, y la marca `_flag` queda fuera de `h1_` y `h2_` sin invalidar acknowledgements.
+The read-accept flow is completed with `context`/`get`, `ack --at`, and `check --strict`, and the `_flag` mark is outside `h1_` and `h2_` without invalidating acknowledgements.
 ```
     status: approved
   }

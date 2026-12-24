@@ -1,18 +1,18 @@
 selfdoc::user::web::action search {
   _nid: n_3da5df11adf04289e33c6e6773d8bea0
-  _hash: h1_5764f75a6f4e78ed37e9c22a38cace1b
-  _ack: h2_17a00304c4a9e0fbfa5f0095c12f49c1
+  _hash: h1_de228fe43de18534cdd3dea2ec4081e7
+  _ack: h2_5369e2a6ed91672cd3b47f7adb144481
   description: ```
-Abre la paleta Go to node or view para buscar por ID, título, texto, tipo, carpeta, archivo o nombre de vista y saltar con el teclado.
+Opens the Go to node or view palette to search by ID, title, text, type, folder, file, or view name and jump with the keyboard.
 ```
   effect: ```
-Flechas arriba y abajo cambian la selección y Enter navega al resultado elegido y cierra la paleta. Los resultados de nodo llevan a `#/n/<ID>`; los de vista a `#/view/<vista>`.
+Up and down arrows change the selection and Enter navigates to the chosen result and closes the palette. Node results go to `#/n/<ID>`; view results go to `#/view/<vista>`.
 ```
   failure: ```
-Si no hay coincidencias muestra `Nothing matches`; Escape o un clic fuera cierran el diálogo sin cambiar de sitio.
+If there are no matches it shows `Nothing matches`; Escape or a click outside closes the dialog without changing location.
 ```
   input: ```
-Consulta de texto; sin consulta se muestran los destinos recientes en memoria. La lista incluye estructuras, nodos coincidentes y vistas.
+Text query; without a query, recent destinations in memory are shown. The list includes structures, matching nodes, and views.
 ```
   shortcuts: "⌘K"
   shortcuts: "Ctrl+K"
@@ -20,7 +20,7 @@ Consulta de texto; sin consulta se muestran los destinos recientes en memoria. L
   shortcuts: "ArrowDown"
   shortcuts: "Enter"
   shortcuts: "Escape"
-  title: "Buscar y saltar con la paleta"
-  trigger: "Clic en Go to node or view o atajo de teclado."
-  where: "Barra superior y diálogo modal de la paleta."
+  title: "Search and jump with the palette"
+  trigger: "Click Go to node or view or use a keyboard shortcut."
+  where: "Top bar and modal palette dialog."
 }

@@ -1,43 +1,43 @@
 selfdoc::ideation::tool sigma-graphology {
   _nid: n_902d42b6bd9be04061c786e94a01b7a7
-  _hash: h1_e0b6b608f1b439a10ddbc9432deba391
+  _hash: h1_09291d6dc1165b32c4eff0db763fdac7
   adopt: ```
-## Qué robar
-- **Graphology como modelo del grafo del visor**: nodos con `kind` y aristas con `field`, `role`, `inverse_role`, `occurrence`; distinción de aristas de contención vs referencia.
-- **Multigrafo**: `FR-07` puede tener `derives_from` y `relates` al mismo destino; dos aristas distintas y clicables por separado.
-- **WebGL + layout en worker** para el grafo global filtrado; el local (1–2 hops) puede compartir el mismo renderer.
-- **Selección/hover de arista** y panel de detalle con campo/rol/origen/destino.
-- **Carga por atributos**: colores/formas por tipo, estilos por rol; filtros sin reconstruir la página.
+## What to steal
+- **Graphology as the model for the viewer's graph**: nodes with `kind` and edges with `field`, `role`, `inverse_role`, `occurrence`; distinguishing containment edges vs. reference edges.
+- **Multigraph**: `FR-07` can have `derives_from` and `relates` to the same destination; two distinct edges, separately clickable.
+- **WebGL + layout in a worker** for the filtered global graph; the local one (1–2 hops) can share the same renderer.
+- **Edge selection/hover** and detail panel with field/role/source/destination.
+- **Attribute-driven loading**: colors/shapes by type, styles by role; filters without rebuilding the page.
 ```
   avoid: ```
-## Qué evitar
-- **Renderizar todo el grafo por defecto**: 4.400 nodos/8.400 aristas es un hairball aunque el renderer lo soporte; primero local y filtros.
-- **Layout de fuerzas en el hilo principal** o sobre todo el corpus: usar worker/GPU y tope de nodos.
-- **Semántica de dominio en el renderer**: Sigma no sabe qué es `APPLIES` o `ack_status`; esa interpretación viene del export.
-- **Depender de Sigma para tarjetas, tablas o búsqueda**: es solo la capa de grafo.
-- **Etiquetas siempre visibles**: saturan; usar LOD/visibilidad por zoom o selección.
-- **Asumir que el grafo verifica algo**: un dibujo lindo no reemplaza validación ni cobertura.
+## What to avoid
+- **Rendering the whole graph by default**: 4,400 nodes/8,400 edges is a hairball even if the renderer supports it; local first and filters.
+- **Force layout on the main thread** or over the whole corpus: use a worker/GPU and a node cap.
+- **Domain semantics in the renderer**: Sigma does not know what `APPLIES` or `ack_status` is; that interpretation comes from the export.
+- **Relying on Sigma for cards, tables, or search**: it is only the graph layer.
+- **Always-visible labels**: they saturate; use LOD/visibility by zoom or selection.
+- **Assuming the graph verifies anything**: a pretty picture does not replace validation or coverage.
 ```
   description: ```
-**Graphology** es una librería MIT de modelado y algoritmos de grafos; **Sigma.js** es un renderer WebGL MIT para explorar redes grandes (cientos de miles de nodos y aristas) con etiquetas e interacción. Graphology provee el modelo y layout; Sigma lo dibuja.
+**Graphology** is an MIT-licensed library for graph modeling and algorithms; **Sigma.js** is an MIT WebGL renderer for exploring large networks (hundreds of thousands of nodes and edges) with labels and interaction. Graphology provides the model and layout; Sigma draws it.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | No aplica: librería de visualización del cliente. |
-| Git-diff-first | No aplica: vista derivada efímera, sin datos persistidos. |
-| Trazabilidad dura | No aplica por sí sola; habilita resaltado de caminos tipados con datos del motor. |
-| Cercanía | Alta como **capa de grafo** recomendada para el visor. |
+| Agent-first | Not applicable: client-side visualization library. |
+| Git-diff-first | Not applicable: ephemeral derived view, no persisted data. |
+| Hard traceability | Not applicable on its own; enables highlighting of typed paths with engine data. |
+| Closeness | High as the recommended **graph layer** for the viewer. |
 
-**Conclusión:** adoptar Graphology + Sigma como capa de grafo: grafo local 1–2 hops por defecto, global filtrable con topes, aristas tipadas y layout en worker. Alternativa: Cytoscape.js si pesa más la facilidad de selectores/algoritmos que la escala WebGL.
+**Conclusion:** adopt Graphology + Sigma as the graph layer: local 1–2 hop graph by default, filterable global graph with caps, typed edges, and layout in a worker. Alternative: Cytoscape.js if ease of selectors/algorithms matters more than WebGL scale.
 ```
   mechanics: ```
-## Mecánica
-- Grafo con nodos y aristas tipadas por atributos; **aristas con clave** ⇒ multigrafo (varias relaciones entre el mismo par de nodos).
-- Render WebGL 2 con cámara, selección, hover, filtros y etiquetas; bundle aproximado ~98 KiB Sigma + ~13 KiB graphology según la comparativa oficial.
-- Layouts en `graphology-layout-*`: **ForceAtlas2 en Web Worker** o en GPU; útil para grafos de miles de nodos sin bloquear la UI.
-- Interacción: clic en nodo/arista, resaltado de vecindad, estilos por atributos, curvas/colores; reduce y redibuja al filtrar.
-- Ecosistema TypeScript: integración vanilla y wrappers para React/Vue/Angular.
+## Mechanics
+- Graph with nodes and edges typed by attributes; **keyed edges** ⇒ multigraph (multiple relations between the same pair of nodes).
+- WebGL 2 rendering with camera, selection, hover, filters, and labels; approximate bundle ~98 KiB Sigma + ~13 KiB graphology according to the official comparison.
+- Layouts in `graphology-layout-*`: **ForceAtlas2 in a Web Worker** or on GPU; useful for graphs of thousands of nodes without blocking the UI.
+- Interaction: click on node/edge, neighborhood highlighting, styles by attributes, curves/colors; reduces and redraws when filtering.
+- TypeScript ecosystem: vanilla integration and wrappers for React/Vue/Angular.
 ```
   sources: "https://www.sigmajs.org/"
   sources: "https://github.com/jacomyal/sigma.js"
@@ -46,5 +46,5 @@ selfdoc::ideation::tool sigma-graphology {
   sources: "https://graphology.github.io/standard-library/layout-forceatlas2"
   sources: "https://www.sigmajs.org/examples/core/large-graph"
   sources: "https://github.com/i2mint/zodal-graphs/blob/main/docs/research/zgraph_03a%20--%20Large-Sparse%20Graph%20%26%20Point-Cloud%20Renderers%20for%20a%20Declarative%20TypeScript%26React%20Graph-UI%20System.md"
-  title: "Sigma.js y Graphology"
+  title: "Sigma.js and Graphology"
 }

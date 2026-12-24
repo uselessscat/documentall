@@ -1,35 +1,35 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
-  _hash: h1_1e2fa4e2222ac58e7c13db762eea8b48
-  arguments: "Sin argumentos posicionales; las operaciones llegan por JSON desde stdin o desde `--ops`."
+  _hash: h1_e1a824a068129f0ab27ad4c227b484ad
+  arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```
-Aplica operaciones semánticas por ID sobre el modelo: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag` y `delete`. El JSON de entrada es estricto (`deny_unknown_fields`) y admite `ops` y `expect_revision` opcional. Aplica todo en memoria, recalcula `_hash` en nodos tocados o creados, valida el candidato completo y devuelve `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks` y `ack_needed`. Nunca escribe `_ack`: los acuses se registran después con `dall ack`. Códigos de salida: 0 éxito; 1 candidato inválido o `E-REVISION-CONFLICT` (sin escribir); 2 uso o E/S, incluido un `--ops` fuera de la raíz.
+Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, and `delete`. The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks`, and `ack_needed`. It never writes `_ack`: acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate or `E-REVISION-CONFLICT` (without writing); 2 usage or I/O, including an `--ops` outside the root.
 ```
   examples: ````
-Previsualizar un cambio antes de escribirlo:
+Preview a change before writing it:
 
 ```bash
 dall --root docs-dall apply --dry-run --ops - --json <<'EOF'
-{"ops":[{"op":"set","id":"project","field":"title","value":{"kind":"string","value":"Configuración"}}]}
+{"ops":[{"op":"set","id":"project","field":"title","value":{"kind":"string","value":"Configuration"}}]}
 EOF
 ```
 ````
   examples: ````
-Aplicar un cambio y luego revisar acuses pendientes:
+Apply a change and then review pending acknowledgements:
 
 ```bash
 dall --root docs-dall apply --write --ops ops.json --json
 dall --root docs-dall check --strict --json
 ```
 ````
-  options: "--dry-run: simula las operaciones y muestra el diff sin escribir ni crear directorios."
-  options: "--write: aplica los cambios de forma atómica con rollback si algo falla."
-  options: "--ops FILE|-: archivo JSON de operaciones relativo a la raíz, o `-` para stdin (valor por defecto)."
-  options: "--expect-revision HASH: rechaza con `E-REVISION-CONFLICT` si el proyecto cambió desde esa revisión."
-  options: "--as-of YYYY-MM-DD: fecha de referencia para fuentes externas."
-  options: "--json: emite el sobre JSON uniforme."
-  options: "--strict: falla sin escribir si queda algún warning, incluidos acuses pendientes."
-  title: "Comando apply"
+  options: "--dry-run: simulates the operations and shows the diff without writing or creating directories."
+  options: "--write: applies the changes atomically with rollback if anything fails."
+  options: "--ops FILE|-: JSON operations file relative to the root, or `-` for stdin (default value)."
+  options: "--expect-revision HASH: rejects with `E-REVISION-CONFLICT` if the project changed since that revision."
+  options: "--as-of YYYY-MM-DD: reference date for external sources."
+  options: "--json: emits the uniform JSON envelope."
+  options: "--strict: fails without writing if any warning remains, including pending acknowledgements."
+  title: "apply command"
   usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH] [--as-of DATE]"
 }

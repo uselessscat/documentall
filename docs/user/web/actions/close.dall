@@ -1,20 +1,20 @@
 selfdoc::user::web::action close {
   _nid: n_6a0534d99258c7998ad36cac2f23a06a
-  _hash: h1_f78fef3a808925ba0efd4cfb16abf39e
-  _ack: h2_1140a50968e1f37c60efc474695721e6
+  _hash: h1_82670a97ef4bc835860b520b98d0c340
+  _ack: h2_ae8403bad394b551b75c8b454ce9ecf6
   description: ```
-Quita una caja de la exploración o de la traza actual sin modificar el modelo ni los archivos `.dall`. Es una acción de la vista, no una eliminación de nodo.
+Removes a box from the exploration or the current trace without modifying the model or the `.dall` files. It is a view action, not a node deletion.
 ```
   effect: ```
-La caja pasa a las cerradas y puede recuperarse con Restore closed; Start over reinicia la exploración o la traza conservando las capas visibles. Si se cierra la ruta activa `#/n/<ID>`, el hash vuelve al nodo anterior o a Explore.
+The box moves to the closed boxes and can be recovered with Restore closed; Start over resets the exploration or trace while keeping the visible layers. If the active route `#/n/<ID>` is closed, the hash returns to the previous node or to Explore.
 ```
   failure: ```
-Si la caja corresponde al inicio de la traza, la acción no la quita y tampoco borra `from`.
+If the box corresponds to the start of the trace, the action does not remove it and does not delete `from` either.
 ```
   input: ```
-Caja abierta que se quiere quitar; en Traceability el nodo de inicio no se cierra.
+Open box to be removed; in Traceability the start node is not closed.
 ```
-  title: "Cerrar caja"
-  trigger: "Clic derecho sobre la caja o botón × de la caja."
-  where: "Cajas de Explore y Traceability."
+  title: "Close box"
+  trigger: "Right-click on the box or the box's × button."
+  where: "Boxes in Explore and Traceability."
 }

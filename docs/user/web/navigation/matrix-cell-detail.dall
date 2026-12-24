@@ -1,19 +1,19 @@
 selfdoc::user::web::navigation matrix-cell-detail {
   _nid: n_dc44f27d80725c8df3944c1582ff49bc
-  _hash: h1_5aa7e3251a300884c5fd9d8fd94a440e
+  _hash: h1_8b395a309dcf0d39580c44a07ad6e33c
   description: ```
-Seleccionar una celda de Matrix abre el panel lateral con los vínculos de ese par de tipos y los nodos que no los tienen. Volver a pulsar la misma celda o su botón de cierre quita el detalle.
+Selecting a cell in Matrix opens the side panel with the links of that pair of types and the nodes that lack them. Pressing the same cell again or its close button removes the detail.
 ```
   fallback: @matrix
   from: @matrix
   path: "Matrix"
-  path: "Grilla de tipos"
-  path: "Celda origen-destino"
-  title: "Abrir y cerrar el detalle de una celda"
+  path: "Type grid"
+  path: "Origin-destination cell"
+  title: "Open and close the detail of a cell"
   to: @matrix
-  trigger: "Clic en una celda numérica o en × del panel de detalle."
+  trigger: "Click a numeric cell or the × of the detail panel."
   url_behavior: ```
-Agrega `from=<tipo>&to=<tipo>` al hash `#/view/matrix`; cerrar el detalle elimina ambos parámetros. Abrir un enlace del detalle navega a `#/n/<ID>` en Explore.
+Adds `from=<type>&to=<type>` to the `#/view/matrix` hash; closing the detail removes both parameters. Opening a link in the detail navigates to `#/n/<ID>` in Explore.
 ```
   via: @select-matrix-cell
 }

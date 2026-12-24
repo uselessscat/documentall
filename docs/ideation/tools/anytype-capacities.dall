@@ -1,45 +1,45 @@
 selfdoc::ideation::tool anytype-capacities {
   _nid: n_5366be60967134355fe0e40da599fb8a
-  _hash: h1_696211a43cc21061239a7291c16194ed
+  _hash: h1_8eb3537ffc4b4a0578ce500c61f58f10
   adopt: ```
-## Qué robar
-- **Objeto tipado + propiedades + relaciones + backlinks** como unidad de lectura; es el modelo de tarjeta de `documentall`.
-- **Esquema por tipo** visible en la UI: los formularios de edición y las columnas de tabla salen del perfil, no se cablean.
-- **Vistas como proyecciones** de la misma colección (tabla/lista/tablero) y grafo como vista adicional.
-- **Plantillas y defaults por tipo**: útiles para altas frecuentes y para agentes que crean nodos.
-- **Captura de baja fricción con revisión posterior**: borrador → revisión → promoción; en `documentall` se traduce en `apply`, `_ack` y diagnóstico.
+## What to steal
+- **Typed object + properties + relations + backlinks** as the reading unit; it is the card model of `documentall`.
+- **Schema per type** visible in the UI: edit forms and table columns come from the profile, not hardcoded.
+- **Views as projections** of the same collection (table/list/board) and graph as an additional view.
+- **Templates and defaults per type**: useful for frequent creation and for agents that create nodes.
+- **Low-friction capture with later review:** draft → review → promotion; in `documentall` this translates to `apply`, `_ack`, and diagnostics.
 ```
   avoid: ```
-## Qué evitar
-- **App/DB como fuente de verdad**: el esquema y los datos viven en la app; no hay `.dall` canónico ni diff textual.
-- **Sincronización propietaria, IA y SaaS**: fuera del núcleo local y offline.
-- **Grafo dependiente de la app**: sin roles tipados validados ni semántica de contención/referencia.
-- **Modelo demasiado abierto**: propiedades ilimitadas y captura sin reglas producen el “cementerio” que `documentall` busca evitar.
-- **Rollups y automatizaciones del host**: si una vista calcula datos, que sean consultas derivadas del export; no estado escrito.
+## What to avoid
+- **App/DB as source of truth**: the schema and data live in the app; there is no canonical `.dall` or textual diff.
+- **Proprietary sync, AI, and SaaS**: outside the local and offline core.
+- **App-dependent graph**: without validated typed roles or containment/reference semantics.
+- **Overly open model**: unlimited properties and ruleless capture produce the "graveyard" that `documentall` seeks to avoid.
+- **Host rollups and automations**: if a view computes data, let it be queries derived from the export; not written state.
 ```
   description: ```
-Aplicaciones de conocimiento basadas en **objetos tipados**: cada nota o entidad es un objeto con un tipo y propiedades; hay relaciones entre objetos, backlinks, vistas (tabla, tablero, galería, grafo) y plantillas por tipo. Anytype apunta a local-first y cifrado; Capacities a objetos con esquema por tipo; Notion a bases de datos con rollups; Tana a nodos con supertags.
+Knowledge applications based on **typed objects**: each note or entity is an object with a type and properties; there are relations between objects, backlinks, views (table, board, gallery, graph), and templates per type. Anytype aims for local-first and encryption; Capacities for objects with schema per type; Notion for databases with rollups; Tana for nodes with supertags.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja: sin CLI contractual; APIs atadas a la app. |
-| Git-diff-first | Baja: la fuente es la base de la app, no texto versionado. |
-| Trazabilidad dura | Baja-media: propiedades tipadas, pero sin cobertura, hashes ni reglas de dominio. |
-| Cercanía | Media-alta como **modelo de objetos y UX de tarjetas**; baja como arquitectura. |
+| Agent-first | Low: no contractual CLI; APIs tied to the app. |
+| Git-diff-first | Low: the source is the app's database, not versioned text. |
+| Hard traceability | Low-medium: typed properties, but no coverage, hashes, or domain rules. |
+| Closeness | Medium-high as **object model and card UX**; low as architecture. |
 
-**Conclusión:** robar el modelo de objetos y vistas (tipos, propiedades, relaciones, backlinks, plantillas) y su lectura en tarjetas; descartar la app/DB. `documentall` mantiene ese modelo en `.dall` + perfil y lo expone en el export al visor. Complementa @pkm-tools y @interchange-and-misc.
+**Conclusion:** steal the object and view model (types, properties, relations, backlinks, templates) and their reading in cards; discard the app/DB. `documentall` keeps that model in `.dall` + profile and exposes it in the export to the viewer. Complements @pkm-tools and @interchange-and-misc.
 ```
   mechanics: ```
-## Mecánica
-- **Tipo → objeto → propiedad tipada** con cardinalidad; relaciones que enlazan objetos; backlinks derivados.
-- Cada tipo define un esquema de propiedades; las vistas filtran/ordenan/agrupan la misma colección.
-- Plantillas por tipo, captura rápida, notas diarias y queries guardadas.
-- Grafo derivado de enlaces y propiedades (en Anytype, disponible en escritorio según la comparativa consultada); en Notion/Tana el grafo es secundario.
+## Mechanics
+- **Type → object → typed property** with cardinality; relations linking objects; derived backlinks.
+- Each type defines a property schema; views filter/sort/group the same collection.
+- Templates per type, quick capture, daily notes, and saved queries.
+- Graph derived from links and properties (in Anytype, available on desktop according to the comparison consulted); in Notion/Tana the graph is secondary.
 ```
   sources: "https://ivgraph.com/journal/anytype-vs-notion"
   sources: "https://woertergarten.medium.com/capacities-io-gets-something-2edcbd61b324"
   sources: "https://tana.inc/blog/best-anytype-alternatives-2026"
   sources: "https://www.atlasworkspace.ai/blog/obsidian-competitors"
-  title: "Anytype, Capacities y apps de objetos (Notion, Tana)"
+  title: "Anytype, Capacities, and object apps (Notion, Tana)"
 }

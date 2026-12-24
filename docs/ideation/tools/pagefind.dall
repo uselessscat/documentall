@@ -1,40 +1,40 @@
 selfdoc::ideation::tool pagefind {
   _nid: n_7d48c3ac0594f06117dc2418afc905cb
-  _hash: h1_9f154d6553c0e5b8380b30fea2e107f1
+  _hash: h1_065f0d4dd365e971f5199ff9df14fc11
   adopt: ```
-## Qué robar
-- **Índice por fragmentos bajo demanda** si el corpus crece a decenas de miles de páginas HTML.
-- **UI de búsqueda accesible con atajo** y filtros por metadatos como referencia.
-- **Presupuesto de bytes por búsqueda** en lugar de descargar todo el índice; útil si algún día se publica un sitio estático grande.
-- Separación entre contenido indexado y runtime de búsqueda.
+## What to steal
+- **Per-fragment on-demand indexing** if the corpus grows to tens of thousands of HTML pages.
+- **Accessible search UI with a shortcut** and metadata filters as a reference.
+- **Per-search byte budget** instead of downloading the whole index; useful if a large static site is ever published.
+- Separation between indexed content and search runtime.
 ```
   avoid: ```
-## Qué evitar
-- **Usarlo en el visor SPA**: nuestro contenido es un export JSON/JSONL, no páginas HTML; Pagefind obligaría a pregenerar HTML por nodo y perder la navegación por tarjetas.
-- **Depender de HTTP/CORS**: en `file://` falla; el HTML offline autocontenido debe evitar `fetch`.
-- **Sumar otro CLI/Rust-WASM al build** sin necesidad: MiniSearch cubre 4.400 nodos con ~6 KiB.
-- **Confundir búsqueda con modelo**: no valida tipos, roles, hashes ni cobertura.
-- **Indexar HTML de una app dinámica**: el crawler ve el shell, no los datos.
+## What to avoid
+- **Using it in the SPA viewer**: our content is a JSON/JSONL export, not HTML pages; Pagefind would force pregenerating HTML per node and lose card-based navigation.
+- **Depending on HTTP/CORS**: it fails under `file://`; self-contained offline HTML must avoid `fetch`.
+- **Adding another CLI/Rust-WASM to the build** without need: MiniSearch covers 4,400 nodes with ~6 KiB.
+- **Confusing search with a model**: it doesn't validate types, roles, hashes, or coverage.
+- **Indexing HTML of a dynamic app**: the crawler sees the shell, not the data.
 ```
   description: ```
-Motor de búsqueda para sitios estáticos (MIT, v1.6.0 en nov-2026). Un CLI en Rust compilado a WebAssembly crawlea el HTML ya construido y genera un índice fragmentado; el navegador descarga solo los fragmentos necesarios para cada consulta. Incluye una UI modal (`PagefindUI`) y desde 1.5 soporte de Web Worker.
+Search engine for static sites (MIT, v1.6.0 in Nov 2026). A Rust CLI compiled to WebAssembly crawls the already-built HTML and generates a fragmented index; the browser downloads only the fragments needed for each query. Includes a modal UI (`PagefindUI`) and since 1.5 supports Web Worker.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | No aplica al núcleo; sin CLI de consulta del modelo. |
-| Git-diff-first | No aplica: índice derivado de HTML generado. |
-| Trazabilidad dura | No aplica. |
-| Cercanía | Media para un **sitio de documentación estático**; baja para el visor de tarjetas/grafo. |
+| Agent-first | Not applicable to the core; no model query CLI. |
+| Git-diff-first | Not applicable: index derived from generated HTML. |
+| Hard traceability | Not applicable. |
+| Closeness | Medium for a **static documentation site**; low for the card/graph viewer. |
 
-**Conclusión:** no adoptar para el visor de `documentall` (MiniSearch es suficiente y encaja con JSON/offline). Mantenerlo como alternativa si se publica un portal HTML de documentación generada con miles de páginas.
+**Conclusion:** do not adopt for the `documentall` viewer (MiniSearch is enough and fits JSON/offline). Keep it as an alternative if an HTML documentation portal with thousands of pages is published.
 ```
   mechanics: ```
-## Mecánica
-- **Post-build**: `pagefind` recorre el HTML generado y crea `pagefind/` con fragmentos del índice.
-- Búsqueda con stemming, prefijos, filtros por metadatos (`data-pagefind-filter`), facetas y carga bajo demanda; presupuesto típico ~100–300 KiB por búsqueda en sitios de 10.000 páginas.
-- Requiere servir el sitio por HTTP para que el runtime cargue los fragmentos (no funciona abriendo un HTML con `file://`).
-- Integración con generadores (Hugo, Astro, Eleventy, mdBook, etc.) mediante el CLI tras el build.
+## Mechanics
+- **Post-build**: `pagefind` walks the generated HTML and creates `pagefind/` with index fragments.
+- Search with stemming, prefixes, metadata filters (`data-pagefind-filter`), facets, and on-demand loading; typical budget ~100–300 KiB per search on 10,000-page sites.
+- Requires serving the site over HTTP so the runtime can load fragments (does not work opening an HTML file with `file://`).
+- Integration with generators (Hugo, Astro, Eleventy, mdBook, etc.) via the CLI after the build.
 ```
   sources: "https://pagefind.app/"
   sources: "https://github.com/Pagefind/pagefind"

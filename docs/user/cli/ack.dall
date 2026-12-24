@@ -1,14 +1,14 @@
 selfdoc::user::cli ack {
   _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
-  _hash: h1_78e39f15350689097b6d94fe1e61084c
-  arguments: "ID: identificador del nodo a acusar en forma individual con `--at`."
-  arguments: "ID=h2_...: pares de nodo y hash de subárbol para la forma por lotes."
+  _hash: h1_e86f0581a32aabf76ba4e1d822957dee
+  arguments: "ID: identifier of the node to acknowledge individually with `--at`."
+  arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "ack"
   description: ```
-Registra el campo reservado `_ack` con el `h2_` actual del nodo, sin modificar `_nid`, `_hash`, referencias ni otros archivos. El valor de `--at` o de cada par debe coincidir con el `subtree_hash` actual; si no, falla con `E-ACK-HASH-MISMATCH` sin escribir. Superar `ack_limit` o `--limit` produce `E-ACK-LIMIT`; `--limit 0` es error de uso. Aceptar un nodo ya actualizado es un no-op con `changed_files` vacío. La validación es determinista y no depende de la fecha, por lo que `--strict` y `--as-of` no aplican. Devuelve `acked`, `changed_files`, `diff`, `dry_run` y `limit`. Códigos de salida: 0 éxito; 1 hash incorrecto o límite excedido; 2 uso o E/S.
+Records the reserved field `_ack` with the node's current `h2_`, without modifying `_nid`, `_hash`, references, or other files. The value of `--at` or of each pair must match the current `subtree_hash`; otherwise it fails with `E-ACK-HASH-MISMATCH` without writing. Exceeding `ack_limit` or `--limit` produces `E-ACK-LIMIT`; `--limit 0` is a usage error. Accepting an already up-to-date node is a no-op with empty `changed_files`. Validation is deterministic and does not depend on the date, so `--strict` and `--as-of` do not apply. Returns `acked`, `changed_files`, `diff`, `dry_run`, and `limit`. Exit codes: 0 success; 1 wrong hash or limit exceeded; 2 usage or I/O.
 ```
   examples: ````
-Acusar un nodo tras leer su contexto:
+Acknowledge a node after reading its context:
 
 ```bash
 dall --root docs-dall context objective --json
@@ -16,16 +16,16 @@ dall --root docs-dall ack objective --at h2_0123456789abcdef0123456789abcdef --j
 ```
 ````
   examples: ````
-Acusar varios nodos en lote:
+Acknowledge several nodes in a batch:
 
 ```bash
 dall --root docs-dall ack A=h2_0123456789abcdef0123456789abcdef B=h2_fedcba9876543210fedcba9876543210 --json
 ```
 ````
-  options: "--at <h2_...>: hash de subárbol actual del nodo; obligatorio en la forma de un solo ID."
-  options: "--limit N: máximo de nodos acusados en esta invocación; sobrescribe `ack_limit` del TOML."
-  options: "--dry-run: muestra el diff canónico sin escribir."
-  options: "--json: emite el sobre JSON uniforme."
-  title: "Comando ack"
+  options: "--at <h2_...>: current subtree hash of the node; mandatory in the single-ID form."
+  options: "--limit N: maximum number of nodes acknowledged in this invocation; overrides `ack_limit` from the TOML."
+  options: "--dry-run: shows the canonical diff without writing."
+  options: "--json: emits the uniform JSON envelope."
+  title: "ack command"
   usage: "dall ack <ID> --at <h2_...> | dall ack <ID1>=<h2_...> <ID2>=<h2_...> ..."
 }

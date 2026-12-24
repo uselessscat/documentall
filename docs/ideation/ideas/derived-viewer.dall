@@ -1,13 +1,13 @@
 selfdoc::ideation::idea derived-viewer {
   _nid: n_a998f391419565d52735be1933370f48
-  _hash: h1_f0b54b3712b64801cbd83f72201445a8
-  _ack: h2_131d48a23c76ed8315a555388cbf4368
+  _hash: h1_d0b6b4cf106fb7e8ec33cbf7d144ddb3
+  _ack: h2_2361b7f5ac0edab83aa6b348b8b0e720
   description: ```
-El visor local y el HTML offline son consumidores del export versionado `documentall.export/v1`; nunca parsean ni reescriben `.dall`. `dall view --edit` envía operaciones semánticas al motor Rust con preview, control de revisión y escritura atómica, y nunca hace commits ni acknowledgements automáticos.
+The local viewer and offline HTML are consumers of the versioned export `documentall.export/v1`; they never parse or rewrite `.dall`. `dall view --edit` sends semantic operations to the Rust engine with preview, revision check, and atomic write, and never makes automatic commits or acknowledgements.
 ```
   rationale: ```
-La UI no debe ser la fuente de verdad ni el centro del flujo. Mantener el modelo y las reglas en Rust permite un visor útil sin duplicar parser, hashes o validaciones.
+The UI must not be the source of truth or the center of the flow. Keeping the model and rules in Rust enables a useful viewer without duplicating parser, hashes, or validations.
 ```
   status: accepted
-  title: "Visor y export derivados y opcionales"
+  title: "Derived and optional viewer and export"
 }

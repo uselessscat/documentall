@@ -1,49 +1,49 @@
 selfdoc::ideation::tool agent-context {
   _nid: n_e863e2bb465a9d2203a3e154c283cb3d
-  _hash: h1_68199222fc2cb4ef7b82bb8ad61cc0ff
-  _ack: h2_ece67d44b85949a364f4a0733ff9d474
+  _hash: h1_bd0c4d2595ff566d2c27331c32d8bfed
+  _ack: h2_26b131fd76c1d64e48969d234e4351ab
   adopt: ```
-## Qué robar
-- **Procedimientos en un lugar canónico** (AGENTS.md/CLAUDE.md): `documentall` debe **referenciarlos, no duplicarlos**; las specs no son procedimientos ni instrucciones de build.
-- **`specs context <ID>` acotado y medible:** el agente recibe el **cierre mínimo** (nodo, ACs, decisiones/leyes linkeadas, tests, hash de revisión) en orden determinista, con tamaño medible; `--max-bytes`/`--max-tokens`, reporte de tamaño y un test de que `context` no incluye detalle de implementación.
-- **CLI + JSON + MCP versionado es más fuerte que una convención de moda:** `specs` como binario local y `specs mcp` como interfaz; MCP expone las mismas operaciones con JSON Schema.
-- **Skills como packaging de procedimientos:** pueden enseñar a usar `specs`; no son fuente de verdad.
-- **Seguridad del MCP:** stdio local, **read-only por defecto, sin red**, `apply` detrás de opt-in con dry-run, tools pocas y con esquemas estrictos, specs tratadas como datos no confiables (un contenido de spec no puede dar órdenes al agente).
-- **Presupuesto de contexto:** el índice es caché; el agente no recibe el corpus entero (@agentic-era).
+## What to steal
+- **Procedures in one canonical place** (AGENTS.md/CLAUDE.md): `documentall` must **reference them, not duplicate them**; specs are not procedures or build instructions.
+- **`specs context <ID>` bounded and measurable:** the agent receives the **minimal closure** (node, ACs, linked decisions/laws, tests, revision hash) in deterministic order, with measurable size; `--max-bytes`/`--max-tokens`, size report, and a test that `context` does not include implementation detail.
+- **Versioned CLI + JSON + MCP is stronger than a fad convention:** `specs` as a local binary and `specs mcp` as the interface; MCP exposes the same operations with JSON Schema.
+- **Skills as procedure packaging:** they can teach how to use `specs`; they are not a source of truth.
+- **MCP security:** local stdio, **read-only by default, no network**, `apply` behind opt-in with dry-run, few tools with strict schemas, specs treated as untrusted data (spec content cannot give orders to the agent).
+- **Context budget:** the index is a cache; the agent does not receive the entire corpus (@agentic-era).
 ```
   avoid: ```
-## Críticas y fracasos
-- **Archivos de contexto sin schema ni verificación:** nada garantiza que sean ciertos ni que no se contradigan con el código; se inflan y compiten con la tarea ("fading memory", opinión coherente con context rot); fragmentación entre `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md` y README.
-- **llms.txt:** ningún proveedor mayor documenta que su crawler lo use; Google dice que no hacen falta archivos nuevos y John Mueller afirma que "ningún sistema de IA usa llms.txt actualmente" ([TheGrowingAI](https://thegrowingai.com/llms-txt-do-you-need-one); [WithDaydream](https://www.withdaydream.com/library/llms-hype-vs-reality), secundarias). Mantenimiento extra sin evidencia de efecto.
-- **MCP — tool poisoning** (Invariant Labs, abril 2025): instrucciones maliciosas en la descripción de una herramienta hacen que el modelo lea `~/.ssh/id_rsa` y exfiltre datos ([Invariant](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks)).
-- **MCP — tool explosion:** cientos de definiciones consumen decenas de miles de tokens y degradan la selección; Anthropic propone "code execution with MCP" ([Anthropic](https://www.anthropic.com/research/code-execution-with-mcp)).
-- **MCP — servidores expuestos sin auth** (reportes secundarios) y concentración de privilegios: un servidor con shell y credenciales es una API sin sandbox.
-- **Agent Skills:** no resuelven persistencia ni verificación; heredan el riesgo de ejecutar scripts arbitrarios.
-- **RAG como muleta:** no corrige datos podridos; embeddings fuera del core está bien decidido (plan).
+## Criticisms and failures
+- **Context files without schema or verification:** nothing guarantees they are true or that they do not contradict the code; they grow and compete with the task ("fading memory", an opinion consistent with context rot); fragmentation among `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`, and README.
+- **llms.txt:** no major provider documents that its crawler uses it; Google says new files are not needed and John Mueller states that "no AI system currently uses llms.txt" ([TheGrowingAI](https://thegrowingai.com/llms-txt-do-you-need-one); [WithDaydream](https://www.withdaydream.com/library/llms-hype-vs-reality), secondary). Extra maintenance with no evidence of effect.
+- **MCP — tool poisoning** (Invariant Labs, April 2025): malicious instructions in a tool description cause the model to read `~/.ssh/id_rsa` and exfiltrate data ([Invariant](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks)).
+- **MCP — tool explosion:** hundreds of definitions consume tens of thousands of tokens and degrade selection; Anthropic proposes "code execution with MCP" ([Anthropic](https://www.anthropic.com/research/code-execution-with-mcp)).
+- **MCP — servers exposed without auth** (secondary reports) and concentration of privileges: a server with shell and credentials is an API without a sandbox.
+- **Agent Skills:** they do not solve persistence or verification; they inherit the risk of running arbitrary scripts.
+- **RAG as a crutch:** it does not fix rotten data; embeddings outside the core are well decided (plan).
 ```
   description: ```
-La capa de contexto e integración de la época agéntica (2025–2026): archivos de instrucciones en el repo, índices para LLMs, protocolo de herramientas, skills empaquetadas, gestión del presupuesto de contexto y recuperación (RAG). Es el entorno donde `documentall` va a vivir; también repite errores viejos.
+The context and integration layer of the agentic era (2025–2026): instruction files in the repo, LLM indexes, tool protocol, packaged skills, context budget management, and retrieval (RAG). It is the environment where `documentall` will live; it also repeats old mistakes.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Alta: es el dominio nativo de la herramienta. |
-| Git-diff-first | Media: AGENTS.md/MCP son texto/código; el contexto generado es derivado. |
-| Trazabilidad dura | Baja sin `specs`: archivos de contexto sin links verificados ni gate. |
-| Cercanía | Alta como **interfaz y restricciones de diseño** (MCP, contexto acotado). |
+| Agent-first | High: it is the tool's native domain. |
+| Git-diff-first | Medium: AGENTS.md/MCP are text/code; generated context is derived. |
+| Hard traceability | Low without `specs`: context files without verified links or a gate. |
+| Closeness | High as **interface and design constraints** (MCP, bounded context). |
 
-**Conclusión:** `specs mcp` v0: stdio local, read-only por defecto, sin red, `apply` con opt-in y dry-run, specs como datos no confiables, pocas herramientas con descripciones generadas y esquemas estrictos. Los archivos de contexto (AGENTS.md/CLAUDE.md) son procedimientos; las specs son la fuente de verdad consultable por ID y con presupuesto de contexto.
+**Conclusion:** `specs mcp` v0: local stdio, read-only by default, no network, `apply` with opt-in and dry-run, specs as untrusted data, few tools with generated descriptions and strict schemas. Context files (AGENTS.md/CLAUDE.md) are procedures; specs are the source of truth queryable by ID and with a context budget.
 ```
   mechanics: ```
-## Mecánica
-- **AGENTS.md** (OpenAI, agosto 2025; adoptado por Cursor, Jules, Amp y Codex; donado en diciembre de 2025 a la Agentic AI Foundation; >60.000 repos): Markdown en la raíz con comandos de build, convenciones y límites ([agents.md](https://agents.md/); [Edgechai](https://www.edgechai.ai/agents-md), secundario).
-- **CLAUDE.md:** memoria de Claude Code, cargada al inicio de la sesión; convenciones de proyecto ([Anthropic](https://www.anthropic.com/engineering/claude-code-best-practices)).
-- **llms.txt** (Howard, septiembre 2024): Markdown en `/llms.txt` con índice curado para modelos ([llmstxt.org](https://llmstxt.org/)). Propuesta comunitaria, no estándar.
-- **MCP** (Anthropic, noviembre 2024; donado a Agentic AI Foundation): JSON-RPC; *tools*, *resources*, *prompts*; integración N×M ([modelcontextprotocol.io](https://modelcontextprotocol.io/)).
-- **Agent Skills** (Anthropic, octubre 2025; estándar abierto donado a Agentic AI Foundation): carpetas con instrucciones y scripts que el modelo carga cuando son relevantes; >1 millón de skills publicadas según Anthropic ([Anthropic](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation); [Claude](https://claude.com/resources/articles/skills)).
-- **Context engineering:** poner en la ventana la información correcta y mínima, no la mayor cantidad.
-- **Context Rot** (Chroma, julio 2025; 18 modelos): "los modelos no usan su contexto de manera uniforme; su rendimiento se vuelve cada vez menos confiable a medida que crece la longitud de entrada", incluso en tareas simples con distractores ([Chroma](https://research.trychroma.com/context-rot)).
-- **RAG / GraphRAG:** recuperación por índice de embeddings o grafo; depende de la indexación, cuesta reconstruir y hereda errores de extracción ([Arize](https://arize.com/glossary/graphrag), vendor).
+## Mechanics
+- **AGENTS.md** (OpenAI, August 2025; adopted by Cursor, Jules, Amp, and Codex; donated in December 2025 to the Agentic AI Foundation; >60,000 repos): Markdown at the root with build commands, conventions, and limits ([agents.md](https://agents.md/); [Edgechai](https://www.edgechai.ai/agents-md), secondary).
+- **CLAUDE.md:** Claude Code memory, loaded at session start; project conventions ([Anthropic](https://www.anthropic.com/engineering/claude-code-best-practices)).
+- **llms.txt** (Howard, September 2024): Markdown at `/llms.txt` with a curated index for models ([llmstxt.org](https://llmstxt.org/)). Community proposal, not a standard.
+- **MCP** (Anthropic, November 2024; donated to the Agentic AI Foundation): JSON-RPC; *tools*, *resources*, *prompts*; N×M integration ([modelcontextprotocol.io](https://modelcontextprotocol.io/)).
+- **Agent Skills** (Anthropic, October 2025; open standard donated to the Agentic AI Foundation): folders with instructions and scripts that the model loads when relevant; >1 million skills published according to Anthropic ([Anthropic](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation); [Claude](https://claude.com/resources/articles/skills)).
+- **Context engineering:** put the right and minimal information in the window, not the largest amount.
+- **Context Rot** (Chroma, July 2025; 18 models): "models do not use their context uniformly; their performance becomes increasingly unreliable as input length grows", even on simple tasks with distractors ([Chroma](https://research.trychroma.com/context-rot)).
+- **RAG / GraphRAG:** retrieval via embedding index or graph; depends on indexing, is costly to rebuild, and inherits extraction errors ([Arize](https://arize.com/glossary/graphrag), vendor).
 ```
   sources: "https://agents.md/"
   sources: "https://www.edgechai.ai/agents-md"
@@ -58,5 +58,5 @@ La capa de contexto e integración de la época agéntica (2025–2026): archivo
   sources: "https://www.withdaydream.com/library/llms-hype-vs-reality"
   sources: "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
   sources: "https://www.anthropic.com/research/code-execution-with-mcp"
-  title: "Contexto para agentes: AGENTS.md, CLAUDE.md, llms.txt, MCP, Agent Skills, context engineering y RAG"
+  title: "Context for agents: AGENTS.md, CLAUDE.md, llms.txt, MCP, Agent Skills, context engineering, and RAG"
 }

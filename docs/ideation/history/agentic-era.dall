@@ -1,18 +1,18 @@
 selfdoc::ideation::history agentic-era {
   _nid: n_1deee8db3659e5654c12b24612a08095
-  _hash: h1_6124e026291415077381ef116179fea1
+  _hash: h1_032baa1e747332d2c32216670d291b8e
   context: ```
-El estudio de SDD de 2026 encuentra detalle de implementación y envejecimiento; METR y DORA muestran que el tiempo ahorrado en escribir se regasta revisando. La lección es selectividad, contexto acotado, verificación independiente y una interfaz CLI/JSON/MCP estrecha, con las specs tratadas como datos no confiables.
+The 2026 SDD study finds implementation detail and aging; METR and DORA show that time saved writing is spent again on reviewing. The lesson is selectivity, bounded context, independent verification, and a narrow CLI/JSON/MCP interface, with specs treated as untrusted data.
 ```
   decade: 2020s
   practice: ```
-La generación asistida por agentes abarató producir software, pero la confiabilidad y la verificación son el cuello de botella. SDD, archivos de contexto, MCP, skills, context engineering y documentación autogenerada repiten errores viejos cuando son prosa sin IDs, links verificados ni gate.
+Agent-assisted generation made producing software cheaper, but reliability and verification are the bottleneck. SDD, context files, MCP, skills, context engineering, and self-generated documentation repeat old mistakes when they are prose without IDs, verified links, or a gate.
 ```
   sources: "https://arxiv.org/abs/2608.25202"
   sources: "https://research.trychroma.com/context-rot"
   sources: "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
   sources: "https://www.anthropic.com/research/code-execution-with-mcp"
-  title: "Especificaciones y contexto en la época agéntica"
+  title: "Specifications and context in the agentic era"
   tools: @agent-context
   tools: @sdd-tools
   tools: @vibe-coding

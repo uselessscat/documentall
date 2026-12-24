@@ -1,46 +1,46 @@
 selfdoc::ideation::tool formal-methods {
   _nid: n_d0f76880e07b143f137a57104f121405
-  _hash: h1_a8aae6649e6563e2c618b428fe8ad700
-  _ack: h2_cf0469c64c1f4ae3f61b6a6a04744cf9
+  _hash: h1_ad0495796ea7f4018f70b4ac27870281
+  _ack: h2_9cef4c70d8fc0f4931e1594e23e655c7
   avoid: ```
-## Críticas y fracasos
-- **Costo y escala:** aplica a diseños o kernels, no a sistemas enteros; requiere ingenieros entrenados; una evaluación crítica de 2026 del registro público de AWS señala costos de adopción ([ACM](https://dl.acm.org/doi/pdf/10.1145/3815784)).
-- **Brecha de especificación:** la verificación prueba que el código cumple la spec, **no que la spec sea la intención**; un modelo mal escrito, verificado perfecto, sigue mal ([Zealynx](https://www.zealynx.io/glossary/specification-gap)).
-- **TLA+ verifica diseño, no implementación:** el código puede apartarse del modelo; el gap vuelve si el código cambia y la spec no.
-- **Fragilidad de la verificación:** en Dafny, pequeños cambios o actualizar el solver hacen fallar pruebas que pasaban ([Dafny 2023](https://dafny.org/blog/2023/12/01/avoiding-verification-brittleness)).
-- **Adopción acotada:** Woodcock et al. (2009) documentan uso industrial de Z, VDM, B, Alloy y ASM en nichos ([ACM CSUR](https://www.cs.utexas.edu/~psp/computingsurveys.dir/Woodcock.2-1-09.pdf)); estudios 2025–2026 siguen listando curva de aprendizaje, costo, integración y escepticismo sobre ROI ([Chiari 2025](https://repositum.tuwien.at/bitstream/20.500.12708/222455/1/Chiari-2025-JOURNAL%20OF%20SOFTWARE-EVOLUTION%20AND%20PROCESS-vor.pdf)).
-- **La spec formal no se lee para revisión de negocio:** es para expertos; el humano que revisa el diff no la interpreta.
-- **Alloy y modelos acotados:** un contraejemplo no prueba teoremas; el alcance del `check` acota la confianza.
-- **Costo humano de Coq/Isabelle:** CompCert y seL4 son hitos con años-persona de esfuerzo.
+## Criticisms and failures
+- **Cost and scale:** applies to designs or kernels, not to whole systems; requires trained engineers; a 2026 critical evaluation of AWS's public registry points to adoption costs ([ACM](https://dl.acm.org/doi/pdf/10.1145/3815784)).
+- **Specification gap:** verification proves that the code meets the spec, **not that the spec is the intent**; a badly written model, verified perfectly, is still wrong ([Zealynx](https://www.zealynx.io/glossary/specification-gap)).
+- **TLA+ verifies design, not implementation:** the code can diverge from the model; the gap returns if the code changes and the spec doesn't.
+- **Verification fragility:** in Dafny, small changes or updating the solver make tests that passed fail ([Dafny 2023](https://dafny.org/blog/2023/12/01/avoiding-verification-brittleness)).
+- **Limited adoption:** Woodcock et al. (2009) document industrial use of Z, VDM, B, Alloy, and ASM in niche areas ([ACM CSUR](https://www.cs.utexas.edu/~psp/computingsurveys.dir/Woodcock.2-1-09.pdf)); 2025–2026 studies still list learning curve, cost, integration, and skepticism about ROI ([Chiari 2025](https://repositum.tuwien.at/bitstream/20.500.12708/222455/1/Chiari-2025-JOURNAL%20OF%20SOFTWARE-EVOLUTION%20AND%20PROCESS-vor.pdf)).
+- **Formal specs aren't read for business review:** they are for experts; the human reviewing the diff doesn't interpret it.
+- **Alloy and bounded models:** a counterexample doesn't prove theorems; the scope of `check` bounds confidence.
+- **Human cost of Coq/Isabelle:** CompCert and seL4 are milestones with person-years of effort.
 ```
   description: ```
-Técnicas y herramientas para especificar y verificar sistemas con matemáticas: **TLA+** (especificación temporal + model checker TLC), **Alloy** (modelo relacional + búsqueda SAT), **B/Event-B** (máquinas abstractas, invariantes y refinamiento), **Coq/Isabelle** (asistentes de pruebas interactivas), **Dafny** (verificación automática con SMT). Son el extremo "verificación fuerte" de la trazabilidad.
+Techniques and tools for specifying and verifying systems with mathematics: **TLA+** (temporal specification + TLC model checker), **Alloy** (relational model + SAT search), **B/Event-B** (abstract machines, invariants, and refinement), **Coq/Isabelle** (interactive proof assistants), **Dafny** (automatic verification with SMT). They are the "strong verification" end of traceability.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Baja: lenguajes y toolchains especializados; agentes pueden asistir pero no es el formato de spec. |
-| Git-diff-first | Media-baja: specs formales son texto, pero diffs crípticos para no expertos. |
-| Trazabilidad dura | Alta en verificación; baja en captura de intención y cobertura documental. |
-| Cercanía | Baja como herramienta; media como **horizonte de evidencia** (`verification`). |
+| Agent-first | Low: specialized languages and toolchains; agents can assist but it is not the spec format. |
+| Git-diff-first | Medium-low: formal specs are text, but diffs are cryptic for non-experts. |
+| Hard traceability | High in verification; low in capturing intent and documentation coverage. |
+| Proximity | Low as a tool; medium as an **evidence horizon** (`verification`). |
 
-**Conclusión:** `documentall` no es un verificador formal. Su lugar es el contrato liviano: ACs verificables + tests + evidencia. Dejar abierto `verification: property|test|analysis` con referencias a propiedades/resultados en código; no embeber un lenguaje formal en la spec. La evidencia empírica justifica no imponer verificación formal masiva; sí registrar cuándo un AC se verificó por test, propiedad o análisis.
+**Conclusion:** `documentall` is not a formal verifier. Its place is the lightweight contract: verifiable ACs + tests + evidence. Leave `verification: property|test|analysis` open with references to properties/results in code; do not embed a formal language in the spec. Empirical evidence justifies not imposing massive formal verification; yes to recording when an AC was verified by test, property, or analysis.
 ```
   mechanics: ```
-## Mecánica
-- **TLA+:** especificación temporal de sistemas concurrentes/distribuidos (`Init`, `Next`, `Spec`); TLC explora estados y encuentra violaciones de invariantes/propiedades.
-- **Alloy:** modelo relacional con `check`/`run`; búsqueda de contraejemplos acotada con SAT; *lightweight formal methods*.
-- **B/Event-B:** máquinas abstractas con invariantes, eventos y refinamiento hasta implementación; obligaciones de prueba (PO) que se descargan con herramientas.
-- **Coq/Isabelle:** pruebas interactivas de teoremas; extracción de código verificado (CompCert en Coq, seL4 en Isabelle).
-- **Dafny:** anotaciones `requires`/`ensures`/invariantes, verificador SMT (Z3), compilación a C#/etc.
+## Mechanics
+- **TLA+:** temporal specification of concurrent/distributed systems (`Init`, `Next`, `Spec`); TLC explores states and finds invariant/property violations.
+- **Alloy:** relational model with `check`/`run`; bounded counterexample search with SAT; *lightweight formal methods*.
+- **B/Event-B:** abstract machines with invariants, events, and refinement down to implementation; proof obligations (PO) discharged with tools.
+- **Coq/Isabelle:** interactive theorem proving; extraction of verified code (CompCert in Coq, seL4 in Isabelle).
+- **Dafny:** `requires`/`ensures`/invariant annotations, SMT verifier (Z3), compilation to C#/etc.
 
-## Éxitos (qué robar)
-- **TLA+ en AWS (CACM 2015):** "los métodos formales encuentran bugs en diseños de sistemas que no pueden encontrarse con ninguna otra técnica que conozcamos" ([Newcombe et al.](https://cacm.acm.org/research/how-amazon-web-services-uses-formal-methods/)). Uso en **diseño** de servicios distribuidos.
-- **B en el Metro de París (línea 14):** ~110.000 líneas de modelo B, ~83 % de las obligaciones de prueba descargadas automáticamente, ~86.000 líneas de Ada, en servicio desde 1998; sin tests unitarios, con pruebas globales ([Leuschel 2021](https://www.bcs.org/media/7360/facs-michael-leuschel-060521.pdf); [Edgepedia](https://www.edgepedia.org/functional-integration-formal-methods)). Éxito canónico en un sistema safety-critical con presupuesto y años de plazo.
-- **Alloy — contraejemplos baratos:** útil para explorar diseños acotados antes de codificar.
-- **Coq/Isabelle — garantía fuerte:** CompCert y seL4 demuestran que se puede verificar software crítico; costo humano enorme.
-- **Dafny — verificación automática accesible:** contratos verificados sin pruebas interactivas.
-- **Lo que roban a `documentall`:** la idea de **verificación independiente del implementador** y de que la evidencia se correlacione por ID; el campo `verification` con un método explícito (`test`, `property`, `analysis`, `formal`); no el lenguaje.
+## Successes (what to steal)
+- **TLA+ at AWS (CACM 2015):** "formal methods find bugs in system designs that cannot be found with any other technique we know of" ([Newcombe et al.](https://cacm.acm.org/research/how-amazon-web-services-uses-formal-methods/)). Use in **design** of distributed services.
+- **B in the Paris Metro (line 14):** ~110,000 lines of B model, ~83% of proof obligations discharged automatically, ~86,000 lines of Ada, in service since 1998; no unit tests, with global tests ([Leuschel 2021](https://www.bcs.org/media/7360/facs-michael-leuschel-060521.pdf); [Edgepedia](https://www.edgepedia.org/functional-integration-formal-methods)). Canonical success in a safety-critical system with budget and years of timeline.
+- **Alloy — cheap counterexamples:** useful for exploring bounded designs before coding.
+- **Coq/Isabelle — strong guarantee:** CompCert and seL4 show that critical software can be verified; enormous human cost.
+- **Dafny — accessible automatic verification:** contracts verified without interactive proofs.
+- **What they steal for `documentall`:** the idea of **verification independent of the implementer** and of evidence being correlated by ID; the `verification` field with an explicit method (`test`, `property`, `analysis`, `formal`); not the language.
 ```
   sources: "https://cacm.acm.org/research/how-amazon-web-services-uses-formal-methods/"
   sources: "https://www.bcs.org/media/7360/facs-michael-leuschel-060521.pdf"
@@ -50,5 +50,5 @@ Técnicas y herramientas para especificar y verificar sistemas con matemáticas:
   sources: "https://dafny.org/blog/2023/12/01/avoiding-verification-brittleness"
   sources: "https://www.cs.utexas.edu/~psp/computingsurveys.dir/Woodcock.2-1-09.pdf"
   sources: "https://repositum.tuwien.at/bitstream/20.500.12708/222455/1/Chiari-2025-JOURNAL%20OF%20SOFTWARE-EVOLUTION%20AND%20PROCESS-vor.pdf"
-  title: "Métodos formales (TLA+, Alloy, B/Event-B, Coq/Isabelle, Dafny)"
+  title: "Formal methods (TLA+, Alloy, B/Event-B, Coq/Isabelle, Dafny)"
 }

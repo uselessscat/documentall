@@ -1,52 +1,52 @@
 selfdoc::ideation::tool architecture-frameworks {
   _nid: n_90d965f3a8970bf5a38f7c65fb005690
-  _hash: h1_493f5ca46a681d3c6853b94ae645af1a
-  _ack: h2_042b8a151fff7d8120f810d8bb237f06
+  _hash: h1_a27e4ce60d67295f36359ef6a3fce40e
+  _ack: h2_4799a9be784b0e0581b0caa6dd6de09f
   adopt: ```
-## Qué robar
-- **"Vista = consulta sobre el modelo con un *concern***": en `documentall`, las vistas se derivan (e.g., `trace`, `context`, `impact`) y no se escriben en la fuente.
-- **"Viewpoint = convención de tipos/relaciones en el schema"**: las reglas de consistencia se validan (todo servicio con dueño y contrato; todo componente con ADR o justificación), no se dejan a una plantilla.
-- **4+1 — separar vistas por audiencia:** un mismo modelo sirve al humano que revisa el diff y al agente que pide `context`; no hace falta duplicar.
-- **C4 — niveles de abstracción:** útil como esquema conceptual de 2–3 niveles; en `documentall` se expresa con tipos (`system`, `container`, `component`) y referencias si se modela arquitectura.
-- **arc42 — checklist de temas:** buena lista de qué preguntar (objetivos, restricciones, contexto, calidad, riesgos); no una plantilla a completar.
-- **ATAM — escenarios de calidad:** los NFR/KPI con métricas y umbrales son la versión liviana y verificable de esos escenarios, sin workshop obligatorio.
-- **Architecture haiku — resumen corto y revisado:** útil como puerta de entrada y para chequear alineación; si se elige, debe ser un nodo más con revisión y hash, no un documento aparte que nunca se actualiza.
+## What to steal
+- **"View = query over the model with a *concern*"**: in `documentall`, views are derived (e.g., `trace`, `context`, `impact`) and are not written in the source.
+- **"Viewpoint = convention of types/relations in the schema"**: consistency rules are validated (every service has an owner and contract; every component has an ADR or justification), not left to a template.
+- **4+1 — separate views by audience:** the same model serves the human reviewing the diff and the agent requesting `context`; there is no need to duplicate.
+- **C4 — levels of abstraction:** useful as a conceptual 2–3 level schema; in `documentall` it is expressed with types (`system`, `container`, `component`) and references if architecture is modeled.
+- **arc42 — checklist of topics:** a good list of what to ask (objectives, constraints, context, quality, risks); not a template to fill in.
+- **ATAM — quality scenarios:** NFRs/KPIs with metrics and thresholds are the lightweight, verifiable version of those scenarios, without a mandatory workshop.
+- **Architecture haiku — short, reviewed summary:** useful as an entry point and to check alignment; if chosen, it must be one more node with review and hash, not a separate document that is never updated.
 ```
   avoid: ```
-## Críticas y fracasos
-- **C4:** útil en 2–3 niveles; los niveles 3 y 4 se mantienen mal; "C4 es una notación, no un proceso" ([FAQ](https://c4model.com/abstractions/faq); [crítica](https://www.banandre.com/blog/the-c4-model-in-practice-does-it-actually-improve-architecture-communication)).
-- **arc42:** buena checklist, falla con secciones 1–5 completas y el resto vacío por 18 meses ([Quietgrid](https://quietgridlabs.com/c4/arc42), opinión).
-- **ATAM:** intensivo en workshops, no deja un artefacto verificado automáticamente y no se encontró evidencia de que reduzca defectos. Depende de la disponibilidad de stakeholders y de que alguien implemente las acciones.
-- **Architecture haiku:** es un resumen, no una arquitectura; sin mecanismo de revisión se desactualiza en silencio y puede dar falsa sensación de "arquitectura documentada".
-- **Todos asumen documentos estáticos y humanos leyendo:** no dicen cómo sincronizar vistas con código, no resuelven el drift y no están pensados para agentes que consultan por ID.
-- **Sin enforcement, se pudren igual:** una sección de arc42 o un diagrama C4 no falla cuando el código cambia; el patrón de fracaso es el mismo que el de wikis y diagramas (@synthesis).
-- **La crítica empírica es débil:** son opiniones de blogs y practicantes, sin estudios longitudinales; plausible por ausencia de enforcement, no dato duro (@synthesis).
+## Criticisms and failures
+- **C4:** useful at 2–3 levels; levels 3 and 4 are poorly maintained; "C4 is a notation, not a process" ([FAQ](https://c4model.com/abstractions/faq); [criticism](https://www.banandre.com/blog/the-c4-model-in-practice-does-it-actually-improve-architecture-communication)).
+- **arc42:** good checklist, fails with sections 1–5 complete and the rest empty for 18 months ([Quietgrid](https://quietgridlabs.com/c4/arc42), opinion).
+- **ATAM:** workshop-intensive, leaves no automatically verified artifact, and no evidence was found that it reduces defects. Depends on stakeholder availability and on someone implementing the actions.
+- **Architecture haiku:** it is a summary, not an architecture; without a review mechanism it goes stale silently and can give a false sense of "documented architecture".
+- **All assume static documents and humans reading:** they do not say how to sync views with code, do not solve drift, and are not designed for agents that query by ID.
+- **Without enforcement, they rot just the same:** an arc42 section or a C4 diagram does not fail when the code changes; the failure pattern is the same as with wikis and diagrams (@synthesis).
+- **Empirical criticism is weak:** they are opinions from blogs and practitioners, without longitudinal studies; plausible due to absence of enforcement, not hard data (@synthesis).
 ```
   description: ```
-Plantillas, notaciones y métodos para describir y evaluar arquitectura sin una herramienta única: **4+1** (Kruchten, 1995), **C4**, **arc42**, **Views and Beyond** (SEI), **ATAM** (Architecture Tradeoff Analysis Method) y **architecture haiku** (resumen mínimo de una página). Se usan mucho como lenguaje y checklist, y poco como artefactos verificados.
+Templates, notations, and methods for describing and evaluating architecture without a single tool: **4+1** (Kruchten, 1995), **C4**, **arc42**, **Views and Beyond** (SEI), **ATAM** (Architecture Tradeoff Analysis Method), and **architecture haiku** (minimal one-page summary). They are widely used as a language and checklist, and rarely as verified artifacts.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja como plantillas a llenar; alta si sus conceptos se vuelven schema consultable. |
-| Git-diff-first | Media: Markdown/AsciiDoc diffeable, pero la plantilla no es canónica. |
-| Trazabilidad dura | Baja: no valida ni sincroniza con código. |
-| Cercanía | Media como **vocabulario conceptual** (vista, concern, escenario de calidad); baja como plantilla. |
+| Agent-first | Low as templates to fill in; high if their concepts become a queryable schema. |
+| Git-diff-first | Medium: diffable Markdown/AsciiDoc, but the template is not canonical. |
+| Hard traceability | Low: does not validate or sync with code. |
+| Closeness | Medium as **conceptual vocabulary** (view, concern, quality scenario); low as a template. |
 
-**Conclusión:** tomar la disciplina de separar vistas, concerns y viewpoints y mapearla a consultas y validaciones del schema. No incorporar plantillas de 12 secciones ni workshops como requisito. Vistas = consultas; reglas de consistencia = validaciones; escenarios de calidad = NFR/KPI con métricas.
+**Conclusion:** take the discipline of separating views, concerns, and viewpoints and map it to schema queries and validations. Do not incorporate 12-section templates or workshops as a requirement. Views = queries; consistency rules = validations; quality scenarios = NFRs/KPIs with metrics.
 ```
   mechanics: ```
-## Qué prescribe
-- **4+1 (Kruchten):** cinco vistas — lógica, procesos, desarrollo, física y escenarios — con la idea de separar vistas por audiencia y usar escenarios para integrarlas.
-- **C4:** cuatro niveles de diagrama — contexto (sistema y externos), contenedores, componentes y código; cada nivel muestra lo relevante para una audiencia. "C4 es una notación, no un proceso" ([FAQ](https://c4model.com/abstractions/faq)).
-- **arc42:** plantilla de 12 secciones (objetivos, restricciones, contexto, bloques, runtime, despliegue, conceptos transversales, decisiones, calidad, riesgos, glosario).
-- **Views and Beyond (SEI):** documentar arquitectura con vistas y *viewpoints* seleccionados según las preocupaciones de los stakeholders; documentación de vistas, más allá de vistas y vistas de comportamiento.
-- **ATAM:** evaluación de compromisos arquitectónicos por escenarios de calidad, con stakeholders; outputs: riesgos, puntos de sensibilidad, trade-offs, escenarios priorizados.
-- **Architecture haiku:** resumen ultra-corto (contexto, objetivos, restricciones, decisiones clave, riesgos) que cualquiera puede leer en minutos; se usa para alinear y como puerta de entrada, no como descripción completa.
+## What it prescribes
+- **4+1 (Kruchten):** five views — logical, process, development, physical, and scenarios — with the idea of separating views by audience and using scenarios to integrate them.
+- **C4:** four diagram levels — context (system and external), containers, components, and code; each level shows what is relevant to an audience. "C4 is a notation, not a process" ([FAQ](https://c4model.com/abstractions/faq)).
+- **arc42:** 12-section template (objectives, constraints, context, building blocks, runtime, deployment, cross-cutting concepts, decisions, quality, risks, glossary).
+- **Views and Beyond (SEI):** document architecture with views and *viewpoints* selected according to stakeholder concerns; view documentation, beyond views, and behavior views.
+- **ATAM:** evaluation of architectural tradeoffs through quality scenarios, with stakeholders; outputs: risks, sensitivity points, trade-offs, prioritized scenarios.
+- **Architecture haiku:** ultra-short summary (context, objectives, constraints, key decisions, risks) that anyone can read in minutes; used for alignment and as an entry point, not as a complete description.
 ```
   sources: "https://c4model.com/abstractions/faq"
   sources: "https://www.banandre.com/blog/the-c4-model-in-practice-does-it-actually-improve-architecture-communication"
   sources: "https://quietgridlabs.com/c4/arc42"
   sources: "https://quality.arc42.org/articles/quality-models"
-  title: "Marcos de arquitectura (4+1, C4, arc42, Views and Beyond, ATAM)"
+  title: "Architecture frameworks (4+1, C4, arc42, Views and Beyond, ATAM)"
 }

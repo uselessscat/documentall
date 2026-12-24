@@ -1,47 +1,47 @@
 selfdoc::ideation::tool contracts {
   _nid: n_602c4a6a4ae88cbc5c409d2de61afd72
-  _hash: h1_9e158f00de880c5fe67546c25e9eaaf9
-  _ack: h2_ad3f5a96eb9d270c0df60b1a861d90b9
+  _hash: h1_94ec277c7b21ddd02ff144ddfc766dd3
+  _ack: h2_9d6a522f596a429134fc6942718c3e11
   adopt: ```
-## Qué robar
-- **Schema cerrado + validador en el punto de uso + reglas de evolución:** es el modelo a imitar por `documentall` (`specs schema`, `validate`, `apply`, `mv`). El contrato de una spec con un agente es `specs context <ID> --json`: determinista, versionado y validado.
-- **Identidad y números estables con deprecación explícita:** campos numerados y `reserved` en Protobuf; en `documentall`, identidad estable, ID canónico y alias, transiciones de estado y `supersedes`.
-- **El tooling rompe el build:** la regla no vive en un PDF, vive en el parser/validador/gate.
-- **Contract testing como test ejecutable entre partes:** `specs verify` + JUnit/CTRF es el análogo liviano; la validación de negocio la hace el código y los tests.
-- **Contratos referenciados como assets:** validar existencia y hash del contrato externo, no su semántica.
-- **Generación y docs derivadas:** clientes, validadores y docs de API salen del contrato; no se escriben a mano.
+## What to steal
+- **Closed schema + validator at point of use + evolution rules:** this is the model to imitate by `documentall` (`specs schema`, `validate`, `apply`, `mv`). The contract of a spec with an agent is `specs context <ID> --json`: deterministic, versioned, and validated.
+- **Stable identity and numbers with explicit deprecation:** numbered fields and `reserved` in Protobuf; in `documentall`, stable identity, canonical ID and aliases, state transitions and `supersedes`.
+- **Tooling breaks the build:** the rule doesn't live in a PDF, it lives in the parser/validator/gate.
+- **Contract testing as an executable test between parties:** `specs verify` + JUnit/CTRF is the lightweight analogue; business validation is done by code and tests.
+- **Contracts referenced as assets:** validate existence and hash of the external contract, not its semantics.
+- **Generation and derived docs:** clients, validators, and API docs come from the contract; they are not written by hand.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Drift spec-runtime:** el YAML de OpenAPI se actualiza "después" o nunca; primero cambian gateway y código ([Pontil](https://www.pontil.com/blog/openapi-spec-drift-why-your-contract-lies-before-your); [DEV](https://dev.to/smeetgohel/postman-collections-vs-openapi-specs-which-scales-as-a-source-of-truth-1eg4), opinión; sin estudio de tasa).
-- **JSON Schema no expresa negocio:** valida forma, no que el usuario exista, ni invariantes, ni autorización ([jsoning](https://jsoning.com/blog/json-schema-a-powerful-tool-for-making-apis-more-reliable-but-not-without-limitations)).
-- **GraphQL schema-first:** mantener SDL y resolvers sincronizados "se vuelve imposible" en schemas grandes sin codegen ([Prisma](https://prisma.org.cn/blog/the-problems-of-schema-first-graphql-development-x1mn4cb0tyl3)); el schema no dice costo, permisos ni paginación ([Ben Morris](https://www.ben-morris.com/graphql-will-not-solve-your-api-design-problems)).
-- **Contract testing tiene costo:** requiere compra de ambos lados, broker y estados; verifica interacciones declaradas, no la lógica de negocio ([reseña](https://www.qable.io/knowledge-hub/tools/pact)).
-- **DB:** el esquema real son las migraciones; todo DDL o diagrama paralelo driftea ([DEV](https://dev.to/abda_net/database-schema-drift-why-your-docs-are-always-wrong-4805)).
-- **El contrato no captura intención:** describe la interfaz, no por qué existe ni qué obligación legal cubre; eso queda en FR/ADR.
+## Criticisms and failures
+- **Spec-runtime drift:** the OpenAPI YAML is updated "afterwards" or never; gateway and code change first ([Pontil](https://www.pontil.com/blog/openapi-spec-drift-why-your-contract-lies-before-your); [DEV](https://dev.to/smeetgohel/postman-collections-vs-openapi-specs-which-scales-as-a-source-of-truth-1eg4), opinion; no rate study).
+- **JSON Schema does not express business logic:** it validates shape, not whether the user exists, nor invariants, nor authorization ([jsoning](https://jsoning.com/blog/json-schema-a-powerful-tool-for-making-apis-more-reliable-but-not-without-limitations)).
+- **GraphQL schema-first:** keeping SDL and resolvers in sync "becomes impossible" in large schemas without codegen ([Prisma](https://prisma.org.cn/blog/the-problems-of-schema-first-graphql-development-x1mn4cb0tyl3)); the schema does not state cost, permissions, or pagination ([Ben Morris](https://www.ben-morris.com/graphql-will-not-solve-your-api-design-problems)).
+- **Contract testing has a cost:** it requires buy-in from both sides, a broker, and states; it verifies declared interactions, not business logic ([review](https://www.qable.io/knowledge-hub/tools/pact)).
+- **DB:** the real schema is migrations; any parallel DDL or diagram drifts ([DEV](https://dev.to/abda_net/database-schema-drift-why-your-docs-are-always-wrong-4805)).
+- **The contract does not capture intent:** it describes the interface, not why it exists or what legal obligation it covers; that remains in FR/ADR.
 ```
   description: ```
-La "captura que sí se verifica": esquemas que describen las promesas entre componentes o sistemas y que tienen **parser, validador y consumidor real** (generadores de clientes, gateways, codegen, runtime). Incluye **OpenAPI** (HTTP), **AsyncAPI** (eventos/mensajería), **Protobuf/IDL** (gRPC y binarios), **JSON Schema**, **GraphQL SDL**, **contract testing** (**Pact**) y **migraciones de base de datos** como contrato real.
+The "capture that is actually verified": schemas that describe the promises between components or systems and that have a **parser, validator, and real consumer** (client generators, gateways, codegen, runtime). Includes **OpenAPI** (HTTP), **AsyncAPI** (events/messaging), **Protobuf/IDL** (gRPC and binaries), **JSON Schema**, **GraphQL SDL**, **contract testing** (**Pact**), and **database migrations** as a real contract.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Alta: schemas legibles por máquina, validadores, codegen, JSON. |
-| Git-diff-first | Alta: texto versionado, cambios localizados; JSON Schema algo verboso. |
-| Trazabilidad dura | Alta: validación en el punto de uso y reglas de evolución; sin cobertura documental. |
-| Cercanía | Alta como **modelo conceptual y de enforcement**; no como formato de spec. |
+| Agent-first | High: machine-readable schemas, validators, codegen, JSON. |
+| Git-diff-first | High: versioned text, localized changes; JSON Schema somewhat verbose. |
+| Hard traceability | High: validation at point of use and evolution rules; no documentation coverage. |
+| Proximity | High as a **conceptual and enforcement model**; not as a spec format. |
 
-**Conclusión:** los contratos son el caso más sano de captura porque el consumidor y el validador están en el flujo. Copiar ese patrón: schema cerrado, validación en el punto de uso, reglas de evolución y gate. En `documentall`: `specs schema --json` como contrato consumible, `apply` validando el corpus resultante, y assets de contrato validados por existencia y hash.
+**Conclusion:** contracts are the healthiest case of capture because the consumer and validator are in the flow. Copy that pattern: closed schema, validation at point of use, evolution rules, and gate. In `documentall`: `specs schema --json` as a consumable contract, `apply` validating the resulting corpus, and contract assets validated by existence and hash.
 ```
   mechanics: ```
-## Mecánica / Qué prescribe
-- **OpenAPI:** describe endpoints HTTP, parámetros, request/response y schemas; codegen de clientes y servidores; validadores y linters; base para gateways y contract testing.
-- **AsyncAPI:** canales, mensajes, schemas y bindings para eventos (Kafka, AMQP, WebSockets).
-- **Protobuf/IDL:** mensajes con campos numerados; reglas de evolución (no cambiar números, `reserved` para borrar o no reusar), compatibilidad backward/forward; `protoc` y tooling que rompe el build si las violás ([protobuf.dev](https://protobuf.dev/programming-guides/proto3/); [evolución](https://protobuf.com/advanced/schema-evolution)).
-- **JSON Schema:** validación de forma y restricciones (`required`, `enum`, `pattern`, `if/then`, `oneOf`); estándar con implementaciones en todos los lenguajes.
-- **GraphQL SDL:** schema tipado de queries/mutations/subscriptions; codegen y validación; schema-first vs code-first.
-- **Pact:** contract testing consumidor-proveedor; contratos de interacción verificados en CI contra el proveedor; broker para versiones y estados.
-- **DB:** las migraciones versionadas son el schema real; el DDL o diagrama paralelo driftea.
+## Mechanics / What it prescribes
+- **OpenAPI:** describes HTTP endpoints, parameters, request/response and schemas; client and server codegen; validators and linters; basis for gateways and contract testing.
+- **AsyncAPI:** channels, messages, schemas, and bindings for events (Kafka, AMQP, WebSockets).
+- **Protobuf/IDL:** messages with numbered fields; evolution rules (don't change numbers, `reserved` for deleting or not reusing), backward/forward compatibility; `protoc` and tooling that breaks the build if you violate them ([protobuf.dev](https://protobuf.dev/programming-guides/proto3/); [evolution](https://protobuf.com/advanced/schema-evolution)).
+- **JSON Schema:** validation of shape and constraints (`required`, `enum`, `pattern`, `if/then`, `oneOf`); standard with implementations in every language.
+- **GraphQL SDL:** typed schema for queries/mutations/subscriptions; codegen and validation; schema-first vs code-first.
+- **Pact:** consumer-provider contract testing; interaction contracts verified in CI against the provider; broker for versions and states.
+- **DB:** versioned migrations are the real schema; parallel DDL or diagram drifts.
 ```
   sources: "https://protobuf.dev/programming-guides/proto3/"
   sources: "https://protobuf.com/advanced/schema-evolution"
@@ -56,5 +56,5 @@ La "captura que sí se verifica": esquemas que describen las promesas entre comp
   sources: "https://json-schema.org/"
   sources: "https://spec.openapis.org/oas/latest.html"
   sources: "https://www.asyncapi.com/docs"
-  title: "Contratos e interfaces (OpenAPI, AsyncAPI, Protobuf, JSON Schema, GraphQL, Pact)"
+  title: "Contracts and interfaces (OpenAPI, AsyncAPI, Protobuf, JSON Schema, GraphQL, Pact)"
 }

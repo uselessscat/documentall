@@ -1,44 +1,44 @@
 selfdoc::ideation::tool cosmograph {
   _nid: n_f7259670137fb25eb371620b131fd884
-  _hash: h1_f973273bc13048de75928f5f348f58a4
+  _hash: h1_c4ac3e0a8d5fbb07631a4adfd6fb17fe
   adopt: ```
-## Qué robar
-- **Ideas de rendimiento GPU** y de exploración con filtros/histogramas si el corpus creciera a decenas o cientos de miles de nodos.
-- **Selección y crossfilter** como patrón de UI para acotar vistas grandes.
-- Su benchmark de fuerzas GPU como referencia si Sigma/Graphology dejan de alcanzar.
+## What to steal
+- **GPU performance ideas** and exploration with filters/histograms if the corpus were to grow to tens or hundreds of thousands of nodes.
+- **Selection and crossfilter** as a UI pattern for narrowing large views.
+- Its GPU forces benchmark as a reference if Sigma/Graphology stop being enough.
 ```
   avoid: ```
-## Qué evitar
-- **Licencia de la capa Cosmograph**: `＠cosmograph/*` es CC BY-NC 4.0; un proyecto MIT no debería incorporarla sin revisión. El motor `cosmos.gl` sí es MIT, pero es más bajo nivel.
-- **Sobredimensionar**: para 4.400 nodos/8.400 aristas no aporta frente a Sigma; añade complejidad y estilo visual de “nube de puntos”.
-- **3D y layout continuo por defecto**: más desorientación y costo de GPU para un grafo de conocimiento tipado.
-- **Usarlo para tarjetas, tablas o búsqueda**: no cubre el flujo de exploración de objetos.
-- **Asumir que el grafo GPU verifica cobertura o integridad**: sigue siendo solo una vista.
+## What to avoid
+- **Cosmograph layer license**: `＠cosmograph/*` is CC BY-NC 4.0; an MIT project should not incorporate it without review. The `cosmos.gl` engine is MIT, but it is lower-level.
+- **Over-dimensioning**: for 4,400 nodes/8,400 edges it doesn't add value over Sigma; it adds complexity and a "point cloud" visual style.
+- **3D and continuous layout by default**: more disorientation and GPU cost for a typed knowledge graph.
+- **Using it for cards, tables, or search**: it doesn't cover the object exploration flow.
+- **Assuming the GPU graph verifies coverage or integrity**: it is still just a view.
 ```
   description: ```
-**cosmos.gl** es un motor MIT de simulación de fuerzas y renderizado GPU para cientos de miles/millones de puntos y enlaces. **Cosmograph** es su capa superior (app y librería `＠cosmograph/*`) para exploración visual, con histogramas, selección y filtros; esa capa superior está licenciada **CC BY-NC 4.0** (no comercial).
+**cosmos.gl** is an MIT engine for force simulation and GPU rendering for hundreds of thousands/millions of points and links. **Cosmograph** is its upper layer (app and library `＠cosmograph/*`) for visual exploration, with histograms, selection, and filters; that upper layer is licensed **CC BY-NC 4.0** (non-commercial).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | No aplica: render GPU para cliente. |
-| Git-diff-first | No aplica: vista efímera. |
-| Trazabilidad dura | No aplica. |
-| Cercanía | Media-baja como alternativa; **bloqueada** para la capa Cosmograph por licencia no comercial. |
+| Agent-first | Not applicable: GPU render for the client. |
+| Git-diff-first | Not applicable: ephemeral view. |
+| Hard traceability | Not applicable. |
+| Proximity | Medium-low as an alternative; **blocked** for the Cosmograph layer due to its non-commercial license. |
 
-**Conclusión:** no adoptar Cosmograph. Si algún día el corpus escala a >100.000 nodos y se necesita GPU, evaluar `cosmos.gl` (MIT) por separado; con el tamaño y la semántica de `documentall`, Sigma + graphology (o Cytoscape) son suficientes. No agregar 3D ni hairball por defecto.
+**Conclusion:** do not adopt Cosmograph. If the corpus ever scales to >100,000 nodes and GPU is needed, evaluate `cosmos.gl` (MIT) separately; with the size and semantics of `documentall`, Sigma + graphology (or Cytoscape) are sufficient. Do not add 3D or hairball by default.
 ```
   mechanics: ```
-## Mecánica
-- Simulación de fuerzas en GPU y render WebGL; layout continuo con muchos puntos y enlaces.
-- La librería Cosmograph añade histogramas, leyendas, selección por rectángulo, filtros cruzados y timeline.
-- Existe versión app y bindings JS/React; cosmos.gl está incubado en OpenJS.
-- Según su documentación, está orientado a más de 50.000 puntos/1M+ enlaces; no es un modelo de grafo tipado con roles.
+## Mechanics
+- GPU force simulation and WebGL rendering; continuous layout with many points and links.
+- The Cosmograph library adds histograms, legends, rectangle selection, cross-filters, and a timeline.
+- There is an app version and JS/React bindings; cosmos.gl is incubated in OpenJS.
+- According to its documentation, it is aimed at more than 50,000 points/1M+ links; it is not a typed graph model with roles.
 ```
   sources: "https://cosmograph.app/licensing"
   sources: "https://cosmograph.app/docs-lib/comparison/"
   sources: "https://github.com/cosmosgl/graph"
   sources: "https://www.sigmajs.org/compare/feature-comparison"
   sources: "http://cosmograph.app/library/benchmark/"
-  title: "Cosmograph y cosmos.gl"
+  title: "Cosmograph and cosmos.gl"
 }

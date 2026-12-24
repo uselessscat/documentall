@@ -1,30 +1,30 @@
 selfdoc::user::cli view {
   _nid: n_65b4fa5746c29eb59281224d8ff06bc0
-  _hash: h1_d30a788fec0158589cdf033f5a11f732
-  arguments: "Sin argumentos posicionales."
+  _hash: h1_5c4dbc28f4c9f3ef4261aa0a23a77333
+  arguments: "No positional arguments."
   command: "view"
   description: ```
-Sirve el visor embebido escuchando solo en `127.0.0.1`. Es de solo lectura salvo con `--edit`; en ese caso la URL incluye el token de escritura, que debe tratarse como contraseña mientras el servidor esté activo. El visor envía las mismas operaciones que `apply`/`ack`, previsualiza diff, diagnósticos y acuses pendientes, y escribe solo tras confirmación; nunca hace commit ni acusa por su cuenta. Rutas principales: `GET /api/session`, `GET /api/export`, `GET /api/model`, `GET /asset/<path>`, `POST /api/ops`, `POST /api/ack` y `POST /api/changes/<id>/confirm`. Códigos de salida: 0 operación normal o servidor iniciado correctamente; 1 error de dominio en rutas de escritura o grafo inválido; 2 uso o E/S.
+Serves the embedded viewer listening only on `127.0.0.1`. It is read-only unless `--edit` is used; in that case the URL includes the write token, which must be treated as a password while the server is active. The viewer sends the same operations as `apply`/`ack`, previews the diff, diagnostics, and pending acknowledgements, and writes only after confirmation; it never commits or acknowledges on its own. Main routes: `GET /api/session`, `GET /api/export`, `GET /api/model`, `GET /asset/<path>`, `POST /api/ops`, `POST /api/ack`, and `POST /api/changes/<id>/confirm`. Exit codes: 0 normal operation or server started successfully; 1 domain error on write routes or invalid graph; 2 usage or I/O.
 ```
   examples: ````
-Abrir el visor de solo lectura en un puerto fijo y sin navegador:
+Open the read-only viewer on a fixed port without a browser:
 
 ```bash
 dall --root docs-dall view --port 8787 --no-open --json
 ```
 ````
   examples: ````
-Iniciar el modo de edición:
+Start edit mode:
 
 ```bash
 dall --root docs-dall view --edit --no-open
 ```
 ````
-  options: "--edit: habilita la edición desde el visor y añade el token de escritura a la URL."
-  options: "--port N: puerto local; por defecto se elige uno efímero."
-  options: "--no-open: imprime la URL sin abrir el navegador."
-  options: "--as-of YYYY-MM-DD: fecha de referencia usada por el visor."
-  options: "--json: emite la URL, puerto, modo de edición y token en `data`."
-  title: "Comando view"
+  options: "--edit: enables editing from the viewer and adds the write token to the URL."
+  options: "--port N: local port; an ephemeral one is chosen by default."
+  options: "--no-open: prints the URL without opening the browser."
+  options: "--as-of YYYY-MM-DD: reference date used by the viewer."
+  options: "--json: emits the URL, port, edit mode, and token in `data`."
+  title: "view command"
   usage: "dall view [--edit] [--port N] [--no-open] [--as-of DATE]"
 }

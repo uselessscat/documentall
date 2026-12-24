@@ -1,40 +1,40 @@
 selfdoc::requirements::requirement query-context {
   _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
-  _hash: h1_ad53369fa154e21795c6c452bc2eaa3a
-  _ack: h2_826921d73b4a178028ac0b0d33401d7d
+  _hash: h1_e4ac9bd4423a2b28a12698f292de11ad
+  _ack: h2_10935b92afbc1bd5149cf316a4ecf9b9
   category: functional
   derives_from: @bounded-context
   description: ```
-context ID entrega el cierre mínimo determinista de un nodo para agentes: el nodo, su padre, ACs, restricciones, diagramas, fuentes externas y huecos de cobertura en orden estable, junto con el bloque de identidad que incluye subtree_hash, ack y ack_status. La salida respeta --max-bytes; si el contenido no cabe, marca incomplete y enumera explícitamente lo omitido en omitted en lugar de truncar en silencio. Los errores de fuentes o de cobertura se muestran como diagnóstico o estado sin impedir la lectura del nodo. El flujo de trabajo del agente es context o get para leer subtree_hash, luego ack con ese valor y finalmente check --strict.
+context ID delivers the minimal deterministic closure of a node for agents: the node, its parent, ACs, constraints, diagrams, external sources, and coverage gaps in stable order, together with the identity block including subtree_hash, ack, and ack_status. The output respects --max-bytes; if the content does not fit, it marks incomplete and explicitly lists what was omitted in omitted instead of silently truncating. Source or coverage errors are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
 ```
   priority: must
   status: approved
-  title: "Contexto mínimo por nodo con presupuesto de bytes"
+  title: "Minimal per-node context with byte budget"
   verification: test
 
   selfdoc::requirements::ac query-context-1 {
     _nid: n_783e04640b61bb5b48d933c8b7559ca6
-    _hash: h1_d9aafe20d10d3625b83d6c82071f052c
+    _hash: h1_a5de192487bcb57306a4aba945ddd227
     description: ```
-Dado un ID existente, context devuelve un cierre mínimo y determinista en orden estable con el nodo, padre, ACs, restricciones, diagramas, fuentes y huecos, y el bloque de identidad con subtree_hash, ack y ack_status.
+Given an existing ID, context returns a minimal deterministic closure in stable order with the node, parent, ACs, constraints, diagrams, sources, and gaps, and the identity block with subtree_hash, ack, and ack_status.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac query-context-2 {
     _nid: n_bb4d65000d70422f9ab15b0e519f0e99
-    _hash: h1_567fae5a51c4d2159c1933080aa04ab0
+    _hash: h1_cb77e202facbc7c0cfb61f7fa3519cb2
     description: ```
-context respeta --max-bytes; cuando el contenido excede el presupuesto marca incomplete y lista en omitted lo que quedó fuera, sin truncamiento silencioso. Con el mismo proyecto y presupuesto la salida es idéntica.
+context respects --max-bytes; when the content exceeds the budget it marks incomplete and lists in omitted what was left out, with no silent truncation. With the same project and budget the output is identical.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac query-context-3 {
     _nid: n_79be90c4df4acadabcd57f20220bfcb0
-    _hash: h1_d0cc9057cccbe0231ff80e3653cbd50c
+    _hash: h1_c996cbe7ef371e489d24415df97cd3c1
     description: ```
-Los problemas de fuentes o cobertura aparecen como diagnóstico o estado sin impedir leer el nodo, y el flujo context, lectura de subtree_hash, ack --at y check --strict deja el nodo reconocido sin editar nada fuera del _ack.
+Source or coverage issues appear as a diagnostic or state without preventing reading the node, and the flow context, reading subtree_hash, ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
 ```
     status: approved
   }

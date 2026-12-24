@@ -1,16 +1,16 @@
 selfdoc::user::web::state write-success {
   _nid: n_78afb65be5c9af87da03ace8ec7e788f
-  _hash: h1_a096afb44c9f725877e2edb752a5bb5f
-  _ack: h2_e2f153948e48006ee8a5e4a69c5f6835
+  _hash: h1_f9998a10a15bf4ca06d732bb7dfc284c
+  _ack: h2_7f2587e8b36268177697a93272afaa7a
   description: ```
-Estado posterior a una confirmación correcta: el aviso `Written: <archivos>` aparece en un cartel descartable, el diálogo se cierra tras recargar el modelo y la ruta puede navegar al nodo creado o renombrado o al padre tras eliminar.
+State after a successful confirmation: the notice `Written: <archivos>` appears in a dismissible banner, the dialog closes after reloading the model, and the route can navigate to the created or renamed node or to the parent after deletion.
 ```
   kind: success
   recovery: ```
-No requiere recuperación; revisar el diff en Git y reconocer los nodos pendientes cuando corresponda. Si la recarga inmediata falla, el estado deriva a invalid-model con `Saved to disk`.
+Does not require recovery; review the diff in Git and acknowledge pending nodes when appropriate. If the immediate reload fails, the state shifts to invalid-model with `Saved to disk`.
 ```
-  title: "Cambio escrito"
+  title: "Change written"
   trigger: ```
-La confirmación del proposal respondió ok y la recarga del modelo terminó sin errores.
+The proposal confirmation responded ok and the model reload finished without errors.
 ```
 }

@@ -1,17 +1,17 @@
 selfdoc::user::web::action confirm-change {
   _nid: n_9fa88f7a28977540a7d4e4a64577e0bb
-  _hash: h1_2f63972460d92ec73a6cb89140e4ef77
-  _ack: h2_5fc72fc494f819a4a77eb36072645a77
+  _hash: h1_854e58ed6dc868053a4f83447d948efe
+  _ack: h2_1d0c5561e061034d17512ffcbc165b99
   description: ```
-Escribe en el árbol de trabajo exactamente los bytes producidos por la previsualización, sin editar `.dall` desde JavaScript.
+Writes to the working tree exactly the bytes produced by the preview, without editing `.dall` from JavaScript.
 ```
   effect: ```
-Envía la confirmación del `proposal_id`; si la revisión íntegra y los archivos afectados no cambiaron, escribe atómicamente y muestra el aviso `Written: ...`. Repetir la confirmación devuelve el primer resultado sin escribir dos veces y luego recarga el modelo.
+Sends the confirmation of the `proposal_id`; if the entire revision and the affected files did not change, it writes atomically and shows the `Written: ...` notice. Repeating the confirmation returns the first result without writing twice and then reloads the model.
 ```
   failure: ```
-Si algo cambió después de la previsualización responde 409 y no escribe; un proposal vencido o desconocido responde 410 `E-PROPOSAL-GONE`. Sin respuesta de red el resultado es incierto y se avisa que reintentar es seguro.
+If anything changed after the preview, it responds 409 and does not write; an expired or unknown proposal responds 410 `E-PROPOSAL-GONE`. Without a network response the result is uncertain and the user is warned that retrying is safe.
 ```
-  title: "Confirmar y escribir cambio"
-  trigger: "Clic en Write to working tree en el diálogo de cambio."
-  where: "Diálogo de previsualización de cambio."
+  title: "Confirm and write change"
+  trigger: "Click Write to working tree in the change dialog."
+  where: "Change preview dialog."
 }

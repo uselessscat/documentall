@@ -1,21 +1,21 @@
 selfdoc::user::web::action open {
   _nid: n_d6be75b4138847fe9be55588090076ac
-  _hash: h1_84782deac15b26730f20e24feef26fed
-  _ack: h2_0061ead14e94976cc71e878c79c41dd4
+  _hash: h1_93cd197455356c801c32a2cde5d03988
+  _ack: h2_46f176ce760640b7e304fcb72fa1a38a
   description: ```
-Abre una caja, un nodo del grafo, una referencia, un enlace de tabla, un resultado de la paleta o un nodo de la matriz y muestra su tarjeta única en el espacio de trabajo. Si el destino ya está abierto, va a su tarjeta en lugar de duplicarla.
+Opens a box, a graph node, a reference, a table link, a palette result, or a matrix node and shows its single card in the workspace. If the destination is already open, it goes to its card instead of duplicating it.
 ```
   effect: ```
-Abre la tarjeta en su lugar o enfoca la existente; los elementos ya abiertos se atenúan lentamente y lo vinculado permanece visible. En Explore actualiza el hash a `#/n/<ID>` conservando los filtros; en Traceability agrega `to=<ID>` cuando el destino está alcanzado.
+Opens the card in place or focuses the existing one; already open elements fade slowly and linked elements remain visible. In Explore it updates the hash to `#/n/<ID>` while preserving filters; in Traceability it adds `to=<ID>` when the destination is reached.
 ```
   failure: ```
-Si el ID del hash no existe en el modelo se muestra el aviso de que puede haber sido renombrado o eliminado, sin abandonar Explore. Un destino fuera de alcance en Traceability reinicia la traza desde ese nodo.
+If the hash ID does not exist in the model, a notice is shown that it may have been renamed or deleted, without leaving Explore. A destination out of scope in Traceability resets the trace from that node.
 ```
   input: ```
-Identificador del nodo o de la estructura que se quiere abrir. En Traceability un enlace fuera del alcance continúa la traza desde el destino.
+Identifier of the node or structure to open. In Traceability a link outside the scope continues the trace from the destination.
 ```
   shortcuts: "Enter"
-  title: "Abrir tarjeta o destino"
-  trigger: "Clic izquierdo en una caja, nodo del grafo, enlace o resultado; Enter sobre el elemento enfocado."
-  where: "Cajas, grafo, referencias y backlinks, tabla, detalle de matriz, cobertura y paleta."
+  title: "Open card or destination"
+  trigger: "Left-click a box, graph node, link, or result; Enter on the focused element."
+  where: "Boxes, graph, references and backlinks, table, matrix detail, coverage, and palette."
 }

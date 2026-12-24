@@ -1,49 +1,58 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
-  _hash: h1_73efb55055f89386cca7f186b12f282b
-  _ack: h2_08ca52592c268587073f970c9d9c4059
+  _hash: h1_4f519e61866e6ac6e1a6db614dc637c8
+  _ack: h2_e5089551eb4453adb55ded0c3380f415
   category: functional
   derives_from: @typed-documentation
   description: ```
-El perfil del proyecto se declara con nodos `_type`, `_field` y `_coverage` escritos en `.dall` en cualquier ruta del proyecto. El motor escanea todos los `.dall`, ignora directorios ocultos, `.git`, `target`, `node_modules` y symlinks, y clasifica cada raíz como definición de perfil o documento. `documentall.toml` solo contiene `name` y, opcionalmente, `ack_limit`; nunca declara tipos, campos ni cobertura. Las definiciones de perfil no llevan campos reservados de documento.
+The project profile is declared with `_type`, `_field`, and `_coverage` nodes written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`; it never declares types, fields, or coverage. Profile definitions carry no reserved document fields.
 ```
   priority: must
   status: approved
-  title: "Perfil declarativo en .dall"
+  title: "Declarative profile in .dall"
   verification: test
 
   selfdoc::requirements::ac lang-profile-1 {
     _nid: n_6db8abf96bfb7732d978d655d275f8d5
-    _hash: h1_31bd134647b28c804587b0062faa4767
+    _hash: h1_f92c08816f427ab37133cbf306392139
     description: ```
-`documentall.toml` exige `name` no vacío y acepta `ack_limit` entero positivo; claves desconocidas o valores inválidos fallan con E-PROFILE-INVALID y archivo ausente con E-PROFILE-MISSING.
+`documentall.toml` requires a non-empty `name` and accepts a positive integer `ack_limit`; unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-profile-2 {
     _nid: n_b9ed851c0a56226d9e2007bef3819f07
-    _hash: h1_a89a5e396160fea2cf2acd444496afed
+    _hash: h1_82ea3dc9d78c623b0e3608ab511f660d
     description: ```
-Un archivo no mezcla definiciones de perfil con nodos de documento y no requiere una carpeta reservada para ubicar tipos o cobertura.
+A file does not mix profile definitions with document nodes and does not require a reserved folder to locate types or coverage.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-profile-3 {
     _nid: n_6599bf43ba9b7188d414cd74380eb9a0
-    _hash: h1_a7791806b6b003ef7ca4ac29444e4541
+    _hash: h1_0cedb291f7ae4f1f60d8cc89dce31cc7
     description: ```
-Los tipos declaran `label`, `child:` repetible y campos mediante `_field` con `kind` obligatorio y atributos `required`, `many`, `values`, `target`, `role` y `acyclic` validados según su tipo.
+Types declare `label`, repeatable `child:`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-profile-4 {
     _nid: n_16d8441b4dabf7f74e7bd29c42e9de14
-    _hash: h1_cd394e90085c56680fb6b7a2039d6370
+    _hash: h1_57acce444d72610f7e3c14b11d443ddb
     description: ```
-Los tipos de campo disponibles incluyen string, prose, scalar, enum, date, number, bool, asset, ref y external, y cada valor se valida contra el tipo declarado.
+The available field types include string, prose, scalar, enum, date, number, bool, asset, ref, and external, and each value is validated against the declared type.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-profile-5 {
+    _nid: n_f4ddf437dfedcd19cfaf566a27342f56
+    _hash: h1_208b6d7fafd2464f8bb67fa2cbca00df
+    description: ```
+A prose field can declare `format` with a registered format (`markdown` by default, `text`, or `code`); an unknown or repeated format, or one on another field type, fails with the profile error. The format does not alter stored text or hashes: each output associates it with its own presentation strategy.
 ```
     status: approved
   }

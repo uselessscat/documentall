@@ -1,50 +1,50 @@
 selfdoc::requirements::requirement lang-canonical {
   _nid: n_f351b65c855c56e03b0badfc71d233ca
-  _hash: h1_95d27facbf4ceeb21aa1faaa637d131a
-  _ack: h2_7ecf7dccc1f1daa1fe7a7b891a2f0acc
+  _hash: h1_906d6959cae9178c6421061de7bb084f
+  _ack: h2_541b7636459a1672e74f2d7bf4d2db7a
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
   description: ```
-Un único serializador produce la forma canónica de cada `.dall`: UTF-8 sin BOM, LF, un salto final, indentación de dos espacios, imports ordenados, campos reservados primero y claves no reservadas en orden lexicográfico, valores repetidos agrupados y prosa con valla ajustada. `fmt --check` es un gate que falla con E-FMT-NONCANONICAL ante cualquier archivo que difiera, y `fmt --write` reescribe atómicamente solo los archivos no canónicos después de validar el modelo y los hashes.
+A single serializer produces the canonical form of each `.dall`: UTF-8 without BOM, LF, one trailing newline, two-space indentation, sorted imports, reserved fields first, and non-reserved keys in lexicographic order, repeated values grouped, and prose with an adjusted fence. `fmt --check` is a gate that fails with E-FMT-NONCANONICAL on any file that differs, and `fmt --write` atomically rewrites only non-canonical files after validating the model and hashes.
 ```
   priority: must
   status: approved
-  title: "Formato canónico y comando fmt"
+  title: "Canonical format and fmt command"
   verification: test
 
   selfdoc::requirements::ac lang-canonical-1 {
     _nid: n_357cb89f03543cc8f5c7c9f15fd7c0ad
-    _hash: h1_f747f329094d3789b449ad325a7382f3
+    _hash: h1_075b5a5ca60c4e8a5b890755baa85687
     description: ```
-La serialización es idempotente y preserva el orden semántico de hijos y de valores repetidos, sin mover el `h2_` de ningún nodo.
+Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-canonical-2 {
     _nid: n_d2cbf46771a0b8d0b55720e8f6002d11
-    _hash: h1_6260e734ef9041e2831bac5282ff6655
+    _hash: h1_0123c32ddcecd55d2a1bee2f6aaf0858
     description: ```
-`fmt --check` no escribe y devuelve E-FMT-NONCANONICAL por cada archivo no canónico; `fmt --write` solo reescribe los archivos que difieren y devuelve el diff resultante.
+`fmt --check` does not write and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-canonical-3 {
     _nid: n_aa75323b9c3bd13bad1bae3040504c1a
-    _hash: h1_26a713121dfaafe85015634136107a0d
+    _hash: h1_dfdc08c0093493c19bd80e9d74277cbc
     description: ```
-`fmt` exige exactamente uno de `--check` o `--write`, valida antes de formatear y aplica el formato tanto a documentos como a definiciones de perfil.
+`fmt` requires exactly one of `--check` or `--write`, validates before formatting, and applies formatting to both documents and profile definitions.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-canonical-4 {
     _nid: n_e0dfa346d1563777f37a14d27810e99b
-    _hash: h1_654e41f3eb4cb190559ff469cf96bba8
+    _hash: h1_af7ae15ac0acea44d8a1ff4dd49e25ac
     description: ```
-La prosa calcula la valla como `max(3, 1 + racha máxima de backticks al inicio de línea)` y normaliza CRLF a LF preservando el contenido literal.
+Prose computes the fence as `max(3, 1 + longest run of backticks at the start of a line)` and normalizes CRLF to LF while preserving literal content.
 ```
     status: approved
   }

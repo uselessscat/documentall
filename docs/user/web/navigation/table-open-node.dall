@@ -1,19 +1,19 @@
 selfdoc::user::web::navigation table-open-node {
   _nid: n_fac2c16d8dac2dad5d45b02852b7c92e
-  _hash: h1_a54bb8125855ea1c9edd5cfb71b92838
+  _hash: h1_0ec4c2b57af3720e2d8ec52af728ed70
   description: ```
-Seguir el enlace de ID o una referencia de una fila de la tabla abre ese nodo en la vista Explore, manteniendo el filtro y el orden actuales en la query.
+Following the ID link or a reference in a table row opens that node in the Explore view, keeping the current filter and sort in the query.
 ```
   fallback: @table
   from: @table
   path: "Table"
-  path: "Fila del nodo"
-  path: "Enlace de ID o referencia"
-  title: "Abrir un nodo desde Table"
+  path: "Node row"
+  path: "ID link or reference"
+  title: "Open a node from Table"
   to: @explore
-  trigger: "Clic en el enlace de la fila o Enter sobre él."
+  trigger: "Click the row link or press Enter on it."
   url_behavior: ```
-El hash pasa a `#/n/<ID>` conservando los parámetros de la tabla; la tarjeta se abre en Explore.
+The hash changes to `#/n/<ID>` while preserving the table parameters; the card opens in Explore.
 ```
   via: @open
 }

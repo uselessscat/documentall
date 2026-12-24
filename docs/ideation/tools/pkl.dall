@@ -1,47 +1,47 @@
 selfdoc::ideation::tool pkl {
   _nid: n_b0364ed0d0b5bc3aa925fe92375950b1
-  _hash: h1_f90525557b826cf7c061e8df08faa0fa
-  _ack: h2_994e03cc4d14842e6aa36304e6897148
+  _hash: h1_2782d075c4c11c58ad1ce029c39a4db0
+  _ack: h2_1e9634ea1ca9dfed6a16cc6d91b3dcbb
   adopt: ```
-## Qué robar
-- **Clases + constraints con errores de calidad**: cada violación muestra la expresión, el valor y la pila de archivos/líneas. Es el estándar de diagnóstico al que debería aspirar documentall.
-- **Renderers como abstracción separada del modelo** (`output.renderer`): confirma que el render puede ser una etapa posterior, no parte del formato.
-- **`pkl test` para schemas**: tests sobre el propio modelo de datos; documentall puede tener `specs test` o tests de schema.
-- **Sandbox de evaluación** (`--allowed-modules/resources`): idea para cuando existan reglas/plugins.
-- **Bindings y codegen**: `specs schema --json` es el equivalente mínimo para que agentes y herramientas consuman el modelo tipado.
-- **Inmutabilidad y composición** (`amends`): útil para plantillas de nodos y defaults.
+## What to steal
+- **Classes + constraints with quality errors**: each violation shows the expression, the value, and the file/line stack. It is the diagnostic standard that documentall should aspire to.
+- **Renderers as an abstraction separate from the model** (`output.renderer`): confirms that rendering can be a later stage, not part of the format.
+- **`pkl test` for schemas**: tests on the data model itself; documentall can have `specs test` or schema tests.
+- **Evaluation sandbox** (`--allowed-modules/resources`): idea for when rules/plugins exist.
+- **Bindings and codegen**: `specs schema --json` is the minimal equivalent for agents and tools to consume the typed model.
+- **Immutability and composition** (`amends`): useful for node templates and defaults.
 ```
   avoid: ```
-## Qué evitar
-- **Orientado a generar configuración**: el resultado es un valor evaluado, no un store de instancias con identidad y referencias mutables.
-- **Sin identidad, orden ni relaciones**: como CUE, no hay "este objeto existe, se referencia y se edita"; los campos de un objeto no tienen orden documental significativo.
-- **Inmutabilidad**: editar un documento implica reescribir el valor; no hay operaciones estructuradas sobre instancias persistentes.
-- **Peso JVM**: el runtime principal es JVM/Kotlin; documentall es Rust.
-- **No es formato documental**: no modela prosa, secciones, contenido ordenado ni publicación.
+## What to avoid
+- **Oriented toward generating configuration**: the result is an evaluated value, not a store of instances with identity and mutable references.
+- **No identity, order, or relationships**: like CUE, there is no "this object exists, is referenced, and is edited"; an object's fields have no meaningful document order.
+- **Immutability**: editing a document means rewriting the value; there are no structured operations on persistent instances.
+- **JVM weight**: the main runtime is JVM/Kotlin; documentall is Rust.
+- **Not a documentation format**: it doesn't model prose, sections, ordered content, or publishing.
 ```
   description: ```
-Lenguaje de configuración tipado de Apple. Combina un lenguaje con clases, propiedades, herencia por `amends`/`extends`, constraints y renderers extensibles, pensado para generar configuración estática (JSON, YAML, PCF, XML, plist, etc.) y para embeberse como librería en aplicaciones (JVM/Kotlin, Go, Python).
+Typed configuration language from Apple. Combines a language with classes, properties, inheritance via `amends`/`extends`, constraints, and extensible renderers, designed to generate static configuration (JSON, YAML, PCF, XML, plist, etc.) and to be embedded as a library in applications (JVM/Kotlin, Go, Python).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: sintaxis clara y errores excelentes; sin CLI de instancias ni MCP. |
-| Git-diff-first | Media: formato canónico, pero no pensado para edición de documentos. |
-| Trazabilidad dura | Media: constraints y tests de schema; sin links ni cobertura. |
-| Cercanía | Baja-media: referencia para **constraints/diagnósticos** y **renderers**; no para formato. |
+| Agent-first | Medium: clear syntax and excellent errors; no instance CLI or MCP. |
+| Git-diff-first | Medium: canonical format, but not designed for document editing. |
+| Hard traceability | Medium: constraints and schema tests; no links or coverage. |
+| Closeness | Low-medium: reference for **constraints/diagnostics** and **renderers**; not for a format. |
 
-**Conclusión:** incluir Pkl en la comparativa de lenguajes de schema (junto a CUE); no usarlo como formato fuente. Robar la calidad de diagnósticos y la separación renderer/modelo.
+**Conclusion:** include Pkl in the schema-language comparison (alongside CUE); don't use it as a source format. Steal the diagnostic quality and the renderer/model separation.
 ```
   mechanics: ```
-## Mecánica
-- **Objetos tipados**: `class Bird { name: String; lifespan: Int }`; `new Bird { ... }`; un objeto tipado no admite propiedades nuevas; `amends`/`extends` permiten componer/heredar.
-- **Constraints**: `name: String(length >= 3)`, lambdas `(s) -> ...`, restricciones compuestas; error de evaluación con valor, expresión y traza de archivos/líneas.
-- **Valores**: `String`, `Int`, `Float`, `Boolean`, `Duration`, `DataSize`, `List`, `Map`, `Listing`, `Dynamic`, `Typed`, `Regex`, etc.; `null`/nullable.
-- **Renderers**: `output { value = ...; renderer = new YamlRenderer { converters { ... } } }`; `ValueRenderer` extensible; renderers estándar para JSON/YAML/XML/plist/properties/protobuf/textproto/PCF.
-- **Módulos y paquetes**: `module`, imports, dependencias remotas (HTTPS), `pkl eval`, `pkl test` (con reportes JUnit), `pkl repl`, `pkl format`.
-- **Sandbox**: `--allowed-modules`, `--allowed-resources` limitan lecturas.
-- **Bindings**: codegen y runtime para JVM/Kotlin, Go, Python; inmutabilidad de valores.
-- **Sintaxis**: parecida a un lenguaje de programación con `=` y llaves; strings multilínea; comentarios `//`.
+## Mechanics
+- **Typed objects**: `class Bird { name: String; lifespan: Int }`; `new Bird { ... }`; a typed object doesn't allow new properties; `amends`/`extends` let you compose/inherit.
+- **Constraints**: `name: String(length >= 3)`, lambdas `(s) -> ...`, composite restrictions; evaluation error with value, expression, and file/line trace.
+- **Values**: `String`, `Int`, `Float`, `Boolean`, `Duration`, `DataSize`, `List`, `Map`, `Listing`, `Dynamic`, `Typed`, `Regex`, etc.; `null`/nullable.
+- **Renderers**: `output { value = ...; renderer = new YamlRenderer { converters { ... } } }`; extensible `ValueRenderer`; standard renderers for JSON/YAML/XML/plist/properties/protobuf/textproto/PCF.
+- **Modules and packages**: `module`, imports, remote dependencies (HTTPS), `pkl eval`, `pkl test` (with JUnit reports), `pkl repl`, `pkl format`.
+- **Sandbox**: `--allowed-modules`, `--allowed-resources` restrict reads.
+- **Bindings**: codegen and runtime for JVM/Kotlin, Go, Python; value immutability.
+- **Syntax**: similar to a programming language with `=` and braces; multiline strings; `//` comments.
 ```
   sources: "https://pkl-lang.org/main/current/language-reference/index.html"
   sources: "https://pkl-lang.org/blog/introducing-pkl.html"

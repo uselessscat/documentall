@@ -1,18 +1,18 @@
 selfdoc::user::web::element split-divider {
   _nid: n_54dfca0ab80e4ecf5a203ad2b74e6c1f
-  _hash: h1_62cc9db192a9b9d1c5d78fa99b207b0f
-  _ack: h2_1837bec38f457efc44e0b7fd60620610
+  _hash: h1_b318aeb73ffbb33c14b766cb91f0dc70
+  _ack: h2_b21e8fd41b53fff48fa49a976f4e56da
   description: ```
-Separador arrastrable entre las dos zonas de un espacio de trabajo, como cajas y grafo o matriz y detalle. Expone el patrón ARIA de separador con valor actual y rango del 12 % al 88 %.
+Draggable divider between the two zones of a workspace, such as boxes and graph or matrix and detail. It exposes the ARIA separator pattern with current value and range from 12% to 88%.
 ```
   interaction: ```
-Arrastrar reparte el espacio; doble clic restablece el valor inicial de 58 %; con foco, las flechas izquierda/derecha o arriba/abajo mueven 4 puntos. Por debajo de 760 px las zonas se apilan y el separador cambia de orientación.
+Dragging distributes the space; double-clicking restores the initial value of 58%; with focus, the left/right or up/down arrows move 4 points. Below 760 px the zones stack and the divider changes orientation.
 ```
   kind: other
-  location: "Entre columnas de Explore, Traceability y Matrix."
+  location: "Between columns of Explore, Traceability, and Matrix."
   shortcuts: "ArrowLeft"
   shortcuts: "ArrowRight"
   shortcuts: "ArrowUp"
   shortcuts: "ArrowDown"
-  title: "Divisor redimensionable"
+  title: "Resizable divider"
 }

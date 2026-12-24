@@ -1,54 +1,54 @@
 selfdoc::user::web::task rename-node {
   _nid: n_2385600ffab15d4d6516ce6286a5397f
-  _hash: h1_ca48d7c814a0293d6d5082221442156a
-  _ack: h2_338d7a011484e63ee6b01bc5a4dc6214
+  _hash: h1_d1d2cb8386731b73511af76e07d49cdd
+  _ack: h2_1c6b03789ae7de6c2c6d65667481bc3d
   goal: ```
-Cambiar el ID visible de un nodo y actualizar en el mismo cambio todas las referencias tipadas que lo apuntan.
+Change the visible ID of a node and update all typed references pointing to it in the same change.
 ```
   prerequisites: ```
-Estar en `dall view --edit` con token y tener claro el nuevo ID, que debe ser único y válido.
+Be in `dall view --edit` with a token and be clear on the new ID, which must be unique and valid.
 ```
   related: @edit-node-fields
   related: @delete-node
   result: ```
-El nodo tiene el nuevo ID, las referencias tipadas apuntan a él, su `_nid` se conserva y la vista lo abre en el nuevo hash; las menciones libres en prosa no se reescriben.
+The node has the new ID, typed references point to it, its `_nid` is preserved, and the view opens it at the new hash; free mentions in prose are not rewritten.
 ```
   start: @explore
-  title: "Renombrar un nodo"
+  title: "Rename a node"
   troubleshooting: ```
-Un ID vacío, igual al actual o ya usado mantiene deshabilitada la vista previa. Si el diff muestra referencias inesperadas, revisar el impacto antes de confirmar. Las cadenas de texto que mencionan el ID viejo deben revisarse a mano.
+An empty ID, one equal to the current one, or one already in use keeps the preview disabled. If the diff shows unexpected references, review the impact before confirming. Text strings that mention the old ID must be reviewed by hand.
 ```
 
   selfdoc::user::web::step rename-open-panel {
     _nid: n_a6875c56881ae1d918a1dcf70d50c359
-    _hash: h1_1140dfa8e6028bd8a49d99aeb49aadf7
+    _hash: h1_980c8e9c1934659989ef2391d446f462
     action: @rename
     expected: ```
-Se muestra el campo New ID con una nota de que las referencias tipadas se re-apuntan y las menciones en prosa no.
+The New ID field is shown with a note that typed references are re-pointed and prose mentions are not.
 ```
-    instruction: "Abrí la tarjeta del nodo y pulsá Rename."
+    instruction: "Open the node card and click Rename."
     screen: @explore
   }
 
   selfdoc::user::web::step rename-type-id {
     _nid: n_04e185ba966b1d468c43b6443d16bea5
-    _hash: h1_aa7d5a70cab30444b5a20fbb4e3bd6a5
+    _hash: h1_b594fd18b6c32b3b80412fd5e05fb595
     action: @rename
     expected: ```
-El diálogo muestra el diff con el cambio de ID y las referencias reescritas más el impacto de los nodos dependientes.
+The dialog shows the diff with the ID change and rewritten references plus the impact on dependent nodes.
 ```
-    instruction: "Escribí el nuevo ID y pulsá Preview rename."
+    instruction: "Type the new ID and click Preview rename."
     screen: @explore
   }
 
   selfdoc::user::web::step rename-confirm {
     _nid: n_8cf058c9cbac4b2e59f3c9dd67467753
-    _hash: h1_ff9d53a81132461c5a5abc0c4e0d052d
+    _hash: h1_314c3640339ee0944130d10bf8a180d9
     action: @confirm-change
     expected: ```
-El modelo se recarga, la ruta pasa a `#/n/<nuevo-id>` y el nodo conserva su identidad y ack si no cambió el contenido.
+The model reloads, the path changes to `#/n/<new-id>`, and the node keeps its identity and ack if the content did not change.
 ```
-    instruction: "Confirmá con Write to working tree."
+    instruction: "Confirm with Write to working tree."
     screen: @explore
   }
 }

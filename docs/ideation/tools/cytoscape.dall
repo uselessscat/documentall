@@ -1,42 +1,42 @@
 selfdoc::ideation::tool cytoscape {
   _nid: n_41a5fd2ed0fac59e103a31e4a0519013
-  _hash: h1_b5d8dc41d37735a6d599aa8e903ec0a7
+  _hash: h1_be461702137fe896ba28a247c8e3be0f
   adopt: ```
-## Qué robar
-- **Selectores y estilos declarativos**: filtrar por tipo/rol y resaltar un camino es directo.
-- **Algoritmos incluidos**: útil para trazabilidad/caminos y vecindad sin escribir BFS a mano.
-- **Datos tipados en aristas**: `field`, `role`, `inverse_role` como `data`; clic en arista abre el detalle.
-- **Render autocontenido**: se ha usado en reportes HTML de un solo archivo; encaja con el export offline.
-- **Simplicidad de API** para un visor local pequeño comparado con stacks más pesados.
+## What to steal
+- **Declarative selectors and styles**: filtering by type/role and highlighting a path is straightforward.
+- **Included algorithms**: useful for traceability/paths and neighborhood without writing BFS by hand.
+- **Typed data on edges**: `field`, `role`, `inverse_role` as `data`; clicking an edge opens the detail.
+- **Self-contained render**: it has been used in single-file HTML reports; fits with offline export.
+- **API simplicity** for a small local viewer compared to heavier stacks.
 ```
   avoid: ```
-## Qué evitar
-- **Escala del grafo global**: Canvas con 4.400 nodos y 8.400 aristas sin filtros ni GPU dedicada puede degradar; el WebGL preview aún es experimental.
-- **Usarlo como fuente de semántica**: los selectores no validan roles ni cobertura; el export debe traerlos resueltos.
-- **Extensiones como arquitectura**: layouts/plugins extra agrandan el bundle y la superficie de mantenimiento.
-- **Elegirlo solo por familiaridad**: si el requisito principal es un global suave con WebGL, Sigma + graphology es más directo.
-- **Renderizar el hairball**: igual que con Sigma, local primero y límites.
+## What to avoid
+- **Global graph scale**: Canvas with 4,400 nodes and 8,400 edges without filters or dedicated GPU can degrade; the WebGL preview is still experimental.
+- **Using it as a source of semantics**: selectors do not validate roles or coverage; the export must bring them resolved.
+- **Extensions as architecture**: extra layouts/plugins enlarge the bundle and the maintenance surface.
+- **Choosing it only out of familiarity**: if the main requirement is a smooth global view with WebGL, Sigma + graphology is more direct.
+- **Rendering the hairball**: same as with Sigma, local first and limits.
 ```
   description: ```
-Librería MIT de teoría de grafos y visualización interactiva para el navegador. Modelo de elementos (nodos y aristas), selectores, estilos declarativos, eventos, algoritmos y layouts; renderer Canvas con vista previa WebGL experimental desde 3.31.
+MIT library for graph theory and interactive visualization for the browser. Element model (nodes and edges), selectors, declarative styles, events, algorithms, and layouts; Canvas renderer with experimental WebGL preview since 3.31.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | No aplica: visualización cliente. |
-| Git-diff-first | No aplica: vista derivada. |
-| Trazabilidad dura | No aplica por sí sola; buena para resaltar caminos del modelo tipado. |
-| Cercanía | Alta-media como **alternativa de capa de grafo**. |
+| Agent-first | Not applicable: client visualization. |
+| Git-diff-first | Not applicable: derived view. |
+| Hard traceability | Not applicable on its own; good for highlighting paths in the typed model. |
+| Proximity | High-medium as a **graph layer alternative**. |
 
-**Conclusión:** candidato principal si el equipo prioriza selectores, algoritmos y API simple sobre rendimiento WebGL; para el corpus objetivo (4.400/8.400) es viable con filtros y grafo local. Si se adopta Sigma, Cytoscape puede quedar como opción para vistas de análisis de caminos.
+**Conclusion:** main candidate if the team prioritizes selectors, algorithms, and a simple API over WebGL performance; for the target corpus (4,400/8,400) it is viable with filters and a local graph. If Sigma is adopted, Cytoscape can remain as an option for path analysis views.
 ```
   mechanics: ```
-## Mecánica
-- Elementos `nodes`/`edges` con `data`; aristas múltiples entre el mismo par si se identifican por ID.
-- Selectores tipo CSS y hojas de estilo por atributos; filtros y resaltados declarativos.
-- Algoritmos de grafo (BFS/DFS, caminos, centralidad, etc.) y layouts (breadthfirst, circle, cose, extensions).
-- Eventos de nodo/arista, drag, zoom/pan; export a imagen; API cómoda para inspección de aristas.
-- Canvas es muy capaz para miles de nodos; WebGL preview busca mejorar redes grandes. Bundle ~139 KiB según la comparativa de Sigma.
+## Mechanics
+- `nodes`/`edges` elements with `data`; multiple edges between the same pair if they are identified by ID.
+- CSS-like selectors and attribute stylesheets; declarative filters and highlights.
+- Graph algorithms (BFS/DFS, paths, centrality, etc.) and layouts (breadthfirst, circle, cose, extensions).
+- Node/edge events, drag, zoom/pan; export to image; convenient API for edge inspection.
+- Canvas is very capable for thousands of nodes; WebGL preview aims to improve large networks. Bundle ~139 KiB according to Sigma's comparison.
 ```
   sources: "https://js.cytoscape.org/"
   sources: "https://github.com/cytoscape/cytoscape.js"

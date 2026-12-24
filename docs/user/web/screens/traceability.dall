@@ -1,12 +1,12 @@
 selfdoc::user::web::screen traceability {
   _nid: n_e326374802b30474af1d88312a64c8fa
-  _hash: h1_091f4f0a78d3f86360300436a6e795bd
-  _ack: h2_4a7fccdf4b2a5441771ab08594680307
+  _hash: h1_146bcc5e85881f07630b06a3f753a379
+  _ack: h2_cb48d552bc95e61d842024f9b638e875
   access: ```
-Disponible en lectura en todos los modos. La edición de nodos se hace desde la tarjeta cuando `dall view --edit` está activo con token.
+Available for reading in all modes. Node editing is done from the card when `dall view --edit` is active with a token.
 ```
   accessibility: ```
-La cadena del camino es una secuencia de enlaces navegables; los controles de profundidad y dirección tienen etiquetas y el contador usa `role=status`. El grafo y las cajas comparten controles accesibles de navegación y zoom.
+The path chain is a sequence of navigable links; the depth and direction controls have labels and the counter uses `role=status`. The graph and boxes share accessible navigation and zoom controls.
 ```
   actions: @open
   actions: @close
@@ -46,14 +46,14 @@ La cadena del camino es una secuencia de enlaces navegables; los controles de pr
   elements: @change-dialog
   elements: @draft-panel
   layout: ```
-Misma barra de herramientas que Explore, con selector From, dirección Both/Outgoing/Incoming y profundidad entre 1 y 8; barra de filtros y contador de nodos alcanzados. El espacio dividido muestra cajas y grafo; arriba aparece la cadena del camino con botón Clear path. Empieza con la capa Nodes y, si no hay nodos, traza de tipo a tipo.
+Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. The split space shows boxes and graph; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
 ```
   primary_action: @open
   purpose: ```
-Explora lo alcanzable desde un nodo de inicio con profundidad y dirección configurables. Las cajas y el grafo se atenúan con cada paso de distancia; abrir un nodo muestra el camino hasta él y, si el destino queda fuera del alcance, la traza continúa desde ese destino. Compartir tipo, archivo o carpeta no cuenta como relación.
+Explores what is reachable from a start node with configurable depth and direction. Boxes and the graph fade with each step of distance; opening a node shows the path to it and, if the destination is out of scope, the trace continues from that destination. Sharing type, file, or folder does not count as a relationship.
 ```
   responsive: ```
-Por debajo de 760 px las cajas y el grafo se apilan; la barra de herramientas acomoda los controles de inicio, dirección, profundidad y conteo en varias líneas.
+Below 760 px boxes and the graph stack; the toolbar arranges the start, direction, depth, and count controls across multiple lines.
 ```
   route: "#/view/trace?from=<ID>&to=<ID>&direction=both|in|out&depth=1..8"
   states: @needs-attention
@@ -67,5 +67,5 @@ Por debajo de 760 px las cajas y el grafo se apilan; la barra de herramientas ac
   states: @proposal-gone
   states: @write-unknown
   states: @edit-unavailable
-  title: "Traceability: recorrido de trazabilidad"
+  title: "Traceability: traceability traversal"
 }

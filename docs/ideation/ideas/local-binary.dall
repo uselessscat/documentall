@@ -1,13 +1,13 @@
 selfdoc::ideation::idea local-binary {
   _nid: n_e5139526e945d376a7b95c911140d1e9
-  _hash: h1_98ff61c2d5fd1a1f8559cdd1054721e6
-  _ack: h2_052755ecf1b863751aeabdd150da0704
+  _hash: h1_8e19d29c28d348c9651b7d432a1840aa
+  _ack: h2_4b0611a0d6061a97c48f9a95381351bd
   description: ```
-Reemplazar el flujo de especificaciones Markdown por un binario local en Rust que documenta sistemas en archivos `.dall` versionados en Git. En Tier 0 no hay servidor, red, base de datos ni lockfile; la CLI con `--json` es la interfaz principal para agentes y humanos.
+Replace the Markdown specifications flow with a local binary in Rust that documents systems in `.dall` files versioned in Git. In Tier 0 there is no server, network, database, or lockfile; the CLI with `--json` is the main interface for agents and humans.
 ```
   rationale: ```
-Construir software es barato; el cuello está en verificar y revisar. Un binario local determinista reduce infraestructura, dependencias y superficie de ataque, y encaja con revisión por diff y Git como historial.
+Building software is cheap; the bottleneck is verifying and reviewing. A deterministic local binary reduces infrastructure, dependencies, and attack surface, and fits diff review and Git as history.
 ```
   status: accepted
-  title: "Binario local en Rust, sin servidor ni red"
+  title: "Local binary in Rust, without a server or network"
 }

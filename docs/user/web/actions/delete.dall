@@ -1,17 +1,17 @@
 selfdoc::user::web::action delete {
   _nid: n_e8cb843683585a6b6361841916f719df
-  _hash: h1_2ddceff4b6e492b9d58ed60bd141ee92
-  _ack: h2_ce656caa041b01ead00a9875919f10ef
+  _hash: h1_0dd8b21195e45b8ac6cf98a1200b7bd8
+  _ack: h2_1428df94e3519839c8ed921318a4bbbb
   description: ```
-Elimina un nodo y todos sus descendientes en cascada; si es un nodo raíz, elimina también su archivo `.dall`.
+Deletes a node and all its descendants in cascade; if it is a root node, it also deletes its `.dall` file.
 ```
   effect: ```
-La previsualización enumera el subárbol y el archivo que se quitarían; al confirmar la operación `delete` se aplica atómicamente y la vista vuelve al padre o a Explore. El borrador de un nodo eliminado permanece visible hasta descartarlo.
+The preview lists the subtree and the file that would be removed; on confirmation the `delete` operation is applied atomically and the view returns to the parent or to Explore. The draft of a deleted node remains visible until discarded.
 ```
   failure: ```
-El motor rechaza la eliminación si quedarían referencias entrantes rotas; hay que quitar o eliminar los referentes en el mismo cambio. La eliminación de perfiles también se rechaza.
+The engine rejects deletion if broken incoming references would remain; referrers must be removed or deleted in the same change. Deleting profiles is also rejected.
 ```
-  title: "Eliminar nodo"
-  trigger: "Clic en Delete en la barra de acciones de la tarjeta."
-  where: "Panel de eliminación."
+  title: "Delete node"
+  trigger: "Click Delete in the card action bar."
+  where: "Deletion panel."
 }

@@ -1,13 +1,13 @@
 selfdoc::ideation::idea verifiable-gates {
   _nid: n_deeadbb837e87b6e525e70f4cecc944a
-  _hash: h1_9bd566173532d58d17d8a7400d530422
-  _ack: h2_9ee5a8f6c83ddb57d33a0742e5e8c121
+  _hash: h1_0a1a854854c2061c46a52f5217d8702e
+  _ack: h2_e64a038d7940fa5a031aaa2d55fb0432
   description: ```
-Lo que no se confronta con la realidad se pudre. `dall check --strict`, los enlaces siempre validados, la cobertura declarativa por perfil, el formato canónico con `fmt --check` y los hashes explícitos convierten la higiene documental en un gate de CI con exit codes estables.
+What is not confronted with reality rots. `dall check --strict`, always-validated links, declarative coverage per profile, canonical format with `fmt --check`, and explicit hashes turn documentation hygiene into a CI gate with stable exit codes.
 ```
   rationale: ```
-Estándares, ADRs, wikis y matrices manuales fallan cuando nadie verifica que sigan siendo ciertos. El enforcement automático separa la trazabilidad útil del teatro de cumplimiento.
+Standards, ADRs, wikis, and manual matrices fail when no one verifies they remain true. Automatic enforcement separates useful traceability from compliance theater.
 ```
   status: accepted
-  title: "Verificación por gates en lugar de disciplina"
+  title: "Verification through gates instead of discipline"
 }

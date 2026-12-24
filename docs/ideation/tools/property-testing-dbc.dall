@@ -1,48 +1,48 @@
 selfdoc::ideation::tool property-testing-dbc {
   _nid: n_ed63537e71c8a636888641733dcf223f
-  _hash: h1_f1a9ed7c9e51fef37021e84228eabeb7
-  _ack: h2_cb1c3033a6fdc56b49923ade32c0a368
+  _hash: h1_82f41d7c3df1e52f656d3c76e057eb37
+  _ack: h2_3f5e7d16c94471f2a7719bb7bc58e8da
   adopt: ```
-## Qué robar
-- **Propiedades como AC cuando el dominio lo permite:** invariantes (sumas, conservación, orden), leyes de round-trip del parser/formateador, indistinguibilidad de renombres.
-- **Round-trip por propiedad para el parser:** no solo un corpus fijo; entradas aleatorias que deben parsear→print→parse byte a byte (protocolo).
-- **Contratos explícitos en interfaces:** documentar pre/post/invariantes de operaciones (`apply`, `validate`) y usarlos como tests; Dafny/Spec# como horizonte.
-- **Lección de Ariane 5:** el contrato de reuso se violó (precondición de conversión de un valor de 64 bits a 16 bits) y causó el fallo; los contratos sirven para documentar supuestos de reuso ([Meyer](https://archive.eiffel.com/doc/manuals/technology/contract/ariane)).
-- **Gancho liviano:** campo `verification: property|test|analysis` con referencias a propiedades en código, sin meter un lenguaje formal en la spec.
-- **Mutación como complemento:** `cargo-mutants` verifica que los tests muerden; PBT verifica propiedades, no solo ejemplos.
+## What to steal
+- **Properties as ACs when the domain allows it:** invariants (sums, conservation, order), parser/formatter round-trip laws, indistinguishability of renames.
+- **Property-based round-trip for the parser:** not just a fixed corpus; random inputs that must parse→print→parse byte for byte (protocol).
+- **Explicit contracts in interfaces:** document pre/postconditions/invariants of operations (`apply`, `validate`) and use them as tests; Dafny/Spec# as a horizon.
+- **Ariane 5 lesson:** the reuse contract was violated (precondition for converting a 64-bit value to 16 bits) and caused the failure; contracts serve to document reuse assumptions ([Meyer](https://archive.eiffel.com/doc/manuals/technology/contract/ariane)).
+- **Lightweight hook:** field `verification: property|test|analysis` with references to properties in code, without putting a formal language into the spec.
+- **Mutation as a complement:** `cargo-mutants` verifies that tests bite; PBT verifies properties, not just examples.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Requiere buenas propiedades:** tan difícil como especificar; propiedades triviales dan falsa seguridad; los fallos pueden ser lentos de minimizar y difíciles de reproducir; **no reemplaza ejemplos de aceptación** ([crítica](https://www.bomberbot.com/testing/intro-to-property-based-testing-in-python-with-hypothesis), opinión).
-- **DbC es opcional y poco usado:** en la mayoría de los lenguajes no se chequea en producción y se escribe a mano; Eiffel es nicho. Las aserciones se apagan en release.
-- **Brecha spec-código:** un contrato o propiedad mal escrito se verifica perfecto y el sistema sigue mal; la propiedad puede codificar el malentendido.
-- **Costo de mantenimiento:** generadores y shrinking complican el debugging; properties frágiles a cambios internos.
-- **No cubre lo no funcional ni la intención:** PBT verifica invariantes locales, no performance, seguridad ni prioridad.
+## Critiques and failures
+- **Requires good properties:** as hard as specifying; trivial properties give false confidence; failures can be slow to minimize and hard to reproduce; **it doesn't replace acceptance examples** ([critique](https://www.bomberbot.com/testing/intro-to-property-based-testing-in-python-with-hypothesis), opinion).
+- **DbC is optional and rarely used:** in most languages it isn't checked in production and is written by hand; Eiffel is niche. Assertions are turned off in release.
+- **Spec-code gap:** a poorly written contract or property verifies perfectly and the system is still wrong; the property can encode the misunderstanding.
+- **Maintenance cost:** generators and shrinking complicate debugging; properties fragile to internal changes.
+- **Doesn't cover non-functional aspects or intent:** PBT verifies local invariants, not performance, security, or priority.
 ```
   description: ```
-Dos técnicas para verificar propiedades sin enumerar todos los casos: **property-based testing (PBT)** —QuickCheck (Haskell), Hypothesis (Python), proptest (Rust)— genera entradas y verifica propiedades cuantificadas; **Design by Contract (DbC)** de Eiffel (Bertrand Meyer) pone precondiciones, postcondiciones e invariantes en el código.
+Two techniques for verifying properties without enumerating all cases: **property-based testing (PBT)** —QuickCheck (Haskell), Hypothesis (Python), proptest (Rust)— generates inputs and verifies quantified properties; **Design by Contract (DbC)** from Eiffel (Bertrand Meyer) puts preconditions, postconditions, and invariants in the code.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: tests con propiedades en código; sin formato de spec asociado. |
-| Git-diff-first | Media: código de test versionado; no toca specs. |
-| Trazabilidad dura | Media: verificación real de propiedades; sin links a ACs/cobertura por sí solo. |
-| Cercanía | Media como **evidencia complementaria** para ACs; baja como formato. |
+| Agent-first | Medium: property tests in code; no associated spec format. |
+| Git-diff-first | Medium: versioned test code; doesn't touch specs. |
+| Hard traceability | Medium: real property verification; without links to ACs/coverage on its own. |
+| Closeness | Medium as **complementary evidence** for ACs; low as a format. |
 
-**Conclusión:** no hacer de `documentall` un lenguaje de contratos ni un verificador formal. Usar PBT para parser/round-trip y reglas, mutación para la suite de defectos, y dejar abierto `verification: property|test|analysis` con referencias a propiedades en código. Los ejemplos de aceptación siguen siendo necesarios para la intención.
+**Conclusion:** don't make `documentall` a contract language or a formal verifier. Use PBT for parser/round-trip and rules, mutation for the defect suite, and leave `verification: property|test|analysis` open with references to properties in code. Acceptance examples are still necessary for intent.
 ```
   mechanics: ```
-## Mecánica
-- **PBT:** se escribe una propiedad (`forall x: P(x)`), un generador de entradas y, si falla, un **shrinking** hacia un contraejemplo mínimo. Ejemplos típicos: `parse(print(x)) == x`, invariantes de estructuras, leyes algebraicas.
-- **DbC:** **precondiciones** (obligación del llamador), **postcondiciones** (garantía del proveedor), **invariantes** (valen siempre); en Eiffel se chequean en runtime; en otros lenguajes son aserciones o contratos opcionales (Spec#, Dafny).
-- **Puente con verificación:** Dafny traduce contratos a condiciones de verificación para SMT; los contratos de Eiffel son el antecedente conceptual de aserciones y "fail fast".
-- **En `documentall`:** `proptest` para round-trip parse→print→parse, invariantes de schema y `cargo-mutants` para mutación de reglas (protocolo).
+## Mechanics
+- **PBT:** you write a property (`forall x: P(x)`), an input generator, and, if it fails, a **shrinking** toward a minimal counterexample. Typical examples: `parse(print(x)) == x`, structure invariants, algebraic laws.
+- **DbC:** **preconditions** (caller's obligation), **postconditions** (provider's guarantee), **invariants** (always true); in Eiffel they are checked at runtime; in other languages they are assertions or optional contracts (Spec#, Dafny).
+- **Bridge to verification:** Dafny translates contracts into verification conditions for SMT; Eiffel contracts are the conceptual antecedent of assertions and "fail fast".
+- **In `documentall`:** `proptest` for round-trip parse→print→parse, schema invariants, and `cargo-mutants` for rule mutation (protocol).
 ```
   sources: "https://archive.eiffel.com/doc/manuals/technology/contract/ariane"
   sources: "https://www.bomberbot.com/testing/intro-to-property-based-testing-in-python-with-hypothesis"
   sources: "https://hypothesis.works/"
   sources: "https://proptest-rs.github.io/proptest/intro.html"
   sources: "https://www.cs.tufts.edu/~nr/cs257/archive/john-hughes/quick.pdf"
-  title: "Property-based testing y Design by Contract"
+  title: "Property-based testing and Design by Contract"
 }

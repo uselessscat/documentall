@@ -1,88 +1,88 @@
 selfdoc::user::web::task edit-node-fields {
   _nid: n_ec64e8e72172e314e5a1e15f3e58ddf6
-  _hash: h1_fe86d1879f1f2af5bb474e593d57ebd5
-  _ack: h2_1895e68f035cad651f809c2caea4a3a3
+  _hash: h1_8e9bc5a64079bd850f61ea4b1138fe69
+  _ack: h2_3c880d83de20eff3629a37a8af0a1927
   goal: ```
-Cambiar uno o más campos de un nodo con validación del perfil, previsualizar el diff canónico y escribir solo después de confirmarlo.
+Change one or more fields of a node with profile validation, preview the canonical diff, and write only after confirming it.
 ```
   prerequisites: ```
-Haber iniciado `dall view --edit` y abierto la URL con el token de la sesión en la misma pestaña. El nodo debe existir y no conviene tener escrituras externas simultáneas.
+Have started `dall view --edit` and opened the URL with the session token in the same tab. The node must exist and simultaneous external writes should be avoided.
 ```
   related: @ack-node
   related: @create-node
   related: @rename-node
   result: ```
-Los campos quedan escritos en el árbol de trabajo con autenticación del motor, el nodo se refresca con la nueva revisión y los nodos afectados pendientes de acknowledgement quedan señalados para reconocerlos aparte.
+The fields are written to the working tree with engine authentication, the node refreshes with the new revision, and affected nodes pending acknowledgement are flagged so they can be acknowledged separately.
 ```
   start: @explore
-  title: "Editar campos de un nodo"
+  title: "Edit node fields"
   troubleshooting: ```
-Si no aparece Edit fields, comprobar que la barra de procedencia diga modo `edit` y que la pestaña tenga token; abrir la URL impresa. Si un campo tiene dos valores por un cambio en disco, elegir cuál conservar antes de previsualizar. Ante un conflicto 409, usar Load current version and retry; ante un proposal vencido, pedir otra previsualización.
+If Edit fields does not appear, check that the provenance bar says mode `edit` and that the tab has a token; open the printed URL. If a field has two values due to a change on disk, choose which one to keep before previewing. On a 409 conflict, use Load current version and retry; on an expired proposal, request another preview.
 ```
 
   selfdoc::user::web::step edit-open-node {
     _nid: n_2fa1f735ddc40ebe2e763d1816f40bf0
-    _hash: h1_8a88f67ef2c33ff2543bf5b859ddf38c
+    _hash: h1_7dc922c295f7d319b0adf4559530c3d4
     action: @open
     expected: ```
-La tarjeta del nodo muestra en modo edición la barra Node actions y el estado de su ack.
+In edit mode, the node card shows the Node actions bar and the state of its ack.
 ```
-    instruction: "Abrí el nodo que querés cambiar desde Explore o la paleta."
+    instruction: "Open the node you want to change from Explore or the palette."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-open-panel {
     _nid: n_1cda4d7897e76b7f06576fe15d9843f1
-    _hash: h1_4b14a18cc23c67e907dd5e446aac022a
+    _hash: h1_c52b721ab3ceb4d27143b95857bf2f17
     action: @edit-field
     expected: ```
-Se despliega el formulario del tipo con todos los campos; los repetidos se editan como una unidad y las referencias ofrecen un selector filtrado.
+The type form expands with all fields; repeated fields are edited as a unit and references offer a filtered selector.
 ```
-    instruction: "Hacé clic en Edit fields."
+    instruction: "Click Edit fields."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-modify {
     _nid: n_58104836e29b62f827bb4a66be534d82
-    _hash: h1_d8cb0a55540bc1c9501e4d09817fd92b
+    _hash: h1_26c2a6b62897c451ddeb27b79b755e50
     action: @edit-field
     expected: ```
-El botón Preview changes se habilita y un campo con dos valores pendientes bloquea la vista previa hasta decidir.
+The Preview changes button becomes enabled and a field with two pending values blocks the preview until you decide.
 ```
-    instruction: "Modificá el valor deseado y dejá los campos obligatorios completos."
+    instruction: "Modify the desired value and keep required fields filled in."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-preview {
     _nid: n_64b9817be13efe954e650b8fb42672d7
-    _hash: h1_abe8a004d3a155b2d77fa964a94754d1
+    _hash: h1_bca119b3af432233d4807250b2f312a9
     action: @edit-field
     expected: ```
-El diálogo de cambio muestra el diff canónico, los diagnósticos y la lista Will need acknowledgement si corresponde; nada se escribió todavía.
+The change dialog shows the canonical diff, the diagnostics, and the Will need acknowledgement list if applicable; nothing has been written yet.
 ```
-    instruction: "Pulsá Preview changes."
+    instruction: "Click Preview changes."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-confirm {
     _nid: n_40d28f6384953b5970ded4096f0f00a5
-    _hash: h1_4029a87f8affbe4185f3dd2d027ff378
+    _hash: h1_76ff94a2d6468f5344aef4c712f12ff7
     action: @confirm-change
     expected: ```
-Aparece el aviso `Written: ...`, el diálogo se cierra tras recargar y la tarjeta muestra los nuevos valores y la revisión actualizada.
+The notice `Written: ...` appears, the dialog closes after reloading, and the card shows the new values and the updated revision.
 ```
-    instruction: "Revisá el diff y pulsá Write to working tree."
+    instruction: "Review the diff and click Write to working tree."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-ack-later {
     _nid: n_328c50aaa50a97d9759f97bd0f1988c7
-    _hash: h1_99104c8dc4aedceb3278e1ed48a92907
+    _hash: h1_e169152812b8552e9aace885bced50d5
     action: @acknowledge
     expected: ```
-Los nodos que requieren lectura se reconocen uno por uno; el visor no los ackea automáticamente.
+Nodes requiring a read are acknowledged one by one; the viewer does not auto-ack them.
 ```
-    instruction: "Si el cambio dejó acks obsoletos o pendientes, abrí el nodo y reconocelo explícitamente."
+    instruction: "If the change left stale or pending acks, open the node and acknowledge it explicitly."
     screen: @explore
   }
 }

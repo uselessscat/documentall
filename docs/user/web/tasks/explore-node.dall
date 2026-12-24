@@ -1,76 +1,76 @@
 selfdoc::user::web::task explore-node {
   _nid: n_815b912c76707844aa33e12b78907357
-  _hash: h1_19ef5aa8d6a700848a4c7b13ad7fbd16
-  _ack: h2_85a9cb07a693ab74a4f33e1ba5aedde5
+  _hash: h1_dede421e114efdbed7d65c700cf1ad53
+  _ack: h2_ef0cb33955715bf819b0b16417267dd7
   goal: ```
-Encontrar un nodo en el visor, leer su tarjeta y recorrer sus referencias salientes, backlinks y contenidos sin abrir los archivos `.dall`.
+Find a node in the viewer, read its card, and traverse its outgoing references, backlinks, and contents without opening the `.dall` files.
 ```
   prerequisites: ```
-Tener un proyecto documentall válido y ejecutar `dall view` en su raíz. Opcionalmente, `dall view --edit` si se van a usar acciones de edición.
+Have a valid documentall project and run `dall view` at its root. Optionally, `dall view --edit` if you will use editing actions.
 ```
   related: @follow-traceability
   related: @edit-node-fields
   related: @flag-node
   result: ```
-La tarjeta del nodo queda abierta con su revisión y procedencia visibles, y sus relaciones pueden recorrerse por enlaces o desde el grafo sincronizado.
+The node card stays open with its revision and provenance visible, and its relationships can be traversed through links or from the synchronized graph.
 ```
   start: @explore
-  title: "Explorar un nodo y sus referencias"
+  title: "Explore a node and its references"
   troubleshooting: ```
-Si el modelo no aparece, revisar el cartel de diagnósticos y ejecutar `dall check`; si un nodo no está en el modelo, puede haber sido renombrado o eliminado y el aviso lo indica. En modo edición sin token, abrir la URL impresa por `dall view --edit`.
+If the model does not appear, check the diagnostics banner and run `dall check`; if a node is not in the model, it may have been renamed or deleted and the notice says so. In edit mode without a token, open the URL printed by `dall view --edit`.
 ```
 
   selfdoc::user::web::step explore-started {
     _nid: n_8f7e44d0e8f33391c6044340bb586c71
-    _hash: h1_08dabdf2ba8358c027e98464fd61f2c2
+    _hash: h1_932b6f0c6d2e9e62ce94cfbc7032978f
     expected: ```
-La barra de procedencia muestra el proyecto, la revisión, la fecha `as_of` y el modo, y Explore presenta cajas y grafo con las capas Types, Nodes y Folders.
+The provenance bar shows the project, revision, `as_of` date, and mode, and Explore presents boxes and a graph with the Types, Nodes, and Folders layers.
 ```
-    instruction: "Iniciá `dall view` y abrí la URL local impresa; esperá a que Explore muestre el modelo."
+    instruction: "Start `dall view` and open the printed local URL; wait for Explore to show the model."
     screen: @explore
   }
 
   selfdoc::user::web::step explore-palette {
     _nid: n_58f8e9d016a1a2d3427702676835cc24
-    _hash: h1_3baefea243f19a0d8c19de6e2c6eede3
+    _hash: h1_182df47e4a64d773c60b6bd45566a8bb
     action: @search
     expected: ```
-La paleta lista el nodo y, al confirmar, el hash pasa a `#/n/<ID>` y la tarjeta del nodo aparece abierta.
+The palette lists the node and, on confirmation, the hash changes to `#/n/<ID>` and the node card appears open.
 ```
-    instruction: "Presioná ⌘K o Ctrl+K, escribí el ID o parte del título del nodo y presioná Enter."
+    instruction: "Press ⌘K or Ctrl+K, type the node ID or part of its title, and press Enter."
     screen: @explore
   }
 
   selfdoc::user::web::step explore-follow {
     _nid: n_0e191e8dba4240284517e1334331c117
-    _hash: h1_6b0981c2ecdc43fec6ebe19cc2bde381
+    _hash: h1_60bc25e04dbc9e8613cc529fde57a20a
     action: @open
     expected: ```
-Se abre la tarjeta del nodo de destino en su lugar; si ya estaba abierto, se enfoca sin duplicarlo y lo anterior se atenúa.
+The destination node card opens in place; if it was already open, it is focused without duplicating it and the previous one is dimmed.
 ```
-    instruction: "En la tarjeta, hacé clic en una referencia saliente o en un backlink."
+    instruction: "On the card, click an outgoing reference or a backlink."
     screen: @explore
   }
 
   selfdoc::user::web::step explore-inspect {
     _nid: n_e3784de5706e23d34132d1c193ace3cc
-    _hash: h1_46e2ddab56eff9b3c3bcd63c16a3f342
+    _hash: h1_c1c07547facfa5c50aa54a071c69e1c5
     action: @copy
     expected: ```
-Se ven campo, rol e inversa de cada vínculo, los hijos ordenados y los hashes de identidad; el botón de copiar confirma brevemente.
+The field, role, and inverse of each link are visible, along with ordered children and identity hashes; the copy button briefly confirms.
 ```
-    instruction: "Revisá las secciones Relations, Contains e Identity de la tarjeta y copiá el ID o un campo si lo necesitás."
+    instruction: "Review the Relations, Contains, and Identity sections of the card and copy the ID or a field if you need it."
     screen: @explore
   }
 
   selfdoc::user::web::step explore-zoom {
     _nid: n_32a28e7a48e1607272cfa82334c21c59
-    _hash: h1_8bcf1851b4c9cbfc9f4a91a09b619a20
+    _hash: h1_0708031d465e194d6eeec1cf3ff1505e
     action: @zoom
     expected: ```
-Solo cambia el viewport: las tarjetas abiertas, el hash y las posiciones relativas se mantienen.
+Only the viewport changes: open cards, the hash, and relative positions are preserved.
 ```
-    instruction: "Movete por el grafo arrastrando y usando la rueda o los controles del lienzo."
+    instruction: "Move around the graph by dragging and using the wheel or the canvas controls."
     screen: @explore
   }
 }

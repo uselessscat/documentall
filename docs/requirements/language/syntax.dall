@@ -1,49 +1,49 @@
 selfdoc::requirements::requirement lang-syntax {
   _nid: n_8d764157c2169e6425bc62e29450994b
-  _hash: h1_0a67104e636120383d4d290036898701
-  _ack: h2_23822975e0b88acbb8e9013735cdb6e4
+  _hash: h1_f0b1c536c567ed190c3ebae48a5af07e
+  _ack: h2_3e807c5b3880bb0a2effec084534360f
   category: functional
   derives_from: @typed-documentation
   description: ```
-Un archivo .dall se compone de imports `use` opcionales seguidos de uno o más agregados `kind ID { ... }`. Cada campo ocupa una línea `clave: valor` y admite cadena entre comillas con escapes `\"` y `\\`, escalar desnudo, referencia interna con rol opcional o prosa literal en valla de backticks. Las colecciones repiten la clave en orden de archivo. El parser es estricto: ante el primer error de sintaxis informa ubicación exacta y no devuelve un modelo parcial; no existen comentarios ni recuperación.
+A .dall file consists of optional `use` imports followed by one or more `kind ID { ... }` aggregates. Each field occupies a `key: value` line and supports a quoted string with escapes `\"` and `\\`, a bare scalar, an internal reference with optional role, or literal prose in a backtick fence. Collections repeat the key in file order. The parser is strict: on the first syntax error it reports the exact location and does not return a partial model; there are no comments or recovery.
 ```
   priority: must
   status: approved
-  title: "Sintaxis estricta de archivos .dall"
+  title: "Strict syntax of .dall files"
   verification: test
 
   selfdoc::requirements::ac lang-syntax-1 {
     _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
-    _hash: h1_b5918e1c0cdb4ddad139e43a6949f1ba
+    _hash: h1_c258a2c6a11945ca886511b8f4f0c635
     description: ```
-Los archivos se decodifican como UTF-8 sin BOM, aceptan LF o CRLF y normalizan el modelo a LF.
+Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the model to LF.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-syntax-2 {
     _nid: n_057522681ea4cf20cc154724a82f47c6
-    _hash: h1_c244e9307ba428999d270c6ef91708ee
+    _hash: h1_b8502c34008c1527eb7411a8106e24d1
     description: ```
-Un error de sintaxis, BOM inicial, encoding inválido o profundidad excedida produce un diagnóstico con archivo, línea y columna, y la carga falla sin modelo parcial.
+A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diagnostic with file, line, and column, and loading fails with no partial model.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-syntax-3 {
     _nid: n_e971988ce611b100a2f1764334c69176
-    _hash: h1_cf425c1b23d953e3b21aedee905c77d6
+    _hash: h1_e486e5d2636aa10c34dd4d6445667a67
     description: ```
-Los valores respetan su forma léxica: cadenas con solo `\"` y `\\`, escalares desnudos sin `:`, referencias sin `::` y prosa con cierre en columna 0 de longitud suficiente.
+Values respect their lexical form: strings with only `\"` and `\\`, bare scalars without `:`, references without `::`, and prose with a closing fence at column 0 of sufficient length.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac lang-syntax-4 {
     _nid: n_420e8200cf3bd36fb314f6e316480279
-    _hash: h1_7a745ef5ca18488dd873b048a5fe7a1a
+    _hash: h1_eaf30a66b62902a7851fc85e3a8d8734
     description: ```
-Solo se aceptan nombres reservados conocidos (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`); cualquier otro nombre con prefijo `_` falla con E-RESERVED-NAME.
+Only known reserved names are accepted (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`); any other name with a `_` prefix fails with E-RESERVED-NAME.
 ```
     status: approved
   }

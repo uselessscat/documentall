@@ -1,47 +1,47 @@
 selfdoc::ideation::tool docs-site-generators {
   _nid: n_5f2c1ac373bea4fe016ff09c35ac4635
-  _hash: h1_ae3a2e9ee988c3682ca697c320016342
+  _hash: h1_2263b3a171ad493f1bbc10edfe8dadb3
   adopt: ```
-## Qué robar
-- **Salida estática y rápida** con navegación por teclado, búsqueda y carga incremental.
-- **Versionado e i18n** si en el futuro se publica documentación de usuario por versión.
-- **mdBook** si se quiere un manual en Markdown generado desde Rust, sin pretender ser el visor del modelo.
-- **Integración con Pagefind** para búsqueda de un sitio de páginas (no para la SPA de datos).
-- **Chequeo de links y build reproducible** en CI.
+## What to steal
+- **Static and fast output** with keyboard navigation, search, and incremental loading.
+- **Versioning and i18n** if user documentation is published per version in the future.
+- **mdBook** if a Markdown manual generated from Rust is wanted, without pretending to be the model's viewer.
+- **Integration with Pagefind** for searching a site of pages (not for the data SPA).
+- **Link checking and reproducible build** in CI.
 ```
   avoid: ```
-## Qué evitar
-- **Usarlos como visor del modelo**: la página manda sobre la tarjeta tipada; no hay consultas por relación, rol, cobertura, ack ni grafo semántico.
-- **Convertir `.dall` a Markdown**: pierde tipos, campos, contenidos ordenados, hashes y referencias verificadas; además duplica la fuente.
-- **Toolchains Node/Python extra** para una UI opcional que ya cubrimos con Svelte/Vite.
-- **Búsqueda por página** cuando el corpus es un export JSON de 4.400 nodos: MiniSearch en memoria es más directo.
-- **Depender de servicios de búsqueda/cloud** (Algolia) en un visor offline.
+## What to avoid
+- **Using them as the model's viewer**: the page dictates over the typed card; there are no queries by relation, role, coverage, ack, or semantic graph.
+- **Converting `.dall` to Markdown**: loses types, fields, ordered contents, hashes, and verified references; also duplicates the source.
+- **Extra Node/Python toolchains** for an optional UI that we already cover with Svelte/Vite.
+- **Page-based search** when the corpus is a JSON export of 4,400 nodes: in-memory MiniSearch is more direct.
+- **Depending on search/cloud services** (Algolia) in an offline viewer.
 ```
   description: ```
-Generadores de sitios de documentación **centrados en páginas**: convierten Markdown/MDX en un sitio estático con navegación lateral, búsqueda, temas y plugins.
+**Page-centric** documentation site generators: they convert Markdown/MDX into a static site with sidebar navigation, search, themes, and plugins.
 
-- **mdBook**: CLI en Rust, libros Markdown con búsqueda local; encaja con el ecosistema Rust.
-- **Astro Starlight**: tema de documentación sobre Astro; integración con búsqueda (Pagefind) y componentes.
-- **Docusaurus**: framework React con versionado, i18n y plugins de documentación/blog.
-- **VitePress**: generador Vue/Vite, rápido, Markdown y búsqueda local/Algolia.
-- Alternativas: MkDocs Material (Python; reportes de 2026 lo señalan en mantenimiento), GitBook (SaaS).
+- **mdBook**: Rust CLI, Markdown books with local search; fits with the Rust ecosystem.
+- **Astro Starlight**: documentation theme on Astro; integration with search (Pagefind) and components.
+- **Docusaurus**: React framework with versioning, i18n, and documentation/blog plugins.
+- **VitePress**: Vue/Vite generator, fast, Markdown and local/Algolia search.
+- Alternatives: MkDocs Material (Python; 2026 reports flag it as in maintenance), GitBook (SaaS).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Baja: orientados a personas y build de sitio; sin consulta estructurada del modelo. |
-| Git-diff-first | Media: contenido Markdown en Git, pero no el modelo canónico ni sus hashes. |
-| Trazabilidad dura | Baja: links sin validación de tipos/roles/cobertura. |
-| Cercanía | Baja-media: útiles para un portal de docs, no para el explorador del modelo. |
+| Agent-first | Low: oriented toward people and site builds; no structured query of the model. |
+| Git-diff-first | Medium: Markdown content in Git, but not the canonical model or its hashes. |
+| Hard traceability | Low: links without type/role/coverage validation. |
+| Proximity | Low-medium: useful for a docs portal, not for the model explorer. |
 
-**Conclusión:** no usar para el visor de `documentall`. El visor es una SPA de tarjetas/grafo/vistas derivadas sobre `documentall.export/v1`; los generadores de páginas solo tendrían sentido para documentación de usuario separada, y mdBook sería la opción más coherente con Rust si hiciera falta.
+**Conclusion:** do not use for the `documentall` viewer. The viewer is an SPA of cards/graph/derived views over `documentall.export/v1`; page generators would only make sense for separate user documentation, and mdBook would be the option most coherent with Rust if needed.
 ```
   mechanics: ```
-## Mecánica
-- Fuente: archivos Markdown/MDX y árbol de carpetas; configuración de sidebar/nav; build a HTML/CSS/JS estático.
-- Búsqueda: índice local o servicio externo; algunos usan Pagefind/Orama/Algolia.
-- Extensiones: plugins, temas, MDX, versionado de docs, i18n.
-- El documento/página es la unidad central; el grafo de conocimiento no es nativo ni tipado.
+## Mechanics
+- Source: Markdown/MDX files and folder tree; sidebar/nav configuration; build to static HTML/CSS/JS.
+- Search: local index or external service; some use Pagefind/Orama/Algolia.
+- Extensions: plugins, themes, MDX, docs versioning, i18n.
+- The document/page is the central unit; the knowledge graph is neither native nor typed.
 ```
   sources: "https://rust-lang.github.io/mdBook/"
   sources: "https://starlight.astro.build/"
@@ -49,5 +49,5 @@ Generadores de sitios de documentación **centrados en páginas**: convierten Ma
   sources: "https://vitepress.dev/"
   sources: "https://dev.to/john_182319291/docusaurus-vs-mkdocs-material-vs-vitepress-vs-starlight-open-source-docs-with-versioning-i18n-and-4o3i"
   sources: "https://staticinsights.s3.amazonaws.com/mdbook-vs-mkdocs"
-  title: "mdBook, Astro Starlight, Docusaurus y VitePress (generadores de sitios de documentación)"
+  title: "mdBook, Astro Starlight, Docusaurus, and VitePress (documentation site generators)"
 }

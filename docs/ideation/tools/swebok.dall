@@ -1,52 +1,52 @@
 selfdoc::ideation::tool swebok {
   _nid: n_b434db0dbb492fa0247c9f8f03e290fc
-  _hash: h1_311fc36e4891482febaedded5d5c020e
-  _ack: h2_3326574e68d98321bea06c81d593db0a
+  _hash: h1_bc2eb51ee4b44f86a818dd3f174f7f5d
+  _ack: h2_5c91158cb78807dcc5788b3d7eab3e0d
   adopt: ```
-## Qué robar
-- **Vocabulario de áreas** para formular casos de aceptación independientes por área y evaluar sus dependencias.
-- **Documentación como actividad transversal, no como silo:** justifica modelar tipos de nodo por área (`FR`, `NFR`, `KPI`, `PROCESS`, `ADR`, `LEGAL`) en un mismo corpus.
-- **Checklist de cobertura conceptual:** sirve para justificar campos de calidad/NFR con métricas y umbrales (cruce con ISO/IEC 25010, ver @standards-req-arch).
-- **Separación de "modelos y métodos"**: los métodos formales son un área, no la base de todo (ver @formal-methods).
+## What to steal
+- **Area vocabulary** to formulate acceptance cases independent per area and evaluate their dependencies.
+- **Documentation as a cross-cutting activity, not a silo:** justifies modeling node types per area (`FR`, `NFR`, `KPI`, `PROCESS`, `ADR`, `LEGAL`) in the same corpus.
+- **Conceptual coverage checklist:** useful to justify quality/NFR fields with metrics and thresholds (cross-reference with ISO/IEC 25010, see @standards-req-arch).
+- **Separation of "models and methods"**: formal methods are one area, not the basis of everything (see @formal-methods).
 ```
   avoid: ```
-## Críticas y fracasos
-- **No dice cómo evitar que la documentación mienta:** da temas y vocabulario, no mecanismos de verificación ni enforcement. La evidencia de la historia (SDD, docs-as-code, wikis) muestra que sin gate se pudre igual (@synthesis).
-- **Currículum, no práctica medida:** no es evidencia de adopción ni de efectividad; citarlo no justifica una regla.
-- **No es roadmap del producto:** los perfiles que necesiten arquitectura, calidad o procesos los pueden expresar con campos, reglas y evidencia.
-- **Riesgo de "checklist de libro":** tomar SWEBOK como plantilla de proceso lleva a ceremonia sin verificación (la crítica de "estándar = burocracia").
+## Critiques and failures
+- **It does not say how to prevent documentation from lying:** it gives topics and vocabulary, not verification or enforcement mechanisms. Historical evidence (SDD, docs-as-code, wikis) shows that without a gate it rots just the same (@synthesis).
+- **Curriculum, not measured practice:** it is not evidence of adoption or effectiveness; citing it does not justify a rule.
+- **Not a product roadmap:** profiles that need architecture, quality, or processes can express them with fields, rules, and evidence.
+- **Risk of "textbook checklist":** taking SWEBOK as a process template leads to ceremony without verification (the "standard = bureaucracy" critique).
 ```
   description: ```
-Software Engineering Body of Knowledge, guía curricular de IEEE Computer Society. La **v4** es de octubre de 2024 (v4.0a, revisión menor, septiembre de 2025); tiene **18 knowledge areas** y sumó Arquitectura, Operaciones y Seguridad, además de incorporar Agile y DevOps. No tiene un área "documentación": la trata como actividad transversal repartida en varias áreas.
+Software Engineering Body of Knowledge, a curriculum guide from the IEEE Computer Society. **v4** is from October 2024 (v4.0a, minor revision, September 2025); it has **18 knowledge areas** and added Architecture, Operations, and Security, as well as incorporating Agile and DevOps. It has no "documentation" area: it treats it as a cross-cutting activity spread across several areas.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | No aplica como herramienta; como referencia, baja. |
-| Git-diff-first | No aplica. |
-| Trazabilidad dura | Ninguna por sí mismo; aporta categorías para exigirla. |
-| Cercanía | Media como **mapa de cobertura conceptual**; baja como mecanismo. |
+| Agent-first | Not applicable as a tool; as a reference, low. |
+| Git-diff-first | Not applicable. |
+| Hard traceability | None on its own; it contributes categories to demand it. |
+| Closeness | Medium as a **conceptual coverage map**; low as a mechanism. |
 
-**Conclusión:** usarlo como checklist para justificar cobertura de tipos (procesos, calidad, operaciones) y vocabulario frente a otros modelos; no convertirlo en temario ni en proceso. El valor de `documentall` sigue estando en el gate, no en el índice temático.
+**Conclusion:** use it as a checklist to justify type coverage (processes, quality, operations) and vocabulary against other models; do not turn it into a syllabus or a process. The value of `documentall` still lies in the gate, not in the topical index.
 ```
   mechanics: ```
-## Qué prescribe
-- **18 áreas:** requisitos, arquitectura, diseño, construcción, pruebas, operación, mantenimiento, configuración, gestión de ingeniería, proceso, modelos y métodos, calidad, seguridad, práctica profesional, economía, fundamentos de computación, matemática e ingeniería.
-- **Documentación como actividad transversal:** Requisitos (elicitación, análisis, especificación, validación y gestión), Arquitectura (vistas y evaluación), Configuración (líneas base y auditorías), Calidad (medición), Modelos y métodos (métodos formales), Operaciones (despliegue y monitoreo).
-- **Naturaleza:** es un **currículum consensuado**, no un manual operativo. Dice qué debe saber un ingeniero, no qué artefacto debe existir ni cómo evitar que se pudra.
+## What it prescribes
+- **18 areas:** requirements, architecture, design, construction, testing, operation, maintenance, configuration, engineering management, process, models and methods, quality, security, professional practice, economics, computing foundations, mathematics, and engineering.
+- **Documentation as a cross-cutting activity:** Requirements (elicitation, analysis, specification, validation, and management), Architecture (views and evaluation), Configuration (baselines and audits), Quality (measurement), Models and methods (formal methods), Operations (deployment and monitoring).
+- **Nature:** it is a **consensus curriculum**, not an operating manual. It says what an engineer should know, not what artifact must exist or how to prevent it from rotting.
 
-### Aplicación al alcance de documentall
+### Application to documentall's scope
 
-| Eje | Documentación esperada | Caso en el plan |
+| Axis | Expected documentation | Case in the plan |
 |---|---|---|
-| Requisitos | SRS con atributos y verificación | Requisitos, criterios y cobertura por perfil |
-| Arquitectura | Vistas y perspectivas | Nodos, contratos y vistas derivadas |
-| Diseño | Descripciones y racional | Decisiones con alternativas, consecuencias y vigencia |
-| Pruebas | Casos, resultados, trazabilidad | Marcadores, evidencia y veredicto explicable |
-| Configuración | Líneas base, cambios, auditoría | Git, cambios revisados, huellas y líneas base |
-| Calidad | Modelo medible | NFR y métricas tipadas por perfil |
-| Procesos / modelos | Procedimientos y notaciones | Actividades, reglas, KPIs y traspasos por perfil |
-| Operaciones | Runbooks, incidentes | Runbooks, observaciones y evidencia de ensayo |
+| Requirements | SRS with attributes and verification | Requirements, criteria, and coverage per profile |
+| Architecture | Views and perspectives | Nodes, contracts, and derived views |
+| Design | Descriptions and rationale | Decisions with options, consequences, and validity |
+| Testing | Cases, results, traceability | Markers, evidence, and explainable verdict |
+| Configuration | Baselines, changes, auditing | Git, reviewed changes, fingerprints, and baselines |
+| Quality | Measurable model | NFRs and metrics typed per profile |
+| Processes / models | Procedures and notations | Activities, rules, KPIs, and handoffs per profile |
+| Operations | Runbooks, incidents | Runbooks, observations, and rehearsal evidence |
 ```
   sources: "https://en.wikipedia.org/wiki/Software_Engineering_Body_of_Knowledge"
   sources: "https://www.computer.org/education/bodies-of-knowledge/software-engineering"

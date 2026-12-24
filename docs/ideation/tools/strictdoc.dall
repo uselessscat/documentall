@@ -1,58 +1,58 @@
 selfdoc::ideation::tool strictdoc {
   _nid: n_f61b8f458d724deb7efb6f1209c77479
-  _hash: h1_b10699598e799b17b82e21969904c892
-  _ack: h2_0daa13f431e15d517f94f9cbec0a7ca4
+  _hash: h1_2a15c3226818fa36e90ca148167419ec
+  _ack: h2_5a84467e7a8d1b254d6afa6b64209659
   adopt: ```
-## Qué robar
-- **Gramática por carpeta/familia**: cada ámbito (`＠decision`, `＠requirements`, `＠processes`) tiene su modelo de campos y relaciones. Documentall lo hereda como schemas por tipo.
-- **Roles de relación + rol inverso**: `ROLE: SUPERSEDES` / `REVERSE_ROLE: SUPERSEDED_BY` sin duplicar el dato en el destino. Documentall lo deriva del schema.
-- **Validaciones adjuntas a nodo y campo**: el diagnóstico no es un string global; tiene `node`, `field`, `subject`. Es exactamente el contrato de diagnósticos que necesitamos.
-- **`auto-uid` / `PREFIX`**: generación de IDs con prefijo por documento; útil para agentes que crean nodos.
-- **`format`**: la idea de un formateador canónico como comando.
-- **Export como comparador de migración**: fijar una versión y contrastar la salida con una expectativa independiente y los originales.
+## What to steal
+- **Grammar per folder/family**: each scope (`＠decision`, `＠requirements`, `＠processes`) has its field and relation model. Documentall inherits this as per-type schemas.
+- **Relation roles + inverse role**: `ROLE: SUPERSEDES` / `REVERSE_ROLE: SUPERSEDED_BY` without duplicating the data at the target. Documentall derives it from the schema.
+- **Validations attached to node and field**: the diagnostic is not a global string; it has `node`, `field`, `subject`. It is exactly the diagnostics contract we need.
+- **`auto-uid` / `PREFIX`**: ID generation with a prefix per document; useful for agents that create nodes.
+- **`format`**: the idea of a canonical formatter as a command.
+- **Export as a migration comparator**: pin a version and compare the output against an independent expectation and the originals.
 ```
   avoid: ```
-## Qué evitar
-- **UI web y HTML como centro**: el humano de documentall revisa diffs, no una app. La UI además tiene limitaciones (no borra documentos, no edita gramáticas, etc.).
-- **Relaciones limitadas a `Parent`/`Child`/`File`**: no permiten relaciones arbitrarias tipadas con rol, tipo de destino y cardinalidad (p. ej. `chosen` entre opciones, `relates` a ADR/legal).
-- **Sin reglas cruzadas**: StrictDoc valida campos por separado; no puede expresar `chosen ∈ options`, inmutabilidad de ADR aceptado ni cobertura obligatoria.
-- **Sin fingerprints ni links sospechosos**: no detecta que el destino de un link cambió desde la última revisión.
-- **Gramáticas de proyecto**: el fixture de migración debe comprobar las importaciones y distinguir los tipos propios de los tipos de base.
-- **Sintaxis verbosa para agentes**: `>>> <<<`, `[[SECTION]]`, campos en mayúsculas, `RELATIONS:` como lista de mapas, `VIEW_STYLE`. Más tokens y más superficie de error.
-- **Dependencias experimentales**: Markdown experimental, trazabilidad a código/JUnit experimentales, validaciones custom no del todo soportadas en la UI editable (issue #1229).
-- **Grafos densos**: probar rutas profundas y múltiples caminos. El banco de impacto debe comprobar recorrido acotado y deduplicación.
-- **MID hash**: identificadores internos opacos; documentall no necesita MIDs.
+## What to avoid
+- **Web UI and HTML as the center**: documentall's human reviews diffs, not an app. The UI also has limitations (does not delete documents, does not edit grammars, etc.).
+- **Relations limited to `Parent`/`Child`/`File`**: they do not allow arbitrary typed relations with role, target type, and cardinality (e.g. `chosen` between options, `relates` to ADR/legal).
+- **No cross rules**: StrictDoc validates fields separately; it cannot express `chosen ∈ options`, immutability of an accepted ADR, or mandatory coverage.
+- **No fingerprints or suspicious links**: it does not detect that a link's target changed since the last review.
+- **Project grammars**: the migration fixture must test imports and distinguish custom types from base types.
+- **Verbose syntax for agents**: `>>> <<<`, `[[SECTION]]`, uppercase fields, `RELATIONS:` as a list of maps, `VIEW_STYLE`. More tokens and more surface for error.
+- **Experimental dependencies**: experimental Markdown, experimental code/JUnit traceability, custom validations not fully supported in the editable UI (issue #1229).
+- **Dense graphs**: test deep paths and multiple paths. The impact bench must test bounded traversal and deduplication.
+- **MID hash**: opaque internal identifiers; documentall does not need MIDs.
 
-## Evidencia y críticas (historia)
-- **Docs-as-code no es anti-pudrición por sí solo:** la historia cita que "Git confunde; los merge gates solo existen si se construyen" y que renombrar una opción en el código no hace fallar nada dos directorios más allá ([SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code); [Moir 2024](https://thisisimportant.net/posts/docs-as-code-broken-promise/)). StrictDoc es docs-as-code con gramática; comparte el límite.
-- **Specs en prosa sin verificación continua:** el estudio SDD 2026 (266 repositorios y 36.890 archivos de la muestra) muestra specs que capturan intención pero envejecen, con chequeos solo al terminar el cambio ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202)); el mismo patrón que StrictDoc hereda de RST/Markdown y de checks report-only.
-- **La trazabilidad manual se vuelve snapshot:** Ruiz et al. (2023) y el "traceability benefit problem" explican por qué una matriz generada a mano no reemplaza la propagación por hash (@compliance, @requirements-traceability).
-- **Estándares vs práctica:** el 47 % de quienes hacen requisitos no conocía ISO/IEC/IEEE 29148 ([Franch et al. 2021](https://arxiv.org/abs/2105.13961)); el cumplimiento de plantilla no evita la ambigüedad semántica (@standards-req-arch).
+## Evidence and critiques (history)
+- **Docs-as-code is not anti-rot by itself:** history cites that "Git confuses; merge gates only exist if you build them" and that renaming an option in code does not fail anything two directories away ([SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code); [Moir 2024](https://thisisimportant.net/posts/docs-as-code-broken-promise/)). StrictDoc is docs-as-code with a grammar; it shares the limitation.
+- **Prose specs without continuous verification:** the SDD 2026 study (266 repositories and 36,890 files in the sample) shows specs that capture intent but age, with checks only at the end of a change ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202)); the same pattern that StrictDoc inherits from RST/Markdown and from report-only checks.
+- **Manual traceability becomes a snapshot:** Ruiz et al. (2023) and the "traceability benefit problem" explain why a hand-generated matrix does not replace hash-based propagation (@compliance, @requirements-traceability).
+- **Standards vs. practice:** 47% of those who do requirements did not know ISO/IEC/IEEE 29148 ([Franch et al. 2021](https://arxiv.org/abs/2105.13961)); template compliance does not prevent semantic ambiguity (@standards-req-arch).
 ```
   description: ```
-Herramienta Python de documentación técnica y gestión de requisitos *docs-as-code*. Lee `.sdoc` (formato nativo SDoc) y Markdown (experimental), construye un árbol de documentos en memoria y exporta HTML, PDF (LaTeX), ReqIF, Excel, JSON y RST. Incluye UI web de edición, matriz de trazabilidad, búsqueda y estadísticas.
+Python tool for technical documentation and requirements management, *docs-as-code*. It reads `.sdoc` (native SDoc format) and Markdown (experimental), builds an in-memory document tree, and exports HTML, PDF (LaTeX), ReqIF, Excel, JSON, and RST. It includes a web editing UI, traceability matrix, search, and statistics.
 
-**Versión analizada:** 0.32.4 (la instalada en el entorno). **Licencia:** Apache-2.0.
+**Version analyzed:** 0.32.4 (the one installed in the environment). **License:** Apache-2.0.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja: texto verboso, sin CLI estructurada por ID, sin JSON de operaciones, UI-centric. |
-| Git-diff-first | Media: un nodo por bloque es diff-friendly, pero los archivos agrupan muchos nodos y el formato se reformatea. |
-| Trazabilidad dura | Media: integridad y matriz sí; cobertura como gate y propagación de cambios no. |
-| Cercanía | Alta como **fuente de la migración** y como **oráculo**; baja como arquitectura a copiar. |
+| Agent-first | Low: verbose text, no CLI structured by ID, no operations JSON, UI-centric. |
+| Git-diff-first | Medium: one node per block is diff-friendly, but files group many nodes and the format gets reformatted. |
+| Hard traceability | Medium: integrity and matrix yes; coverage as a gate and change propagation no. |
+| Closeness | High as the **migration source** and as an **oracle**; low as an architecture to copy. |
 
-**Conclusión:** StrictDoc se reemplaza como fuente de verdad y como interfaz para agentes. Se conservan sus ideas de gramática, roles inversos y diagnósticos por campo, y su export como comparador de paridad junto a los originales.
+**Conclusion:** StrictDoc is replaced as a source of truth and as an interface for agents. Its grammar ideas, inverse roles, and per-field diagnostics are kept, along with its export as a parity comparator alongside the originals.
 ```
   mechanics: ```
-## Mecánica
-- **Documentos `.sdoc`**: `[DOCUMENT]` con `TITLE`, `UID`, `PREFIX`, `OPTIONS` (`MARKUP: RST`, `VIEW_STYLE`), `[GRAMMAR] IMPORT_FROM_FILE: ＠alias`, y nodos `[TAG]` con campos `CLAVE: valor`, bloques multilínea `>>> ... <<<` y `RELATIONS:` como lista de mapas.
-- **Gramáticas `.sgra`**: `ELEMENTS` con `TAG`, `PROPERTIES` (`IS_COMPOSITE`, `PREFIX`, `VIEW_STYLE`), `FIELDS` (`TITLE`, `TYPE: String | SingleChoice(...) | MultipleChoice(...) | Tag`, `REQUIRED`, `HUMAN_TITLE`) y `RELATIONS` (`TYPE: Parent | Child | File`, `ROLE`, `REVERSE_ROLE`).
-- **Contención**: nodos compuestos, entre ellos secciones y tipos que la gramática marca como compuestos.
-- **Relaciones**: `Parent`/`Child` se calculan como inversas; `File` referencia archivos de código. Roles declarados en la gramática, con rol inverso para mostrar.
-- **Validaciones**: campos requeridos, `SingleChoice`/`MultipleChoice`, roles permitidos, ciclos de `Parent`/`Child`, UIDs duplicados, referencias rotas.
-- **Trazabilidad a código/tests**: marcadores `＠relation(...)` en el código, parsers por lenguaje (tree-sitter), reportes JUnit (experimental), matriz de trazabilidad, cobertura por requisito.
-- **Validaciones custom**: API de plugin `StrictDocPlugin` con `traceability_index_build_finished(traceability)` y `traceability.validation_index.add_issue(node, issue, field, subject)`. Las issues se muestran en el HTML. Linux-strictdoc (ELISA) lo usa para "cada requisito tiene al menos un test".
+## Mechanics
+- **`.sdoc` documents**: `[DOCUMENT]` with `TITLE`, `UID`, `PREFIX`, `OPTIONS` (`MARKUP: RST`, `VIEW_STYLE`), `[GRAMMAR] IMPORT_FROM_FILE: ＠alias`, and `[TAG]` nodes with `KEY: value` fields, multiline blocks `>>> ... <<<`, and `RELATIONS:` as a list of maps.
+- **`.sgra` grammars**: `ELEMENTS` with `TAG`, `PROPERTIES` (`IS_COMPOSITE`, `PREFIX`, `VIEW_STYLE`), `FIELDS` (`TITLE`, `TYPE: String | SingleChoice(...) | MultipleChoice(...) | Tag`, `REQUIRED`, `HUMAN_TITLE`), and `RELATIONS` (`TYPE: Parent | Child | File`, `ROLE`, `REVERSE_ROLE`).
+- **Containment**: composite nodes, including sections and types that the grammar marks as composite.
+- **Relations**: `Parent`/`Child` are computed as inverses; `File` references code files. Roles declared in the grammar, with inverse role for display.
+- **Validations**: required fields, `SingleChoice`/`MultipleChoice`, allowed roles, `Parent`/`Child` cycles, duplicate UIDs, broken references.
+- **Traceability to code/tests**: `＠relation(...)` markers in code, per-language parsers (tree-sitter), JUnit reports (experimental), traceability matrix, per-requirement coverage.
+- **Custom validations**: `StrictDocPlugin` plugin API with `traceability_index_build_finished(traceability)` and `traceability.validation_index.add_issue(node, issue, field, subject)`. Issues are shown in the HTML. Linux-strictdoc (ELISA) uses it for "every requirement has at least one test".
 - **CLI**: `strictdoc export`, `strictdoc server`, `strictdoc manage new`, `strictdoc manage auto-uid`, `strictdoc format`.
 ```
   sources: "https://supportpages.io/blog/the-case-against-docs-as-code"

@@ -1,49 +1,49 @@
 selfdoc::ideation::tool operations-runbooks {
   _nid: n_44a21ac033525f2dd77ebac6d4bc19b5
-  _hash: h1_3b5f80de9db444ba7327d329901ffc77
-  _ack: h2_a78607aee435a816ebb094eb64a9761e
+  _hash: h1_3e448135fe5e6a0d1ff81f05cbbfeab7
+  _ack: h2_44934bbae740a7a38509244b20b79c23
   adopt: ```
-## Qué robar
-- **Operación como datos verificables:** nodos con dueño, estado, fecha de última verificación y, si aplica, fingerprint; un runbook ensayado (game day) o derivado de IaC.
-- **Postmortem con acciones con dueño y revisión:** el análogo operativo del AC con test: sin acción revisada, no está cerrado.
-- **Policy as code es el mismo patrón de `documentall`:** reglas como dato + ejecución automática + bloqueo; confirma que "reglas en el repo y gate en CI" es la arquitectura ganadora en múltiples dominios.
-- **Derivar de IaC:** topología, endpoints y permisos se derivan del código de infraestructura; no se escriben a mano.
-- **Estado efímero marcado:** un runbook con URLs/hosts/credenciales debe llevar fecha y última verificación; si no, es peligroso (ver críticas).
-- **Runbook trazable:** un perfil puede declarar dueño, precondiciones, entorno, caducidad y evidencia de ensayo.
+## What to steal
+- **Operation as verifiable data:** nodes with owner, state, last-verified date and, if applicable, fingerprint; a runbook rehearsed (game day) or derived from IaC.
+- **Postmortem with owned, reviewed actions:** the operational analog of the AC with a test: without a reviewed action, it is not closed.
+- **Policy as code is the same pattern as `documentall`:** rules as data + automatic execution + blocking; confirms that "rules in the repo and gate in CI" is the winning architecture in multiple domains.
+- **Derive from IaC:** topology, endpoints, and permissions are derived from infrastructure code; they are not written by hand.
+- **Ephemeral state flagged:** a runbook with URLs/hosts/credentials must carry a date and last verification; otherwise it is dangerous (see critiques).
+- **Traceable runbook:** a profile can declare owner, preconditions, environment, expiry, and rehearsal evidence.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Runbooks dependen de estado efímero:** URLs, hosts, credenciales; un runbook viejo es peor que nada ([Doc Holiday](https://doc.holiday/blog/keep-runbooks-up-to-date-after-incident)).
-- **Postmortems sin acciones:** acciones sin dueño, sin plazo o sin seguimiento; "teatro corporativo" (opinión sin respaldo empírico hallado en la historia).
-- **Operación sin ensayo:** procedimientos escritos que nunca se probaron fallan en el incidente; el game day/chaoS prueba el runbook.
-- **IaC drift:** si se edita a mano la infraestructura, el código tampoco es verdad; el estado real es el proveedor. La documentación operativa tiene un componente que no vive en Git.
-- **Policy as code como burocracia:** reglas que nadie entiende ni mide se vuelven checkboxes; el valor está en el enforcement automático y en reglas chicas.
-- **Caducidad operativa:** el criterio de revisión exige procedencia y una comprobación vigente del procedimiento.
+## Critiques and failures
+- **Runbooks depend on ephemeral state:** URLs, hosts, credentials; an old runbook is worse than nothing ([Doc Holiday](https://doc.holiday/blog/keep-runbooks-up-to-date-after-incident)).
+- **Postmortems without actions:** actions without an owner, deadline, or follow-up; "corporate theater" (opinion without empirical support found in the history).
+- **Operation without rehearsal:** written procedures that were never tested fail during the incident; the game day/chaos tests the runbook.
+- **IaC drift:** if infrastructure is edited by hand, the code is not truth either; the real state is the provider. Operational documentation has a component that does not live in Git.
+- **Policy as code as bureaucracy:** rules that nobody understands or measures become checkboxes; the value is in automatic enforcement and in small rules.
+- **Operational expiry:** the review criterion requires provenance and a current verification of the procedure.
 ```
   description: ```
-Documentación del estado operativo y de cómo actuar cuando algo cambia: **runbooks** (procedimientos de operación, diagnóstico y recuperación), **postmortems** / incident reviews, **infraestructura como código** (Terraform, Pulumi, CloudFormation, manifiestos Kubernetes) y **policy as code** (OPA/Rego, Sentinel, Kyverno). El plan incluye guías y runbooks como vistas o nodos de un perfil.
+Documentation of operational state and how to act when something changes: **runbooks** (operating, diagnostic, and recovery procedures), **postmortems** / incident reviews, **infrastructure as code** (Terraform, Pulumi, CloudFormation, Kubernetes manifests), and **policy as code** (OPA/Rego, Sentinel, Kyverno). The plan includes guides and runbooks as views or nodes of a profile.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: texto y reglas; el agente puede consultar procedimiento por ID. |
-| Git-diff-first | Alta: runbooks, postmortems y policies son texto versionado. |
-| Trazabilidad dura | Media: links a servicios/incidentes si se modelan; el estado real está fuera de Git. |
-| Cercanía | Alta para guías verificables y observaciones con procedencia. |
+| Agent-first | Medium: text and rules; the agent can query a procedure by ID. |
+| Git-diff-first | High: runbooks, postmortems, and policies are versioned text. |
+| Hard traceability | Medium: links to services/incidents if modeled; the real state is outside Git. |
+| Closeness | High for verifiable guides and observations with provenance. |
 
-**Conclusión:** modelar runbooks y postmortems como nodos con dueño, fecha de verificación y vínculo a servicios/assets, y derivar de IaC lo derivable. La lección transversal es la misma: sin ensayo o gate, la documentación operativa se pudre más rápido que cualquier otra porque el estado cambia todos los días.
+**Conclusion:** model runbooks and postmortems as nodes with owner, verification date, and link to services/assets, and derive what is derivable from IaC. The cross-cutting lesson is the same: without rehearsal or a gate, operational documentation rots faster than any other kind because state changes every day.
 ```
   mechanics: ```
-## Mecánica
-- **Runbook:** pasos para operar, diagnosticar y recuperar un servicio: comandos, dashboards, hosts, URLs, escalado, rollback; a veces embebido en alertas o en la herramienta de on-call.
-- **Postmortem / incident review:** timeline, impacto, causa raíz, acciones correctivas con dueño y plazo; revisión obligatoria ("un postmortem no revisado es como si nunca hubiera existido", [SRE workbook](https://sre.google/workbook/postmortem-culture/)), cultura blameless.
-- **IaC:** la infraestructura se describe en código versionado y aplicable; el estado real es lo que existe en el proveedor. Docs derivadas (topología, endpoints) vs descripción manual.
-- **Policy as code:** reglas versionadas y ejecutadas automáticamente en CI (Terraform plan) o admission control (Kubernetes); violación = build/deploy bloqueado.
-- **Incident reviews y acciones:** seguimiento de acciones hasta cierre; sin dueño ni fecha, no cuenta.
+## Mechanics
+- **Runbook:** steps to operate, diagnose, and recover a service: commands, dashboards, hosts, URLs, escalation, rollback; sometimes embedded in alerts or in the on-call tool.
+- **Postmortem / incident review:** timeline, impact, root cause, corrective actions with owner and deadline; mandatory review ("an unreviewed postmortem is as if it had never existed", [SRE workbook](https://sre.google/workbook/postmortem-culture/)), blameless culture.
+- **IaC:** infrastructure is described in versioned, applicable code; the real state is what exists at the provider. Derived docs (topology, endpoints) vs. manual description.
+- **Policy as code:** rules versioned and executed automatically in CI (Terraform plan) or admission control (Kubernetes); violation = build/deploy blocked.
+- **Incident reviews and actions:** follow-up of actions until closure; without owner or date, it does not count.
 ```
   sources: "https://sre.google/workbook/postmortem-culture/"
   sources: "https://doc.holiday/blog/keep-runbooks-up-to-date-after-incident"
   sources: "https://www.openpolicyagent.org/docs/latest/"
   sources: "https://kyverno.io/docs/"
-  title: "Operación: runbooks, postmortems, IaC y policy as code"
+  title: "Operations: runbooks, postmortems, IaC, and policy as code"
 }

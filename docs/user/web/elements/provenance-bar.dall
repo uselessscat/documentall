@@ -1,14 +1,14 @@
 selfdoc::user::web::element provenance-bar {
   _nid: n_8bd952e9d4eb375b684cc0ccdfbacb69
-  _hash: h1_11f57194657b588cd0c907ae53ce50f8
-  _ack: h2_931ccd15419c732d1e9ecd9d5f7fabc8
+  _hash: h1_e3c2e37f4c059fd229a2743a04dc04fb
+  _ack: h2_80ccc92e21a3920fa75b92ba7ae118db
   description: ```
-Cabecera de procedencia con el proyecto, botón de la paleta y datos de `manifest`: revisión abreviada, fecha `as_of`, versión del export, estado de sincronización y modo (read-only, edit o static file).
+Provenance header with the project, palette button, and `manifest` data: abbreviated revision, `as_of` date, export version, sync state, and mode (read-only, edit, or static file).
 ```
   interaction: ```
-Solo lectura; el botón Reload aparece cuando la fuente es el servidor local. En un export HTML offline el modo indica `static file` y no hay edición ni recarga de servidor.
+Read-only; the Reload button appears when the source is the local server. In an offline HTML export the mode indicates `static file` and there is no editing or server reload.
 ```
   kind: label
-  location: "Barra superior de la aplicación."
-  title: "Barra de procedencia"
+  location: "Top bar of the application."
+  title: "Provenance bar"
 }

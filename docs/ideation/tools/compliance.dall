@@ -1,44 +1,44 @@
 selfdoc::ideation::tool compliance {
   _nid: n_15e8340e03147dc74f5bd4ff38479b3c
-  _hash: h1_ac1e43d0a17f92f902705520e22c3759
-  _ack: h2_19b68bd23dc20a8fc6362f573f003606
+  _hash: h1_973ae2f850909ae4e067d56cda329630
+  _ack: h2_36fbafe45b35fea2402e38ea66a83da4
   adopt: ```
-## Qué robar
-- **Evidencia como consecuencia del trabajo normal:** marcadores en tests, links en la spec, JUnit en CI; no una matriz paralela que se completa a último momento.
-- **Atributos tipo ALCOA+ en metadatos:** autor, fecha, versión, revisión, integridad del contenido; ya está en el plan (provenance, fingerprint, revisión).
-- **Cobertura bidireccional exigida por tipo:** FR→test, test→FR, legal→FR/ADR, proceso→actividad/KPI; `trace --gaps` como gate.
-- **Líneas base (baseline) y control de cambios:** el plan no tiene un comando `baseline` explícito; Git + revisiones + fingerprints cubren parte, conviene nombrarlo.
-- **Paquete de evidencia exportable:** el plan exige reconstruir una matriz a partir de una línea base y sus artefactos. Una adopción regulada debe probar los requisitos de su consumidor y su política.
-- **SBOM como analogía:** un inventario derivado (no escrito a mano) con hashes y procedencia es el mismo patrón que un `export` de evidencia.
+## What to steal
+- **Evidence as a byproduct of normal work:** markers in tests, links in the spec, JUnit in CI; not a parallel matrix filled in at the last moment.
+- **ALCOA+-type attributes in metadata:** author, date, version, revision, content integrity; already in the plan (provenance, fingerprint, revision).
+- **Bidirectional coverage required per type:** FR→test, test→FR, legal→FR/ADR, process→activity/KPI; `trace --gaps` as a gate.
+- **Baselines and change control:** the plan has no explicit `baseline` command; Git + revisions + fingerprints cover part of it, and it is worth naming it.
+- **Exportable evidence package:** the plan requires reconstructing a matrix from a baseline and its artifacts. A regulated adoption must prove the requirements of its consumer and its policy.
+- **SBOM as an analogy:** a derived inventory (not written by hand) with hashes and provenance is the same pattern as an evidence `export`.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Matriz como snapshot:** queda desactualizada a las dos semanas si un requisito cambia y nada la propaga ([Axis Design Tools](https://axisdesigntools.com/blog/do-178c-requirements-traceability), vendor; mismo patrón en blogs de ALM).
-- **"Teatro de trazabilidad":** (inferencia + opinión de la historia) la trazabilidad se vuelve teatro cuando se genera para una auditoría y no para decidir: links que solo consulta el auditor, matrices exportadas a último momento, tests "trazados" que no asertan nada, campos con "N/A". **No hay paper que mida teatro con ese nombre**, pero sí evidencia de que la trazabilidad manual se vuelve obsoleta y se percibe como costo sin retorno (@requirements-traceability).
-- **Empírica:** Cleland-Huang et al. (FOSE 2014): la trazabilidad recibe más atención en dominios regulados/safety-critical y menos fuera. Ruiz et al. (2023), 55 encuestados y 14 entrevistas: se hace mayormente a mano, el costo inhibe prácticas maduras, la automatización no reemplaza al humano; "traceability benefit problem" (Arkley & Riddle 2005). Mäder & Egyed (2015), >50 sujetos: un navegador de trazabilidad simple mejora desempeño, calidad y flujo **cuando está en el flujo** (@requirements-traceability).
-- **Herramientas caras y acopladas:** servidores propietarios con licencias caras; intercambio débil: de los 25 tools más comunes, 20 % tenía alguna capacidad OSLC y solo 16 % conector soportado por la empresa (Jama, con interés comercial); ReqIF transporta XHTML que "no funciona como se propuso en la beta 2" ([OMG ReqIF](http://www.omg.org/issues/reqif-rtf.html)).
-- **Costos de referencia:** las cifras de "decenas de millones de dólares y 18–36 meses" para DO-178C nivel A vienen de blogs y vendedores ([Afuzion](https://afuzion.com/do-178c-costs-versus-benefits); [SpeyTech](https://speytech.com/insights/do178c-certification)): son orden de magnitud, no dato auditado.
+## Criticisms and failures
+- **Matrix as a snapshot:** it becomes stale within two weeks if a requirement changes and nothing propagates it ([Axis Design Tools](https://axisdesigntools.com/blog/do-178c-requirements-traceability), vendor; same pattern in ALM blogs).
+- **"Traceability theater":** (inference + opinion from history) traceability becomes theater when it is generated for an audit and not for deciding: links only the auditor consults, matrices exported at the last moment, "traced" tests that assert nothing, fields with "N/A". **There is no paper that measures theater by that name**, but there is evidence that manual traceability becomes stale and is perceived as a cost with no return (@requirements-traceability).
+- **Empirical:** Cleland-Huang et al. (FOSE 2014): traceability receives more attention in regulated/safety-critical domains and less outside them. Ruiz et al. (2023), 55 respondents and 14 interviews: it is mostly done by hand, cost inhibits mature practices, automation does not replace humans; "traceability benefit problem" (Arkley & Riddle 2005). Mäder & Egyed (2015), >50 subjects: a simple traceability browser improves performance, quality, and flow **when it is in the flow** (@requirements-traceability).
+- **Expensive, coupled tools:** proprietary servers with expensive licenses; weak exchange: of the 25 most common tools, 20% had some OSLC capability and only 16% had a vendor-supported connector (Jama, with commercial interest); ReqIF carries XHTML that "does not work as proposed in beta 2" ([OMG ReqIF](http://www.omg.org/issues/reqif-rtf.html)).
+- **Reference costs:** the figures of "tens of millions of dollars and 18–36 months" for DO-178C level A come from blogs and vendors ([Afuzion](https://afuzion.com/do-178c-costs-versus-benefits); [SpeyTech](https://speytech.com/insights/do178c-certification)): they are order of magnitude, not audited data.
 ```
   description: ```
-El dominio donde la trazabilidad bidireccional es obligatoria y auditable, las herramientas **ALM** que la gestionan y la evidencia empírica sobre cómo se hace en la práctica. Incluye estándares de seguridad funcional (aviación, automotriz, médico), registros electrónicos (FDA) y la cadena de suministro de software (SBOM/SLSA).
+The domain where bidirectional traceability is mandatory and auditable, the **ALM** tools that manage it, and the empirical evidence on how it is done in practice. Includes functional safety standards (aviation, automotive, medical), electronic records (FDA), and the software supply chain (SBOM/SLSA).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media-alta: texto + JSON + CI encaja con agentes; ALM tradicional es GUI/servidor. |
-| Git-diff-first | Alta: specs, tests y revisión en Git; ALM clásico no. |
-| Trazabilidad dura | Alta para cobertura/integridad/revisión; falta bundle de evidencia y baseline explícito. |
-| Cercanía | Alta como **modelo de exigencia y evidencia**; no como ALM completo. |
+| Agent-first | Medium-high: text + JSON + CI fits agents; traditional ALM is GUI/server. |
+| Git-diff-first | High: specs, tests, and review in Git; classic ALM no. |
+| Hard traceability | High for coverage/integrity/revision; missing evidence bundle and explicit baseline. |
+| Closeness | High as **model of requirement and evidence**; not as a complete ALM. |
 
-**Conclusión:** la trazabilidad regulada es la que más justifica el gate continuo: si la evidencia se genera como subproducto del trabajo normal, deja de ser teatro. `documentall` cubre integridad, cobertura y propagación; para reemplazar a un ALM en dominio regulado el alcance de interoperabilidad se verifica con la línea base y los requisitos del consumidor. Robar de ALM/ECM la auditoría y los atributos; evitar servidores propietarios, intercambio frágil y planillas paralelas.
+**Conclusion:** regulated traceability is what most justifies the continuous gate: if evidence is generated as a byproduct of normal work, it stops being theater. `documentall` covers integrity, coverage, and propagation; to replace an ALM in a regulated domain, the interoperability scope is verified with the baseline and the consumer's requirements. Steal auditing and attributes from ALM/ECM; avoid proprietary servers, fragile exchange, and parallel spreadsheets.
 ```
   mechanics: ```
-## Qué prescribe
-- **DO-178C (aviación):** trazabilidad bidireccional entre requisitos de alto nivel, requisitos de bajo nivel, código fuente y evidencia de verificación; niveles de criticidad A–D con distinto rigor.
-- **IEC 61508 (seguridad funcional), ISO 26262 (automotriz, ASIL A–D), IEC 62304 (dispositivos médicos, clases A–C), ISO 13485/FDA:** trazabilidad y gestión de cambios durante todo el ciclo de vida.
-- **FDA 21 CFR Part 11:** registros electrónicos íntegros y firmas electrónicas; atributos **ALCOA+**: atribuible, legible, contemporáneo, original, exacto, completo, consistente, duradero, disponible.
-- **SBOM / SLSA** (no tratado en `@synthesis`; referencia estándar): inventario de componentes y dependencias (SPDX, CycloneDX) y niveles de procedencia/verificación de builds; es el caso de "evidencia generada, atribuible y verificable por hash".
-- **ALM:** DOORS/DOORS Next, Jama, Polarion, codebeamer; matrices, líneas base, flujos de aprobación, auditoría, intercambio ReqIF/OSLC.
+## What it prescribes
+- **DO-178C (aviation):** bidirectional traceability between high-level requirements, low-level requirements, source code, and verification evidence; criticality levels A–D with different rigor.
+- **IEC 61508 (functional safety), ISO 26262 (automotive, ASIL A–D), IEC 62304 (medical devices, classes A–C), ISO 13485/FDA:** traceability and change management throughout the lifecycle.
+- **FDA 21 CFR Part 11:** complete electronic records and electronic signatures; **ALCOA+** attributes: attributable, legible, contemporaneous, original, accurate, complete, consistent, enduring, available.
+- **SBOM / SLSA** (not covered in `@synthesis`; standard reference): inventory of components and dependencies (SPDX, CycloneDX) and build provenance/verification levels; it is the case of "evidence generated, attributable, and verifiable by hash".
+- **ALM:** DOORS/DOORS Next, Jama, Polarion, codebeamer; matrices, baselines, approval flows, auditing, ReqIF/OSLC exchange.
 ```
   sources: "https://axisdesigntools.com/blog/do-178c-requirements-traceability"
   sources: "http://www.omg.org/issues/reqif-rtf.html"
@@ -50,5 +50,5 @@ El dominio donde la trazabilidad bidireccional es obligatoria y auditable, las h
   sources: "https://www.jamasoftware.com?p=65071"
   sources: "https://www.author-it.com/resources/fda-21-cfr-part-11-documentation-control"
   sources: "https://sjmedtech.com/glossary/iec-62304-2"
-  title: "Compliance, trazabilidad regulada y ALM (DO-178C, IEC 61508, ISO 26262, IEC 62304, FDA 21 CFR Part 11, ALCOA+, SBOM/SLSA, DOORS/Jama/Polarion/codebeamer)"
+  title: "Compliance, regulated traceability, and ALM (DO-178C, IEC 61508, ISO 26262, IEC 62304, FDA 21 CFR Part 11, ALCOA+, SBOM/SLSA, DOORS/Jama/Polarion/codebeamer)"
 }

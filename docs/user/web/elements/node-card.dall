@@ -1,14 +1,14 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
-  _hash: h1_c501f6d122684bc23b976af5b7b91159
-  _ack: h2_ed5c82fb54494e08d35f00b14e306eda
+  _hash: h1_9d0488fb869453186771870d1da8bf40
+  _ack: h2_a2a1542c14558c6d630125cf88b237d2
   description: ```
-Unidad principal de lectura de un nodo. Muestra cabecera con tipo, ID, botón de copiar, título, badges de estado y flag, campos agrupados con prosa renderizada, referencias salientes y backlinks agrupados, hijos contenidos, diagnósticos del nodo, enlace a archivo y span, y detalles de identidad como `_nid`, hashes y ack.
+Main reading unit for a node. Shows a header with type, ID, copy button, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack.
 ```
   interaction: ```
-Se redimensiona desde los bordes, se mueve desde la cabecera y el texto se puede seleccionar. Los enlaces de referencias, backlinks y breadcrumbs abren su destino. En modo edición muestra la barra de acciones del nodo.
+It is resized from the edges, moved from the header, and text can be selected. Reference, backlink, and breadcrumb links open their destination. In edit mode it shows the node's action bar.
 ```
   kind: card
-  location: "Cajas y grafo de Explore y Traceability; tarjeta abierta por enlace o paleta."
-  title: "Tarjeta de nodo"
+  location: "Boxes and graph of Explore and Traceability; card opened by link or palette."
+  title: "Node card"
 }

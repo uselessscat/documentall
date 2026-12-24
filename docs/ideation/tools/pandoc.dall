@@ -1,42 +1,42 @@
 selfdoc::ideation::tool pandoc {
   _nid: n_5f5a15433411a7b473852a7e219d8d91
-  _hash: h1_40fd6c3cb497d615769de9cb95847d32
+  _hash: h1_daa8a69c77acdbe657b965967a682e2a
   adopt: ```
-## Qué robar
-- **Un AST intermedio único para transformar**: documentall puede tener `specs export --format jsonl`/JSON como AST estable y dejar que herramientas externas (Pandoc, scripts) hagan render o análisis.
-- **Filtros composables**: pipeline de transformaciones separadas (parse → validar → render) sin acoplar etapas.
-- **Muchos writers sin tocar el modelo**: el modelo no debe saber de HTML/PDF.
-- **Metadatos + bloques**: idea de separar metadatos estructurados del cuerpo; documentall lo hace con campos tipados.
+## What to steal
+- **A single intermediate AST for transformation**: documentall can have `specs export --format jsonl`/JSON as a stable AST and let external tools (Pandoc, scripts) do rendering or analysis.
+- **Composable filters**: pipeline of separate transformations (parse → validate → render) without coupling stages.
+- **Many writers without touching the model**: the model shouldn't know about HTML/PDF.
+- **Metadata + blocks**: idea of separating structured metadata from the body; documentall does it with typed fields.
 ```
   avoid: ```
-## Qué evitar
-- **AST sin identidad**: no hay IDs estables para nodos ni referencias entre documentos; los headers con `{#id}` son la excepción.
-- **Sin schema ni validación**: Pandoc no sabe qué es un requisito, un ADR o una obligación.
-- **Filtros de documento completo**: transforman todo el árbol; no hay operaciones por ID ni transacciones.
-- **Round-trip lossy**: no sirve como formato fuente.
-- **Markdown como entrada**: de nuevo, lo que se quiere evitar.
+## What to avoid
+- **AST without identity**: no stable node IDs or cross-document references; headers with `{#id}` are the exception.
+- **No schema or validation**: Pandoc doesn't know what a requirement, ADR, or obligation is.
+- **Whole-document filters**: they transform the entire tree; there are no per-ID operations or transactions.
+- **Lossy round-trip**: not suitable as a source format.
+- **Markdown as input**: again, what we want to avoid.
 ```
   description: ```
-Convertidor universal de documentos: lee muchos formatos (Markdown, RST, HTML, LaTeX, DOCX, …) a un AST intermedio (`Pandoc` types) y lo escribe en muchos formatos; filtros Lua/JSON transforman el AST; los writers son extensibles.
+Universal document converter: reads many formats (Markdown, RST, HTML, LaTeX, DOCX, …) into an intermediate AST (`Pandoc` types) and writes it to many formats; Lua/JSON filters transform the AST; writers are extensible.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: `--to=json` es útil para agentes, pero sin operaciones ni validación. |
-| Git-diff-first | Baja: el AST JSON no es fuente, es derivado. |
-| Trazabilidad dura | Baja: no valida ni correlaciona. |
-| Cercanía | Baja-media: referencia para **export/render** posterior, no para el modelo. |
+| Agent-first | Medium: `--to=json` is useful for agents, but without operations or validation. |
+| Git-diff-first | Low: the JSON AST is not source, it is derived. |
+| Hard traceability | Low: it doesn't validate or correlate. |
+| Closeness | Low-medium: reference for later **export/render**, not for the model. |
 
-**Conclusión:** usar Pandoc (o similar) como consumidor del export de documentall para publicar HTML o PDF desde un export versionado y como comparador de estructura RST.
+**Conclusion:** use Pandoc (or similar) as a consumer of the documentall export to publish HTML or PDF from a versioned export and as an RST structure comparator.
 ```
   mechanics: ```
-## Mecánica
-- **AST intermedio**: bloques (`Para`, `Header`, `CodeBlock`, `BulletList`, `OrderedList`, `Table`, `Div`, …) e inline (`Str`, `Emph`, `Link`, `Code`, …); metadatos YAML; `Pandoc` JSON serializable.
-- **Lectores/escritores**: decenas de formatos; `-f`/`-t`; `--to=json` expone el AST.
-- **Filtros**: `--lua-filter` (funciones `Pandoc(doc)` o por elemento) y filtros JSON; se encadenan; transforman el documento completo.
-- **Writers custom**: Lua custom writers; `--template` para plantillas.
-- **Sin identidad ni schema**: solo los headers tienen identificador; no hay tipos de dominio, referencias persistentes ni validación.
-- **Round-trip**: no es lossless entre formatos; la conversión puede perder estructura.
+## Mechanics
+- **Intermediate AST**: blocks (`Para`, `Header`, `CodeBlock`, `BulletList`, `OrderedList`, `Table`, `Div`, …) and inline (`Str`, `Emph`, `Link`, `Code`, …); YAML metadata; serializable `Pandoc` JSON.
+- **Readers/writers**: dozens of formats; `-f`/`-t`; `--to=json` exposes the AST.
+- **Filters**: `--lua-filter` (`Pandoc(doc)` functions or per-element) and JSON filters; they chain; they transform the whole document.
+- **Custom writers**: Lua custom writers; `--template` for templates.
+- **No identity or schema**: only headers have an identifier; no domain types, persistent references, or validation.
+- **Round-trip**: not lossless between formats; conversion can lose structure.
 ```
   sources: "https://pandoc.org/lua-filters.html"
   sources: "https://pandoc.org/lua-filters.html#type-block"

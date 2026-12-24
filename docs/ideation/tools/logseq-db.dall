@@ -1,52 +1,52 @@
 selfdoc::ideation::tool logseq-db {
   _nid: n_b06ddff7f75c768cda78a64825dbb1ca
-  _hash: h1_1a825c1b9a129a1ea0fbdcf4d0455672
+  _hash: h1_b95c6225af33b6aca469210a4e2d3422
   adopt: ```
-## Qué robar
-- **Tags como clases con schema de propiedades y herencia**: un modelo simple y probado de "tipo = clase, instancia = bloque/página, campo = propiedad tipada con cardinalidad".
-- **API estructurada de edición** (`upsertProperty`, `addBlockTag`, `upsertBlockProperty`): operaciones por ID en vez de editar texto; es el mismo espíritu que `specs apply`.
-- **Cardinalidad `one`/`many` y tipo `node` (referencia)**: lo mínimo que necesita el schema de documentall.
-- **Orden de bloques como propiedad** (`:block/order`): el orden es dato, no posición implícita.
-- **SQLite como almacén local**: mismo motor de índice que documentall.
+## What to steal
+- **Tags as classes with a properties schema and inheritance**: a simple, proven model of "type = class, instance = block/page, field = typed property with cardinality".
+- **Structured editing API** (`upsertProperty`, `addBlockTag`, `upsertBlockProperty`): operations by ID instead of editing text; it is the same spirit as `specs apply`.
+- **Cardinality `one`/`many` and type `node` (reference)**: the minimum that documentall's schema needs.
+- **Block order as a property** (`:block/order`): order is data, not an implicit position.
+- **SQLite as a local store**: same index engine as documentall.
 ```
   avoid: ```
-## Qué evitar
-- **App propietaria y DB como fuente**: sin texto, sin Git, sin diffs revisables; documentall es text-first.
-- **Sin formato canónico ni diff**: los cambios no se revisan como texto; no hay `git diff` significativo.
-- **Schema global y acoplado a la app**: tipos/campos viven en la DB de la app, no en archivos versionados.
-- **Sintaxis de queries interna**: DataScript depende del esquema interno; documentall expone CLI/SQLite estándar.
-- **Sin validación de reglas de dominio**: el schema es de propiedades; no hay inmutabilidad, cobertura ni fingerprints.
+## What to avoid
+- **Proprietary app and DB as source**: no text, no Git, no reviewable diffs; documentall is text-first.
+- **No canonical format or diff**: changes are not reviewed as text; there is no meaningful `git diff`.
+- **Global schema coupled to the app**: types/fields live in the app's DB, not in versioned files.
+- **Internal query syntax**: DataScript depends on the internal schema; documentall exposes standard CLI/SQLite.
+- **No domain rule validation**: the schema is for properties; there is no immutability, coverage, or fingerprints.
 
-## Evidencia y críticas (historia)
-- **PKM captura barato, procesar/mantener es caro:** la historia documenta la asimetría entre capturar y mantener, la "falacia del coleccionista" (Tietze 2014: coleccionar no es entender) y que un grafo lindo no dice si una nota es cierta (@synthesis, @pkm-tools).
-- **Wikis y bases de conocimiento sin dueño ni verificación se vuelven cementerio:** opinión consistente, sin estudio de tasa; el contenido "se acumula sin mecanismo incorporado para marcar lo obsoleto" ([Pravodha](https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams); @wikis-ecm).
-- **Logseq DB como app:** confirma la crítica de "lo que depende de UI/DB muere"; su valor para documentall es el modelo de tags/clases/propiedades y la API, no el almacén (@synthesis).
+## Evidence and critiques (history)
+- **PKM captures cheaply, processing/maintaining is expensive:** history documents the asymmetry between capturing and maintaining, the "collector's fallacy" (Tietze 2014: collecting is not understanding), and that a pretty graph does not say whether a note is true (@synthesis, @pkm-tools).
+- **Wikis and knowledge bases without an owner or verification become a graveyard:** consistent opinion, without a rate study; content "accumulates without a built-in mechanism to mark what is obsolete" ([Pravodha](https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams); @wikis-ecm).
+- **Logseq DB as an app:** confirms the critique of "whatever depends on UI/DB dies"; its value for documentall is the tags/classes/properties model and the API, not the store (@synthesis).
 ```
   description: ```
-La versión "DB graph" de Logseq: una base de conocimiento local con bloques y páginas identificados por UUID, **tags que actúan como clases**, propiedades con schema (tipo, cardinalidad), herencia de clases, queries sobre una base SQLite/DataScript, y una API estructurada para plugins.
+The "DB graph" version of Logseq: a local knowledge base with blocks and pages identified by UUID, **tags that act as classes**, properties with a schema (type, cardinality), class inheritance, queries over a SQLite/DataScript database, and a structured API for plugins.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: API estructurada, pero requiere la app/DB. |
-| Git-diff-first | Baja: sin texto versionado. |
-| Trazabilidad dura | Media: schema de propiedades; sin reglas ni cobertura. |
-| Cercanía | Media como **modelo de datos y API**; baja como arquitectura. |
+| Agent-first | Medium: structured API, but requires the app/DB. |
+| Git-diff-first | Low: no versioned text. |
+| Hard traceability | Medium: properties schema; no rules or coverage. |
+| Closeness | Medium as a **data model and API**; low as an architecture. |
 
-**Conclusión:** usar como referencia de UX de tipos/propiedades/API; documentall mantiene texto+Git como fuente y SQLite solo como índice.
+**Conclusion:** use as a UX reference for types/properties/API; documentall keeps text+Git as the source and SQLite only as an index.
 ```
   mechanics: ```
-## Mecánica
-- **Entidades**: `BlockEntity` y `PageEntity` (también para tags/clases y propiedades); identidad por UUID (`:block/uuid`) o entity ID.
-- **Tags como clases**: `createTag(name, {tagProperties})`; `addTagExtends`; `addBlockTag`; las propiedades se definen globalmente con `upsertProperty(name, {type, cardinality})`; tipos `default`, `number`, `node` (ref), `date`, `checkbox`, `url`; cardinalidad `one`/`many`.
-- **Valores**: `upsertBlockProperty`, `getBlockProperty(s)`, `removeBlockProperty`; en modo DB las propiedades se guardan estructuradamente, no como texto `key:: value`.
-- **Queries**: DataScript/Datalog sobre la DB (`:block/title`, `:block/refs`, `:block/tags`, `:block/order`, etc.).
-- **Vistas**: la UI muestra tablas/listas; el modelo separa datos de vista.
-- **API**: SDK de plugins con operaciones tipadas; la DB es SQLite.
+## Mechanics
+- **Entities**: `BlockEntity` and `PageEntity` (also for tags/classes and properties); identity by UUID (`:block/uuid`) or entity ID.
+- **Tags as classes**: `createTag(name, {tagProperties})`; `addTagExtends`; `addBlockTag`; properties are defined globally with `upsertProperty(name, {type, cardinality})`; types `default`, `number`, `node` (ref), `date`, `checkbox`, `url`; cardinality `one`/`many`.
+- **Values**: `upsertBlockProperty`, `getBlockProperty(s)`, `removeBlockProperty`; in DB mode properties are stored structurally, not as `key:: value` text.
+- **Queries**: DataScript/Datalog over the DB (`:block/title`, `:block/refs`, `:block/tags`, `:block/order`, etc.).
+- **Views**: the UI displays tables/lists; the model separates data from view.
+- **API**: plugin SDK with typed operations; the DB is SQLite.
 ```
   sources: "https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams"
   sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_properties_guide.md"
   sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_properties_references.md"
   sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_query_guide.md"
-  title: "Logseq DB (modo base de datos)"
+  title: "Logseq DB (database mode)"
 }

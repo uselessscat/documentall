@@ -1,17 +1,17 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
-  _hash: h1_dd7675256090f79a9d7381c8bad3be5b
+  _hash: h1_9de3e767b63abcb8f637d39714fc1b65
   description: ```
-El perfil se escribe en archivos `.dall` con nodos `_type` y `_coverage`; el motor escanea todos los `.dall` bajo la raíz y clasifica por kind raíz, sin carpeta reservada. Los namespaces son solo para tipos, los imports `use` son locales al archivo y la biblioteca estándar `_std` se importa manualmente. Los tipos de usuario pueden escribirse siempre con su nombre canónico.
+The profile is written in `.dall` files with `_type` and `_coverage` nodes; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library is imported manually. User types can always be written with their canonical name.
 ```
   examples: ````
-Tipo compuesto con campo enum, hijo permitido y tipo local:
+Composite type with an enum field, an allowed child, and a local type:
 
 ```text
 use _std::docs::fr
 
 _type library::fr + _std::docs::fr {
-  label: "Requisito funcional del banco"
+  label: "Bank functional requirement"
   child: _std::docs::ac
 
   _field risk_class {
@@ -29,7 +29,7 @@ _type library::fr + _std::docs::fr {
 ```
 ````
   examples: ````
-Regla de cobertura que exige un hijo para cierto estado:
+Coverage rule that requires a child for a certain state:
 
 ```text
 _coverage library::fr_approved_has_ac {
@@ -39,18 +39,19 @@ _coverage library::fr_approved_has_ac {
   when_value: approved
   child_type: _std::docs::ac
   severity: error
-  message: "Un requisito aprobado debe tener al menos un criterio de aceptación"
+  message: "An approved requirement must have at least one acceptance criterion"
 }
 ```
 ````
   grammar: ```
-- Nombres canónicos: `Tipo` o `ns::...::Tipo`, con `::` como separador. Los IDs de instancia y las referencias con `@` son globales y no se califican.
-- Imports: `use <tipo> as <alias>` fija un alias local; `use <tipo>` expone el nombre corto; `use <namespace>` expone los miembros directos del namespace. Los imports no cambian el nombre canónico del modelo ni el hash. Errores: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
-- Tipos: `_type <nombre> [ + <componente>... ] { ... }` compone por unión estricta de campos sin subtipado. Colisiones: `E-TYPE-COMPOSE-COLLISION`; componente repetido: `E-TYPE-COMPOSE-DUPLICATE`; ciclo: `E-TYPE-COMPOSE-CYCLE`. Un cuerpo vacío es un alias explícito.
-- Campos: se declaran con `_field <nombre> { kind, required, many, values, target, role, acyclic }`. `kind` puede ser `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref` o `external`.
-- Hijos y tipos locales: `child: <tipo>` es repetible y superficial; sin `child:` ni tipo local no se aceptan hijos. Un `_type X` anidado en `_type Y` crea el tipo local `Y::X`, permitido solo dentro de instancias de `Y` (`E-LOCAL-TYPE-OUTSIDE`).
-- Cobertura: `_coverage <nombre> { kind, source_type, target_type, when_field, when_value, child_type, field, from_type, severity, message }` con `kind` en `requires_child`, `requires_ref` o `requires_incoming`.
-- Las referencias de perfil no llevan `@` (`E-PROFILE-REF-NOT-ALLOWED`); los nodos de perfil no llevan campos reservados de documento.
+- Canonical names: `Type` or `ns::...::Type`, with `::` as separator. Instance IDs and references with `@` are global and are not qualified.
+- Imports: `use <type> as <alias>` sets a local alias; `use <type>` exposes the short name; `use <namespace>` exposes the namespace's direct members. Imports do not change the model's canonical name or its hash. Errors: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
+- Types: `_type <name> [ + <component>... ] { ... }` composes by strict field union without subtyping. Collisions: `E-TYPE-COMPOSE-COLLISION`; repeated component: `E-TYPE-COMPOSE-DUPLICATE`; cycle: `E-TYPE-COMPOSE-CYCLE`. An empty body is an explicit alias.
+- Fields: declared with `_field <name> { kind, format, required, many, values, target, role, acyclic }`. `kind` can be `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, or `external`.
+- Prose format: `format` is optional and exclusive to `kind: prose`. `markdown` (default) interprets Markdown, `text` preserves the text as-is, and `code` shows it entirely as code. It only indicates how it is presented: it does not change the document syntax or its hashes.
+- Children and local types: `child: <type>` is repeatable and shallow; without `child:` or a local type, no children are accepted. A nested `_type X` in `_type Y` creates the local type `Y::X`, allowed only inside instances of `Y` (`E-LOCAL-TYPE-OUTSIDE`).
+- Coverage: `_coverage <name> { kind, source_type, target_type, when_field, when_value, child_type, field, from_type, severity, message }` with `kind` in `requires_child`, `requires_ref`, or `requires_incoming`.
+- Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields.
 ```
-  title: "Perfil declarativo"
+  title: "Declarative profile"
 }

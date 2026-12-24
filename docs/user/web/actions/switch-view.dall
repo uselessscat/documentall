@@ -1,17 +1,17 @@
 selfdoc::user::web::action switch-view {
   _nid: n_2d9f3e796e089d9534aac95916a9e975
-  _hash: h1_6fd104ef2d1a918266dc3b5b946dd85b
-  _ack: h2_5da5f4bc69d4b5518789e39160a3fee6
+  _hash: h1_a0bd86db5943fb59ba4291bab371c8f2
+  _ack: h2_661c73384ede8f1426dfd75924dd0792
   description: ```
-Navega entre Explore, Table, Traceability, Matrix y Coverage desde la barra de vistas.
+Navigates between Explore, Table, Traceability, Matrix, and Coverage from the view bar.
 ```
   effect: ```
-Cambia el hash a `#/view/<vista>`. Coverage muestra un contador de huecos cuando existen; Explore queda activo también cuando la ruta es `#/n/<ID>`.
+Changes the hash to `#/view/<vista>`. Coverage shows a gap counter when gaps exist; Explore is also active when the route is `#/n/<ID>`.
 ```
   failure: ```
-Sin error de dominio; una ruta desconocida cae en Explore.
+No domain error; an unknown route falls back to Explore.
 ```
-  title: "Cambiar de vista"
-  trigger: "Clic en un enlace de la navegación de vistas."
-  where: "Barra de vistas debajo de la cabecera."
+  title: "Switch view"
+  trigger: "Click a link in the views navigation."
+  where: "View bar below the header."
 }

@@ -1,19 +1,19 @@
 selfdoc::user::cli schema {
   _nid: n_5cf6b7c93082f4fa647ef14ac8d31766
-  _hash: h1_44e2f0160f27b656e3ef6a14dcb90a50
-  arguments: "Sin argumentos posicionales."
+  _hash: h1_566719cbf359ee7602524e090f369c4e
+  arguments: "No positional arguments."
   command: "schema"
   description: ```
-Devuelve el perfil efectivo: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces` y los `types` indexados por nombre canónico con `label`, `components`, `fields` (cada uno con `origin`), `children`, `local_types`, `owner` y `file` (`null` para la biblioteca estándar), además de las reglas `coverage`. Los imports no aparecen porque se resuelven al nombre canónico. Es la consulta de descubrimiento de tipos, roles y reglas de hijos. Códigos de salida: 0 éxito; 1 error de perfil; 2 uso o E/S.
+Returns the effective profile: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces`, and `types` indexed by canonical name with `label`, `components`, `fields` (each with `origin`), `children`, `local_types`, `owner`, and `file` (`null` for the standard library), plus `coverage` rules. Imports do not appear because they resolve to the canonical name. It is the discovery query for types, roles, and child rules. Exit codes: 0 success; 1 profile error; 2 usage or I/O.
 ```
   examples: ````
-Inspeccionar los tipos disponibles y sus campos:
+Inspect the available types and their fields:
 
 ```bash
 dall --root docs-dall schema --json
 ```
 ````
-  options: "--json: emite el perfil efectivo dentro del sobre JSON uniforme."
-  title: "Comando schema"
+  options: "--json: emits the effective profile inside the uniform JSON envelope."
+  title: "schema command"
   usage: "dall schema [--json]"
 }

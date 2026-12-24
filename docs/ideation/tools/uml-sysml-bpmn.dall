@@ -1,42 +1,42 @@
 selfdoc::ideation::tool uml-sysml-bpmn {
   _nid: n_125c398de95009900789379787c91a88
-  _hash: h1_c918e7736d94d0f3bf2988cb28b04b81
-  _ack: h2_b67fc348aca6a37de8130655fb6c4fcd
+  _hash: h1_6a5ee89ca0be2ff9890d586d18eaba55
+  _ack: h2_82b4211f80b1651f686eafbc9fa0a460
   adopt: ```
-## Qué robar
-- **Metamodelo y contención ordenada + referencias tipadas:** la base del modelo de `documentall` es hija de UML/Ecore; se mantiene chica de propósito.
-- **UML como *sketch*, no como *blueprint*:** Fowler distingue sketch, blueprint y lenguaje de programación; el uso real dominante es comunicar en pizarra. Las técnicas que sobreviven son las que se verifican contra código/tests, no los diagramas formales.
-- **Procesos como datos trazables:** modelarlos como nodos con hijos ordenados (`activity`, `rule`, `kpi`, `boundary`) y reglas de cobertura, no como dibujo BPMN. BPMN como asset referenciado por ruta + hash.
-- **SysML/MBSE — la idea de vista derivada del modelo:** el diagrama no es la fuente; el modelo sí. En `documentall` las vistas son consultas (`trace`, `context`), no archivos.
-- **BPMN — vocabulario de proceso:** eventos, actividades, gateways, boundaries, dominios; sirve para nombrar el schema de procesos, no para implementar un motor.
+## What to steal
+- **Metamodel and ordered containment + typed references:** the base of `documentall`'s model is a child of UML/Ecore; it is kept small on purpose.
+- **UML as a *sketch*, not a *blueprint*:** Fowler distinguishes sketch, blueprint and programming language; the dominant real use is communicating on a whiteboard. The techniques that survive are those verified against code/tests, not formal diagrams.
+- **Processes as traceable data:** model them as nodes with ordered children (`activity`, `rule`, `kpi`, `boundary`) and coverage rules, not as a BPMN drawing. BPMN as an asset referenced by path + hash.
+- **SysML/MBSE — the idea of a view derived from the model:** the diagram is not the source; the model is. In `documentall`, views are queries (`trace`, `context`), not files.
+- **BPMN — process vocabulary:** events, activities, gateways, boundaries, domains; useful for naming the process schema, not for implementing an engine.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Uso acotado de UML:** Petre (2013), 50 ingenieros de 50 empresas: la evidencia de la industria no respalda la *lingua franca* ([ICSE](https://2013.icse-conferences.org/content/uml-practice.html)). Un estudio terciario cita que solo 15 de 50 practicantes decían usar UML ([arXiv:2511.06103](https://arxiv.org/pdf/2511.06103)).
-- **Muerte lenta del blueprint (Wayne 2021):** restricciones de legado de los tres métodos, falta de formalización (la generalización es ambigua), complejidad (14 tipos de diagrama encarecen el tooling), **sin formato de texto**, **sin formato de datos** (XMI frágil e incompatible), **sin round-trip real**. "Pensaban que UML se pudría demasiado rápido como para ser útil" ([Wayne](https://buttondown.com/hillelwayne/archive/why-uml-really-died), opinión informada). La tesis "Agile mató a UML y las user stories fueron las flechas envenenadas" es una simplificación que Wayne desarma.
-- **Round-trip irresoluble:** lo estructural es mapeable, pero el comportamiento no tiene equivalente directo; el código se reescribe a mano y tras dos o tres iteraciones diagrama y código quedan mal ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work)).
-- **Herramientas:** Rational Rose discontinuado, reemplazos caros, open source débiles.
-- **SysML/MBSE:** adopción lenta, curva alta, "después del entrenamiento los modeladores no saben cómo empezar"; modelo y repositorio de requisitos desconectados ([NASA 2016](https://ntrs.nasa.gov/api/citations/20160011276/downloads/20160011276.pdf); [OMG 2009](https://www.omg.org/sysml/SysML_2009_RFI_Response_Summary-bone-cloutier.pdf)). Un paper crítico reporta una encuesta del MIT donde **88 % de la industria seguía usando documentos como modo primario** ([TSP 2023](https://t-s-partners.com/wp-content/uploads/2024/09/A-wolf-in-sheeps-clothing.pdf); dato secundario, paper de opinión informada).
-- **BPMN:** "demasiado comprehensivo — demasiado largo y detallado para que lo usara bien nadie salvo una casta de expertos"; las organizaciones no producían modelos precisos ([The Curse of BPMN](https://www.linkedin.com/pulse/curse-bpmn-process-modeling-digital-era-jason-bloomberg), opinión). Evidencia: 585 modelos de seis empresas con problemas de splits/joins, flujos de mensaje, descomposición y etiquetado ([VU](https://research.vu.nl/en/publications/what-we-can-learn-from-quality-issues-of-bpmn-models-from-industr)).
+## Critiques and failures
+- **Limited use of UML:** Petre (2013), 50 engineers from 50 companies: industry evidence does not support the *lingua franca* ([ICSE](https://2013.icse-conferences.org/content/uml-practice.html)). A tertiary study cites that only 15 of 50 practitioners said they used UML ([arXiv:2511.06103](https://arxiv.org/pdf/2511.06103)).
+- **Slow death of the blueprint (Wayne 2021):** legacy constraints of the three methods, lack of formalization (generalization is ambiguous), complexity (14 diagram types make tooling expensive), **no text format**, **no data format** (XMI fragile and incompatible), **no real round-trip**. "They thought UML rotted too fast to be useful" ([Wayne](https://buttondown.com/hillelwayne/archive/why-uml-really-died), informed opinion). The thesis "Agile killed UML and user stories were the poisoned arrows" is a simplification that Wayne dismantles.
+- **Unsolvable round-trip:** the structural is mappable, but behavior has no direct equivalent; code is rewritten by hand and after two or three iterations diagram and code end up wrong ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work)).
+- **Tools:** Rational Rose discontinued, expensive replacements, weak open source ones.
+- **SysML/MBSE:** slow adoption, high learning curve, "after training modelers do not know how to start"; model and requirements repository disconnected ([NASA 2016](https://ntrs.nasa.gov/api/citations/20160011276/downloads/20160011276.pdf); [OMG 2009](https://www.omg.org/sysml/SysML_2009_RFI_Response_Summary-bone-cloutier.pdf)). A critical paper reports an MIT survey where **88% of industry still used documents as the primary mode** ([TSP 2023](https://t-s-partners.com/wp-content/uploads/2024/09/A-wolf-in-sheeps-clothing.pdf); secondary data, informed-opinion paper).
+- **BPMN:** "too comprehensive — too long and detailed for anyone but a caste of experts to use well"; organizations did not produce accurate models ([The Curse of BPMN](https://www.linkedin.com/pulse/curse-bpmn-process-modeling-digital-era-jason-bloomberg), opinion). Evidence: 585 models from six companies with problems of splits/joins, message flows, decomposition and labeling ([VU](https://research.vu.nl/en/publications/what-we-can-learn-from-quality-issues-of-bpmn-models-from-industr)).
 ```
   description: ```
-Familia de notaciones de modelado: **UML** (OMG, 1997; unificó Booch, OMT y OOSE; 14 tipos de diagrama), **SysML/MBSE** (model-based systems engineering: el modelo como fuente de verdad del ciclo de vida) y **BPMN** (modelado y ejecución de procesos de negocio). La historia los trata como el intento de representar el sistema con diagramas normalizados y, en el caso de UML/MBSE, como fuente de verdad.
+Family of modeling notations: **UML** (OMG, 1997; unified Booch, OMT and OOSE; 14 diagram types), **SysML/MBSE** (model-based systems engineering: the model as the source of truth of the life cycle) and **BPMN** (business process modeling and execution). History treats them as the attempt to represent the system with standardized diagrams and, in the case of UML/MBSE, as a source of truth.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | Baja como notación (XML/diagramas/herramientas GUI); media como fuente de metamodelo. |
-| Git-diff-first | Baja en UML/XMI/BPMN XML; media si se usa como sketch. |
-| Trazabilidad dura | Baja-media: modelar no verifica contra código; el round-trip no se sostiene. |
-| Cercanía | Baja como herramienta; media como **fuente de lecciones y vocabulario de procesos**. |
+| Agent-first | Low as a notation (XML/diagrams/GUI tools); medium as a source of metamodel. |
+| Git-diff-first | Low in UML/XMI/BPMN XML; medium if used as a sketch. |
+| Hard traceability | Low-medium: modeling does not verify against code; round-trip does not hold. |
+| Closeness | Low as a tool; medium as a **source of lessons and process vocabulary**. |
 
-**Conclusión:** conservar diagramas externos como assets o publicarlos desde un export versionado. Los vínculos van del código/tests a las specs en una sola dirección verificable. Modelar procesos como datos trazables (con reglas de actividad/KPI/boundary), no como BPMN dibujado; si hace falta un diagrama, asset con hash y revisión.
+**Conclusion:** keep external diagrams as assets or publish them from a versioned export. Links go from code/tests to specs in a single verifiable direction. Model processes as traceable data (with activity/KPI/boundary rules), not as drawn BPMN; if a diagram is needed, an asset with hash and revision.
 ```
   mechanics: ```
-## Qué prescribe / Mecánica
-- **UML:** estructura y comportamiento con notación normalizada (clases, secuencia, estados, actividad, componentes, despliegue, casos de uso). Herramientas CASE (Rational Rose, Together) generaban esqueletos y diagramas; el metamodelo se volvió estándar de facto del modelado OO e influyó en Ecore, SysML y los schemas actuales.
-- **SysML/MBSE:** un modelo integrado de requisitos, estructura, comportamiento y verificación a lo largo del ciclo de vida; el diagrama es una vista del modelo.
-- **BPMN:** diagramas de proceso con semántica de ejecución (gateways, eventos, lanes, mensajes); pensado para ser ejecutado por un motor de workflow.
+## What it prescribes / Mechanics
+- **UML:** structure and behavior with standardized notation (classes, sequence, states, activity, components, deployment, use cases). CASE tools (Rational Rose, Together) generated skeletons and diagrams; the metamodel became the de facto standard for OO modeling and influenced Ecore, SysML and current schemas.
+- **SysML/MBSE:** an integrated model of requirements, structure, behavior and verification across the life cycle; the diagram is a view of the model.
+- **BPMN:** process diagrams with execution semantics (gateways, events, lanes, messages); designed to be executed by a workflow engine.
 ```
   sources: "https://2013.icse-conferences.org/content/uml-practice.html"
   sources: "https://arxiv.org/pdf/2511.06103"
@@ -49,5 +49,5 @@ Familia de notaciones de modelado: **UML** (OMG, 1997; unificó Booch, OMT y OOS
   sources: "https://research.vu.nl/en/publications/what-we-can-learn-from-quality-issues-of-bpmn-models-from-industr"
   sources: "https://martinfowler.com/bliki/UmlMode.html"
   sources: "http://martinfowler.com/bliki/UmlAsBlueprint.html"
-  title: "UML, SysML/MBSE y BPMN"
+  title: "UML, SysML/MBSE and BPMN"
 }

@@ -1,14 +1,14 @@
 selfdoc::user::web::element folder-card {
   _nid: n_fd19f4e32179ba34de6c86dc33e149b8
-  _hash: h1_7a7dc652ee0b495122b3b8d316dd01ec
-  _ack: h2_f3005fab26c2523a018a4aa7b75ba711
+  _hash: h1_da624626aca0d100257dae9bf7f3272e
+  _ack: h2_87d0ed000cbaa4e25789631812643bfc
   description: ```
-Tarjeta de una carpeta del proyecto que muestra sus carpetas y archivos. Forma parte de la capa Folders y permite recorrer la estructura sin abrir el sistema de archivos.
+Card for a project folder that shows its folders and files. It is part of the Folders layer and lets you browse the structure without opening the file system.
 ```
   interaction: ```
-Al abrirla muestra lo que contiene; los archivos abren su tarjeta de archivo. Los assets no aparecen como archivos sino en los nodos que los declaran.
+When opened it shows what it contains; files open their file card. Assets do not appear as files but in the nodes that declare them.
 ```
   kind: card
-  location: "Cajas y grafo con capa Folders."
-  title: "Tarjeta de carpeta"
+  location: "Boxes and graph with the Folders layer."
+  title: "Folder card"
 }

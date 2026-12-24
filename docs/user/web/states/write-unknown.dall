@@ -1,16 +1,16 @@
 selfdoc::user::web::state write-unknown {
   _nid: n_44af7b32ec29720ec6ce2b51d4a5a845
-  _hash: h1_ecb42db03f057f6cbd55724c3dbc2162
-  _ack: h2_c128e06e9808631ababcfe6eae1815b4
+  _hash: h1_dd4ad8fab1d55b07912e5438034b428a
+  _ack: h2_ab8d28da97f7d812d93665c153d06eb1
   description: ```
-Estado cuando la confirmación no recibió respuesta (por ejemplo, falla de red o servidor caído): la escritura puede haberse hecho o no. La vista previa se conserva para que reintentar sea seguro, porque repetir la confirmación no escribe dos veces.
+State when the confirmation received no response (for example, a network failure or server down): the write may or may not have happened. The preview is kept so that retrying is safe, because repeating the confirmation does not write twice.
 ```
   kind: error
   recovery: ```
-Pulsar Try again para repetir la misma confirmación; el servidor devuelve el primer resultado si ya se había escrito. Luego recargar para ver el estado real.
+Press Try again to repeat the same confirmation; the server returns the first result if it had already been written. Then reload to see the real state.
 ```
-  title: "Resultado de escritura incierto"
+  title: "Uncertain write result"
   trigger: ```
-Error con estado HTTP 0 durante `POST /api/changes/<id>/confirm`.
+Error with HTTP status 0 during `POST /api/changes/<id>/confirm`.
 ```
 }

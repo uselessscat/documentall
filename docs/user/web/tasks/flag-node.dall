@@ -1,65 +1,65 @@
 selfdoc::user::web::task flag-node {
   _nid: n_c1c976cdfc8523cf7936a422c26d2331
-  _hash: h1_c97bfff7876b51cc9a9bc953920c07e9
-  _ack: h2_0438b60cf1a72b2363d27c057cb815ec
+  _hash: h1_3ebb3e7c45ed50fe51ee5526e48c0c26
+  _ack: h2_4fd3ad121b495f9150b325531110e1cd
   goal: ```
-Usar `_flag: suspicious` como anotación de revisión sobre un nodo documento sin contaminar hashes ni acknowledgements, y poder quitarla después.
+Use `_flag: suspicious` as a review annotation on a document node without polluting hashes or acknowledgements, and be able to remove it later.
 ```
   prerequisites: ```
-Estar en `dall view --edit` con token y haber abierto el nodo que se quiere marcar o desmarcar.
+Be in `dall view --edit` with a token and have opened the node you want to flag or unflag.
 ```
   related: @ack-node
   related: @edit-node-fields
   result: ```
-La marca queda visible en la tarjeta, la caja, el filtro Needs attention y el diff de Git; los hashes y acks no cambian.
+The mark is visible on the card, the box, the Needs attention filter, and the Git diff; hashes and acks do not change.
 ```
   start: @explore
-  title: "Marcar o quitar un nodo sospechoso"
+  title: "Flag or unflag a suspicious node"
   troubleshooting: ```
-Si el nodo no muestra el botón Mark suspicious, verificar que sea un nodo documento y que el perfil permita ese valor de flag. La marca no invalida acks ni debe usarse para reemplazar una corrección de contenido.
+If the node does not show the Mark suspicious button, verify that it is a document node and that the profile allows that flag value. The mark does not invalidate acks and must not be used to replace a content fix.
 ```
 
   selfdoc::user::web::step flag-open-node {
     _nid: n_bdfad03a80a9e50194aec3e1f9d7a73c
-    _hash: h1_3de1e1cf7a922ab8a90a9a0e9d69ac9c
+    _hash: h1_62b8ac85021187945e5d1fac89dc070d
     action: @open
     expected: ```
-La barra de acciones muestra Mark suspicious o Clear suspicious según el estado actual del flag.
+The action bar shows Mark suspicious or Clear suspicious depending on the current flag state.
 ```
-    instruction: "Abrí el nodo en modo edición."
+    instruction: "Open the node in edit mode."
     screen: @explore
   }
 
   selfdoc::user::web::step flag-mark {
     _nid: n_dc65ead5a2eeb672ddb6659cbc16fba7
-    _hash: h1_ad44f7cceef5f15950108e96ef48d430
+    _hash: h1_11006b3edcd4fcf62f3d4a7c30b1abe5
     action: @flag
     expected: ```
-Aparece el chip de flag en la tarjeta y la caja, y el nodo entra en Needs attention sin que cambien sus hashes.
+The flag chip appears on the card and the box, and the node enters Needs attention without its hashes changing.
 ```
-    instruction: "Hacé clic en Mark suspicious y confirmá el cambio previsualizado."
+    instruction: "Click Mark suspicious and confirm the previewed change."
     screen: @explore
   }
 
   selfdoc::user::web::step flag-filter {
     _nid: n_7dc833d0582bb6de3045c9ba2776631d
-    _hash: h1_927dde052510d77cad6ff80487137f9d
+    _hash: h1_fd0b8bcece14b6a26a236c3874f7a0e3
     action: @filter
     expected: ```
-Solo quedan los nodos con los motivos elegidos y se puede abrir cada uno para decidir qué hacer.
+Only nodes with the chosen reasons remain and each one can be opened to decide what to do.
 ```
-    instruction: "Filtrá por Needs attention o por el motivo flagged para revisar los nodos marcados."
+    instruction: "Filter by Needs attention or by the flagged reason to review flagged nodes."
     screen: @explore
   }
 
   selfdoc::user::web::step flag-clear {
     _nid: n_89b5ef340da3a7cfbdd2aaa35c3cb135
-    _hash: h1_dcb49cae461f943fa0c8802b718d5829
+    _hash: h1_dedde8aa5a3716e976a8391a8e1986cf
     action: @flag
     expected: ```
-La marca desaparece de la tarjeta y del diff de Git sin haber tocado el contenido ni el ack.
+The mark disappears from the card and from the Git diff without having touched the content or the ack.
 ```
-    instruction: "Cuando termines la revisión, pulsá Clear suspicious y confirmá."
+    instruction: "When you finish the review, click Clear suspicious and confirm."
     screen: @explore
   }
 }

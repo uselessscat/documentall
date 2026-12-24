@@ -1,21 +1,21 @@
 selfdoc::user::cli context {
   _nid: n_1a596166f91aae10bdaba5f971aefca2
-  _hash: h1_327095efa32576316783a753438808dc
-  arguments: "ID: identificador global del nodo que se quiere contextualizar."
+  _hash: h1_3dd558162f369cf57fb9bd19b7a66c57
+  arguments: "ID: global identifier of the node to contextualize."
   command: "context"
   description: ```
-Construye un contexto mínimo y determinista con bloque de identidad (`id`, `kind`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, `file`, `span`), campos, resumen de hijos y referencias salientes y entrantes. Si el texto supera `--max-bytes`, el sobre informa `bytes`, `max_bytes`, `incomplete` y `omitted`, y `text` conserva la vista truncada. Es la lectura previa recomendada antes de `ack`. Códigos de salida: 0 éxito; 1 nodo inexistente o error estructural; 2 uso o E/S. Los problemas de fuentes y cobertura se muestran como diagnóstico o estado sin bloquear la lectura.
+Builds a minimal, deterministic context with an identity block (`id`, `kind`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, `file`, `span`), fields, a summary of children, and outgoing and incoming references. If the text exceeds `--max-bytes`, the envelope reports `bytes`, `max_bytes`, `incomplete`, and `omitted`, and `text` preserves the truncated view. It is the recommended prior read before `ack`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O. Source and coverage issues are shown as a diagnostic or state without blocking the read.
 ```
   examples: ````
-Obtener contexto acotado para un agente:
+Get scoped context for an agent:
 
 ```bash
 dall --root docs-dall context objective --max-bytes 4000 --json
 ```
 ````
-  options: "--max-bytes N: presupuesto máximo de bytes del texto generado."
-  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes enlazadas."
-  options: "--json: emite el sobre JSON uniforme."
-  title: "Comando context"
+  options: "--max-bytes N: maximum byte budget of the generated text."
+  options: "--as-of YYYY-MM-DD: reference date for linked sources."
+  options: "--json: emits the uniform JSON envelope."
+  title: "context command"
   usage: "dall context <ID> [--max-bytes N] [--as-of DATE]"
 }

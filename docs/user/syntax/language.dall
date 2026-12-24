@@ -1,13 +1,13 @@
 selfdoc::user::syntax language {
   _nid: n_8ec5709b24eb6a89c6a3521b4c3dc7ce
-  _hash: h1_a7e3ad48b9353c0dda651bc2bf531586
+  _hash: h1_fced386f3e3122813b9f3fe83b755a64
   description: ```
-Un archivo `.dall` es texto UTF-8 sin BOM con importaciones `use` locales al archivo seguidas de uno o más agregados raíz `kind ID { ... }`. No existen comentarios y el parser es estricto: ante el primer error de sintaxis informa la ubicación exacta y no construye un modelo parcial. Un mismo archivo contiene solo definiciones de perfil o solo nodos de documento, nunca ambos.
+A `.dall` file is UTF-8 text without BOM with `use` imports local to the file followed by one or more root aggregates `kind ID { ... }`. There are no comments and the parser is strict: on the first syntax error it reports the exact location and does not build a partial model. A single file contains only profile definitions or only document nodes, never both.
 ```
-  examples: ````
-Documento raíz con campos, prosa y un hijo:
+  examples: `````
+Root document with fields, prose, and a child:
 
-```text
+````text
 use _std::docs::fr
 use _std::docs::ac
 
@@ -16,39 +16,39 @@ _std::docs::fr FR-1 {
   _hash: h1_0123456789abcdef0123456789abcdef
   priority: must
   status: draft
-  title: "Exportar reportes"
+  title: "Export reports"
   statement: ```
-El sistema exporta un reporte en CSV.
+The system exports a report in CSV.
 ```
 
   _std::docs::ac AC-FR-1-1 {
     _nid: n_fedcba9876543210fedcba9876543210
     _hash: h1_fedcba9876543210fedcba9876543210
-    statement: "Dado un proyecto sin datos, cuando se exporta, entonces se obtiene un CSV vacío."
+    statement: "Given a project without data, when it is exported, then an empty CSV is obtained."
   }
 }
-```
 ````
+`````
   examples: ````
-Valores de cadena, escalar, referencia y colección repetida:
+String, scalar, reference, and repeated collection values:
 
 ```text
-title: "Requisito con comillas \"internas\""
+title: "Requirement with \"internal\" quotes"
 status: approved
 derives_from: @objective
 relates: @objective as relates_to
 statement: ```
-Texto de prosa literal; puede contener # y otros símbolos.
+Literal prose text; it can contain # and other symbols.
 ```
 ```
 ````
   grammar: ```
-- Estructura: `(use ...)* (kind ID { ... })+`. Varios nodos raíz se separan con una línea en blanco en forma canónica.
-- Campos: `clave: valor`, una clave por línea. Las claves de usuario cumplen `[a-z][a-z0-9_]*` y no empiezan con `_`. Los hijos anidados usan la misma forma y conservan su orden.
-- Valores posibles: cadena entre comillas con solo los escapes `\"` y `\\` en una línea; escalar desnudo `[A-Za-z0-9_.+-]+` unido por `::` (enum, número, fecha o tipo canónico); referencia escrita con `@` seguida de un ID, opcionalmente con ` as rol`; prosa entre una valla de tres o más backticks que abre en la línea del campo, contiene texto literal y cierra en columna 0 con longitud igual o mayor.
-- Colecciones: se repite la línea del campo en orden; no hay corchetes, comas ni listas.
-- Identificadores: `[A-Za-z0-9_.-]+`, sin empezar con `_`. Los roles siguen la misma regla.
-- Nombres reservados: en posición de nombre, solo `_type`, `_field`, `_coverage`, el namespace `_std` y las claves de documento `_nid`, `_hash`, `_ack` y `_flag`. Cualquier otro nombre con `_` inicial produce `E-RESERVED-NAME`.
+- Structure: `(use ...)* (kind ID { ... })+`. Multiple root nodes are separated by a blank line in canonical form.
+- Fields: `key: value`, one key per line. User keys match `[a-z][a-z0-9_]*` and do not start with `_`. Nested children use the same form and preserve their order.
+- Possible values: quoted string with only the escapes `\"` and `\\` on one line; bare scalar `[A-Za-z0-9_.+-]+` joined by `::` (enum, number, date, or canonical type); reference written with `@` followed by an ID, optionally with ` as rol`; prose inside a fence of three or more backticks that opens on the field line, contains literal text, and closes at column 0 with equal or greater length.
+- Collections: the field line is repeated in order; there are no brackets, commas, or lists.
+- Identifiers: `[A-Za-z0-9_.-]+`, not starting with `_`. Roles follow the same rule.
+- Reserved names: in name position, only `_type`, `_field`, `_coverage`, the `_std` namespace, and the document keys `_nid`, `_hash`, `_ack`, and `_flag`. Any other name starting with `_` produces `E-RESERVED-NAME`.
 ```
-  title: "Lenguaje .dall"
+  title: "The .dall language"
 }

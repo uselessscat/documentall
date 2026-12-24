@@ -1,11 +1,11 @@
 selfdoc::ideation::history generalizacion {
   _nid: n_76753032eaf241bb26dcd709e4534c5d
-  _hash: h1_6e06c3950b81a1ee4cc22e6c65693e98
+  _hash: h1_3365573f95fb76b091f9de6aba6a535c
   context: ```
-Distingue garantías semánticas de las de texto y de las de seguridad; rechaza fusionar T y B porque tienen mutantes disjuntos. Deja abierto el testigo externo para prometer inmutabilidad de historia.
+Distinguishes semantic guarantees from text and security guarantees; rejects merging T and B because they have disjoint mutants. Leaves open the external witness for promising history immutability.
 ```
   practice: ```
-Debate adversarial que buscó el conjunto mínimo de técnicas generales para cubrir los criterios sin perder garantías observables. Concluye en cuatro núcleos: sustrato de valor y evidencia (S), modelo/reglas/proyecciones/evaluación (E), texto fiel (T) y frontera de confianza (B).
+Adversarial debate that sought the minimal set of general techniques to cover the criteria without losing observable guarantees. It concludes in four cores: value and evidence substrate (S), model/rules/projections/evaluation (E), faithful text (T), and trust boundary (B).
 ```
-  title: "Generalización de criterios: núcleos S, E, T y B"
+  title: "Generalization of criteria: cores S, E, T, and B"
 }

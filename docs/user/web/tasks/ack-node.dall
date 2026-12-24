@@ -1,54 +1,54 @@
 selfdoc::user::web::task ack-node {
   _nid: n_1f927a45e576966b31a672d9432b53c7
-  _hash: h1_809a826d93cef5eec8f67f90f334add4
-  _ack: h2_a55064f6aa1b6b2fd7bfeae0b063fb73
+  _hash: h1_3ad35d1292b7b444dced833f3608bbed
+  _ack: h2_97af84e916faf24f0c44b3026afeaf3a
   goal: ```
-Registrar un acknowledgement explícito del nodo con su `subtree_hash` actual para dejar constancia de que su contenido y dependencias fueron revisados.
+Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.
 ```
   prerequisites: ```
-Estar en `dall view --edit` con token, haber abierto el nodo y revisado su contenido, y haber comprobado que su estado de ack no es `ok`.
+Be in `dall view --edit` with a token, have opened the node and reviewed its content, and have confirmed that its ack state is not `ok`.
 ```
   related: @flag-node
   related: @edit-node-fields
   result: ```
-El nodo deja de figurar como pendiente de ack y su `_ack` coincide con el subtree hash leído; no se modificó ningún otro contenido ni se hizo commit.
+The node stops appearing as pending ack and its `_ack` matches the read subtree hash; no other content was modified and no commit was made.
 ```
   start: @explore
-  title: "Reconocer un nodo leído"
+  title: "Acknowledge a read node"
   troubleshooting: ```
-Si el nodo cambió entre la lectura y la confirmación, el motor rechaza el ack con desajuste de hash: recargar la versión actual, releer el nodo y volver a reconocer. Recordar que editar o crear nunca ackea automáticamente.
+If the node changed between reading and confirmation, the engine rejects the ack with a hash mismatch: reload the current version, re-read the node, and acknowledge again. Remember that editing or creating never auto-acks.
 ```
 
   selfdoc::user::web::step ack-open-node {
     _nid: n_03db5ab395bc71dbb6266958774a5224
-    _hash: h1_8083b4d05000f2192fc43ae84f33b16f
+    _hash: h1_5806782fec5cbff4b35c839b26aaab45
     action: @open
     expected: ```
-La tarjeta muestra un badge de ack `missing` u `stale` y la barra de acciones ofrece Acknowledge as read.
+The card shows an ack badge `missing` or `stale` and the action bar offers Acknowledge as read.
 ```
-    instruction: "Abrí el nodo en modo edición y revisá sus campos, relaciones e hijos."
+    instruction: "Open the node in edit mode and review its fields, relationships, and children."
     screen: @explore
   }
 
   selfdoc::user::web::step ack-request {
     _nid: n_7d03b37bd6bd620258b63457fa06d609
-    _hash: h1_6343dfa4dfd3f922b4fdd8937f0e8b80
+    _hash: h1_b2b5fde32b5f7b56e1df147ec3fefd36
     action: @acknowledge
     expected: ```
-El diálogo previsualiza el ack con el subtree hash leído y lo muestra en el diff antes de escribir.
+The dialog previews the ack with the read subtree hash and shows it in the diff before writing.
 ```
-    instruction: "Hacé clic en Acknowledge as read."
+    instruction: "Click Acknowledge as read."
     screen: @explore
   }
 
   selfdoc::user::web::step ack-confirm {
     _nid: n_cba1c1fa8a97243e20e4a8dfd4cc168a
-    _hash: h1_0f8ce260ef232e8cd3e5bdd674624a6d
+    _hash: h1_10dff25674bb50cbea0cbfc8cb594ad6
     action: @confirm-change
     expected: ```
-El nodo se recarga con el ack actualizado, el badge pasa a `ack ok` y el nodo sale del filtro de atención por ack.
+The node reloads with the updated ack, the badge changes to `ack ok`, and the node leaves the attention filter for ack.
 ```
-    instruction: "Confirmá con Write to working tree."
+    instruction: "Confirm with Write to working tree."
     screen: @explore
   }
 }

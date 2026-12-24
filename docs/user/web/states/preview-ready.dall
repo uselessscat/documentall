@@ -1,16 +1,16 @@
 selfdoc::user::web::state preview-ready {
   _nid: n_76a6ccc37cf711c65464a53598c683c1
-  _hash: h1_457f3bea8469ec9441c07afb4fdef9e3
-  _ack: h2_8e890b33bb14e969a3d032323aa80c90
+  _hash: h1_b040991c8990af57fcf673d21fc7327a
+  _ack: h2_9f2f442926e9640f62eccc5bd37126c1
   description: ```
-Estado del diálogo cuando el `dry_run` respondió: muestra el diff canónico, los nodos que quedarán pendientes de acknowledgement, el impacto y los diagnósticos antes de permitir escribir. Si el diff está vacío avisa que no hay nada que escribir.
+State of the dialog when the `dry_run` responded: it shows the canonical diff, the nodes that will remain pending acknowledgement, the impact, and the diagnostics before allowing writing. If the diff is empty it warns that there is nothing to write.
 ```
   kind: ready
   recovery: ```
-Revisar el diff y pulsar Write to working tree para confirmar o Cancel para descartar. Si el modelo cambió después de la vista previa, el estado pasa a conflicto y exige reintentar.
+Review the diff and press Write to working tree to confirm or Cancel to discard. If the model changed after the preview, the state moves to conflict and requires retrying.
 ```
-  title: "Cambio previsualizado"
+  title: "Change previewed"
   trigger: ```
-El usuario pide Preview changes, Preview creation, Preview rename, Preview move o Preview deletion, o marca o reconoce un nodo.
+The user requests Preview changes, Preview creation, Preview rename, Preview move, or Preview deletion, or marks or acknowledges a node.
 ```
 }

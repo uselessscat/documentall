@@ -1,8 +1,8 @@
 selfdoc::ideation::objective objective {
   _nid: n_2e9d9bce32a8993db73e01f1e91ae379
-  _hash: h1_fca2db2d6be0603e15536f123b682dae
+  _hash: h1_9ed91f237bcd3d9d604dbb0774d3d6e3
   description: ```
-Reemplazar el flujo SDD de especificaciones Markdown sin verificación, contexto inflado y trazabilidad blanda por un sistema documental local, tipado, consultable y verificable en Git, usable por humanos y agentes sin servidor ni red en el núcleo.
+Replace the SDD flow of Markdown specifications without verification, inflated context, and soft traceability with a local, typed, queryable, and verifiable documentation system in Git, usable by humans and agents without a server or network in the core.
 ```
   ideas: @local-binary
   ideas: @typed-documentation
@@ -11,5 +11,5 @@ Reemplazar el flujo SDD de especificaciones Markdown sin verificación, contexto
   ideas: @bounded-context
   ideas: @derived-viewer
   status: active
-  title: "Documentar sistemas como datos verificables"
+  title: "Documenting systems as verifiable data"
 }

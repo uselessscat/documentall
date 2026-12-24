@@ -1,44 +1,44 @@
 selfdoc::ideation::tool glamorous-toolkit-lepiter {
   _nid: n_c5546d82c26992f19a688b629f44b314
-  _hash: h1_21d29f06c7a719b5bd2195e9878b7320
+  _hash: h1_b641c42b99abbc50dab24f6e5cbb4b42
   adopt: ```
-## Qué robar
-- **Vista = consulta + visualización, barata de crear**: el modelo de "vistas moldeables" es la mejor respuesta a "no quiero una UI fija". En documentall: `specs find`/`trace`/`context` son vistas; el agente puede componer consultas sin tocar el core.
-- **Todo es inspeccionable y programable**: `specs get --json`, `specs schema --json`, `specs export` hacen que cada objeto sea accesible a herramientas.
-- **Links bidireccionales derivados**: backlinks calculados, nunca escritos a mano.
-- **Snippets tipados como bloques de contenido**: idea para el `content` ordenado (párrafo, código, lista, embed).
-- **Anotaciones extensibles en texto**: el parser reconoce extensiones registradas; útil si algún día se agregan bloques nuevos.
-- **Local y text-first con Git**: confirma que se puede tener conocimiento rico sin servidor.
+## What to steal
+- **View = query + visualization, cheap to create**: the "moldable views" model is the best answer to "I don't want a fixed UI". In documentall: `specs find`/`trace`/`context` are views; the agent can compose queries without touching the core.
+- **Everything is inspectable and programmable**: `specs get --json`, `specs schema --json`, `specs export` make every object accessible to tools.
+- **Derived bidirectional links**: backlinks computed, never written by hand.
+- **Typed snippets as content blocks**: idea for ordered `content` (paragraph, code, list, embed).
+- **Extensible annotations in text**: the parser recognizes registered extensions; useful if new blocks are added someday.
+- **Local and text-first with Git**: confirms you can have rich knowledge without a server.
 ```
   avoid: ```
-## Qué evitar
-- **Ecosistema Pharo/Smalltalk**: documentall es Rust y CLI; nada de image-based development.
-- **GUI-céntrico**: el valor de Lepiter está en la interacción visual; para agentes es difícil de operar.
-- **Sin formato canónico estricto**: los snippets son texto libre por lenguaje; no hay schema ni validación de dominio.
-- **Sin trazabilidad dura**: links sí, cobertura/fingerprints/gates no.
-- **Base de conocimiento, no especificación**: no hay tipos de dominio, cardinalidades ni reglas.
+## What to avoid
+- **Pharo/Smalltalk ecosystem**: documentall is Rust and CLI; no image-based development.
+- **GUI-centric**: Lepiter's value is in visual interaction; hard for agents to operate.
+- **No strict canonical format**: snippets are free text per language; no schema or domain validation.
+- **No hard traceability**: links yes, coverage/fingerprints/gates no.
+- **Knowledge base, not specification**: no domain types, cardinalities, or rules.
 ```
   description: ```
-Entorno de desarrollo moldeable (Pharo/Smalltalk) con **Lepiter**, un sistema de conocimiento hecho de páginas y snippets interconectados en un grafo. Cada página y snippet es inspeccionable y programable; las vistas se moldean según la pregunta (moldable development). Los datos se guardan como texto estructurado local, versionable con Git.
+Moldable development environment (Pharo/Smalltalk) with **Lepiter**, a knowledge system made of pages and snippets interconnected in a graph. Each page and snippet is inspectable and programmable; views are molded to the question (moldable development). Data is stored as local structured text, versionable with Git.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja-media: programable pero GUI/Pharo; sin CLI/MCP. |
-| Git-diff-first | Media: texto local, pero sin formato canónico. |
-| Trazabilidad dura | Baja-media: grafo y backlinks; sin reglas. |
-| Cercanía | Baja-media: referencia conceptual para **vistas derivadas y programabilidad**; no para implementación. |
+| Agent-first | Low-medium: programmable but GUI/Pharo; no CLI/MCP. |
+| Git-diff-first | Medium: local text, but no canonical format. |
+| Hard traceability | Low-medium: graph and backlinks; no rules. |
+| Closeness | Low-medium: conceptual reference for **derived views and programmability**; not for implementation. |
 
-**Conclusión:** guardar la idea de vistas moldeables (consulta + visualización barata) y backlinks derivados; no copiar el stack ni la GUI.
+**Conclusion:** keep the idea of moldable views (query + cheap visualization) and derived backlinks; do not copy the stack or GUI.
 ```
   mechanics: ```
-## Mecánica
-- **Páginas y snippets**: una página es una secuencia de snippets, cada uno con su lenguaje/editor (texto Markdown, código Pharo/JS/Python, visualizaciones, mapas, links externos).
-- **Grafo de conocimiento**: links entre páginas/snippets, backlinks bidireccionales; consultas sobre la base (`database pages`, `gtReferences`, etc.).
-- **Vistas moldeables**: una vista = una consulta encapsulada + una visualización; se crean rápido (miles de vistas custom en el propio GT), en lugar de esperar que la herramienta traiga la vista.
-- **Programabilidad total**: cada snippet es un objeto accesible; se puede inspeccionar, ejecutar, serializar; el parser de texto es extensible con anotaciones (`gtWordExplanation` como ejemplo) y snippets dedicados.
-- **Persistencia**: texto estructurado local primero; Git u otros mecanismos de sync; importers/exporters (Roam, Jupyter).
-- **Inspector**: navegación en columnas Miller, playground por objeto, vistas custom por contexto.
+## Mechanics
+- **Pages and snippets**: a page is a sequence of snippets, each with its own language/editor (Markdown text, Pharo/JS/Python code, visualizations, maps, external links).
+- **Knowledge graph**: links between pages/snippets, bidirectional backlinks; queries on the database (`database pages`, `gtReferences`, etc.).
+- **Moldable views**: a view = an encapsulated query + a visualization; they are created quickly (thousands of custom views in GT itself), instead of waiting for the tool to bring the view.
+- **Total programmability**: every snippet is an accessible object; it can be inspected, executed, serialized; the text parser is extensible with annotations (`gtWordExplanation` as an example) and dedicated snippets.
+- **Persistence**: local structured text first; Git or other sync mechanisms; importers/exporters (Roam, Jupyter).
+- **Inspector**: Miller-column navigation, per-object playground, custom views per context.
 ```
   sources: "https://lepiter.io/feenk/introducing-lepiter--knowledge-management--e2p6apqsz5npq7m4xte0kkywn/"
   sources: "https://book.gtoolkit.com/lepiter--a-single-starting-point-for-scrip-2sslgxkw1agkq7liw4heoqycp"

@@ -1,41 +1,41 @@
 selfdoc::ideation::tool nuclino {
   _nid: n_7c2ba35307ca5a0fb8b10e51d9ac311d
-  _hash: h1_abc01d2df26ffd13b03eb5fdd2cc4504
+  _hash: h1_0e165278ec36ceae650aeed768233409
   adopt: ```
-## Qué robar
-- **Una colección, muchas vistas**: lista, tabla, tablero y grafo sobre el mismo conjunto; en `documentall` son proyecciones del export.
-- **El grafo como una vista más**, no como la única interfaz ni como pantalla inicial obligatoria.
-- **Colecciones anidadas** para agrupar por ámbito sin duplicar ítems; el equivalente son las vistas filtradas por scope/tipo.
-- **Tarjeta de ítem** como unidad de lectura con campos visibles y enlaces.
-- **Tabla con columnas según propiedades**: encaja con el esquema del perfil y la tabla derivada.
+## What to steal
+- **One collection, many views**: list, table, board, and graph over the same set; in `documentall` they are projections of the export.
+- **The graph as just another view**, not as the only interface or as a mandatory start screen.
+- **Nested collections** to group by scope without duplicating items; the equivalent is views filtered by scope/type.
+- **Item card** as the reading unit with visible fields and links.
+- **Table with columns based on properties**: fits the profile schema and the derived table.
 ```
   avoid: ```
-## Qué evitar
-- **SaaS y base de datos propietaria**: sin `.dall` en Git, sin diff revisable y sin operaciones semánticas controladas por Rust.
-- **Colaboración en tiempo real**: no se necesita CRDT ni presencia; Git y la revisión por diff cubren el flujo.
-- **Enlaces sin tipo**: el grafo de Nuclino no expone campo, rol ni inversa validada.
-- **Permisos y flujos de la app**: el control de acceso local es el sistema de archivos/Git, no un ACL de servicio.
-- **Dependencia de red**: contradice el requisito offline-first del visor.
+## What to avoid
+- **SaaS and proprietary database**: no `.dall` in Git, no reviewable diff, and no semantic operations controlled by Rust.
+- **Real-time collaboration**: no CRDT or presence needed; Git and diff review cover the flow.
+- **Untyped links**: Nuclino's graph does not expose field, role, or validated inverse.
+- **App permissions and flows**: local access control is the filesystem/Git, not a service ACL.
+- **Network dependency**: contradicts the viewer's offline-first requirement.
 ```
   description: ```
-Wiki y base de conocimiento colaborativa SaaS. Organiza el contenido en **workspaces**, **collections** (anidables) e **items** (documentos), y ofrece varias vistas sobre la misma colección: lista, tablero, tabla y grafo. Es un producto cerrado con colaboración en tiempo real, permisos y búsqueda.
+Collaborative SaaS wiki and knowledge base. It organizes content into **workspaces**, **collections** (nestable), and **items** (documents), and offers several views over the same collection: list, board, table, and graph. It is a closed product with real-time collaboration, permissions, and search.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja: interfaz SaaS sin CLI estructurada ni acceso al modelo. |
-| Git-diff-first | Baja: almacén propietario; no hay texto fuente versionado revisable. |
-| Trazabilidad dura | Baja: relaciones sin validación de tipos/roles ni cobertura. |
-| Cercanía | Media como **referente de UX**: vistas múltiples y grafo como vista. |
+| Agent-first | Low: SaaS interface without structured CLI or access to the model. |
+| Git-diff-first | Low: proprietary store; no reviewable versioned source text. |
+| Hard traceability | Low: relations without type/role validation or coverage. |
+| Closeness | Medium as a **UX reference**: multiple views and graph as a view. |
 
-**Conclusión:** usar Nuclino como referencia de “misma colección, vistas distintas” (lista/tabla/tablero/grafo) y de la tarjeta de ítem. No adoptar el SaaS ni el modelo de enlaces; `documentall` deriva esas vistas del export y mantiene Git como fuente.
+**Conclusion:** use Nuclino as a reference for "same collection, different views" (list/table/board/graph) and for the item card. Do not adopt the SaaS or the link model; `documentall` derives those views from the export and keeps Git as the source.
 ```
   mechanics: ```
-## Mecánica
-- Espacios de trabajo → colecciones anidadas → ítems con contenido enriquecido y propiedades.
-- La misma colección se ve como **lista**, **tablero** (kanban), **tabla** (filas = ítems, columnas = campos) o **grafo** (relaciones entre ítems/temas).
-- Edición colaborativa, comentarios, tareas, adjuntos y permisos por workspace.
-- El grafo muestra relaciones entre ítems; las vistas son proyecciones de la colección, no copias.
+## Mechanics
+- Workspaces → nested collections → items with rich content and properties.
+- The same collection is shown as a **list**, **board** (kanban), **table** (rows = items, columns = fields), or **graph** (relations between items/topics).
+- Collaborative editing, comments, tasks, attachments, and per-workspace permissions.
+- The graph shows relations between items; views are projections of the collection, not copies.
 ```
   sources: "https://www.nuclino.com/product"
   sources: "https://help.nuclino.com/d81c3c05-getting-started"

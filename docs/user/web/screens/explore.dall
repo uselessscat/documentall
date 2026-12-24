@@ -1,12 +1,12 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
-  _hash: h1_e54a9142377a67b1048548024c5589ff
-  _ack: h2_e9db221f841ea4e3d953ebf872dd84b4
+  _hash: h1_95e5adad88290e24cacfaecf197bb561
+  _ack: h2_d68c46b4b6fed38adced2592d772396d
   access: ```
-Disponible siempre en `dall view` read-only y en `dall view --edit`; en modo edición añade New document y las acciones de cada tarjeta. La edición solo se habilita con `--edit` y token de sesión.
+Always available in read-only `dall view` and in `dall view --edit`; in edit mode it adds New document and the actions of each card. Editing is enabled only with `--edit` and a session token.
 ```
   accessibility: ```
-Los dos lienzos usan controles con etiquetas accesibles, el divisor es un separador ARIA enfocable con flechas y el texto de las tarjetas se puede seleccionar. Hay enlace para saltear al contenido principal, foco visible y `aria-current` en la vista activa. La paleta y los diálogos se manejan con teclado.
+Both canvases use controls with accessible labels, the divider is a focusable ARIA separator with arrows, and card text can be selected. There is a link to skip to the main content, visible focus, and `aria-current` on the active view. The palette and dialogs are keyboard-operated.
 ```
   actions: @open
   actions: @close
@@ -45,14 +45,14 @@ Los dos lienzos usan controles con etiquetas accesibles, el divisor es un separa
   elements: @change-dialog
   elements: @draft-panel
   layout: ```
-Barra superior con proyecto, paleta y procedencia; barra de vistas; una barra de herramientas con selector de capas, filtros, acciones de edición y botones Restore closed y Start over cuando corresponden. Debajo, un espacio dividido con cajas a la izquierda y grafo a la derecha, con leyenda al pie. Al abrir un nodo, su tarjeta ocupa el lugar de la caja y muestra campos, relaciones, contenidos e identidad.
+Top bar with project, palette, and provenance; view bar; a toolbar with layer selector, filters, editing actions, and Restore closed and Start over buttons when applicable. Below, a split space with boxes on the left and graph on the right, with a legend at the bottom. When a node is opened, its card takes the place of the box and shows fields, relationships, contents, and identity.
 ```
   primary_action: @open
   purpose: ```
-Vista principal para leer el modelo como tarjetas conectadas. Muestra cajas a un lado y un grafo sincronizado al otro; permite abrir nodos, tipos, carpetas y archivos, seguir referencias y copiar contenido sin salir de la vista.
+Main view for reading the model as connected cards. Shows boxes on one side and a synchronized graph on the other; it lets you open nodes, types, folders, and files, follow references, and copy content without leaving the view.
 ```
   responsive: ```
-El espacio de dos columnas se apila por debajo de 760 px y el divisor cambia a orientación horizontal; las tarjetas se pueden redimensionar y el grafo busca sitio para los nodos nuevos sin mover lo ya colocado.
+The two-column space stacks below 760 px and the divider changes to horizontal orientation; cards can be resized and the graph looks for space for new nodes without moving what is already placed.
 ```
   route: "#/view/explore y #/n/<ID>?q=..."
   states: @needs-attention
@@ -66,5 +66,5 @@ El espacio de dos columnas se apila por debajo de 760 px y el divisor cambia a o
   states: @proposal-gone
   states: @write-unknown
   states: @edit-unavailable
-  title: "Explore: exploración de nodos y estructura"
+  title: "Explore: node and structure exploration"
 }

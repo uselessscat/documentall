@@ -1,55 +1,55 @@
 selfdoc::ideation::tool sphinx-needs {
   _nid: n_fc8062bb42383de48724b188ad457250
-  _hash: h1_59ebac5fddc34e98eaaa7ff885a0f250
-  _ack: h2_5007143bf52945ff8b0177edcbf4c7c3
+  _hash: h1_d2fedb8de5d56ec650cca4e9f382bc73
+  _ack: h2_800fbd1122ee80c63bc2e4fb21bba70a
   adopt: ```
-## Qué robar
-- **Links condicionales**: "este link solo vale si el destino está `approved`" es una regla de trazabilidad real y barata de expresar. Documentall puede soportarla como `[role: ..., if: status==approved]` o validar en `trace`.
-- **Warnings con código + `-W`**: el patrón de warning con identificador estable (`needs.link_outgoing`, `needs.link_target_type`, `needs.link_condition_failed`) y un flag que los convierte en error de build. Es exactamente el contrato de diagnósticos de documentall.
-- **Schema validation declarativa**: constraints por tipo, campos obligatorios, conteos de links por tipo. Inspira el schema de documentall y la idea de exigir "al menos N links entrantes de tipo X".
-- **`needimport` con condiciones**: interoperabilidad entre proyectos manteniendo la validación de links externos.
-- **Vistas generadas desde consultas**: `needtable`/`needflow` como vistas derivadas, nunca escritas en la fuente.
-- **Funciones Python para reglas complejas**: válvula de escape cuando el filtro no alcanza (documentall puede tener reglas built-in en Rust y, más adelante, un lenguaje de expresiones).
+## What to steal
+- **Conditional links**: "this link is only valid if the target is `approved`" is a real traceability rule and cheap to express. Documentall can support it as `[role: ..., if: status==approved]` or validate it in `trace`.
+- **Warnings with code + `-W`**: the pattern of a warning with a stable identifier (`needs.link_outgoing`, `needs.link_target_type`, `needs.link_condition_failed`) and a flag that turns them into a build error. It is exactly documentall's diagnostics contract.
+- **Declarative schema validation**: constraints per type, required fields, link counts per type. Inspires documentall's schema and the idea of requiring "at least N incoming links of type X".
+- **`needimport` with conditions**: interoperability between projects while keeping validation of external links.
+- **Views generated from queries**: `needtable`/`needflow` as derived views, never written in the source.
+- **Python functions for complex rules**: an escape valve when a filter is not enough (documentall can have built-in rules in Rust and, later, an expression language).
 ```
   avoid: ```
-## Qué evitar
-- **Acoplamiento a Sphinx/Python**: build lento, docenas de extensiones, entorno Python; el corpus de documentall son archivos de spec, no un sitio Sphinx.
-- **RST/MyST**: formato no estricto y orientado a publicación; Markdown es justo lo que se quiere evitar.
-- **Sin fingerprints ni revisión**: detecta links rotos y condiciones, pero no que el destino cambió desde que alguien lo revisó.
-- **Sin edición estructurada ni MCP**: no es una interfaz para agentes; es un generador de docs.
-- **Configuración dispersa**: `conf.py` con decenas de opciones; difícil de descubrir para un agente.
-- **Costo de build**: segundos por corrida a escala; documentall apunta a milisegundos.
+## What to avoid
+- **Coupling to Sphinx/Python**: slow build, dozens of extensions, Python environment; documentall's corpus is spec files, not a Sphinx site.
+- **RST/MyST**: non-strict, publication-oriented format; Markdown is exactly what we want to avoid.
+- **No fingerprints or review**: it detects broken links and conditions, but not that the target changed since someone reviewed it.
+- **No structured editing or MCP**: it is not an interface for agents; it is a docs generator.
+- **Scattered configuration**: `conf.py` with dozens of options; hard for an agent to discover.
+- **Build cost**: seconds per run at scale; documentall aims for milliseconds.
 
-## Evidencia y críticas (historia)
-- **Los gates que la gente no corre o no entiende no previenen drift:** la crítica de docs-as-code ("los merge gates solo existen si se construyen"; [SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code)) aplica a Sphinx: `-W` sirve solo si está en CI y el build es lo bastante rápido para correrse siempre.
-- **Sobretecnificación de Sphinx/Python:** el ecosistema Sphinx/extensiones agrega superficie y tiempo de build; la historia marca la dependencia de Python y la dispersión de configuración como costo de mantenimiento (@synthesis).
-- **Trazabilidad empírica:** la evidencia de Ruiz et al. (2023) (manual, costo como inhibidor) y Mäder & Egyed (2015) (navegable y en el flujo sí sirve) respalda el modelo de reglas y vistas de Sphinx-Needs, pero no su falta de fingerprints ni su acoplamiento.
-- **Teatro de trazabilidad:** una matriz o tabla que solo se exporta para auditoría no es evidencia; ver @compliance y @bdd-living-documentation.
+## Evidence and critiques (history)
+- **Gates that people do not run or do not understand do not prevent drift:** the docs-as-code critique ("merge gates only exist if you build them"; [SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code)) applies to Sphinx: `-W` helps only if it is in CI and the build is fast enough to always run.
+- **Over-engineering of Sphinx/Python:** the Sphinx/extensions ecosystem adds surface and build time; history marks the Python dependency and scattered configuration as a maintenance cost (@synthesis).
+- **Empirical traceability:** evidence from Ruiz et al. (2023) (manual, cost as inhibitor) and Mäder & Egyed (2015) (navigable and in-flow does help) supports Sphinx-Needs' rules and views model, but not its lack of fingerprints or its coupling.
+- **Traceability theater:** a matrix or table that is only exported for audit is not evidence; see @compliance and @bdd-living-documentation.
 ```
   description: ```
-Extensión de Sphinx que agrega "need objects" tipados (requisitos, specs, tests, o tipos custom) dentro de documentación RST/MyST, con links, validación, tablas, diagramas y reportes. Es la herramienta open source con el motor de reglas más rico del relevamiento.
+Sphinx extension that adds typed "need objects" (requirements, specs, tests, or custom types) inside RST/MyST documentation, with links, validation, tables, diagrams, and reports. It is the open source tool with the richest rules engine in the survey.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja-media: sin CLI estructurada ni MCP; el agente edita RST y corre Sphinx. |
-| Git-diff-first | Media: needs en RST son texto, pero el formato no es canónico. |
-| Trazabilidad dura | Alta en reglas/condiciones/gates; sin propagación de cambios. |
-| Cercanía | Media: es la mejor referencia de **motor de reglas** y **contrato de warnings**; no de formato. |
+| Agent-first | Low-medium: no structured CLI or MCP; the agent edits RST and runs Sphinx. |
+| Git-diff-first | Medium: needs in RST are text, but the format is not canonical. |
+| Hard traceability | High in rules/conditions/gates; no change propagation. |
+| Closeness | Medium: it is the best reference for **rules engine** and **warnings contract**; not for format. |
 
-**Conclusión:** robar el modelo de validación (constraints + links condicionales + warnings con código + `-W`) y la idea de conteos de links por tipo; descartar Sphinx/RST.
+**Conclusion:** steal the validation model (constraints + conditional links + warnings with codes + `-W`) and the idea of link counts per type; discard Sphinx/RST.
 ```
   mechanics: ```
-## Mecánica
-- **Needs**: directivas (`.. req::`, `.. spec::`, `.. test::` o tipos custom en `needs_types`) con campos/opciones (`id`, `status`, `title`, `links`, `parent_needs`, campos custom).
-- **Links**: `links: REQ_001, REQ_002`; links condicionales `REQ_001[status=="open"]` (el filtro se evalúa contra el destino; si falla → warning `needs.link_condition_failed`); `parent_needs` con validación de padre único y ciclos; `target_types` para restringir qué tipos pueden ser destino.
-- **Validación**:
-  - **Schema validation** (desde 8.3): constraints tipo JSON Schema (`enum`, `maximum`, `minItems`, …), declaraciones estructurales (`nullable`, campos/links por tipo), conteos de links entrantes/salientes por tipo, `target_types`, condiciones en links. Reporta `sn_schema_violation.*` con severidad configurable.
-  - **`needs_warnings`**: filtros (strings de filtro) o funciones Python que definen comportamientos no permitidos; imprimen warnings con ID de regla y needs fallidos.
-  - **`sphinx-build -W`**: cualquier warning rompe el build. `suppress_warnings` silencia códigos puntuales.
-- **Importación**: `needimport` y `needs_external_needs` traen `needs.json` de otros proyectos, con links condicionales incluidos.
-- **Vistas**: `needtable`, `needlist`, `needflow`, `needpie`, `needbar`, `needextract`, `needextend`, `needreport`, `needservice`; layouts custom.
-- **Funciones dinámicas**: `need_func`/`needservice` para calcular campos.
+## Mechanics
+- **Needs**: directives (`.. req::`, `.. spec::`, `.. test::`, or custom types in `needs_types`) with fields/options (`id`, `status`, `title`, `links`, `parent_needs`, custom fields).
+- **Links**: `links: REQ_001, REQ_002`; conditional links `REQ_001[status=="open"]` (the filter is evaluated against the target; if it fails → warning `needs.link_condition_failed`); `parent_needs` with single-parent and cycle validation; `target_types` to restrict which types can be targets.
+- **Validation**:
+  - **Schema validation** (since 8.3): JSON Schema-like constraints (`enum`, `maximum`, `minItems`, …), structural declarations (`nullable`, fields/links per type), incoming/outgoing link counts per type, `target_types`, conditions on links. Reports `sn_schema_violation.*` with configurable severity.
+  - **`needs_warnings`**: filters (filter strings) or Python functions that define disallowed behaviors; print warnings with rule ID and failed needs.
+  - **`sphinx-build -W`**: any warning breaks the build. `suppress_warnings` silences specific codes.
+- **Import**: `needimport` and `needs_external_needs` bring `needs.json` from other projects, including conditional links.
+- **Views**: `needtable`, `needlist`, `needflow`, `needpie`, `needbar`, `needextract`, `needextend`, `needreport`, `needservice`; custom layouts.
+- **Dynamic functions**: `need_func`/`needservice` to compute fields.
 ```
   sources: "https://supportpages.io/blog/the-case-against-docs-as-code"
   sources: "https://sphinx-needs.readthedocs.io/en/latest/schema/"

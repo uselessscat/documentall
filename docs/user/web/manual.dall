@@ -1,15 +1,15 @@
 selfdoc::user::web::manual manual {
   _nid: n_cad570b644067a5fcbe3ee4680e16232
-  _hash: h1_9084f4d508ea1981d07bfaadcd03b39a
+  _hash: h1_105ced4e7312c3fda1e6942e23909ad5
   audience: ```
-Personas que leen o editan un proyecto documentall desde el navegador local. No requiere conocer la sintaxis `.dall` ni la CLI para navegar; para editar se recomienda comprender el modelo de campos, referencias y acknowledgements.
+People who read or edit a documentall project from the local browser. It does not require knowing `.dall` syntax or the CLI to navigate; for editing it is recommended to understand the model of fields, references, and acknowledgements.
 ```
   description: ```
-Guía de uso del visor local de documentall: cómo navegar el modelo derivado del export, recorrer referencias y trazabilidad, revisar cobertura, filtrar y, con `dall view --edit`, editar mediante operaciones semánticas con previsualización y confirmación explícita.
+Usage guide for the local documentall viewer: how to navigate the model derived from the export, traverse references and traceability, review coverage, filter, and, with `dall view --edit`, edit via semantic operations with preview and explicit confirmation.
 ```
   entry: @explore
   prerequisites: ```
-Tener el binario `dall` instalado y ejecutar `dall view` dentro del proyecto que contiene `documentall.toml`. El visor escucha solo en `127.0.0.1` y no necesita Node ni red. Para editar hay que iniciar `dall view --edit` y abrir la URL impresa, que incluye el token de la sesión; en ese caso el navegador debe poder escribir el árbol de trabajo y los cambios se revisan después con Git.
+Having the `dall` binary installed and running `dall view` inside the project that contains `documentall.toml`. The viewer listens only on `127.0.0.1` and does not need Node or a network. To edit you must start `dall view --edit` and open the printed URL, which includes the session token; in that case the browser must be able to write the working tree and changes are reviewed afterward with Git.
 ```
   screens: @explore
   screens: @table
@@ -29,5 +29,5 @@ Tener el binario `dall` instalado y ejecutar `dall view` dentro del proyecto que
   tasks: @flag-node
   tasks: @compare-types-matrix
   tasks: @inspect-table
-  title: "Manual de usuario del visor web"
+  title: "Web viewer user manual"
 }

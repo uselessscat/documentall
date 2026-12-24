@@ -1,18 +1,18 @@
 selfdoc::user::web::navigation trace-open-target {
   _nid: n_e8ce8a651e3d8f1c7f2715b52a628d7a
-  _hash: h1_6b43efc05d6915ea6eacf2f976c4ccf9
+  _hash: h1_bca14da421ba3264756c4ceec975c648
   description: ```
-En Traceability, abrir una caja o un enlace dentro de lo alcanzado muestra el camino desde el inicio hasta ese nodo y lo marca como objetivo; el camino se resalta en el grafo y en la cadena superior, y las cajas fuera del camino se atenúan según la distancia. Si el enlace lleva a algo fuera de alcance, la traza continúa desde el destino como nuevo inicio.
+In Traceability, opening a box or a link within what is reached shows the path from the start to that node and marks it as the target; the path is highlighted in the graph and in the top chain, and boxes outside the path fade according to distance. If the link leads to something out of scope, the trace continues from the destination as the new start.
 ```
   fallback: @traceability
   from: @traceability
   path: "Traceability"
-  path: "Caja o enlace alcanzado"
-  title: "Abrir un nodo alcanzado y mostrar su camino"
+  path: "Reached box or link"
+  title: "Open a reached node and show its path"
   to: @traceability
-  trigger: "Clic en una caja de la traza o en una referencia dentro de su tarjeta."
+  trigger: "Click a box in the trace or a reference inside its card."
   url_behavior: ```
-Agrega `to=<ID>` al hash de Traceability cuando el nodo está alcanzado; para un destino fuera de alcance reemplaza `from` por ese ID y quita `to`. Clear path elimina `to`.
+Adds `to=<ID>` to the Traceability hash when the node is reached; for an out-of-scope destination it replaces `from` with that ID and removes `to`. Clear path removes `to`.
 ```
   via: @open
 }

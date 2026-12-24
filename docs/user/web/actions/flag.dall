@@ -1,17 +1,17 @@
 selfdoc::user::web::action flag {
   _nid: n_dfc432d7719f91f3896cc941d063937d
-  _hash: h1_e5baf092dc1e432566e3bd7e728adef4
-  _ack: h2_32dbc43060cbfb0e88f517847a23e455
+  _hash: h1_21ca8f3e56f37a2ae452cb6711a8046a
+  _ack: h2_9649027f67c12b9cbf443d432f7e55a0
   description: ```
-Marca un nodo con `_flag: suspicious` o quita la marca sin cambiar el contenido, los hashes ni los acknowledgements.
+Marks a node with `_flag: suspicious` or removes the mark without changing the content, hashes, or acknowledgements.
 ```
   effect: ```
-Envía la operación `flag`; la marca queda visible en la caja, la tarjeta, el filtro Needs attention y el diff de Git, sin invalidar `_ack`. Puede previsualizarse y confirmarse como cualquier otro cambio.
+Sends the `flag` operation; the mark becomes visible in the box, the card, the Needs attention filter, and the Git diff, without invalidating `_ack`. It can be previewed and confirmed like any other change.
 ```
   failure: ```
-Solo se aplica a nodos documento y con un valor permitido por el perfil; un valor inválido o un nodo de perfil se rechazan.
+It only applies to document nodes and with a value allowed by the profile; an invalid value or a profile node is rejected.
 ```
-  title: "Marcar o quitar sospechoso"
-  trigger: "Clic en Mark suspicious o Clear suspicious en la tarjeta."
-  where: "Barra de acciones de la tarjeta en modo edición."
+  title: "Mark or clear suspicious"
+  trigger: "Click Mark suspicious or Clear suspicious on the card."
+  where: "Card action bar in edit mode."
 }

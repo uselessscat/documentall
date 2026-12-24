@@ -1,14 +1,14 @@
 selfdoc::user::web::element change-dialog {
   _nid: n_df5523442ec407f6ea0b82f876d95ebd
-  _hash: h1_001e3bdbd79b9266901eb962ded79913
-  _ack: h2_1b62b3c1603244f2a30eb33dcdbe37d2
+  _hash: h1_07e54231480541de4dd8a519ce6df64a
+  _ack: h2_033cd009f9a155200280e1275427ebdd
   description: ```
-Diálogo modal que muestra el título del cambio, el diff canónico con líneas añadidas y quitadas, los nodos que requerirán acknowledgement, el impacto de dependencias, los diagnósticos y el resultado del intento de escritura.
+Modal dialog that shows the change title, the canonical diff with added and removed lines, the nodes that will require acknowledgement, the dependency impact, the diagnostics, and the result of the write attempt.
 ```
   interaction: ```
-Tiene botones Write to working tree, Cancel, Close, Try again o Load current version and retry según el estado. Los enlaces de nodos afectados abren su tarjeta; Escape o Cancel cierran si no se está escribiendo.
+It has Write to working tree, Cancel, Close, Try again, or Load current version and retry buttons depending on the state. Links to affected nodes open their card; Escape or Cancel closes if no write is in progress.
 ```
   kind: dialog
-  location: "Modal centrado sobre la aplicación durante toda previsualización o confirmación."
-  title: "Diálogo de previsualización"
+  location: "Modal centered over the application during any preview or confirmation."
+  title: "Preview dialog"
 }

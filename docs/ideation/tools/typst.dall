@@ -1,43 +1,43 @@
 selfdoc::ideation::tool typst {
   _nid: n_6b8ed0581ce5181bee688a7d2ef1e263
-  _hash: h1_b04d9e2b2ba94eb12d9386fc6d340f21
+  _hash: h1_355c2a0d23681df4c81e8b6b0f71cf30
   adopt: ```
-## Qué robar
-- **Contenido como valor y `show` rules por tipo**: inspiración para el futuro render de documentall (un tipo → una vista), cuando exista.
-- **`target()`**: el render puede consultar el formato de salida y adaptarse; mismo problema que resuelve el fallback de renderers.
-- **Modelo de plugins puros y sandbox**: si algún día hay plugins, WASM con función pura + dependencias declaradas (versión, entradas) es el modelo a seguir.
-- **`typst query`**: la idea de consultar el documento compilado como estructura; documentall ya lo tiene en el índice.
-- **Separación contenido/estilo**: el contenido no sabe cómo se imprime.
+## What to steal
+- **Content as a value and `show` rules per type**: inspiration for documentall's future render (one type → one view), when it exists.
+- **`target()`**: the render can query the output format and adapt; the same problem that the renderer fallback solves.
+- **Pure plugin model and sandbox**: if there are plugins someday, WASM with a pure function + declared dependencies (version, inputs) is the model to follow.
+- **`typst query`**: the idea of querying the compiled document as a structure; documentall already has it in the index.
+- **Content/style separation**: content does not know how it is printed.
 ```
   avoid: ```
-## Qué evitar
-- **No es un repositorio**: sin IDs persistentes, sin referencias entre instancias, sin validación, sin diff semántico, sin historial.
-- **Layout, no modelo**: el documento es un programa que se evalúa a páginas; el estado vive en el código, no en datos tipados.
-- **HTML inmaduro**: experimental, un archivo, sin CSS; no sirve como render principal hoy.
-- **Pureza solo por contrato**: los plugins pueden ser impuros sin que Typst lo detecte; la reproducibilidad real depende de fijar toolchain, fuentes y versión.
-- **Sintaxis de programación**: potente pero no es un formato de especificación que un agente deba editar para cambiar un campo.
+## What to avoid
+- **It is not a repository**: no persistent IDs, no references between instances, no validation, no semantic diff, no history.
+- **Layout, not model**: the document is a program evaluated to pages; state lives in the code, not in typed data.
+- **Immature HTML**: experimental, single file, no CSS; not usable as the main render today.
+- **Purity only by contract**: plugins can be impure without Typst detecting it; real reproducibility depends on pinning the toolchain, fonts and version.
+- **Programming syntax**: powerful but not a specification format that an agent should edit to change a field.
 ```
   description: ```
-Sistema de composición tipográfica programable: markup + modo código en un mismo lenguaje, con contenido como valor de primera clase, reglas `show`/`set` para personalizar la impresión de elementos, y plugins WebAssembly. Compila a PDF, PNG, SVG y HTML (experimental).
+A programmable typesetting composition system: markup + code mode in the same language, with content as a first-class value, `show`/`set` rules to customize element printing, and WebAssembly plugins. Compiles to PDF, PNG, SVG and HTML (experimental).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | Baja: es un lenguaje de programación documental; los agentes lo usan para render, no para almacenar. |
-| Git-diff-first | Media: texto, pero el formato no es canónico ni orientado a datos. |
-| Trazabilidad dura | Baja: no valida ni correlaciona. |
-| Cercanía | Media como referencia de un renderizador externo que consume un export. |
+| Agent-first | Low: it is a document programming language; agents use it for rendering, not for storage. |
+| Git-diff-first | Medium: text, but the format is not canonical or data-oriented. |
+| Hard traceability | Low: it does not validate or correlate. |
+| Closeness | Medium as a reference for an external renderer that consumes an export. |
 
-**Conclusión:** no usar Typst como base. Guardar la idea de `show` rules por tipo, plugins WASM puros y `target()` para la fase de render.
+**Conclusion:** do not use Typst as a base. Keep the idea of `show` rules per type, pure WASM plugins and `target()` for the render phase.
 ```
   mechanics: ```
-## Mecánica
-- **Contenido como valor**: elementos (`heading`, `paragraph`, `list`, `table`, …) son valores; funciones reciben y devuelven contenido; `show` rules redefinen cómo se imprime un elemento (`#show heading: it => ...`); `set` rules cambian parámetros por defecto.
-- **Show rules por tipo**: exactamente el modelo "renderizador por tipo" sin tocar el contenido.
-- **Plugins WASM**: `plugin("file.wasm")`; funciones puras (mismo input → mismo output), aisladas del sistema (sin archivos, red, reloj); `plugin.transition` para inicialización con estado; **la pureza no se verifica**, es contrato ([docs](https://typst.app/docs/reference/foundations/plugin/)).
-- **HTML export**: experimental, detrás de `--features html`; un solo archivo HTML; no emite CSS; `html.elem`/`html.frame`/`target()` para contenido dependiente del target ([docs](https://typst.app/docs/reference/html/)).
-- **Paquetes** (`＠preview/...`), `typst compile/watch`, `typst query` (extrae valores del documento).
-- **Modelo**: árbol de contenido + layout; no hay identidad persistente, referencias entre archivos (solo `include`/`import` de código), validación semántica ni repositorio.
+## Mechanics
+- **Content as a value**: elements (`heading`, `paragraph`, `list`, `table`, …) are values; functions receive and return content; `show` rules redefine how an element is printed (`#show heading: it => ...`); `set` rules change default parameters.
+- **Show rules per type**: exactly the "renderer per type" model without touching content.
+- **WASM plugins**: `plugin("file.wasm")`; pure functions (same input → same output), isolated from the system (no files, network, clock); `plugin.transition` for initialization with state; **purity is not verified**, it is a contract ([docs](https://typst.app/docs/reference/foundations/plugin/)).
+- **HTML export**: experimental, behind `--features html`; a single HTML file; emits no CSS; `html.elem`/`html.frame`/`target()` for target-dependent content ([docs](https://typst.app/docs/reference/html/)).
+- **Packages** (`＠preview/...`), `typst compile/watch`, `typst query` (extracts values from the document).
+- **Model**: content tree + layout; there is no persistent identity, cross-file references (only code `include`/`import`), semantic validation or repository.
 ```
   sources: "https://typst.app/docs/reference/foundations/plugin/"
   sources: "https://typst.app/docs/reference/html/"

@@ -1,57 +1,57 @@
 selfdoc::ideation::tool doorstop {
   _nid: n_ac4caa0c45b3cd85b3305064e0267fe4
-  _hash: h1_e3e2a8badeddd789fda1f1b55d1c18bd
-  _ack: h2_b01a0f00c4a5458f9cab74e65db679cc
+  _hash: h1_9ac6fe3fd781570ebdc4bd1a9b4089ac
+  _ack: h2_1abb12264f4b76b6eba2def8a18f79a9
   adopt: ```
-## Qué robar
-- **Un ítem por archivo, nombrado por ID**: base del layout de documentall y de los diffs limpios.
-- **Fingerprint del destino en el link + `reviewed` del ítem**: la idea exacta para `W-LINK-SUSPECT` y `specs review`. Sin esto no hay anti-pudrición.
-- **`review` / `clear` separados**: revisar el ítem y limpiar links sospechosos son actos explícitos y distintos.
-- **`--error-all` como gate**: el mismo comando valida para humanos (warnings) y para CI (errores). Documentall lo replica con `--strict` y exit code.
-- **`references` a archivos de evidencia**: link desde el AC/requisito al test o archivo que lo verifica; base para `W-EVIDENCE-SUSPECT` (hash del archivo referenciado).
-- **Validación de ciclos y huérfanos** en el grafo de links.
-- **Hooks de validación** para reglas de proyecto sin tocar el core.
+## What to steal
+- **One item per file, named by ID**: basis of documentall's layout and clean diffs.
+- **Destination fingerprint in the link + item `reviewed`**: the exact idea for `W-LINK-SUSPECT` and `specs review`. Without this there is no anti-rot.
+- **Separate `review` / `clear`**: reviewing the item and clearing suspect links are explicit and distinct acts.
+- **`--error-all` as gate**: the same command validates for humans (warnings) and for CI (errors). Documentall replicates it with `--strict` and exit code.
+- **`references` to evidence files**: link from the AC/requirement to the test or file that verifies it; basis for `W-EVIDENCE-SUSPECT` (hash of the referenced file).
+- **Cycle and orphan validation** in the link graph.
+- **Validation hooks** for project rules without touching the core.
 ```
   avoid: ```
-## Qué evitar
-- **Solo árbol de documentos**: el modelo de links es padre-hijo por documentos; no hay relaciones arbitrarias tipadas con rol ni cardinalidad.
-- **Sin schema fuerte**: atributos extendidos sin tipos ni constraints; la validación contra plantillas queda en manos de terceros.
-- **Review que escribe al validar**: correr `doorstop` sin `--no-reformat` puede sellar fingerprints y "revisar" ítems sin que nadie los mirara. En documentall `validate` nunca escribe; `review` es un comando aparte.
-- **Render pobre**: `publish` HTML es básico; no hay matriz ni búsqueda comparables. Documentall directamente no renderiza en v0.
-- **Policy embebida**: RTEMS reportó que la herramienta "contiene demasiada policy" y no está pensada como librería; documentall debería exponer el core como librería Rust además del binario.
-- **YAML/Markdown**: YAML tiene ambigüedades (indentación, escalares) y Markdown no es estricto; documentall usa formato propio.
-- **Referencias a archivos con dot-dirs**: limitación arbitraria que conviene no heredar.
+## What to avoid
+- **Document tree only**: the link model is parent-child by documents; there are no arbitrary typed relations with role or cardinality.
+- **No strong schema**: extended attributes without types or constraints; validation against templates is left to third parties.
+- **Review that writes when validating**: running `doorstop` without `--no-reformat` can seal fingerprints and "review" items without anyone having looked at them. In documentall `validate` never writes; `review` is a separate command.
+- **Poor render**: `publish` HTML is basic; there is no comparable matrix or search. Documentall doesn't render in v0 at all.
+- **Embedded policy**: RTEMS reported that the tool "contains too much policy" and isn't intended as a library; documentall should expose the core as a Rust library in addition to the binary.
+- **YAML/Markdown**: YAML has ambiguities (indentation, scalars) and Markdown isn't strict; documentall uses its own format.
+- **References to files with dot-dirs**: arbitrary limitation that is best not inherited.
 
-## Evidencia y críticas (historia)
-- **El costo inhibe la trazabilidad madura:** Ruiz et al. (2023) (55 encuestados, 14 entrevistas) muestran que la trazabilidad se hace principalmente de forma manual, que el costo la inhibe aunque se crea que los beneficios superan los costos, y que la automatización no reemplaza al humano ([Req. Eng.](https://link.springer.com/article/10.1007/s00766-023-00408-9)).
-- **Navegable sirve; planilla no:** Mäder & Egyed (2015), con >50 sujetos en mantenimiento, midieron efecto positivo de un navegador de trazabilidad simple en desempeño, calidad y flujo ([EMSE](https://link.springer.com/article/10.1007/s10664-014-9314-z)). El modelo de links por ID de Doorstop es ese caso; la matriz exportada no.
-- **"Traceability benefit problem"** (Arkley & Riddle 2005, citado en Ruiz): sin beneficio tangible la trazabilidad se percibe como overhead. El gate `--error-all` es el beneficio operativo que falta en la mayoría de las adopciones.
-- **"Teatro de trazabilidad":** la trazabilidad se vuelve teatro cuando se genera para una auditoría y no para decidir (links que solo consulta el auditor, tests "trazados" que no asertan nada). Sin un `trace --gaps` en CI, los fingerprints de Doorstop dependen de que alguien corra `review` (@compliance, @requirements-traceability).
-- **Falta cobertura y estados:** Doorstop no modela cobertura exigida por tipo ni máquina de estados; ver @compliance y @adr.
+## Evidence and criticisms (history)
+- **Cost inhibits mature traceability:** Ruiz et al. (2023) (55 respondents, 14 interviews) show that traceability is done mainly manually, that cost inhibits it even though benefits are believed to outweigh costs, and that automation doesn't replace the human ([Req. Eng.](https://link.springer.com/article/10.1007/s00766-023-00408-9)).
+- **Navigable works; spreadsheet doesn't:** Mäder & Egyed (2015), with >50 subjects in maintenance, measured a positive effect of a simple traceability browser on performance, quality, and flow ([EMSE](https://link.springer.com/article/10.1007/s10664-014-9314-z)). Doorstop's link-by-ID model is that case; the exported matrix is not.
+- **"Traceability benefit problem"** (Arkley & Riddle 2005, cited in Ruiz): without tangible benefit traceability is perceived as overhead. The `--error-all` gate is the operational benefit missing in most adoptions.
+- **"Traceability theater":** traceability becomes theater when it is generated for an audit and not for deciding (links only consulted by the auditor, "traced" tests that assert nothing). Without a `trace --gaps` in CI, Doorstop's fingerprints depend on someone running `review` (@compliance, @requirements-traceability).
+- **Missing coverage and states:** Doorstop doesn't model required coverage by type or a state machine; see @compliance and @adr.
 ```
   description: ```
-Herramienta Python de gestión de requisitos git-native. Cada ítem es un archivo YAML (o Markdown) nombrado por su UID; los ítems se agrupan en documentos con prefijo y forman un árbol (DAG) de links padre-hijo. Su rasgo distintivo son los **fingerprints** de contenido y los **suspect links**.
+Python git-native requirements management tool. Each item is a YAML (or Markdown) file named by its UID; items are grouped into documents with a prefix and form a tree (DAG) of parent-child links. Its distinctive feature is content **fingerprints** and **suspect links**.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Media: CLI simple, archivos por ID, JSON/YAML legibles; sin MCP ni salida JSON rica. |
-| Git-diff-first | Alta: un ítem por archivo, cambios localizados. |
-| Trazabilidad dura | Alta en propagación de cambios; media en integridad; sin cobertura por tipo. |
-| Cercanía | Alta: es la mayor fuente de ideas para fingerprints, revisión y gates. |
+| Agent-first | Medium: simple CLI, files per ID, readable JSON/YAML; no MCP or rich JSON output. |
+| Git-diff-first | High: one item per file, localized changes. |
+| Hard traceability | High in change propagation; medium in integrity; no coverage by type. |
+| Proximity | High: it is the biggest source of ideas for fingerprints, review, and gates. |
 
-**Conclusión:** es el modelo a copiar para **identidad por archivo + fingerprints + revisión**, no para el formato ni para el render.
+**Conclusion:** it is the model to copy for **per-file identity + fingerprints + review**, not for the format or the render.
 ```
   mechanics: ```
-## Mecánica
-- **Ítems**: archivo `UID.yml` (o `.md`) con atributos estándar `active`, `derived`, `header`, `level`, `normative`, `ref`, `references`, `reviewed`, `text`, `links`, más atributos extendidos.
-- **Documentos**: `.doorstop.yml` con prefijo, padre, configuración de ítems (`itemformat: yaml|markdown`), defaults y qué atributos extendidos entran en el fingerprint (`reviewed`).
-- **Links**: lista `links: [REQ001, REQ002]` o `links: [{REQ001: <fingerprint base64>}]`. El fingerprint del padre es SHA-256 (URL-safe base64) de UID + `text` + `ref` + UIDs de `links` (+ atributos configurados).
-- **`reviewed`**: fingerprint del ítem cuando se revisó por última vez. Si el contenido actual no coincide → "unreviewed changes".
-- **Suspect link**: si el fingerprint actual del padre no coincide con el guardado en el link → warning "suspect link".
-- **Comandos**: `doorstop add`, `doorstop link`, `doorstop review`, `doorstop clear`, `doorstop --error-all` (promueve warnings a errores), `doorstop --strict-child-check`, `doorstop --no-reformat`, `doorstop publish` (HTML básico).
-- **Validaciones**: UID inválido/duplicado, link a UID inexistente, link a ítem inactivo, texto vacío, ciclos, huérfanos, ítem normativo sin links, unreviewed, suspect, referencia externa inexistente. `references` apunta a archivos del repo (no resuelve paths con componentes que empiezan con punto).
-- **API de scripting**: hooks de validación custom en Python; `tree.indexed_child_lookup()` para eficiencia.
+## Mechanics
+- **Items**: `UID.yml` file (or `.md`) with standard attributes `active`, `derived`, `header`, `level`, `normative`, `ref`, `references`, `reviewed`, `text`, `links`, plus extended attributes.
+- **Documents**: `.doorstop.yml` with prefix, parent, item configuration (`itemformat: yaml|markdown`), defaults, and which extended attributes enter the fingerprint (`reviewed`).
+- **Links**: list `links: [REQ001, REQ002]` or `links: [{REQ001: <fingerprint base64>}]`. The parent's fingerprint is SHA-256 (URL-safe base64) of UID + `text` + `ref` + UIDs of `links` (+ configured attributes).
+- **`reviewed`**: fingerprint of the item when it was last reviewed. If the current content doesn't match → "unreviewed changes".
+- **Suspect link**: if the parent's current fingerprint does not match the one saved in the link → "suspect link" warning.
+- **Commands**: `doorstop add`, `doorstop link`, `doorstop review`, `doorstop clear`, `doorstop --error-all` (promotes warnings to errors), `doorstop --strict-child-check`, `doorstop --no-reformat`, `doorstop publish` (basic HTML).
+- **Validations**: invalid/duplicate UID, link to nonexistent UID, link to inactive item, empty text, cycles, orphans, normative item without links, unreviewed, suspect, nonexistent external reference. `references` points to repo files (does not resolve paths with components starting with a dot).
+- **Scripting API**: custom validation hooks in Python; `tree.indexed_child_lookup()` for efficiency.
 ```
   sources: "https://link.springer.com/article/10.1007/s00766-023-00408-9"
   sources: "https://link.springer.com/article/10.1007/s10664-014-9314-z"

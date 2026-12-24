@@ -1,14 +1,14 @@
 selfdoc::user::web::element matrix-grid {
   _nid: n_434fca154a756e05d3378e6056f1e27b
-  _hash: h1_08e0a4008c7503ff2d4cec9f1d07d3cf
-  _ack: h2_bd048b77a49626540be0efd8d09db1fc
+  _hash: h1_3e46112f8a8b1fe57a3e5dc41b859a92
+  _ack: h2_66e3ed0fd0b1d58ab82ef757227696d3
   description: ```
-Tabla cuyas filas y columnas son tipos del perfil. Cada celda muestra el porcentaje de nodos del tipo origen que enlazan con el tipo destino, o queda vacía si no existe ese vínculo; los números no redondean a 0 % ni a 100 % lo que no lo es.
+Table whose rows and columns are profile types. Each cell shows the percentage of nodes of the source type that link to the destination type, or is left empty if that link does not exist; the numbers do not round to 0% or 100% what is not.
 ```
   interaction: ```
-Las celdas son botones con `aria-pressed` y etiqueta accesible con vinculados y total. Seleccionar una celda abre el detalle; pulsar la misma lo cierra.
+Cells are buttons with `aria-pressed` and an accessible label with linked and total counts. Selecting a cell opens the detail; pressing the same one closes it.
 ```
   kind: other
-  location: "Pantalla Matrix, a la izquierda cuando el detalle está abierto."
-  title: "Matriz de tipos"
+  location: "Matrix screen, on the left when the detail is open."
+  title: "Type matrix"
 }

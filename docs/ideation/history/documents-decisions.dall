@@ -1,17 +1,17 @@
 selfdoc::ideation::history documents-decisions {
   _nid: n_ed13eaadea56abfa54ad568bf9575f71
-  _hash: h1_86898b3c0005cf650ea31197a1816c85
+  _hash: h1_500805e20f9a9d9c45b29d468edcbc4f
   context: ```
-La lección es un registro inmutable con estado y supersede explícitos, consultable por contexto, y una separación entre lo que se deriva o ejecuta y lo que se escribe a mano. Los runbooks solo viven si se ensayan o se derivan de IaC; el código captura el cómo, no el porqué.
+The lesson is an immutable log with explicit state and supersession, queryable by context, and a separation between what is derived or executed and what is written by hand. Runbooks only live if they are rehearsed or derived from IaC; code captures the how, not the why.
 ```
   practice: ```
-Design docs, RFCs, ADRs, runbooks, postmortems, README, CHANGELOG y comentarios intentan capturar intención, racional y operación. Los registros históricos de decisión funcionan como memoria, pero envejecen: estado aceptado para siempre, supersesión tácita, burocracia y falta de lectores.
+Design docs, RFCs, ADRs, runbooks, postmortems, README, CHANGELOG, and comments attempt to capture intent, rationale, and operation. Historical decision records work as memory, but they age: permanently accepted state, tacit supersession, bureaucracy, and lack of readers.
 ```
   sources: "https://www.ncameron.org/blog/the-problem-with-rfcs"
   sources: "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
   sources: "https://github.com/adr/madr"
   sources: "https://sre.google/workbook/postmortem-culture/"
-  title: "Documentos de ingeniería, decisiones y operación"
+  title: "Engineering documents, decisions, and operations"
   tools: @adr
   tools: @rfcs-and-design-docs
   tools: @docs-as-code

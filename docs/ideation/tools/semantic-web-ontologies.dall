@@ -1,49 +1,49 @@
 selfdoc::ideation::tool semantic-web-ontologies {
   _nid: n_b315236c5a3d9e7295e621df974d2eb2
-  _hash: h1_69e456c0e11b45203b1d3202a546cc33
+  _hash: h1_3204602c545fb6b31f2356859bcda9b0
   adopt: ```
-## Qué robar
-- **Vocabulario explícito con identidad y roles** (ya en el modelo de `documentall`, más liviano que OWL): tipos, campos, relaciones tipadas con rol y cardinalidad.
-- **Separar schema/ontología de instancias:** `documentall` lo hace con `types/` y `specs.toml`.
-- **El grafo como vista derivada:** backlinks, impacto, comunidades; nunca como fuente de verdad.
-- **Extracción para descubrir vocabulario:** un LLM puede proponer términos de glosario o relaciones candidatas, pero requieren revisión humana y verificación.
-- **Enlaces con identidad estable (IRIs):** equivalente conceptual al ID inmutable; `documentall` usa IDs legibles en vez de IRIs.
+## What to steal
+- **Explicit vocabulary with identity and roles** (already in the `documentall` model, lighter than OWL): types, fields, typed relations with role and cardinality.
+- **Separate schema/ontology from instances:** `documentall` does this with `types/` and `specs.toml`.
+- **The graph as a derived view:** backlinks, impact, communities; never as a source of truth.
+- **Extraction to discover vocabulary:** an LLM can propose glossary terms or candidate relations, but they require human review and verification.
+- **Links with stable identity (IRIs):** conceptual equivalent to the immutable ID; `documentall` uses readable IDs instead of IRIs.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Metacrap (Doctorow, 2001):** la utopía de metadatos es "un sueño de papel fundado en autoengaño, soberbia nerd y expectativas de mercado histéricamente infladas" ([análisis](https://twobithistory.org/2018/05/27/semantic-web.html)).
-- **Ontology is Overrated (Shirky, 2005):** las categorías no se acuerdan globalmente y la ontología no escala socialmente; la gente organiza por lo que le sirve, no por taxonomías universales ([análisis](https://twobithistory.org/2018/05/27/semantic-web.html)).
-- **Knowledge graphs empresariales:** fallan por mantenimiento (drift de ontología, resolución de entidades, falta de dueño); "menos del 15 % supera el piloto" es cifra de vendor no verificada ([Atlan](https://atlan.com/know/ai-agent/knowledge-graph/enterprise-knowledge-graph-pitfalls)).
-- **GraphRAG hereda errores de extracción y costo de reconstrucción** ([Arize](https://arize.com/glossary/graphrag), vendor); puede ocultar fuentes en desacuerdo o inventar relaciones.
-- **Sin orden nativo ni formato documental:** RDF/OWL no modelan prosa, secciones ni contención ordenada; SHACL valida pero no edita (ver @shacl-rdf).
-- **Ontología sin dueño:** "el conocimiento no se captura, se mantiene"; sin dueño, verificación y uso, toda colección se vuelve museo de afirmaciones viejas (@synthesis).
+## Critiques and failures
+- **Metacrap (Doctorow, 2001):** the metadata utopia is "a dream of paper founded on self-deception, nerd arrogance, and hysterically inflated market expectations" ([analysis](https://twobithistory.org/2018/05/27/semantic-web.html)).
+- **Ontology is Overrated (Shirky, 2005):** categories are not globally agreed upon and ontology does not scale socially; people organize by what works for them, not by universal taxonomies ([analysis](https://twobithistory.org/2018/05/27/semantic-web.html)).
+- **Enterprise knowledge graphs:** they fail due to maintenance (ontology drift, entity resolution, lack of an owner); "fewer than 15% get past the pilot" is an unverified vendor figure ([Atlan](https://atlan.com/know/ai-agent/knowledge-graph/enterprise-knowledge-graph-pitfalls)).
+- **GraphRAG inherits extraction errors and reconstruction cost** ([Arize](https://arize.com/glossary/graphrag), vendor); it can hide disagreeing sources or invent relations.
+- **No native order or document format:** RDF/OWL do not model prose, sections, or ordered containment; SHACL validates but does not edit (see @shacl-rdf).
+- **Ontology without an owner:** "knowledge is not captured, it is maintained"; without an owner, verification, and use, every collection becomes a museum of old claims (@synthesis).
 ```
   description: ```
-Intentos de dar semántica global y compartida a los datos: **RDF/OWL**, SPARQL, linked data, ontologías; **knowledge graphs** empresariales; y **GraphRAG** (grafo + LLM para recuperación). La historia los ubica en el linaje de "capturar conocimiento" y como advertencia para ontologías de dominio.
+Attempts to give data global, shared semantics: **RDF/OWL**, SPARQL, linked data, ontologies; enterprise **knowledge graphs**; and **GraphRAG** (graph + LLM for retrieval). History places them in the lineage of "capturing knowledge" and as a warning for domain ontologies.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja-media: datos consultables, pero RDF/SPARQL/IRIs pesados y sin edición estructurada. |
-| Git-diff-first | Baja: tripletas/JSON-LD, sin orden; mal merge. |
-| Trazabilidad dura | Media: validación e inferencia; sin propagación de cambios ni cobertura de proceso. |
-| Cercanía | Baja como arquitectura; media como **disciplina de vocabulario**. |
+| Agent-first | Low-medium: queryable data, but RDF/SPARQL/IRIs are heavy and lack structured editing. |
+| Git-diff-first | Low: triples/JSON-LD, no order; poor merge. |
+| Hard traceability | Medium: validation and inference; no change propagation or process coverage. |
+| Closeness | Low as an architecture; medium as **vocabulary discipline**. |
 
-**Conclusión:** mejor un schema chico y cerrado que una ontología abierta que nadie mantiene. `documentall` no necesita RDF/OWL/GraphRAG en el core: `specs export --format jsonl` queda para índices semánticos externos. Robar la separación schema/datos y la idea de grafo como vista; evitar ontologías globales, razonadores y grafos que nadie mantiene.
+**Conclusion:** a small, closed schema is better than an open ontology nobody maintains. `documentall` does not need RDF/OWL/GraphRAG in the core: `specs export --format jsonl` is left for external semantic indexes. Steal the schema/data separation and the idea of the graph as a view; avoid global ontologies, reasoners, and graphs nobody maintains.
 ```
   mechanics: ```
-## Qué prescribe / Mecánica
-- **RDF:** tripletas (sujeto-predicado-objeto), IRIs, blank nodes, serialización Turtle/JSON-LD; sin orden nativo (listas con `rdf:first/rest`).
-- **OWL:** clases, propiedades, restricciones lógicas, equivalencias; razonadores que infieren; open-world.
-- **SPARQL:** consulta sobre grafos; federación de fuentes.
-- **Ontologías:** vocabularios compartidos con categorías y relaciones formales; alineación entre vocabularios.
-- **Knowledge graphs:** entidades + relaciones + atributos; resolución de entidades, esquema/mantenimiento, consultas, embeddings.
-- **GraphRAG:** extracción de entidades y relaciones por LLM, comunidades y resúmenes, recuperación sobre el grafo además de vectores.
+## What it prescribes / Mechanics
+- **RDF:** triples (subject-predicate-object), IRIs, blank nodes, Turtle/JSON-LD serialization; no native order (lists with `rdf:first/rest`).
+- **OWL:** classes, properties, logical constraints, equivalences; inferring reasoners; open-world.
+- **SPARQL:** graph querying; federation of sources.
+- **Ontologies:** shared vocabularies with formal categories and relations; alignment between vocabularies.
+- **Knowledge graphs:** entities + relations + attributes; entity resolution, schema/maintenance, queries, embeddings.
+- **GraphRAG:** LLM extraction of entities and relations, communities and summaries, retrieval over the graph in addition to vectors.
 ```
   sources: "https://twobithistory.org/2018/05/27/semantic-web.html"
   sources: "https://atlan.com/know/ai-agent/knowledge-graph/enterprise-knowledge-graph-pitfalls"
   sources: "https://arize.com/glossary/graphrag"
   sources: "https://www.w3.org/RDF/"
   sources: "https://www.w3.org/OWL/"
-  title: "Web semántica, ontologías y knowledge graphs (RDF/OWL, Metacrap, Ontology is Overrated, GraphRAG)"
+  title: "Semantic web, ontologies and knowledge graphs (RDF/OWL, Metacrap, Ontology is Overrated, GraphRAG)"
 }

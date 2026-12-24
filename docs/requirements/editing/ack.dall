@@ -1,49 +1,49 @@
 selfdoc::requirements::requirement edit-ack {
   _nid: n_c52ac2a08aea1c255aa5b62c8f567215
-  _hash: h1_803c9f447962a2e4ab191a3fd67284b9
-  _ack: h2_a94557d5d7a64bb68f06ced1bf25aa02
+  _hash: h1_d6c2d9c3aaf148175623d01dac7df391
+  _ack: h2_912bb2ee8f8eb6e2e242813f68403390
   category: functional
   derives_from: @inline-anti-rot
   description: ```
-El motor deriva por proyecto un hash de subárbol h2_ que nunca se escribe en .dall y cubre el _hash local del nodo, sus hijos ordenados con _nid y h2_ de cada uno, y sus referencias tipadas salientes por campo, rol y _nid destino. Cada nodo declara en _ack el último h2_ leído y aceptado; es obligatorio cuando el nodo tiene hijos o es destino de una referencia tipada entrante, mientras que una hoja sin referencias entrantes puede omitirlo. get, refs y context exponen subtree_hash, ack, ack_status y needs_ack; check reporta W-ACK-MISSING y W-REF-STALE como warnings y con --strict los eleva a error. El comando ack acepta la forma individual con --at y la forma en lote con pares ID=h2; un hash que no coincide con el actual falla con E-ACK-HASH-MISMATCH sin escribir. ack solo actualiza _ack, valida el proyecto candidato completo antes de escribir atómicamente y es idempotente. El límite ack_limit del TOML, con default 30, acota la cantidad de nodos por invocación y puede sobrescribirse con --limit N.
+The engine derives per project a subtree hash h2_ that is never written to .dall and covers the node's local _hash, its ordered children with _nid and h2_ of each one, and its outgoing typed references by field, role and target _nid. Each node declares in _ack the last h2_ read and accepted; it is mandatory when the node has children or is the target of an incoming typed reference, while a leaf without incoming references may omit it. get, refs and context expose subtree_hash, ack, ack_status and needs_ack; check reports W-ACK-MISSING and W-REF-STALE as warnings and with --strict elevates them to error. The ack command accepts the individual form with --at and the batch form with ID=h2 pairs; a hash that does not match the current one fails with E-ACK-HASH-MISMATCH without writing. ack only updates _ack, validates the complete candidate project before writing atomically and is idempotent. The ack_limit in TOML, default 30, bounds the number of nodes per invocation and can be overridden with --limit N.
 ```
   priority: must
   status: approved
-  title: "Acknowledgement inline anti-rot con h2_"
+  title: "Inline anti-rot acknowledgement with h2_"
   verification: property
 
   selfdoc::requirements::ac edit-ack-1 {
     _nid: n_db317577cdf6764e95d9e27132ed9f1a
-    _hash: h1_41a03e843013e719e56a312f9682439b
+    _hash: h1_ce64a24533433612debee75493de098e
     description: ```
-Dado el h2_ actual de un nodo, ack lo escribe únicamente en _ack sin modificar _nid, _hash, referencias ni el resto del archivo, re-serializa canónicamente y es idempotente: si el hash ya coincide no cambia ningún archivo.
+Given the node's current h2_, ack writes it only to _ack without modifying _nid, _hash, references or the rest of the file, re-serializes canonically and is idempotent: if the hash already matches it does not change any file.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac edit-ack-2 {
     _nid: n_a84561022240f86f31617bb61b0503cf
-    _hash: h1_d898f9d7634a19a5c660c73577b57314
+    _hash: h1_4a94fd53ff7f21860176f27f6acda02c
     description: ```
-Un --at distinto del subtree_hash actual produce E-ACK-HASH-MISMATCH con exit 1 y no escribe nada. Pedir más nodos que el límite efectivo produce E-ACK-LIMIT con exit 1 sin escribir, y --limit 0 es error de uso con exit 2. ack --dry-run muestra el diff sin escribir.
+An --at different from the current subtree_hash produces E-ACK-HASH-MISMATCH with exit 1 and writes nothing. Requesting more nodes than the effective limit produces E-ACK-LIMIT with exit 1 without writing, and --limit 0 is a usage error with exit 2. ack --dry-run shows the diff without writing.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac edit-ack-3 {
     _nid: n_e5a366f5805aab6170c91231dde51004
-    _hash: h1_f59ae2e7aa5b0f330fca7a91e90386a4
+    _hash: h1_1c63d40bc34ee778793ced8ead8643d7
     description: ```
-check informa W-ACK-MISSING y W-REF-STALE como warnings con exit 0 y bajo --strict con severidad error y exit 1; get, refs y context exponen subtree_hash, ack, ack_status ok, stale o missing, y needs_ack.
+check reports W-ACK-MISSING and W-REF-STALE as warnings with exit 0 and under --strict with error severity and exit 1; get, refs and context expose subtree_hash, ack, ack_status ok, stale or missing, and needs_ack.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac edit-ack-4 {
     _nid: n_900ed951b2acb42989ba6579a99e5704
-    _hash: h1_6b5eba188119aae43e58e6f188b7ff3f
+    _hash: h1_3e14676d2ce3684030e94fe66bbc5f2f
     description: ```
-h2_ incluye contenido local, hijos ordenados y referencias salientes con campo, rol y _nid destino, y excluye _ack. Por eso rename no invalida el acknowledgement del referenciante, mientras que cambiar el destino o rol de una referencia o mover o reordenar hijos sí cambia los h2_ correspondientes.
+h2_ includes local content, ordered children and outgoing references with field, role and target _nid, and excludes _ack. Therefore rename does not invalidate the referencing node's acknowledgement, whereas changing the target or role of a reference or moving or reordering children does change the corresponding h2_ hashes.
 ```
     status: approved
   }

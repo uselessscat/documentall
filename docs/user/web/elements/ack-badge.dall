@@ -1,14 +1,14 @@
 selfdoc::user::web::element ack-badge {
   _nid: n_aff0c06e013bb00c27c2636405891c9a
-  _hash: h1_4fefadd861805524992ebf19afd34f6d
-  _ack: h2_2442363b1cf81db10d607a1f861c3b9b
+  _hash: h1_5b3f2ccf669415415a5fd3ea18ef150b
+  _ack: h2_0eb7d01bf2071bd42121174192c050ed
   description: ```
-Indicador del estado de `_ack` de un nodo: `ack ok`, `ack stale` o `ack missing`, y `ack not required` para hojas sin referencias entrantes. Muestra el identificador de ack en los detalles de identidad.
+Indicator of a node's `_ack` state: `ack ok`, `ack stale`, or `ack missing`, and `ack not required` for leaves without incoming references. Shows the ack identifier in the identity details.
 ```
   interaction: ```
-Solo informa; en modo edición, la barra de acciones ofrece Acknowledge as read cuando el estado no está ok. Nunca se actualiza en forma automática después de una edición.
+Informational only; in edit mode, the action bar offers Acknowledge as read when the state is not ok. It is never updated automatically after an edit.
 ```
   kind: label
-  location: "Cabecera de la tarjeta de nodo y lista de campos de estado."
-  title: "Badge de acknowledgements"
+  location: "Header of the node card and status field list."
+  title: "Acknowledgements badge"
 }

@@ -1,59 +1,59 @@
 selfdoc::requirements::requirement id-identity {
   _nid: n_4c677c0f38aeb60ce101933de9a762ca
-  _hash: h1_fcda2d1f87df3f941cbc4857285ea24e
-  _ack: h2_aaa5e9412667427f23894533f32588bf
+  _hash: h1_3d4f9021aa7447bed733a28360860fb4
+  _ack: h2_16596371971ece1a195e0f1422bdb9f9
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @typed-documentation
   description: ```
-Cada nodo de documento declara dos campos reservados explícitos: `_nid`, con formato `n_` más 32 hex minúsculas y generado desde el CSPRNG del sistema, y `_hash`, con formato `h1_` más 32 hex minúsculas calculado como el primer truncado a 128 bits de SHA-256 sobre la preimagen versionada `documentall:hash:v2`. `_nid` es único, obligatorio e inmutable; `_hash` cubre kind canónico, ID visible y campos no reservados ni de tipo ref, con prosa normalizada y claves ordenadas. Los escritores materializan y recalculan ambos valores en nodos creados o tocados.
+Each document node declares two explicit reserved fields: `_nid`, with format `n_` plus 32 lowercase hex digits and generated from the system CSPRNG, and `_hash`, with format `h1_` plus 32 lowercase hex digits computed as the first 128-bit truncation of SHA-256 over the versioned preimage `documentall:hash:v2`. `_nid` is unique, mandatory, and immutable; `_hash` covers canonical kind, visible ID, and non-reserved non-ref fields, with normalized prose and sorted keys. Writers materialize and recompute both values on created or touched nodes.
 ```
   priority: must
   status: approved
-  title: "Identidad explícita _nid y hash semántico _hash"
+  title: "Explicit identity _nid and semantic hash _hash"
   verification: test
 
   selfdoc::requirements::ac id-identity-1 {
     _nid: n_b2b4cd62aa45cf54b748f4429d831432
-    _hash: h1_94d2201371d32b30783c91471bb6bc44
+    _hash: h1_b77133111ce52e18be86b6b14a887fc5
     description: ```
-Crear un nodo materializa un `_nid` aleatorio de 128 bits que no depende del ID visible ni del contenido, y `move`, `rename` y la edición de campos lo conservan.
+Creating a node materializes a random 128-bit `_nid` that does not depend on the visible ID or content, and `move`, `rename`, and field editing preserve it.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-identity-2 {
     _nid: n_489007c2af4e2bd09c9dd82b1859ebbc
-    _hash: h1_d2311c31d85b04f979f2c6dd8ec42e79
+    _hash: h1_4f80384acec1ac1ad2c511d7bc0dd669
     description: ```
-La ausencia, formato inválido o duplicado de `_nid` falla con E-NID-MISSING, E-NID-INVALID o E-NID-DUPLICATE; intentar modificarlo falla con E-NID-IMMUTABLE.
+The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, E-NID-INVALID, or E-NID-DUPLICATE; attempting to modify it fails with E-NID-IMMUTABLE.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-identity-3 {
     _nid: n_5b2995391e17a2be227715a482db9852
-    _hash: h1_b929e5a1a9f75caba9fdf8497ea97899
+    _hash: h1_30e1c3015c5d8218f35e864465b3449d
     description: ```
-El `_hash` cambia al modificar un campo no relacional o el ID y no cambia al cambiar referencias, hijos, orden de campos, espacios de prosa, CRLF ni el nombre corto importado.
+`_hash` changes when a non-relational field or the ID is modified and does not change when references, children, field order, prose whitespace, CRLF, or the imported short name are changed.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-identity-4 {
     _nid: n_7ca3c09388c93ddd6ce5670dd6e303f1
-    _hash: h1_44cfbb5c45529ddbd53ef6885b8b4975
+    _hash: h1_cfb85c0d51a4159949d3071159a52d7b
     description: ```
-Un `_hash` ausente, mal formado o diferente del recalculado falla con E-HASH-MISSING, E-HASH-INVALID o E-HASH-MISMATCH.
+A missing, malformed, or mismatched `_hash` fails with E-HASH-MISSING, E-HASH-INVALID, or E-HASH-MISMATCH.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac id-identity-5 {
     _nid: n_4da4d4cde7b3a879787b512979f29046
-    _hash: h1_7677b165b0f6360dd5583df0ff094685
+    _hash: h1_98194d374fa5c72a8243c5c2c15c3029
     description: ```
-`apply` y `fmt --write` materializan y refrescan `_hash`; `create` y `rename` recalculan el hash y nunca se acepta `_hash` como campo de operación.
+`apply` and `fmt --write` materialize and refresh `_hash`; `create` and `rename` recompute the hash and `_hash` is never accepted as an operation field.
 ```
     status: approved
   }

@@ -1,28 +1,28 @@
 selfdoc::user::cli check {
   _nid: n_c297be10f12ea8c3b1e55a79936ad6ef
-  _hash: h1_6010006d89d9d5c429e61cd5a28bdc46
-  arguments: "paths: archivos o directorios relativos a la raíz; no admite `..`, rutas absolutas ni escapes de symlink. Si se omiten, valida todo el proyecto."
+  _hash: h1_baa7ff2bd8dd69f8f58faa2d899baf26
+  arguments: "paths: files or directories relative to the root; does not accept `..`, absolute paths, or symlink escapes. If omitted, validates the whole project."
   command: "check"
   description: ```
-Valida el perfil, la sintaxis, el esquema, la identidad y los hashes, las referencias y roles tipados, las fuentes externas, la cobertura, los acuses y las menciones. Con rutas, valida solo ese alcance y devuelve el resumen `errors`, `warnings`, `files`, `nodes`, `typed_refs`, `pending_acks` y `ok`. Códigos de salida: 0 éxito; 1 cualquier error de dominio; 2 uso o E/S (por ejemplo una ruta inexistente o fuera de la raíz). Con `--strict`, los warnings se reportan con severidad error y el comando sale con 1.
+Validates the profile, syntax, schema, identity and hashes, typed references and roles, external sources, coverage, acknowledgements, and mentions. With paths, validates only that scope and returns the summary `errors`, `warnings`, `files`, `nodes`, `typed_refs`, `pending_acks`, and `ok`. Exit codes: 0 success; 1 any domain error; 2 usage or I/O (for example a nonexistent path or one outside the root). With `--strict`, warnings are reported with error severity and the command exits with 1.
 ```
   examples: ````
-Validación completa estricta:
+Strict full validation:
 
 ```bash
 dall --root docs-dall check --strict --json
 ```
 ````
   examples: ````
-Validación acotada a un archivo:
+Validation scoped to one file:
 
 ```bash
 dall --root docs-dall check --json user/config/project.dall
 ```
 ````
-  options: "--as-of YYYY-MM-DD: fecha de referencia para fuentes externas."
-  options: "--json: emite el sobre JSON uniforme."
-  options: "--strict: promueve los warnings de validación a errores."
-  title: "Comando check"
+  options: "--as-of YYYY-MM-DD: reference date for external sources."
+  options: "--json: emits the uniform JSON envelope."
+  options: "--strict: promotes validation warnings to errors."
+  title: "check command"
   usage: "dall check [paths...] [--as-of DATE]"
 }

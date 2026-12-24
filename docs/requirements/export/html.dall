@@ -1,40 +1,40 @@
 selfdoc::requirements::requirement export-html {
   _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
-  _hash: h1_5f0230109b6bbc828422ff837e7feec6
-  _ack: h2_f5ed199e74cb9b32e17e7d6a084bf302
+  _hash: h1_11d10b6c3a061b363c37f01546110dce
+  _ack: h2_ec33be837abd93d852ba3cc5a04b90e7
   category: functional
   derives_from: @derived-viewer
   description: ```
-dall export --html FILE genera un visor offline autocontenido en un solo archivo HTML: JavaScript, CSS y datos del export van inline, el ruteo es por hash y no hay fetch, módulos externos, CDN ni backend. El archivo abre directamente con file:// y es de solo lectura: no expone rutas mutantes ni reescribe .dall desde JavaScript. Los assets se embeben cuando son pequeños o se copian o enlazan de forma relativa junto al HTML, con límites documentados. La vista muestra revision, as_of y version del export. Como extensión futura puede ofrecer un archivo de operaciones descargable para aplicar con dall apply, manteniendo a Rust como único ejecutor.
+dall export --html FILE generates a self-contained offline viewer in a single HTML file: JavaScript, CSS, and export data are inlined, routing is hash-based, and there is no fetch, external modules, CDN, or backend. The file opens directly via file:// and is read-only: it exposes no mutating routes and does not rewrite .dall from JavaScript. Assets are embedded when small or copied or linked relatively next to the HTML, with documented limits. The view shows the export's revision, as_of, and version. As a future extension it may offer a downloadable operations file to apply with dall apply, keeping Rust as the sole executor.
 ```
   priority: should
   status: approved
-  title: "HTML estático autocontenido de solo lectura"
+  title: "Self-contained read-only static HTML"
   verification: test
 
   selfdoc::requirements::ac export-html-1 {
     _nid: n_63204b805174c2029a5abc3e6623bd03
-    _hash: h1_295a297fa7ba56009a3452715a066ca0
+    _hash: h1_d18fe79e67ff7eba5a74819865661702
     description: ```
-dall export --html escribe un único archivo HTML con JS, CSS y datos inline que abre con doble clic mediante file://, funciona sin red, sin módulos externos y sin fetch, y usa ruteo por hash.
+dall export --html writes a single HTML file with inline JS, CSS, and data that opens with a double-click via file://, works without network, external modules, or fetch, and uses hash-based routing.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac export-html-2 {
     _nid: n_96181db4d1d956bf8ef957e1a5644a41
-    _hash: h1_2e68fd9e50154355eef69318b8c10b33
+    _hash: h1_8b4e963a17ecc9d03fdfa613ffd2d15b
     description: ```
-El HTML exportado es estrictamente de solo lectura: no tiene backend ni rutas mutantes, no reescribe .dall desde JavaScript y muestra revision, as_of y versión del export.
+The exported HTML is strictly read-only: it has no backend or mutating routes, does not rewrite .dall from JavaScript, and shows revision, as_of, and export version.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac export-html-3 {
     _nid: n_975632826c6a29657cf7a95da5b39f26
-    _hash: h1_756892aaaa3ca7ebadcec9bbecd85c3a
+    _hash: h1_b871ea4bcfba02b487e0a27d9339a15a
     description: ```
-Los assets se embeben cuando son pequeños o se copian o enlazan con rutas relativas cuando son grandes, y los límites de empaquetado quedan documentados y cubiertos por la verificación de apertura offline.
+Assets are embedded when small or copied or linked with relative paths when large, and packaging limits are documented and covered by offline opening verification.
 ```
     status: approved
   }

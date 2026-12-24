@@ -1,16 +1,16 @@
 selfdoc::user::web::state edit-unavailable {
   _nid: n_f5ec510fffaa1910477b99232302de19
-  _hash: h1_5d4f1818870332055d979d6f75317aff
-  _ack: h2_2b6b231a053d47a25a55c6cb2d87f57e
+  _hash: h1_46a3fd4898dd1b1b1ac017b8bf2d92a6
+  _ack: h2_4c9d5ae665f4fae738082765e6dd5d21
   description: ```
-Estado en el que los controles de edición no se muestran o no pueden usarse: el servidor corre sin `--edit`, el export es un HTML estático o la pestaña en modo edición no tiene el token de la sesión en `sessionStorage`. En este último caso aparece un cartel que pide abrir la URL impresa por `dall view --edit` y un banner indica que `Editing is on, but this tab has no session token`.
+State in which editing controls are not shown or cannot be used: the server runs without `--edit`, the export is a static HTML file, or the tab in edit mode does not have the session token in `sessionStorage`. In the latter case a notice appears asking to open the URL printed by `dall view --edit` and a banner indicates `Editing is on, but this tab has no session token`.
 ```
   kind: disabled
   recovery: ```
-Reabrir la URL completa impresa por `dall view --edit` en una pestaña nueva. El visor sigue funcionando para lectura y las rutas de escritura no existen sin modo edición.
+Reopen the full URL printed by `dall view --edit` in a new tab. The viewer keeps working for reading and write routes do not exist without edit mode.
 ```
-  title: "Edición no disponible"
+  title: "Editing unavailable"
   trigger: ```
-Modo solo lectura, export offline, o carga de una pestaña sin el fragmento `#token=...` de la ejecución actual.
+Read-only mode, offline export, or loading a tab without the `#token=...` fragment from the current run.
 ```
 }

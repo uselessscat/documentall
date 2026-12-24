@@ -1,75 +1,75 @@
 selfdoc::user::web::task compare-types-matrix {
   _nid: n_d30478de5b94ca6eb30b4650d5e184a8
-  _hash: h1_a34f2c820e4973176735bd7227b67eed
-  _ack: h2_b10da12ce90a9f80f8df9e89d7df98ab
+  _hash: h1_3573fc3938b2e7342358f76c1ef22f87
+  _ack: h2_bef38eb41fe131d6c1484ef495c63182
   goal: ```
-Ver qué proporción de nodos de un tipo enlaza con otro tipo y abrir el detalle de una celda para distinguir los nodos vinculados de los que no lo están.
+See what proportion of nodes of one type link to another type and open the detail of a cell to distinguish linked nodes from unlinked ones.
 ```
   prerequisites: ```
-Tener un modelo con relaciones tipadas entre nodos de al menos dos tipos y el visor abierto.
+Have a model with typed relationships between nodes of at least two types and the viewer open.
 ```
   related: @explore-node
   related: @follow-traceability
   result: ```
-La celda elegida queda seleccionada y el panel de detalle muestra la proporción, el rol o campo de los vínculos, los pares vinculados y los nodos sin vínculo, todos enlazables.
+The chosen cell remains selected and the detail panel shows the proportion, the role or field of the links, the linked pairs, and the nodes without a link, all linkable.
 ```
   start: @matrix
-  title: "Comparar tipos en la matriz"
+  title: "Compare types in the matrix"
   troubleshooting: ```
-Una celda vacía significa que no existe ningún vínculo de ese par de tipos en la dirección fila a columna. Si hay más de 100 elementos en una lista, el detalle avisa cuántos más hay sin mostrar.
+An empty cell means that no link of that pair of types exists in the row-to-column direction. If there are more than 100 elements in a list, the detail warns how many more there are without showing them.
 ```
 
   selfdoc::user::web::step matrix-open-view {
     _nid: n_19d5718d43ad470b583cae7433bca97e
-    _hash: h1_be69d7396ae55252c5cf9c7b671e28ff
+    _hash: h1_3ba03dc911113fa92a0ff3d1c734db65
     action: @switch-view
     expected: ```
-La matriz muestra filas y columnas de tipos con porcentajes en las celdas que tienen vínculo.
+The matrix shows type rows and columns with percentages in cells that have a link.
 ```
-    instruction: "Elegí Matrix en la barra de vistas."
+    instruction: "Choose Matrix in the view bar."
     screen: @matrix
   }
 
   selfdoc::user::web::step matrix-select-cell {
     _nid: n_698ef006e7afc7b4b5f1548cea7724e3
-    _hash: h1_5a257a5d5181c2f2adbd94598fc2e9e5
+    _hash: h1_663a09d51d5ef9fa9795d0c4b48b3e79
     action: @select-matrix-cell
     expected: ```
-El detalle se abre a la derecha con `from` y `to` en el hash, la proporción de vinculados y los nombres de los campos o roles.
+The detail opens on the right with `from` and `to` in the hash, the proportion of linked nodes, and the names of the fields or roles.
 ```
-    instruction: "Hacé clic en una celda con porcentaje."
+    instruction: "Click a cell with a percentage."
     screen: @matrix
   }
 
   selfdoc::user::web::step matrix-review-detail {
     _nid: n_8d806a441666d22947f5c8fd2ba790ad
-    _hash: h1_b02a5f758326b8030c85a795e03ec8f1
+    _hash: h1_4cf41a6d20c9f80e4a545203d2cd691b
     expected: ```
-Cada nodo de las listas es un enlace navegable y el detalle separa origen sin vínculo, destino no referenciado y pares vinculados.
+Each node in the lists is a navigable link and the detail separates source without link, unreferenced destination, and linked pairs.
 ```
-    instruction: "Leé las listas de nodos vinculados y de nodos sin el vínculo."
+    instruction: "Read the lists of linked nodes and of nodes without the link."
     screen: @matrix
   }
 
   selfdoc::user::web::step matrix-open-node {
     _nid: n_bb5358b147bf1ad0ead37715dbca9f96
-    _hash: h1_d9bb2c426f2e35c7db7e54cab47e6534
+    _hash: h1_095c3315fe2075ac67921b11f129e34b
     action: @open
     expected: ```
-El hash pasa a `#/n/<ID>` y la tarjeta se abre en Explore con sus relaciones visibles.
+The hash changes to `#/n/<ID>` and the card opens in Explore with its relationships visible.
 ```
-    instruction: "Hacé clic en un nodo del detalle para inspeccionarlo."
+    instruction: "Click a node in the detail to inspect it."
     screen: @explore
   }
 
   selfdoc::user::web::step matrix-close {
     _nid: n_c846ffcf36452d0e9f1ddc877cac76f0
-    _hash: h1_f84258411aaf6582e491966b081b4bb3
+    _hash: h1_6ae9f50a12bdd1f3e22506eb0a6cf211
     action: @select-matrix-cell
     expected: ```
-El panel lateral se cierra, la matriz ocupa todo el ancho y `from` y `to` desaparecen del hash.
+The side panel closes, the matrix takes the full width, and `from` and `to` disappear from the hash.
 ```
-    instruction: "Para cerrar el detalle, volvé a pulsar la misma celda o su botón ×."
+    instruction: "To close the detail, press the same cell again or its × button."
     screen: @matrix
   }
 }

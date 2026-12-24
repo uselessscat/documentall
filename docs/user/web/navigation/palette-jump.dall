@@ -1,23 +1,23 @@
 selfdoc::user::web::navigation palette-jump {
   _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
-  _hash: h1_567dfaa1530a3bc03dac54f065871bb6
+  _hash: h1_0e4d5d5f2bb9d8418e5f98380e59352a
   description: ```
-Desde cualquier pantalla del servidor, abrir la paleta permite ir a un nodo o a una vista escribiendo su ID, título o nombre de vista y confirmando con Enter. Es el atajo de navegación global.
+From any screen of the server, opening the palette lets you go to a node or a view by typing its ID, title, or view name and confirming with Enter. It is the global navigation shortcut.
 ```
   failure: ```
-Si no hay resultados se muestra `Nothing matches` y Enter no cambia de sitio; Escape cierra la paleta.
+If there are no results it shows `Nothing matches` and Enter does not change location; Escape closes the palette.
 ```
   fallback: @explore
   from: @explore
-  path: "Barra superior"
+  path: "Top bar"
   path: "Go to node or view"
-  path: "Escribir destino"
+  path: "Type destination"
   path: "Enter"
-  title: "Saltar con la paleta"
+  title: "Jump with the palette"
   to: @explore
-  trigger: "Clic en el botón de la paleta o atajo de teclado."
+  trigger: "Click the palette button or use a keyboard shortcut."
   url_behavior: ```
-El hash pasa al destino exacto: `#/n/<ID>` para un nodo o `#/view/<vista>` para una vista. Los destinos recientes se conservan solo en memoria.
+The hash changes to the exact destination: `#/n/<ID>` for a node or `#/view/<vista>` for a view. Recent destinations are kept only in memory.
 ```
   via: @search
 }

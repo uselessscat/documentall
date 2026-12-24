@@ -1,17 +1,17 @@
 selfdoc::ideation::history synthesis {
   _nid: n_b2a5e52d6fb0df91e93ff24aa8c6281b
-  _hash: h1_1ac3272a3202f8835b9dc275f5d725d3
+  _hash: h1_a6c50178cee3d5e954ab6dc6f7d466f1
   context: ```
-Sobrevive lo textual, versionado, con identidad estable y verificación automática: contratos con parser y validador, tests ejecutables, cobertura como gate, decisiones inmutables con supersede y contexto acotado por ID. No se puede capturar barato el detalle completo ni el estado operativo instantáneo.
+What survives is textual, versioned, with stable identity and automatic verification: contracts with parser and validator, executable tests, coverage as a gate, immutable decisions with supersession, and context bounded by ID. Neither complete detail nor instantaneous operational state can be captured cheaply.
 ```
   practice: ```
-La documentación es un modelo deliberadamente incompleto. Toda copia se pudre si nadie la confronta con el sistema; el costo de mantener crece con la distancia al lugar del cambio; la prosa no elimina la ambigüedad y lo que no se gatea no se mantiene.
+Documentation is a deliberately incomplete model. Every copy rots if no one confronts it with the system; maintenance cost grows with distance from the place of change; prose does not eliminate ambiguity and what is not gated is not maintained.
 ```
   sources: "https://docs.pact.io/"
   sources: "https://protobuf.dev/programming-guides/proto3/"
   sources: "https://www.w3.org/Provider/Style/URI"
   sources: "https://worrydream.com/refs/Brooks_1986_-_No_Silver_Bullet.pdf"
-  title: "Qué se pudre y qué sobrevive"
+  title: "What rots and what survives"
   tools: @property-testing-dbc
   tools: @formal-methods
   tools: @pkl

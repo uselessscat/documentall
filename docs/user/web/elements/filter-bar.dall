@@ -1,14 +1,14 @@
 selfdoc::user::web::element filter-bar {
   _nid: n_ba2413ab1bd21734f093d59a98f118a2
-  _hash: h1_3d2aa44c2cb785c899729624e99cf036
-  _ack: h2_36537742554f25111259b4a642b3b1d2
+  _hash: h1_a941a6294cc09b684e0f0fcc374d855b
+  _ack: h2_2483a102788bc1fdd8c0857b7a0d1282
   description: ```
-Control de búsqueda y facetas compartido: campo de texto por ID, título o prosa; facetas plegables de tipo, carpeta y qué requiere atención con conteo por opción; botón Clear cuando hay filtros activos y contador `N of M nodes`.
+Shared search and facets control: text field by ID, title, or prose; collapsible facets for type, folder, and what requires attention with a count per option; Clear button when filters are active and counter `N of M nodes`.
 ```
   interaction: ```
-Escribir o marcar opciones actualiza el hash sin recargar; los valores de una faceta se suman como alternativas y las facetas distintas se exigen juntas. Es un `role=search` con etiquetas accesibles.
+Typing or checking options updates the hash without reloading; values of one facet add up as alternatives and distinct facets are required together. It is a `role=search` with accessible labels.
 ```
   kind: filter
-  location: "Barra de herramientas de Explore, Table y Traceability."
-  title: "Barra de filtros"
+  location: "Toolbar of Explore, Table, and Traceability."
+  title: "Filter bar"
 }

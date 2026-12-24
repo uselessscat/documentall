@@ -1,45 +1,45 @@
 selfdoc::ideation::tool vibe-coding {
   _nid: n_e8e49f39c374ef218555e25d1ac1f60f
-  _hash: h1_033b705e5325a6f65003e338dded57cf
-  _ack: h2_49b8c1ac8e8c7f7813e9bb90a6f21361
+  _hash: h1_2dc7043f5539bb05cb3ac2383251cedc
+  _ack: h2_f4b5c604a78f844276357aa0e3b6c28f
   adopt: ```
-## Qué robar
-- **Pertenecer al lado "vibe engineering":** `documentall` reduce el costo de verificación (contexto acotado, diff legible, gate rápido, evidencia confiable), no automatiza la fe.
-- **La verificación es independiente del implementador:** el humano revisa diff; los tests de aceptación los escribe otro humano/agente; el oráculo no es el mismo que escribió el código.
-- **DeepWiki para el "qué hay":** mapa navegable para onboarding superficial; no reemplaza el "por qué" ni el "qué debe ser". No autogenerar specs desde código.
-- **Medir el propio gate:** tiempos, violaciones, cambios que reabren revisiones; la percepción de velocidad engaña.
-- **Contexto acotado por ID:** justamente porque el contexto largo degrada el rendimiento, el agente recibe `specs context <ID>` y no el corpus.
+## What to steal
+- **Belong to the "vibe engineering" side:** `documentall` reduces the cost of verification (bounded context, readable diff, fast gate, reliable evidence), it does not automate faith.
+- **Verification is independent of the implementer:** the human reviews the diff; acceptance tests are written by another human/agent; the oracle is not the same one that wrote the code.
+- **DeepWiki for the "what is there":** navigable map for superficial onboarding; it does not replace the "why" or the "what it should be". Do not autogenerate specs from code.
+- **Measure your own gate:** times, violations, changes that reopen revisions; the perception of speed is deceiving.
+- **Bounded context by ID:** precisely because long context degrades performance, the agent receives `specs context <ID>` and not the corpus.
 ```
   avoid: ```
-## Críticas y evidencia (con caveats)
-- **METR RCT (julio 2025):** 16 devs, 246 tareas reales en repos maduros: con IA tardaron **19 % más**, aunque creían haber sido 20 % más rápidos ([METR](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)). METR aclara que no afirma que la IA no acelere a la mayoría, y en febrero de 2026 marcó el resultado como histórico/desactualizado. El seguimiento 2026 (57 devs, +800 tareas) da 4–18 % más rápido con intervalos que incluyen cero; los propios autores lo llaman evidencia débil. **Lectura correcta:** no se puede asumir que acelera sin medir.
-- **DORA 2025:** ~90 % de adopción; el throughput sube y la **inestabilidad de entrega también**; ~30 % confía poco o nada en el código generado; el tiempo ahorrado se re-gasta revisando ("verification tax") ([DORA](https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf)).
-- **Stack Overflow 2025:** 84 % usa o planea usar IA; 46 % desconfía de la exactitud vs. 33 % que confía ([SO](https://survey.stackoverflow.co/2025/)).
-- **Veracode 2025:** 45 % de muestras generadas con una vulnerabilidad OWASP Top 10; Java >70 % ([Veracode](https://www.veracode.com/press-release/ai-generated-code-poses-major-security-risks-in-nearly-half-of-all-development-tasks-veracode-research-reveals)).
-- **Contraste:** Peng et al. (2023) midieron 55,8 % más rápido en una tarea acotada (servidor HTTP desde cero), no representativa de repos maduros ([arXiv:2302.06590](https://arxiv.org/abs/2302.06590)).
-- **Willison:** "no comprometería código en mi repo si no pudiera explicar exactamente qué hace" ([Willison 19/3/2025](https://simonwillison.net/2025/Mar/19/vibe-coding/)).
-- **DeepWiki:** alucinaciones y omisiones ("no es extensa, omite mucho y alucina bastante", [Apache](https://lists.apache.org/thread/b1mxkwlkmb65krv3268kkoq16lgg7psd); [HN](https://news.ycombinator.com/item?id=45884169)); "bueno regurgitando lo que está en los docs del código y malo o ausente en lo no cubierto"; lee código y docs, no PRs, issues, ADRs ni intención ([Ghost Codersera](https://ghost.codersera.com/blog/deepwiki-vs-traditional-documentation-developer-decision-framework), opinión).
-- **Certificación y métricas de vendor:** los datos de seguridad y productividad deben leerse como estudios con alcance; las cifras de vendedores no son datos auditados.
+## Critiques and evidence (with caveats)
+- **METR RCT (July 2025):** 16 devs, 246 real tasks in mature repos: with AI they took **19% longer**, although they believed they had been 20% faster ([METR](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)). METR clarifies that it does not claim AI fails to speed up most people, and in February 2026 marked the result as historical/outdated. The 2026 follow-up (57 devs, +800 tasks) gives 4–18% faster with intervals that include zero; the authors themselves call it weak evidence. **Correct reading:** one cannot assume it speeds things up without measuring.
+- **DORA 2025:** ~90% adoption; throughput rises and **delivery instability also rises**; ~30% trust generated code little or not at all; time saved is spent again reviewing ("verification tax") ([DORA](https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf)).
+- **Stack Overflow 2025:** 84% use or plan to use AI; 46% distrust its accuracy vs. 33% who trust it ([SO](https://survey.stackoverflow.co/2025/)).
+- **Veracode 2025:** 45% of samples generated with an OWASP Top 10 vulnerability; Java >70% ([Veracode](https://www.veracode.com/press-release/ai-generated-code-poses-major-security-risks-in-nearly-half-of-all-development-tasks-veracode-research-reveals)).
+- **Contrast:** Peng et al. (2023) measured 55.8% faster on a bounded task (HTTP server from scratch), not representative of mature repos ([arXiv:2302.06590](https://arxiv.org/abs/2302.06590)).
+- **Willison:** "I wouldn't commit code to my repo if I couldn't explain exactly what it does" ([Willison 19/3/2025](https://simonwillison.net/2025/Mar/19/vibe-coding/)).
+- **DeepWiki:** hallucinations and omissions ("it is not extensive, it omits a lot and hallucinates quite a bit", [Apache](https://lists.apache.org/thread/b1mxkwlkmb65krv3268kkoq16lgg7psd); [HN](https://news.ycombinator.com/item?id=45884169)); "good at regurgitating what is in the code docs and bad or absent on what is not covered"; it reads code and docs, not PRs, issues, ADRs or intent ([Ghost Codersera](https://ghost.codersera.com/blog/deepwiki-vs-traditional-documentation-developer-decision-framework), opinion).
+- **Certification and vendor metrics:** security and productivity data must be read as studies with a scope; vendor figures are not audited data.
 ```
   description: ```
-Prácticas y evidencia sobre código generado por agentes/LLM y documentación autogenerada: **vibe coding** (Karpathy, febrero 2025), **vibe engineering** (Willison, octubre 2025), el RCT de **METR**, **DORA 2025**, encuestas **Stack Overflow 2025**, seguridad **Veracode 2025** y **DeepWiki** como documentación autogenerada. Es el contexto de productividad que justifica el foco de `documentall` en verificación y contexto.
+Practices and evidence on agent/LLM-generated code and autogenerated documentation: **vibe coding** (Karpathy, February 2025), **vibe engineering** (Willison, October 2025), the **METR** RCT, **DORA 2025**, **Stack Overflow 2025** surveys, **Veracode 2025** security and **DeepWiki** as autogenerated documentation. It is the productivity context that justifies `documentall`'s focus on verification and context.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | Alta: es el ecosistema al que apunta documentall. |
-| Git-diff-first | Media: el código/test generado vive en Git; el contexto es derivado. |
-| Trazabilidad dura | Baja sin gate: 45 % de vulnerabilidades y verificación endogámica lo muestran. |
-| Cercanía | Alta como **postura de diseño** (verificación, contexto acotado, medición). |
+| Agent-first | High: it is the ecosystem documentall targets. |
+| Git-diff-first | Medium: generated code/tests live in Git; context is derived. |
+| Hard traceability | Low without a gate: 45% vulnerabilities and endogenous verification show it. |
+| Closeness | High as a **design stance** (verification, bounded context, measurement). |
 
-**Conclusión:** `documentall` pertenece al lado "vibe engineering": su valor está en **reducir el costo de verificación**. DeepWiki y la documentación autogenerada sirven para el "qué hay"; quedan fuera del core. Las métricas del gate (tiempo, violaciones, revisiones reabiertas) son parte del producto, no un extra.
+**Conclusion:** `documentall` belongs to the "vibe engineering" side: its value is in **reducing the cost of verification**. DeepWiki and autogenerated documentation serve the "what is there"; they remain outside the core. Gate metrics (time, violations, reopened revisions) are part of the product, not an extra.
 ```
   mechanics: ```
-## Mecánica
-- **Vibe coding** (Karpathy, 2/2/2025): "te entregás por completo a las vibras, abrazás los exponenciales y olvidás que el código existe".
-- **Vibe engineering** (Willison, 7/10/2025): profesionales que aceleran con LLMs "mientras siguen orgullosa y confiadamente siendo responsables del software que producen", con tests, revisión, planificación y versionado ([Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)).
-- **DeepWiki** (Cognition, mayo 2025; >50.000 repos): genera explicaciones/wikis navegables del repo con LLM a partir de código y docs; "sabe lo que el código hace, no por qué existe".
-- **Benchmarks de horizonte** (@research §1.2): RoadmapBench 39,1 %, NL2Repo ~40 %, LongCLI-Bench <20 %, LHTB 2.0 48,1 % de tareas / 16,8 % de corridas: el primer 80 % es barato; el último 20 % se lleva el tiempo.
+## Mechanics
+- **Vibe coding** (Karpathy, 2/2/2025): "you surrender completely to the vibes, embrace the exponentials and forget that the code exists".
+- **Vibe engineering** (Willison, 7/10/2025): professionals who accelerate with LLMs "while still proudly and confidently being responsible for the software they produce", with tests, review, planning and versioning ([Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)).
+- **DeepWiki** (Cognition, May 2025; >50,000 repos): generates navigable explanations/wikis of the repo with an LLM from code and docs; "it knows what the code does, not why it exists".
+- **Horizon benchmarks** (@research §1.2): RoadmapBench 39.1%, NL2Repo ~40%, LongCLI-Bench <20%, LHTB 2.0 48.1% of tasks / 16.8% of runs: the first 80% is cheap; the last 20% takes the time.
 ```
   sources: "https://simonwillison.net/2025/Oct/7/vibe-engineering/"
   sources: "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
@@ -51,5 +51,5 @@ Prácticas y evidencia sobre código generado por agentes/LLM y documentación a
   sources: "https://lists.apache.org/thread/b1mxkwlkmb65krv3268kkoq16lgg7psd"
   sources: "https://news.ycombinator.com/item?id=45884169"
   sources: "https://ghost.codersera.com/blog/deepwiki-vs-traditional-documentation-developer-decision-framework"
-  title: "Vibe coding, vibe engineering y evidencia (METR, DORA, Stack Overflow, Veracode, DeepWiki)"
+  title: "Vibe coding, vibe engineering and evidence (METR, DORA, Stack Overflow, Veracode, DeepWiki)"
 }

@@ -1,77 +1,77 @@
 selfdoc::user::web::task follow-traceability {
   _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
-  _hash: h1_745b399207947db28a6a9d4fe11db981
-  _ack: h2_d76d6ada1ee02f889e31e310d4ec001d
+  _hash: h1_33de907994381055051c161a466feae9
+  _ack: h2_82847f0ab44294ea3b485424435d24ba
   goal: ```
-Partir de un nodo o tipo, explorar lo alcanzable con una dirección y profundidad dadas, abrir un objetivo y leer la cadena de vínculos que lleva hasta él.
+Start from a node or type, explore what is reachable with a given direction and depth, open a target, and read the chain of links leading to it.
 ```
   prerequisites: ```
-Tener `dall view` abierto con un modelo que contenga al menos un nodo o, en su defecto, tipos y carpetas.
+Have `dall view` open with a model containing at least one node or, failing that, types and folders.
 ```
   related: @explore-node
   related: @review-coverage
   related: @compare-types-matrix
   result: ```
-La vista muestra los nodos alcanzados, sus aristas tipadas y, si hay un objetivo, el camino resaltado con el rol o campo de cada paso.
+The view shows the reached nodes, their typed edges and, if there is a target, the path highlighted with the role or field of each step.
 ```
   start: @traceability
-  title: "Recorrer la trazabilidad"
+  title: "Follow traceability"
   troubleshooting: ```
-Si el inicio pedido no está visible, la traza usa su tipo o archivo como representante o cae al inicio por defecto. Un objetivo fuera de alcance no muestra camino: abre el nodo para reiniciar la traza desde allí. El grafo está limitado a 150 nodos y 600 aristas en trazas grandes.
+If the requested start is not visible, the trace uses its type or file as a representative or falls back to the default start. A target out of scope shows no path: open the node to restart the trace from there. The graph is limited to 150 nodes and 600 edges on large traces.
 ```
 
   selfdoc::user::web::step trace-choose-view {
     _nid: n_0954d900709218764e3dbdf3a309ba8e
-    _hash: h1_1cbfd45fb20fa67292d51a77d54d352a
+    _hash: h1_f7efc54f1ed2d0cf2f83355326ddd34c
     action: @switch-view
     expected: ```
-El hash pasa a `#/view/trace` y se muestra el espacio de cajas y grafo con la capa Nodes activa por defecto.
+The hash changes to `#/view/trace` and the boxes and graph area is shown with the Nodes layer active by default.
 ```
-    instruction: "En la barra de vistas, elegí Traceability."
+    instruction: "In the view bar, choose Traceability."
     screen: @traceability
   }
 
   selfdoc::user::web::step trace-set-start {
     _nid: n_31857f3325b12b5d74dbc03baa2918bf
-    _hash: h1_f70dfbb6ad394029f2f3b0dd1fa5852f
+    _hash: h1_998825f7856b61d5e109a2182c735793
     action: @configure-trace
     expected: ```
-La traza se recalcula desde ese nodo; el contador indica cuántos nodos se alcanzaron y `from`, `direction` y `depth` aparecen en la URL.
+The trace is recalculated from that node; the counter indicates how many nodes were reached and `from`, `direction`, and `depth` appear in the URL.
 ```
-    instruction: "En la barra de herramientas, elegí el nodo de inicio con From, la dirección y la profundidad deseada."
+    instruction: "In the toolbar, choose the start node with From, the direction, and the desired depth."
     screen: @traceability
   }
 
   selfdoc::user::web::step trace-inspect-path {
     _nid: n_fe6d1e464d8ef97b68fa87a3b1b7f83b
-    _hash: h1_8f5a6a7f96068d0dc5fb953da789da9e
+    _hash: h1_b7b0a39b5aeb042e14bfa96546bba1da
     action: @open
     expected: ```
-La cadena superior muestra la ruta desde el inicio hasta el objetivo y el grafo resalta sus nodos y aristas; `to=<ID>` queda en el hash.
+The top chain shows the path from the start to the target and the graph highlights its nodes and edges; `to=<ID>` remains in the hash.
 ```
-    instruction: "Hacé clic en una caja o en un enlace dentro de lo alcanzado."
+    instruction: "Click a box or a link within the reached items."
     screen: @traceability
   }
 
   selfdoc::user::web::step trace-filter-reached {
     _nid: n_28205c138eb6337326a767ba0f88c654
-    _hash: h1_1deda05df4ed9ca1f795ad93bd71050f
+    _hash: h1_69df6eb57d7b936dfd34d5efec7efe6f
     action: @filter
     expected: ```
-Solo quedan los resultados que coinciden, pero el camino desde el inicio hasta ellos sigue visible.
+Only matching results remain, but the path from the start to them stays visible.
 ```
-    instruction: "Escribí en el filtro para elegir un subconjunto de lo alcanzado."
+    instruction: "Type in the filter to choose a subset of the reached items."
     screen: @traceability
   }
 
   selfdoc::user::web::step trace-clear-path {
     _nid: n_f914a6dde3e9165001b4481924b577eb
-    _hash: h1_d3fe36eaa9203e2d86e83de28748df3d
+    _hash: h1_c6cea652cc6fe875663c840574b3e67f
     action: @configure-trace
     expected: ```
-Se quita `to` y la cadena se limpia; las cajas cerradas pueden recuperarse con Restore closed o reiniciarse con Start over.
+`to` is removed and the chain is cleared; closed boxes can be recovered with Restore closed or reset with Start over.
 ```
-    instruction: "Pulsá Clear path o cambiá el inicio para empezar otra traza."
+    instruction: "Click Clear path or change the start to begin another trace."
     screen: @traceability
   }
 }

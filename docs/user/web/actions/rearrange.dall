@@ -1,17 +1,17 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
-  _hash: h1_3e33175072ee851a974d9861faeb9e37
-  _ack: h2_6aa41ba3b87eb55d28d29bf9ee3fd031
+  _hash: h1_47314daa9fd387d168b1e03466f8680b
+  _ack: h2_a0da9549c2f6f407da4a8e2bd59347e6
   description: ```
-Vuelve a disponer las cajas o los nodos visibles del grafo con un diseño que reduce cruces.
+Lays out the visible boxes or graph nodes again with a design that reduces crossings.
 ```
   effect: ```
-Recalcula posiciones de lo visible; las cajas se redimensionan y el grafo adopta el nuevo diseño con el mínimo de cruces posible. El grafo no mueve lo ya colocado salvo al cambiar el inicio, los filtros o las capas visibles.
+Recalculates positions of what is visible; boxes are resized and the graph adopts the new layout with as few crossings as possible. The graph does not move what is already placed except when changing the start, filters, or visible layers.
 ```
   failure: ```
-Sin error de dominio; si no hay elementos visibles no hay nada que reorganizar.
+No domain error; if there are no visible elements, there is nothing to rearrange.
 ```
-  title: "Reorganizar cajas y grafo"
-  trigger: "Clic en el botón Rearrange de los controles del lienzo."
-  where: "Controles de cajas y del grafo en Explore y Traceability."
+  title: "Rearrange boxes and graph"
+  trigger: "Click the Rearrange button in the canvas controls."
+  where: "Box and graph controls in Explore and Traceability."
 }

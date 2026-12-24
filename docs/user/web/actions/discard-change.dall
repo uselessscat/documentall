@@ -1,18 +1,18 @@
 selfdoc::user::web::action discard-change {
   _nid: n_da0da04ef29c4f3d0db9c68fbedd21fa
-  _hash: h1_206ea600530e3b8604a53feaa80901e2
-  _ack: h2_b8803d57a85e8df4f88ad07e064153bd
+  _hash: h1_ebe671e87d828be93ded339333eaed74
+  _ack: h2_d27e6854181898075e37810020d3227f
   description: ```
-Cierra el diálogo de cambio sin escribir o descarta el borrador de un nodo que ya no está en el modelo.
+Closes the change dialog without writing, or discards the draft of a node that is no longer in the model.
 ```
   effect: ```
-Elimina el proposal o el formulario en memoria; si había una escritura en curso no la interrumpe ni revierte lo ya escrito.
+Removes the proposal or the form from memory; if a write was in progress, it does not interrupt it or revert what was already written.
 ```
   failure: ```
-Sin error de dominio; cancelar no modifica archivos.
+No domain error; canceling does not modify files.
 ```
   shortcuts: "Escape"
-  title: "Cancelar o descartar borrador"
-  trigger: "Clic en Cancel, Discard draft, Close o Escape en el diálogo o panel."
-  where: "Diálogo de cambio y paneles de formulario."
+  title: "Cancel or discard draft"
+  trigger: "Click Cancel, Discard draft, Close, or Escape in the dialog or panel."
+  where: "Change dialog and form panels."
 }

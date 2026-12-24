@@ -1,12 +1,12 @@
 selfdoc::ideation::history research {
   _nid: n_18223c424d2cce57efb4ba80b919c0b4
-  _hash: h1_bf62bef86210558f061ef13a7e8d2b5c
+  _hash: h1_c8852f696b8d73c891d97288c3f541d5
   context: ```
-La recolección inicial fue del 2026-12-20 y la revisión técnica del 2026-12-22. Las decisiones del plan se derivan de esta evidencia: MVP acotado, tests de aceptación independientes y defectos sembrados, IDs y fingerprints, gate de CI, JUnit con marcadores y revisión humana, escala sintética reproducible, sintaxis estricta y canónica, contexto acotado por ID, diff semántico y publicación derivada del export. La revisión técnica local comprobó publicación multiarchivo con Git, preservación de bytes en TOML, frontera de Git, export legado de StrictDoc e inspección RST con Pandoc.
+Initial collection was on 2026-12-20 and the technical review on 2026-12-22. The plan decisions derive from this evidence: bounded MVP, independent acceptance tests and seeded defects, IDs and fingerprints, CI gate, JUnit with markers and human review, reproducible synthetic scale, strict canonical syntax, context bounded by ID, semantic diff, and publication derived from the export. The local technical review verified multi-file publication with Git, byte preservation in TOML, the Git boundary, StrictDoc legacy export, and RST inspection with Pandoc.
 ```
   decade: 2020s
   practice: ```
-La evidencia recopilada muestra que construir software con agentes es mucho más barato que antes, pero la confiabilidad y la verificación son el cuello de botella: los benchmarks de largo horizonte quedan lejos, el RCT de METR y DORA muestran que el tiempo ahorrado se regasta revisando, y SDD con Markdown se pudre por detalle de implementación y chequeos tardíos. La trazabilidad dura exige integridad de links, cobertura como gate y propagación de cambios; el prior art (DITA, S1000D, SpecIF, Ecore, CUE, Pkl, SHACL, TypeQL, Typst, Logseq, SiYuan, Glance/GT, herramientas SDD) aporta piezas pero ninguna resuelve la anti-pudrición por sí sola.
+The collected evidence shows that building software with agents is much cheaper than before, but reliability and verification are the bottleneck: long-horizon benchmarks remain far off, METR's RCT and DORA show that time saved is spent again on reviewing, and SDD with Markdown rots from implementation detail and late checks. Hard traceability demands link integrity, coverage as a gate, and change propagation; prior art (DITA, S1000D, SpecIF, Ecore, CUE, Pkl, SHACL, TypeQL, Typst, Logseq, SiYuan, Glance/GT, SDD tools) contributes pieces, but none solves anti-rot on its own.
 ```
   sources: "https://metr.org/blog/2026-11-20-q4-2026-capability-update/"
   sources: "https://metr.org/blog/2026-05-19-frontier-risk-report"
@@ -35,5 +35,5 @@ La evidencia recopilada muestra que construir software con agentes es mucho más
   sources: "https://slsa.dev/spec/v1.2/build-provenance"
   sources: "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
   sources: "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
-  title: "Evidencia e investigación del diseño"
+  title: "Design evidence and research"
 }

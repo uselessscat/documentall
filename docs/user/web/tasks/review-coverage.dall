@@ -1,74 +1,74 @@
 selfdoc::user::web::task review-coverage {
   _nid: n_5105e6da3dd1804c8381f609a0670098
-  _hash: h1_9391d6b6b7d7b8417830386ffa60fd75
-  _ack: h2_b6dbb29b76a7ddaab6bbc10233c0f517
+  _hash: h1_c7fb6ebfb9d94cf2a133f0ad7f1b1013
+  _ack: h2_8fe26a7c12955d415f015f9dbf4fb484
   goal: ```
-Leer las reglas de cobertura del perfil, identificar los huecos y abrir los nodos que los incumplen, además de revisar diagnósticos sin nodo y archivos no canónicos.
+Read the profile's coverage rules, identify the gaps and open the nodes that violate them, and also review diagnostics without a node and non-canonical files.
 ```
   prerequisites: ```
-Tener el visor cargado con un perfil que declare reglas de cobertura o, en su defecto, comprobar que el perfil no declara ninguna.
+Have the viewer loaded with a profile that declares coverage rules or, failing that, verify that the profile declares none.
 ```
   related: @explore-node
   related: @edit-node-fields
   result: ```
-Cada regla queda clasificada como cumplida o con su cantidad de huecos, y cada hueco conduce al nodo origen y al dato que falta; los hallazgos fuera de nodo quedan listados aparte.
+Each rule is classified as met or with its number of gaps, and each gap leads to the source node and the missing datum; findings outside a node are listed separately.
 ```
   start: @coverage
-  title: "Revisar cobertura y hallazgos"
+  title: "Review coverage and findings"
   troubleshooting: ```
-Si una regla no tiene huecos pero el contador de la navegación sigue mostrando un número, revisar que el modelo recargado corresponda a la revisión actual. Para archivos no canónicos, ejecutar `dall fmt --write` y recargar.
+If a rule has no gaps but the navigation counter still shows a number, check that the reloaded model corresponds to the current revision. For non-canonical files, run `dall fmt --write` and reload.
 ```
 
   selfdoc::user::web::step coverage-open-view {
     _nid: n_1b7da73c25ae96a9819ecdd9535c9398
-    _hash: h1_4c3ab12c9fb25f950b5d1dd5668617e5
+    _hash: h1_3029cb70e43d311138460bdc0b72f149
     action: @switch-view
     expected: ```
-Se listan las reglas del perfil con su descripción, nombre interno y estado `met` o cantidad de huecos.
+The profile rules are listed with their description, internal name, and `met` state or number of gaps.
 ```
-    instruction: "Elegí Coverage en la barra de vistas o pulsá su contador de huecos."
+    instruction: "Choose Coverage in the view bar or click its gap counter."
     screen: @coverage
   }
 
   selfdoc::user::web::step coverage-read-rule {
     _nid: n_97f3d8a4b21e06ec7429c805297cb370
-    _hash: h1_0bd24907fd4ce6bae92d0265f82e39c0
+    _hash: h1_ef2593df9522e65ae4232151334209b0
     expected: ```
-Cada entrada identifica el nodo origen, el tipo o campo faltante y el archivo donde vive.
+Each entry identifies the source node, the missing type or field, and the file where it lives.
 ```
-    instruction: "Leé una regla con huecos y su lista de orígenes faltantes."
+    instruction: "Read a rule with gaps and its list of missing sources."
     screen: @coverage
   }
 
   selfdoc::user::web::step coverage-open-gap {
     _nid: n_3d4636124716b3ae499d2f65ad116004
-    _hash: h1_08021516c78796d5ae26e9b54dbe30d2
+    _hash: h1_47925b52fe76d11c9e139deb3c6a0f1b
     action: @open
     expected: ```
-El hash pasa a `#/n/<ID>` y la tarjeta del nodo se abre en Explore para revisar o corregir lo que falta.
+The hash changes to `#/n/<ID>` and the node card opens in Explore to review or fix what is missing.
 ```
-    instruction: "Hacé clic en el enlace de un nodo origen con hueco."
+    instruction: "Click the link of a source node with a gap."
     screen: @coverage
   }
 
   selfdoc::user::web::step coverage-review-findings {
     _nid: n_daaa0a773444d9040159dd2f1516f572
-    _hash: h1_ac3c33e820d3c404402accd8d6d02867
+    _hash: h1_16516cbeb6e6e3ffef206c1bdaf569a7
     expected: ```
-Los diagnósticos sin nodo se muestran completos y los archivos no canónicos indican que `dall fmt --write` los reescribe.
+Diagnostics without a node are shown in full and non-canonical files indicate that `dall fmt --write` rewrites them.
 ```
-    instruction: "Revisá Findings outside any node y Files not in canonical format si aparecen."
+    instruction: "Review Findings outside any node and Files not in canonical format if they appear."
     screen: @coverage
   }
 
   selfdoc::user::web::step coverage-reload {
     _nid: n_b6005d05c2112309c892f46ccaf3d933
-    _hash: h1_5524fd9aa44587e852842d5ed9cadc7f
+    _hash: h1_15a489f9ac46a4f6b260d18bba4c9340
     action: @reload
     expected: ```
-Los conteos y huecos se recalculan sobre la nueva revisión sin abandonar Coverage.
+Counts and gaps are recalculated on the new revision without leaving Coverage.
 ```
-    instruction: "Después de corregir el modelo por CLI o desde el editor, esperá la actualización automática o pulsá Reload."
+    instruction: "After fixing the model via CLI or from the editor, wait for the automatic update or click Reload."
     screen: @coverage
   }
 }

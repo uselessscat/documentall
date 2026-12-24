@@ -1,17 +1,17 @@
 selfdoc::user::web::action zoom {
   _nid: n_d05e490125c1631e6ee28b254cfb3d33
-  _hash: h1_9f300a326ecf04a68cea76fc6cc27a8a
-  _ack: h2_3ca6a46ae7ab8f85a7480709f667ccf9
+  _hash: h1_b96466a6c0ec6908bbcb2f1f3377600c
+  _ack: h2_f738302e64e020e83d4624e99d64eb74
   description: ```
-Cambia el zoom y el encuadre del lienzo visible sin alterar el modelo, la selección ni el hash.
+Changes the zoom and framing of the visible canvas without altering the model, the selection, or the hash.
 ```
   effect: ```
-Ajusta el viewport del lienzo: encuadra lo dibujado con zoom máximo 1 y mínimo 0,15, o acerca y aleja con la rueda. Tampoco desplaza lo que está abierto: solo cambia la cámara.
+Adjusts the canvas viewport: frames what is drawn with maximum zoom 1 and minimum 0.15, or zooms in and out with the wheel. It also does not move what is open: it only changes the camera.
 ```
   failure: ```
-Sin error de dominio; el lienzo requiere que haya al menos un elemento dibujado para encuadrar.
+No domain error; the canvas requires at least one drawn element to frame.
 ```
-  title: "Acercar, alejar y encuadrar"
-  trigger: "Rueda del ratón sobre el lienzo o botones de los controles del lienzo."
-  where: "Controles y lienzo de cajas y grafo."
+  title: "Zoom in, zoom out, and frame"
+  trigger: "Mouse wheel over the canvas or buttons in the canvas controls."
+  where: "Controls and canvas of boxes and graph."
 }

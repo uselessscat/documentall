@@ -1,47 +1,47 @@
 selfdoc::ideation::tool cue {
   _nid: n_634b2df5cc9987ed21584fb6e4a56c2e
-  _hash: h1_b5d0c1456888c232c8e6b4450738d3ce
-  _ack: h2_3e68632f91190ea31ebb5899f365f52c
+  _hash: h1_9160e7f0535344695f2710a505b6f33c
+  _ack: h2_002a7faa87835e2f4c42d20c2b426a3d
   adopt: ```
-## Qué robar
-- **Schema y constraints en un mismo lenguaje declarativo**: tipos cerrados, disyunciones, regex, rangos; el schema de documentall puede inspirarse en esto (aunque v0 use reglas en Rust + JSON Schema export).
-- **Cerradura estricta por defecto en tipos**: campo desconocido = error (a diferencia de structs abiertos por defecto).
-- **`fmt` canónico** y errores con posición (archivo/línea/columna) y explicación de conflictos ("conflicting values X and Y at file:line").
-- **Validación de datos externos contra schema** (`cue vet`): documentall podría aceptar JSON de agentes validado contra `specs schema --json`.
-- **Idempotencia/conmutatividad** como propiedad formal: útil para composición de restricciones, no para documentos ordenados.
+## What to steal
+- **Schema and constraints in a single declarative language**: closed types, disjunctions, regex, ranges; documentall's schema can draw inspiration from this (although v0 uses rules in Rust + JSON Schema export).
+- **Strict closure by default on types**: unknown field = error (unlike structs open by default).
+- **Canonical `fmt`** and errors with position (file/line/column) and conflict explanation ("conflicting values X and Y at file:line").
+- **Validation of external data against schema** (`cue vet`): documentall could accept JSON from agents validated against `specs schema --json`.
+- **Idempotency/commutativity** as a formal property: useful for composing constraints, not for ordered documents.
 ```
   avoid: ```
-## Qué evitar
-- **Sin identidad ni referencias persistentes**: no hay "instancia con ID" ni punteros; las referencias son copias re-ligadas.
-- **El orden no importa**: incompatible con contención ordenada y con "un campo por línea en orden canónico" como parte del modelo (en CUE el AST preserva orden para `fmt`, pero el valor no).
-- **Valores inmutables**: no hay edición de instancias; un documento es un valor evaluado, no un store.
-- **Evaluación vs sintaxis**: si trabajás sobre valores evaluados, perdés comentarios y orden; habría que editar el AST, con toda la complejidad que eso implica.
-- **Sin modelo de prosa/contenido ni render**: no es un formato documental.
-- **Ciclos y patrones**: potentes pero pueden volverse difíciles de depurar; documentall no los necesita en v0.
+## What to avoid
+- **No identity or persistent references**: there is no "instance with ID" or pointers; references are re-bound copies.
+- **Order doesn't matter**: incompatible with ordered containment and with "one field per line in canonical order" as part of the model (in CUE the AST preserves order for `fmt`, but the value does not).
+- **Immutable values**: there is no editing of instances; a document is an evaluated value, not a store.
+- **Evaluation vs syntax**: if you work on evaluated values, you lose comments and order; you would have to edit the AST, with all the complexity that implies.
+- **No prose/content model or render**: it is not a documentation format.
+- **Cycles and patterns**: powerful but can become hard to debug; documentall doesn't need them in v0.
 ```
   description: ```
-Lenguaje de configuración, validación y generación de datos basado en un retículo (lattice) de valores: tipos y valores son lo mismo, y se combinan por unificación. Los structs son cerrados por definición (`#Def`), las referencias son expresiones, y la evaluación es conmutativa, asociativa e idempotente: el orden no importa.
+Configuration, validation, and data generation language based on a lattice of values: types and values are the same thing, and they combine by unification. Structs are closed by definition (`#Def`), references are expressions, and evaluation is commutative, associative, and idempotent: order doesn't matter.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Media: sintaxis limpia y errores precisos, pero sin CLI de instancias ni operaciones estructuradas. |
-| Git-diff-first | Media: `cue fmt` canónico, pero un struct no tiene orden semántico y la edición de instancias no es natural. |
-| Trazabilidad dura | Media: validación de constraints; sin links, identidad ni cobertura. |
-| Cercanía | Baja-media: buena referencia para el **lenguaje de constraints** futuro, no para el almacén ni el formato documental. |
+| Agent-first | Medium: clean syntax and precise errors, but no CLI for instances or structured operations. |
+| Git-diff-first | Medium: canonical `cue fmt`, but a struct has no semantic order and editing instances is not natural. |
+| Hard traceability | Medium: constraint validation; no links, identity, or coverage. |
+| Proximity | Low-medium: good reference for the future **constraint language**, not for the store or documentation format. |
 
-**Conclusión:** no usar CUE como formato fuente. Robar la cerradura estricta, el `fmt` canónico, los errores con span y la idea de un lenguaje de constraints declarativo para una fase posterior.
+**Conclusion:** do not use CUE as source format. Steal strict closure, canonical `fmt`, span errors, and the idea of a declarative constraint language for a later phase.
 ```
   mechanics: ```
-## Mecánica
-- **Unificación**: `a & b` = mayor cota inferior; `string & "hola"` = `"hola"`. Restricciones (`>= 0`, `=~"regex"`, disyunciones `"a" | "b"`) se combinan con datos.
-- **Structs**: mapas de etiquetas a valores; **el orden de los campos no importa**; dos structs son iguales si tienen las mismas etiquetas y valores, sin importar orden ni cerradura. No hay orden significativo nativo (las listas sí son ordenadas).
-- **Definiciones `#X`**: structs cerrados recursivamente; un campo no declarado en la definición es error al unificar.
-- **Referencias**: un identificador referencia un campo; su valor es una **copia** de la expresión con las referencias re-ligadas a la copia (`b: a & {place: "x"}`). No son punteros a instancias mutables.
-- **Inmutabilidad**: los valores no se cambian; declarar dos valores conflictivos es error. No hay "actualizar este objeto".
-- **Ciclos**: permitidos como constraints (`a: b`, `b: a`); se resuelven si son finitos.
-- **Herramientas**: `cue vet` (valida datos externos JSON/YAML), `cue export` (JSON/YAML/TOML/texto), `cue fmt` (canónico), `cue import`, paquetes/módulos, `cue cmd`.
-- **Comprehensions y patrones**: generación de campos dinámicos (`for k, v in ...`), restricciones de patrón `[_]: ...`.
+## Mechanics
+- **Unification**: `a & b` = greatest lower bound; `string & "hola"` = `"hola"`. Constraints (`>= 0`, `=~"regex"`, disjunctions `"a" | "b"`) combine with data.
+- **Structs**: maps of labels to values; **field order doesn't matter**; two structs are equal if they have the same labels and values, regardless of order or closure. There is no meaningful native order (lists are ordered, though).
+- **Definitions `#X`**: recursively closed structs; a field not declared in the definition is an error on unification.
+- **References**: an identifier references a field; its value is a **copy** of the expression with references re-bound to the copy (`b: a & {place: "x"}`). They are not pointers to mutable instances.
+- **Immutability**: values are not changed; declaring two conflicting values is an error. There is no "update this object".
+- **Cycles**: allowed as constraints (`a: b`, `b: a`); they resolve if finite.
+- **Tools**: `cue vet` (validates external JSON/YAML data), `cue export` (JSON/YAML/TOML/text), `cue fmt` (canonical), `cue import`, packages/modules, `cue cmd`.
+- **Comprehensions and patterns**: dynamic field generation (`for k, v in ...`), pattern constraints `[_]: ...`.
 ```
   sources: "https://cuelang.org/docs/reference/spec/"
   sources: "https://cuelang.org/docs/concept/the-logic-of-cue/"

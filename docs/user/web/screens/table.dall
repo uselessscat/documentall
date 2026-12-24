@@ -1,12 +1,12 @@
 selfdoc::user::web::screen table {
   _nid: n_611b2a4995ad5f0d003273ee588f62ef
-  _hash: h1_34cb311cfa797e792e5eb7b150ea7823
-  _ack: h2_3894fef0a534af75660c2d2e11c66bcf
+  _hash: h1_dc5cf1181471ee5b5d3ea6d4c1d78e58
+  _ack: h2_f8061ba271493c9b5f8964903f2fce6a
   access: ```
-Disponible en lectura en todos los modos; con `--edit` ofrece New document para crear un nodo raíz.
+Available for reading in all modes; with `--edit` it offers New document to create a root node.
 ```
   accessibility: ```
-La tabla usa encabezados de fila y columna con `aria-sort` en cada columna; los botones de orden son enfocables y los enlaces de ID y referencias son navegables por teclado. La barra de filtros tiene etiquetas accesibles.
+The table uses row and column headers with `aria-sort` on each column; sort buttons are focusable and ID and reference links are keyboard-navigable. The filter bar has accessible labels.
 ```
   actions: @open
   actions: @filter
@@ -27,14 +27,14 @@ La tabla usa encabezados de fila y columna con `aria-sort` en cada columna; los 
   elements: @ack-badge
   elements: @change-dialog
   layout: ```
-Cabecera con título Table y botón New document en edición; barra de filtros; tabla con columnas ID, tipo, campos y estados, ordenable desde los encabezados; botón Show more al pie cuando hay más de 120 filas.
+Header with title Table and New document button in edit mode; filter bar; table with ID, type, fields, and status columns, sortable from the headers; Show more button at the bottom when there are more than 120 rows.
 ```
   primary_action: @open
   purpose: ```
-Vista tabular de todos los nodos del export con filtros compartidos, ordenamiento por columna y paginación. Con un único tipo seleccionado muestra las columnas definidas por su perfil; con varios tipos comparte columnas frecuentes y agrega estado de ack, fuente y atención.
+Tabular view of all nodes in the export with shared filters, column sorting, and pagination. With a single type selected it shows the columns defined by its profile; with several types it shares common columns and adds ack, source, and attention state.
 ```
   responsive: ```
-La tabla se desplaza horizontalmente dentro de su contenedor para conservar columnas legibles en pantallas angostas; los filtros se envuelven en la barra.
+The table scrolls horizontally inside its container to keep columns readable on narrow screens; filters wrap in the bar.
 ```
   route: "#/view/table?q=...&kind=...&folder=...&attention=...&sort=...&dir=asc|desc"
   states: @needs-attention
@@ -47,5 +47,5 @@ La tabla se desplaza horizontalmente dentro de su contenedor para conservar colu
   states: @revision-conflict
   states: @proposal-gone
   states: @edit-unavailable
-  title: "Table: tabla de nodos filtrable"
+  title: "Table: filterable node table"
 }

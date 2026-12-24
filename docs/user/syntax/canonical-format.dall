@@ -1,13 +1,13 @@
 selfdoc::user::syntax canonical-format {
   _nid: n_f0342ee32a9e37f00d2455dc1960a435
-  _hash: h1_7314ed1df9d6511dc3be7d66a2ae420d
+  _hash: h1_7338b4ccb073cccc292e5cea359a0f3e
   description: ```
-El serializador canónico es único y escribe siempre desde el modelo: UTF-8 sin BOM, saltos LF, un salto final, indentación de dos espacios y sin espacios finales generados. `dall fmt --check` nunca escribe y falla con `E-FMT-NONCANONICAL` por cada archivo no canónico; `dall fmt --write` valida primero y reescribe atómicamente solo los archivos que lo necesitan.
+The canonical serializer is unique and always writes from the model: UTF-8 without BOM, LF line breaks, one trailing newline, two-space indentation, and no generated trailing spaces. `dall fmt --check` never writes and fails with `E-FMT-NONCANONICAL` for each non-canonical file; `dall fmt --write` validates first and atomically rewrites only the files that need it.
 ```
-  examples: ````
-Forma canónica de un nodo con metadatos, campos ordenados y un hijo:
+  examples: `````
+Canonical form of a node with metadata, ordered fields, and one child:
 
-```text
+````text
 use _std::docs::fr
 
 _std::docs::fr FR-1 {
@@ -17,20 +17,20 @@ _std::docs::fr FR-1 {
   priority: must
   status: approved
   statement: ```
-El sistema valida el formato canónico.
+The system validates the canonical format.
 ```
-  title: "Validar formato"
+  title: "Validate format"
 
   _std::docs::ac AC-FR-1-1 {
     _nid: n_fedcba9876543210fedcba9876543210
     _hash: h1_fedcba9876543210fedcba9876543210
-    statement: "Dado un archivo no canónico, cuando corre fmt --check, entonces falla con E-FMT-NONCANONICAL."
+    statement: "Given a non-canonical file, when fmt --check runs, then it fails with E-FMT-NONCANONICAL."
   }
 }
-```
 ````
+`````
   examples: ````
-Verificación y corrección del formato:
+Format verification and correction:
 
 ```bash
 dall --root mi-proyecto fmt --check --json
@@ -38,13 +38,13 @@ dall --root mi-proyecto fmt --write --json
 ```
 ````
   grammar: ```
-- Imports `use` primero, ordenados por ruta y alias, uno por línea, seguidos de exactamente una línea en blanco.
-- Cabecera `kind ID {`, o `kind NOMBRE + comp comp {` con componentes en orden lexicográfico para un `_type` compuesto. El cierre `}` queda en la indentación del nodo.
-- Un campo por línea `clave: valor`. Primero `_nid`, `_hash`, `_ack` y `_flag` en ese orden; luego las claves no reservadas en orden lexicográfico. Los valores repetidos de una clave permanecen agrupados en su orden semántico y los hijos conservan su orden.
-- Una línea en blanco entre el bloque de campos y el primer hijo, y entre hijos hermanos; sin líneas en blanco dobles ni antes del cierre. Un nodo vacío se escribe `kind ID {\n}\n`; un nodo solo de campos no lleva línea vacía.
-- Cadenas con solo escapes `\"` y `\\`; escalares desnudos y referencias conservan su texto canónico.
-- Prosa con valla de longitud `max(3, 1 + racha máxima de backticks al inicio de una línea del contenido)`, apertura en la línea `clave: ```` `, contenido literal normalizado a LF y terminado en salto si no está vacío, cierre en columna 0.
-- Los archivos de perfil se serializan sin campos reservados de documento.
+- Imports `use` first, sorted by path and alias, one per line, followed by exactly one blank line.
+- Header `kind ID {`, or `kind NAME + comp comp {` with components in lexicographic order for a composed `_type`. The closing `}` stays at the node's indentation.
+- One field per line `key: value`. First `_nid`, `_hash`, `_ack`, and `_flag` in that order; then non-reserved keys in lexicographic order. Repeated values of a key remain grouped in their semantic order and children preserve their order.
+- A blank line between the field block and the first child, and between sibling children; no double blank lines or lines before the closing brace. An empty node is written `kind ID {\n}\n`; a node with fields only has no blank line.
+- Strings with only escapes `\"` and `\\`; bare scalars and references preserve their canonical text.
+- Prose with fence length `max(3, 1 + longest run of backticks at the start of a line in the content)`, opening on the line `key: ```` `, literal content normalized to LF and terminated by a newline if not empty, closing at column 0.
+- Profile files are serialized without reserved document fields.
 ```
-  title: "Formato canónico"
+  title: "Canonical format"
 }

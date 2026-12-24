@@ -1,17 +1,17 @@
 selfdoc::user::web::action clear-filter {
   _nid: n_079a8ddd5e62179c78449e84b58c66c0
-  _hash: h1_a5465ba679d318b58ea464482b520f6c
-  _ack: h2_b2bd8e6c5307deaded9de528d731c6e4
+  _hash: h1_435a43eb0a56010705c9dfd7b0ad2cb2
+  _ack: h2_c6ccf235360746e1489f52203c894d59
   description: ```
-Borra el texto y todas las facetas activas de la barra de filtros para volver al conjunto completo del modelo.
+Clears the text and all active facets from the filter bar to return to the full model set.
 ```
   effect: ```
-Elimina `q`, `kind`, `folder` y `attention` del hash. En Explore reaparece lo que el filtro había apartado y el grafo vuelve a disponerse alrededor de lo visible.
+Removes `q`, `kind`, `folder`, and `attention` from the hash. In Explore, what the filter had hidden reappears and the graph lays itself out again around what is visible.
 ```
   failure: ```
-No falla por sí misma; si el modelo no tiene nodos el estado vacío se mantiene.
+Does not fail by itself; if the model has no nodes, the empty state remains.
 ```
-  title: "Limpiar filtros"
-  trigger: "Clic en el botón Clear de la barra de filtros."
-  where: "Barra de filtros de Explore, Table y Traceability."
+  title: "Clear filters"
+  trigger: "Click the Clear button in the filter bar."
+  where: "Filter bar of Explore, Table, and Traceability."
 }

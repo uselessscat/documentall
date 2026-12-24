@@ -1,46 +1,46 @@
 selfdoc::ideation::tool wikis-ecm {
   _nid: n_e381aec835cca284b53e7c79d8fe0613
-  _hash: h1_c3674fba62d2fdfa5c40ea14e4aea225
+  _hash: h1_9e5c1a1a0995be5119360d57a73bd90e
   adopt: ```
-## Qué robar
-- **Tipar el contenido por propósito/bloque** (Information Mapping, STE): alinea con Diátaxis y con los tipos de nodo de `documentall` (`FR`, `ADR`, `PROCESS`, `GLOSSARY`), no una plantilla única.
-- **Reutilización por componentes con identidad** (CCMS/DocBook/DITA): base del modelo de nodos y vistas derivadas; un contenido se referencia, no se duplica.
-- **Metadatos de gestión y auditoría** (ECM): versiones, retención, aprobación; inspiración para compliance/bundle de evidencia.
-- **Minimalismo:** la doc debe responder a una tarea concreta; el humano revisa un diff, no lee un manual.
-- **STE como lint de prosa:** reglas de redacción verificables (oraciones cortas, un término por concepto, voz activa) que pueden volverse warnings en `validate`.
-- **DocBook/Information Mapping:** vocabulario tipado estructurado; su idea sobrevive, su XML no.
+## What to steal
+- **Typing content by purpose/block** (Information Mapping, STE): aligns with Diátaxis and with `documentall`'s node types (`FR`, `ADR`, `PROCESS`, `GLOSSARY`), not a single template.
+- **Reuse through components with identity** (CCMS/DocBook/DITA): basis of the node model and derived views; content is referenced, not duplicated.
+- **Management and audit metadata** (ECM): versions, retention, approval; inspiration for compliance/evidence bundle.
+- **Minimalism:** docs must answer a concrete task; the human reviews a diff, does not read a manual.
+- **STE as prose lint:** verifiable writing rules (short sentences, one term per concept, active voice) that can become warnings in `validate`.
+- **DocBook/Information Mapping:** structured typed vocabulary; its idea survives, its XML does not.
 ```
   avoid: ```
-## Críticas y fracasos
-- **Wikis como cementerio:** "cada equipo tiene un cementerio de Notion o Confluence; lo llaman 'la wiki'" ([LinkedIn](https://www.linkedin.com/posts/naresh-shan_productmanagement-designops-documentation-activity-7427295084389507072-gRPt)); "la wiki se convierte en un cementerio de páginas obsoletas" ([Medium](https://medium.com/＠mrsproductivity/notion-after-3-years-why-im-finally-cancelling-and-what-replaced-it-4795fb1da9ff)); el contenido "se acumula sin mecanismo incorporado para marcar lo obsoleto" ([Pravodha](https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams)). Opiniones consistentes, sin estudio de tasa (@synthesis).
-- **ECM resolvió compliance y versiones para papel:** auditoría y retención sí; que el contenido represente al sistema, no. Documentos estáticos, flujos pesados, adopción burocrática.
-- **CCMS/DocBook:** XML pesado, toolchain XSLT, curva alta; el contenido se mantiene por disciplina de publicación, no por verificación contra el sistema.
-- **STE/minimalismo mejoran legibilidad pero no anti-pudrición:** pueden volverse checklists de redacción que no verifican verdad ni coherencia con código.
-- **Sin dueño ni verificación, toda colección se vuelve museo** de afirmaciones viejas (@synthesis).
-- **Dependencia de UI/servidor:** wikis y ECM viven en una app; el agente no tiene Git como fuente ni diffs revisables (la excepción son los exports).
+## Critiques and failures
+- **Wikis as a graveyard:** "every team has a Notion or Confluence graveyard; they call it 'the wiki'" ([LinkedIn](https://www.linkedin.com/posts/naresh-shan_productmanagement-designops-documentation-activity-7427295084389507072-gRPt)); "the wiki becomes a graveyard of obsolete pages" ([Medium](https://medium.com/＠mrsproductivity/notion-after-3-years-why-im-finally-cancelling-and-what-replaced-it-4795fb1da9ff)); content "accumulates with no built-in mechanism to mark what is obsolete" ([Pravodha](https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams)). Consistent opinions, no rate study (@synthesis).
+- **ECM solved compliance and versions for paper:** audit and retention yes; content representing the system, no. Static documents, heavy workflows, bureaucratic adoption.
+- **CCMS/DocBook:** heavy XML, XSLT toolchain, high learning curve; content is maintained by publication discipline, not by verification against the system.
+- **STE/minimalism improve readability but not anti-rot:** they can become writing checklists that do not verify truth or consistency with code.
+- **Without an owner or verification, every collection becomes a museum** of old claims (@synthesis).
+- **UI/server dependency:** wikis and ECM live in an app; the agent does not have Git as source or reviewable diffs (the exception is exports).
 ```
   description: ```
-Tecnologías y metodologías de documentación técnica y conocimiento corporativo: wikis (Confluence, SharePoint), ECM (Documentum, Alfresco, OpenText), CCMS (Component Content Management Systems), DocBook (XML), Information Mapping, minimalismo (John Carroll) y Simplified Technical English (ASD-STE100). La historia las agrupa como los intentos de "un lugar único de verdad" y las metodologías de redacción.
+Technologies and methodologies for technical documentation and corporate knowledge: wikis (Confluence, SharePoint), ECM (Documentum, Alfresco, OpenText), CCMS (Component Content Management Systems), DocBook (XML), Information Mapping, minimalism (John Carroll) and Simplified Technical English (ASD-STE100). History groups them as the attempts at a "single place of truth" and writing methodologies.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | Baja: UI/permisos/servidor; sin CLI estructurada ni MCP. |
-| Git-diff-first | Baja: versionado propietario; sin diffs de texto revisables. |
-| Trazabilidad dura | Baja-media: auditoría y metadatos; sin vínculos con código/tests. |
-| Cercanía | Baja como herramienta; media como **fuente de tipado y redacción**. |
+| Agent-first | Low: UI/permissions/server; no structured CLI or MCP. |
+| Git-diff-first | Low: proprietary versioning; no reviewable text diffs. |
+| Hard traceability | Low-medium: audit and metadata; no links to code/tests. |
+| Closeness | Low as a tool; medium as a **source of typing and writing rules**. |
 
-**Conclusión:** no usar wiki ni ECM como fuente de verdad. Importar de ellas: tipado por propósito, componentes con identidad, metadatos de gestión y reglas de redacción (STE/minimalismo) como warnings. La lección de la historia es que el "lugar único de verdad" fracasa si no hay dueño, verificación y uso forzado; `documentall` lo busca con texto en Git + gate, no con un portal.
+**Conclusion:** do not use a wiki or ECM as the source of truth. Import from them: typing by purpose, components with identity, management metadata and writing rules (STE/minimalism) as warnings. The lesson of history is that the "single place of truth" fails if there is no owner, verification and forced use; `documentall` pursues it with text in Git + gate, not with a portal.
 ```
   mechanics: ```
-## Mecánica / Qué prescribe
-- **Wikis (Confluence, SharePoint):** páginas editables con espacios por equipo, búsqueda, enlaces, comentarios, permisos; SharePoint suma bibliotecas documentales, versiones y flujos.
-- **ECM (Documentum, Alfresco, OpenText):** repositorio central con versiones, metadatos, retención, flujos de aprobación, auditoría y cumplimiento (records management), digitalización.
-- **CCMS:** contenido en componentes reutilizables con metadatos, versionado, traducción y publicación multicanal (DITA, DocBook).
-- **DocBook:** XML semántico para libros/docs técnicas; validación con DTD/XSD y transformación XSLT a HTML/PDF.
-- **Information Mapping:** información en bloques tipados (procedimiento, principio, hecho, estructura) con reglas de tamaño y etiquetado.
-- **Minimalismo (Carroll):** documentación centrada en tareas reales y aprendizaje en la acción, no en describir el sistema; reducir lectura.
-- **STE (ASD-STE100):** vocabulario y gramática controlados para instrucciones técnicas claras y traducibles.
+## Mechanics / What it prescribes
+- **Wikis (Confluence, SharePoint):** editable pages with per-team spaces, search, links, comments, permissions; SharePoint adds document libraries, versions and flows.
+- **ECM (Documentum, Alfresco, OpenText):** central repository with versions, metadata, retention, approval flows, audit and compliance (records management), digitization.
+- **CCMS:** content in reusable components with metadata, versioning, translation and multichannel publishing (DITA, DocBook).
+- **DocBook:** semantic XML for books/technical docs; validation with DTD/XSD and XSLT transformation to HTML/PDF.
+- **Information Mapping:** information in typed blocks (procedure, principle, fact, structure) with size and labeling rules.
+- **Minimalism (Carroll):** documentation centered on real tasks and learning in action, not describing the system; reduce reading.
+- **STE (ASD-STE100):** controlled vocabulary and grammar for clear, translatable technical instructions.
 ```
   sources: "https://www.linkedin.com/posts/naresh-shan_productmanagement-designops-documentation-activity-7427295084389507072-gRPt"
   sources: "https://medium.com/%40mrsproductivity/notion-after-3-years-why-im-finally-cancelling-and-what-replaced-it-4795fb1da9ff"
@@ -49,5 +49,5 @@ Tecnologías y metodologías de documentación técnica y conocimiento corporati
   sources: "https://www.asd-ste100.org/"
   sources: "https://docbook.org/"
   sources: "https://www.informationmapping.com/"
-  title: "Wikis, ECM y documentación empresarial (Confluence, SharePoint, Documentum, Alfresco, Information Mapping, minimalismo, STE, DocBook, CCMS)"
+  title: "Wikis, ECM and enterprise documentation (Confluence, SharePoint, Documentum, Alfresco, Information Mapping, minimalism, STE, DocBook, CCMS)"
 }

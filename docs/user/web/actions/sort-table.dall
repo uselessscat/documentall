@@ -1,17 +1,17 @@
 selfdoc::user::web::action sort-table {
   _nid: n_7ea63211f9d19a476d3d574648b2b7aa
-  _hash: h1_6d55206d112de04fa879db72d8bd6ff1
-  _ack: h2_99a68324d6ad71a2f6244a8bb8b41c36
+  _hash: h1_c103d52482439e66eb28f3b4ddde5d53
+  _ack: h2_e6eafa68f25310ee2837fa379bcee1a1
   description: ```
-Ordena las filas de Table por la columna elegida con comparación numérica y luego las devuelve al orden natural del export.
+Sorts the rows of Table by the chosen column using numeric comparison and then returns them to the export's natural order.
 ```
   effect: ```
-Primer clic ordena ascendente, segundo descendente y tercero quita el orden. Escribe o borra `sort` y `dir` en el hash y mantiene los filtros activos.
+First click sorts ascending, second descending, and third removes the sort. Writes or clears `sort` and `dir` in the hash and keeps filters active.
 ```
   failure: ```
-Sin error de dominio; las celdas vacías se ordenan como texto vacío.
+No domain error; empty cells are sorted as empty text.
 ```
-  title: "Ordenar tabla por columna"
-  trigger: "Clic en el botón del encabezado de una columna."
-  where: "Cabecera de la tabla en la vista Table."
+  title: "Sort table by column"
+  trigger: "Click the button in a column header."
+  where: "Table header in the Table view."
 }

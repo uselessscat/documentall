@@ -1,20 +1,20 @@
 selfdoc::user::web::action configure-trace {
   _nid: n_94a7a9673e15346a0a9029d9364fede0
-  _hash: h1_87c1fa9548bf71b941e88ddad49b565d
-  _ack: h2_71ae95105347cad39a977324a2ec6574
+  _hash: h1_9932830edfe648563122031a4ae0d3af
+  _ack: h2_b767797ec7687eb6182116a7167b9c74
   description: ```
-Elige el nodo de inicio, la dirección y la profundidad máxima de la trazabilidad. Cambiar cualquiera de estos valores reinicia la traza con el nuevo alcance.
+Choose the start node, direction, and maximum traceability depth. Changing any of these values resets the trace with the new scope.
 ```
   effect: ```
-Actualiza `from`, `direction` y `depth` en el hash, descarta `to` y vuelve a calcular lo alcanzado y los caminos. La capa del inicio se hace visible automáticamente.
+Updates `from`, `direction`, and `depth` in the hash, discards `to`, and recalculates what is reached and the paths. The start layer becomes visible automatically.
 ```
   failure: ```
-Un texto de inicio que no existe en el modelo no se aplica; la profundidad se acota entre 1 y 8 y un valor inválido cae en el valor por defecto.
+A start text that does not exist in the model is not applied; depth is clamped between 1 and 8, and an invalid value falls back to the default value.
 ```
   input: ```
-ID o elemento de inicio, dirección Both, Outgoing o Incoming y profundidad entre 1 y 8. Sin `from` se usa el nodo mejor conectado como inicio por defecto.
+Start ID or element, direction Both, Outgoing, or Incoming, and depth between 1 and 8. Without `from`, the best-connected node is used as the default start.
 ```
-  title: "Configurar la traza"
-  trigger: "Cambiar el selector From, la dirección o el campo Depth en la barra de herramientas."
-  where: "Barra de herramientas de Traceability."
+  title: "Configure trace"
+  trigger: "Change the From selector, the direction, or the Depth field in the toolbar."
+  where: "Traceability toolbar."
 }

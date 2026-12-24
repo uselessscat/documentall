@@ -1,21 +1,21 @@
 selfdoc::user::cli sources {
   _nid: n_64980d78d10799a39f690562a8afbdac
-  _hash: h1_0e67df7dc82a76a7f48873723d64d264
-  arguments: "Sin argumentos posicionales."
+  _hash: h1_5f6de743249d2447e92189dd732b8822
+  arguments: "No positional arguments."
   command: "sources"
   description: ```
-Enumera las fuentes externas con `id`, `kind`, `nid`, `file`, `title`, `url`, `version`, `checked_at`, `valid_until`, `digest`, `snapshot` y el estado derivado: `current`, `expired` (`E-SOURCE-EXPIRED`), `digest_changed` (`E-SOURCE-DIGEST-MISMATCH`), `no_snapshot` (`W-SOURCE-NO-SNAPSHOT`) o `pending` (`W-SOURCE-PENDING`). Códigos de salida: 0 todo vigente o solo advertencias sin `--strict`; 1 estados de error o warnings bajo `--strict`; 2 uso o E/S.
+Lists external sources with `id`, `kind`, `nid`, `file`, `title`, `url`, `version`, `checked_at`, `valid_until`, `digest`, `snapshot`, and the derived state: `current`, `expired` (`E-SOURCE-EXPIRED`), `digest_changed` (`E-SOURCE-DIGEST-MISMATCH`), `no_snapshot` (`W-SOURCE-NO-SNAPSHOT`), or `pending` (`W-SOURCE-PENDING`). Exit codes: 0 everything current or warnings only without `--strict`; 1 error states or warnings under `--strict`; 2 usage or I/O.
 ```
   examples: ````
-Revisar el estado de las fuentes a una fecha dada:
+Review the state of sources at a given date:
 
 ```bash
 dall --root docs-dall sources --as-of 2026-12-24 --json
 ```
 ````
-  options: "--as-of YYYY-MM-DD: fecha con la que se evalúa la vigencia de cada fuente."
-  options: "--json: emite el sobre JSON uniforme."
-  options: "--strict: promueve los warnings de fuentes a errores."
-  title: "Comando sources"
+  options: "--as-of YYYY-MM-DD: date used to evaluate each source's validity."
+  options: "--json: emits the uniform JSON envelope."
+  options: "--strict: promotes source warnings to errors."
+  title: "sources command"
   usage: "dall sources [--as-of DATE]"
 }

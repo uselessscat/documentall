@@ -1,48 +1,48 @@
 selfdoc::ideation::tool s1000d {
   _nid: n_19858ccef956923d8e7d01dc30c8d183
-  _hash: h1_2a79b907b7feabf4db2646ca56ef524f
-  _ack: h2_8df9832b2a8fe70cd7d43a0a1bca5624
+  _hash: h1_dad4903a46af86ae987b11da9c32f9bb
+  _ack: h2_ec4ebd88af8e3fb77ccb99747a2fe45d
   adopt: ```
-## Qué robar
-- **Data module como unidad de información autocontenida e identificada**: antecedente directo de "un archivo por unidad, nombrado por ID".
-- **Sección de identificación/estado separada del contenido**: metadatos de gestión (issue, estado, aplicabilidad, calidad) separados de la prosa. En documentall: campos de estado/revisión separados del `statement`/`content`.
-- **BREX**: reglas de negocio del proyecto **separadas del schema estructural**, versionadas como dato y ejecutables como validación. Es el antecedente de `specs.toml` + reglas de cobertura/inmutabilidad.
-- **Publicación como selección ordenada** (PMC) separada del contenido: idea para futuras páginas/colecciones.
-- **Assets referenciados por identificador** (ICN), no embebidos.
-- **Data management list**: distinguir lo planificado de lo existente; útil para `trace --gaps`.
+## What to steal
+- **Data module as a self-contained, identified information unit**: direct antecedent of "one file per unit, named by ID".
+- **Identification/status section separate from content**: management metadata (issue, status, applicability, quality) separate from prose. In documentall: status/revision fields separate from `statement`/`content`.
+- **BREX**: project business rules **separate from the structural schema**, versioned as data and executable as validation. It's the antecedent of `specs.toml` + coverage/immutability rules.
+- **Publishing as an ordered selection** (PMC) separate from content: idea for future pages/collections.
+- **Assets referenced by identifier** (ICN), not embedded.
+- **Data management list**: distinguish planned from existing; useful for `trace --gaps`.
 - **Single source, multiple outputs**.
 ```
   avoid: ```
-## Qué evitar
-- **XML/SGML y DTD/XSD**: formato ilegible y pesado para agentes y diffs.
-- **BREX con XPath**: potente pero críptico; documentall prefiere reglas en Rust + schema declarativo.
-- **Gobernanza y cadena de BREX**: complejidad de estándar militar; documentall es una herramienta interna.
-- **CSDB como sistema**: no hay que construir un repositorio de publicación, solo la fuente.
-- **Vocabulario y códigos rígidos**: DMC/ICN son específicos de dominio; documentall usa IDs legibles configurables.
+## What to avoid
+- **XML/SGML and DTD/XSD**: unreadable, heavy format for agents and diffs.
+- **BREX with XPath**: powerful but cryptic; documentall prefers Rust rules + declarative schema.
+- **Governance and BREX chain**: military-standard complexity; documentall is an internal tool.
+- **CSDB as a system**: there's no need to build a publishing repository, only the source.
+- **Rigid vocabulary and codes**: DMC/ICN are domain-specific; documentall uses configurable readable IDs.
 ```
   description: ```
-Especificación internacional (ASD/AIA/ATA) para producción de publicaciones técnicas usando una **Common Source DataBase (CSDB)**. Nació en defensa/aerospace y se usa también en aviación civil, construcción, naval y procedimientos. Su unidad es el **data module (DM)**, identificado por un **Data Module Code (DMC)**, con reglas de negocio validadas por **BREX** (Business Rules Exchange).
+International specification (ASD/AIA/ATA) for producing technical publications using a **Common Source DataBase (CSDB)**. It originated in defense/aerospace and is also used in civil aviation, construction, naval, and procedures. Its unit is the **data module (DM)**, identified by a **Data Module Code (DMC)**, with business rules validated by **BREX** (Business Rules Exchange).
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Baja: XML y estándar enorme. |
-| Git-diff-first | Baja: XML. |
-| Trazabilidad dura | Alta: BREX + aplicabilidad + estados; pero a costa de complejidad. |
-| Cercanía | Media: inspira unidad/estado/BREX/publicación; no el formato. |
+| Agent-first | Low: XML and a huge standard. |
+| Git-diff-first | Low: XML. |
+| Hard traceability | High: BREX + applicability + states; but at the cost of complexity. |
+| Closeness | Medium: inspires the unit/status/BREX/publishing; not the format. |
 
-**Conclusión:** robar la separación identificación/estado/contenido, las reglas BREX como dato del proyecto y la publicación como selección ordenada.
+**Conclusion:** steal the identification/status/content separation, BREX rules as project data, and publishing as an ordered selection.
 ```
   mechanics: ```
-## Mecánica
-- **Data module**: unidad de información autocontenida (XML/SGML) con dos partes:
-  - **Identification and status section**: DMC, título, issue/in-work, fecha, idioma, seguridad, aplicabilidad, calidad/verificación, referencia al BREX.
-  - **Content section**: según el tipo (description, procedure, fault, IPD, process, BREX, etc.).
-- **DMC**: código jerárquico con guiones que identifica producto/sistema/componente/tipo de información; el nombre del archivo suele incluir DMC + issue + idioma.
-- **CSDB**: almacén de data modules, ilustraciones (referenciadas por **ICN**, no embebidas), publication modules (PMC: orden de DMs para una publicación), data management lists (DML: plan vs estado), comentarios, notas de despacho, archivos de actualización. "Single source, multiple outputs".
-- **BREX**: un data module especial con reglas de negocio del proyecto (expresiones XPath) que validan los demás DMs; hay una cadena de BREX (default + proyecto) y herramientas de validación BREX que reportan cumplimiento.
-- **Aplicabilidad**: condiciones que indican a qué variantes/modelos aplica cada DM; se evalúan al publicar.
-- **Gobernanza**: estados de verificación, roles, aprobaciones, historial.
+## Mechanics
+- **Data module**: self-contained information unit (XML/SGML) with two parts:
+  - **Identification and status section**: DMC, title, issue/in-work, date, language, security, applicability, quality/verification, reference to BREX.
+  - **Content section**: depending on the type (description, procedure, fault, IPD, process, BREX, etc.).
+- **DMC**: hierarchical, hyphenated code identifying product/system/component/information type; the file name usually includes DMC + issue + language.
+- **CSDB**: store of data modules, illustrations (referenced by **ICN**, not embedded), publication modules (PMC: order of DMs for a publication), data management lists (DML: plan vs status), comments, dispatch notes, update files. "Single source, multiple outputs".
+- **BREX**: a special data module with the project's business rules (XPath expressions) that validate the other DMs; there's a BREX chain (default + project) and BREX validation tools that report compliance.
+- **Applicability**: conditions indicating which variants/models each DM applies to; evaluated at publish time.
+- **Governance**: verification states, roles, approvals, history.
 ```
   sources: "https://s1000d.org/?page_id=101"
   sources: "https://shuji-bonji.github.io/s1000d-stack/guide/csdb"

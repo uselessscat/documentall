@@ -1,11 +1,11 @@
 selfdoc::ideation::history sintaxis-minima {
   _nid: n_fae8ba0b33420ed1f549996713f11e6d
-  _hash: h1_82ca1f683d81e6a9f7b9ce42be2ef820
+  _hash: h1_02989fa800449967fdeade43ad448e10
   context: ```
-Muestra cómo se llegó a la sintaxis v2 vigente y qué construcciones se descartaron o resolvieron en el debate. Las ideas de recuperación de parser y comentarios quedaron fuera de la implementación v2.
+Shows how the current v2 syntax was reached and which constructs were discarded or resolved in the debate. The parser recovery and comment ideas were left out of the v2 implementation.
 ```
   practice: ```
-Registro histórico de la candidata de sintaxis mínima: gramática chica, tres clases de valor en cinco formas, colecciones por repetición, prosa raw con vallas de backticks y spans sobre el original. Incluye el estado implementado v0 y las decisiones cerradas sobre UTF-8, escapes, ausencia de comentarios, parser estricto y límites.
+Historical record of the minimal-syntax candidate: small grammar, three value classes in five forms, collections by repetition, raw prose with backtick fences, and spans over the original. Includes the implemented v0 state and the closed decisions on UTF-8, escapes, absence of comments, strict parser, and limits.
 ```
-  title: "Sintaxis mínima: candidata 04 y decisiones v2"
+  title: "Minimal syntax: candidate 04 and v2 decisions"
 }

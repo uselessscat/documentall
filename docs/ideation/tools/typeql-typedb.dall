@@ -1,43 +1,43 @@
 selfdoc::ideation::tool typeql-typedb {
   _nid: n_afcb5b294b6cb1657878e05c3e66d580
-  _hash: h1_2e46c980174b1dd906c258b285f9680b
+  _hash: h1_ad25116b64069c2d8791477d5ecd6500
   adopt: ```
-## Qué robar
-- **Relaciones de primera clase con roles tipados y `plays`**: una relación declara sus roles y qué tipos pueden jugarlos. Es más expresivo que `Parent/Child + ROLE` y aplica a `chosen`, `supersedes`, `relates`, cobertura.
-- **Cardinalidad por rol y validación al escribir**: `＠card` por rol; documentall puede declarar en el schema `relates: ＠ADR [role: constrained_by, 0..*]`.
-- **Validación al commit**: el grafo completo debe ser válido antes de aceptar el cambio; es la misma semántica que `specs apply` (validar el modelo resultante antes de escribir).
-- **Relaciones n-arias**: una relación puede conectar más de dos elementos (p. ej. una decisión con contexto, opciones y elegida); en documentall se modela con campos, pero vale la idea.
-- **Schema obligatorio y tipado**: no hay datos sin tipo; refuerza la cerradura estricta.
+## What to steal
+- **First-class relations with typed roles and `plays`**: a relation declares its roles and which types can play them. It is more expressive than `Parent/Child + ROLE` and applies to `chosen`, `supersedes`, `relates`, coverage.
+- **Per-role cardinality and write-time validation**: `＠card` per role; documentall can declare in the schema `relates: ＠ADR [role: constrained_by, 0..*]`.
+- **Commit-time validation**: the entire graph must be valid before accepting the change; it is the same semantics as `specs apply` (validate the resulting model before writing).
+- **N-ary relations**: a relation can connect more than two elements (e.g. a decision with context, options and chosen one); in documentall it is modeled with fields, but the idea is valuable.
+- **Mandatory and typed schema**: there is no untyped data; it reinforces strict closure.
 ```
   avoid: ```
-## Qué evitar
-- **Requiere servidor/DB**: la fuente de verdad es la base, no archivos de texto; rompe Git, diffs y worktrees.
-- **Sin formato textual de documentos**: TypeQL es un lenguaje de consulta, no un formato de especificación legible con prosa y comentarios.
-- **Sin orden documental ni composición**: no hay "sección con bloques ordenados" ni páginas.
-- **IDs internos opacos**: `iid` generado; hay que agregar IDs de dominio.
-- **Peso operativo**: levantar TypeDB, drivers, migraciones; documentall es un binario local.
-- **Lenguaje de consulta propio**: documentall v0 no necesita un query language embebido; alcanza CLI + SQLite.
+## What to avoid
+- **Requires server/DB**: the source of truth is the database, not text files; breaks Git, diffs and worktrees.
+- **No textual document format**: TypeQL is a query language, not a readable specification format with prose and comments.
+- **No document order or composition**: there is no "section with ordered blocks" or pages.
+- **Opaque internal IDs**: generated `iid`; domain IDs must be added.
+- **Operational weight**: spinning up TypeDB, drivers, migrations; documentall is a local binary.
+- **Its own query language**: documentall v0 does not need an embedded query language; CLI + SQLite suffice.
 ```
   description: ```
-TypeQL es el lenguaje de consulta y definición de TypeDB, una base de datos con modelo **PERA** (Polymorphic Entity-Relation-Attribute). Su aporte conceptual es tratar las **relaciones como tipos de primera clase** con **roles tipados** y validar al escribir que solo los tipos habilitados pueden jugar cada rol.
+TypeQL is the query and definition language of TypeDB, a database with the **PERA** model (Polymorphic Entity-Relation-Attribute). Its conceptual contribution is treating **relations as first-class types** with **typed roles** and validating on write that only enabled types can play each role.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | Media: TypeQL es expresivo pero el agente necesita el servidor y el schema. |
-| Git-diff-first | Baja: la fuente es la DB. |
-| Trazabilidad dura | Alta: validación de tipos/roles/cardinalidad al commit. |
-| Cercanía | Baja como herramienta; alta como **modelo de relaciones con roles** para el schema de documentall. |
+| Agent-first | Medium: TypeQL is expressive but the agent needs the server and the schema. |
+| Git-diff-first | Low: the source is the DB. |
+| Hard traceability | High: commit-time validation of types/roles/cardinality. |
+| Closeness | Low as a tool; high as a **relation model with roles** for documentall's schema. |
 
-**Conclusión:** robar la semántica de relaciones/roles/`plays`/cardinalidad y la validación al commit; descartar el servidor y el query language.
+**Conclusion:** steal the semantics of relations/roles/`plays`/cardinality and commit-time validation; discard the server and the query language.
 ```
   mechanics: ```
-## Mecánica
-- **Tipos**: `entity`, `relation`, `attribute`; subtipos (`sub`); interfaces (`＠abstract`); capabilities: `owns` (atributos) y `plays` (roles).
-- **Relaciones**: `relation employment, relates employer, relates employee;` — los roles se definen dentro de la relación; `entity company, plays employment:employer;`; una instancia de relación se crea con `links (employer: $c, employee: $p)`; roles con cardinalidad `＠card(...)`; relaciones n-arias y relaciones que juegan roles de otras relaciones.
-- **Validación**: el schema es obligatorio; no se pueden insertar datos que no conformen los tipos; las conexiones se validan contra `owns`/`plays`/`relates`; la cardinalidad se valida al commit; no quedan relaciones colgantes sin role players.
-- **Lenguaje**: `define`, `insert`, `match`, `fetch`, `delete`, `update`; etapas encadenadas; funciones; reglas de inferencia; agregaciones/orden/paginación.
-- **Arquitectura**: servidor TypeDB; clientes en varios lenguajes; IDs internos (`iid`) generados; se recomienda crear keys/IDs de dominio.
+## Mechanics
+- **Types**: `entity`, `relation`, `attribute`; subtypes (`sub`); interfaces (`＠abstract`); capabilities: `owns` (attributes) and `plays` (roles).
+- **Relations**: `relation employment, relates employer, relates employee;` — roles are defined within the relation; `entity company, plays employment:employer;`; a relation instance is created with `links (employer: $c, employee: $p)`; roles with cardinality `＠card(...)`; n-ary relations and relations that play roles of other relations.
+- **Validation**: the schema is mandatory; data that does not conform to the types cannot be inserted; connections are validated against `owns`/`plays`/`relates`; cardinality is validated at commit; no dangling relations without role players remain.
+- **Language**: `define`, `insert`, `match`, `fetch`, `delete`, `update`; chained stages; functions; inference rules; aggregations/order/pagination.
+- **Architecture**: TypeDB server; clients in several languages; generated internal IDs (`iid`); creating domain keys/IDs is recommended.
 ```
   sources: "https://typedb.com/docs/typeql-reference"
   sources: "https://typedb.com/docs/core-concepts/typeql/entities-relations-attributes"

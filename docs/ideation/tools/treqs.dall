@@ -1,53 +1,53 @@
 selfdoc::ideation::tool treqs {
   _nid: n_ab140854cd4f267361d2106851296a8d
-  _hash: h1_1c4d65a02382b16d606498d4e8994a1b
-  _ack: h2_3316020aea8645f27a20f0c474de7dfe
+  _hash: h1_2478e909beba0cfd15acf471c8d88654
+  _ack: h2_d2bc41cfc03e8de1b3504a740470cb38
   adopt: ```
-## Qué robar
-- **TTIM (`ttim.yaml`)**: modelo de tipos y links permitidos como dato versionado en el repo, separado del checker. Es el antecedente directo del schema de documentall (`specs.toml` + `types/`).
-- **Tags en Markdown y en comentarios de código**: el mismo mecanismo sirve para specs y para código/tests.
-- **Tree-sitter + LSP**: idea para el futuro editor/IDE; documentall puede exponer un grammar tree-sitter generado o un LSP además del CLI.
-- **Rule map declarativo**: reglas por tipo (campos requeridos, hijos requeridos, estados) como datos, no código.
-- **`list --plantuml`**: vista derivada del grafo sin escribirla en la fuente.
-- **Enfoque de investigación**: papers y estudios de caso (ISO 26262) útiles para el diseño de compliance.
+## What to steal
+- **TTIM (`ttim.yaml`)**: model of allowed types and links as versioned data in the repo, separate from the checker. It is the direct predecessor of documentall's schema (`specs.toml` + `types/`).
+- **Tags in Markdown and in code comments**: the same mechanism works for specs and for code/tests.
+- **Tree-sitter + LSP**: idea for a future editor/IDE; documentall can expose a generated tree-sitter grammar or an LSP in addition to the CLI.
+- **Declarative rule map**: rules per type (required fields, required children, states) as data, not code.
+- **`list --plantuml`**: derived view of the graph without writing it in the source.
+- **Research approach**: papers and case studies (ISO 26262) useful for compliance design.
 ```
   avoid: ```
-## Qué evitar
-- **Etiquetas XML dentro de Markdown**: ruido, no es estricto, y el texto fuera de etiquetas es Markdown que se pudre.
-- **IDs hash**: ilegibles para humanos y para grep semántico; documentall usa IDs legibles.
-- **Python + ecosistema VS Code**: documentall es un binario Rust único.
-- **Formato no canónico**: no hay formateador; el diff depende de cómo se escribió la etiqueta.
-- **Links como etiquetas separadas**: en documentall las relaciones son campos tipados del nodo, no tags sueltos.
-- **Evaluación de archivos externos limitada** (mencionado en el estudio de caso): documentall debe poder referenciar cualquier archivo del repo.
+## What to avoid
+- **XML tags inside Markdown**: noise, non-strict, and text outside tags is Markdown that rots.
+- **Hash IDs**: unreadable for humans and for semantic grep; documentall uses readable IDs.
+- **Python + VS Code ecosystem**: documentall is a single Rust binary.
+- **Non-canonical format**: there is no formatter; the diff depends on how the tag was written.
+- **Links as separate tags**: in documentall relations are typed fields of the node, not loose tags.
+- **Limited evaluation of external files** (mentioned in the case study): documentall must be able to reference any file in the repo.
 
-## Evidencia y críticas (historia)
-- **Empresa de trazabilidad:** la evidencia de Ruiz et al. (2023) (la trazabilidad se hace mayormente a mano; el costo inhibe; la automatización no reemplaza al humano) y de Mäder & Egyed (2015) (un navegador de trazabilidad en el flujo mejora desempeño y calidad) aplica directo: TReqs automatiza el modelo y los links, pero no la revisión de que el link sea correcto (@requirements-traceability, @compliance).
-- **Formato no canónico en Markdown:** la critica de docs-as-code (Git no impide drift sin gate) y del estudio SDD (prosa que envejece) refuerza que etiquetas XML-like dentro de Markdown no son anti-pudrición por sí mismas (@docs-as-code).
-- **Tags en código:** la idea de etiquetas en comentarios de código/tests es la misma que usan OpenFastTrace y documentall (`＠spec`), y es uno de los mecanismos que sobreviven porque vive cerca del cambio (@synthesis).
-- **Reglas como dato:** el TTIM y el rule map anticipan `specs.toml` + `types/` + reglas de cobertura; la historia pide además fingerprints, estados y cobertura configurable (@synthesis).
+## Evidence and critiques (history)
+- **Traceability enterprise:** evidence from Ruiz et al. (2023) (traceability is mostly done by hand; cost inhibits; automation does not replace the human) and from Mäder & Egyed (2015) (a traceability browser in the flow improves performance and quality) applies directly: TReqs automates the model and links, but not the review that the link is correct (@requirements-traceability, @compliance).
+- **Non-canonical format in Markdown:** the docs-as-code critique (Git does not prevent drift without a gate) and the SDD study (prose that ages) reinforce that XML-like tags inside Markdown are not anti-rot by themselves (@docs-as-code).
+- **Tags in code:** the idea of tags in code/test comments is the same one used by OpenFastTrace and documentall (`＠spec`), and it is one of the mechanisms that survive because it lives close to the change (@synthesis).
+- **Rules as data:** the TTIM and the rule map anticipate `specs.toml` + `types/` + coverage rules; history additionally calls for fingerprints, states, and configurable coverage (@synthesis).
 ```
   description: ```
-Solución de gestión de requisitos basada en Git, nacida en Chalmers/Ericsson. Los elementos y links se escriben como etiquetas XML-like dentro de Markdown o comentarios de código; un modelo `ttim.yaml` define tipos y links permitidos; `treqs check` valida. Tiene extensión de VS Code con parser tree-sitter y language server.
+Git-based requirements management solution, born at Chalmers/Ericsson. Elements and links are written as XML-like tags inside Markdown or code comments; a `ttim.yaml` model defines allowed types and links; `treqs check` validates. It has a VS Code extension with a tree-sitter parser and language server.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Media: CLI y check simples, pero formato ruidoso y sin MCP/JSON rico. |
-| Git-diff-first | Media: texto, pero etiquetas XML y Markdown sin formato canónico. |
-| Trazabilidad dura | Media: valida modelo TTIM y links; sin fingerprints ni cobertura profunda. |
-| Cercanía | Media: el TTIM y los tags en código son ideas a robar; el formato no. |
+| Agent-first | Medium: simple CLI and check, but noisy format and no MCP/rich JSON. |
+| Git-diff-first | Medium: text, but XML tags and Markdown without canonical formatting. |
+| Hard traceability | Medium: validates TTIM model and links; no fingerprints or deep coverage. |
+| Closeness | Medium: TTIM and tags in code are ideas to steal; the format is not. |
 
-**Conclusión:** robar el TTIM como schema de tipos/links y la validación contra modelo; descartar el formato de etiquetas.
+**Conclusion:** steal the TTIM as a type/link schema and validation against the model; discard the tag format.
 ```
   mechanics: ```
-## Mecánica
-- **Elementos**: `<treqs-element type="requirement" id="...">texto</treqs-element>`; links `<treqs-link type="addresses" target="..."/>`; versión vieja con `[requirement id=...]...[/requirement]`.
-- **TTIM** (`ttim.yaml`): tipos de artefacto con `outlinks` (`type`, `target`) e `inlinks` (`type`, `source`); define el modelo de trazabilidad y se valida contra él.
-- **IDs**: hashes (32 hex) o legibles según configuración; también HRIDs en versiones nuevas.
-- **Comandos**: `treqs check`, `treqs list`, `treqs list --plantuml --outlinks`, `treqs create`; reportes/logs.
-- **Extensión VS Code**: grammar tree-sitter, diagnostics en editor, autocompletado, hover, tabla dinámica; `treqs-ng` en Python.
-- **Rule map** (en el estudio de compliance ISO 26262): diccionario Python con campos requeridos, hijos requeridos y constraints de ciclo de vida por tipo; checker que aplica reglas y genera reportes PDF.
-- **Tags en código**: los mismos elementos pueden ir en comentarios de archivos fuente/tests.
+## Mechanics
+- **Elements**: `<treqs-element type="requirement" id="...">text</treqs-element>`; links `<treqs-link type="addresses" target="..."/>`; older version with `[requirement id=...]...[/requirement]`.
+- **TTIM** (`ttim.yaml`): artifact types with `outlinks` (`type`, `target`) and `inlinks` (`type`, `source`); it defines the traceability model and is validated against it.
+- **IDs**: hashes (32 hex) or readable ones depending on configuration; also HRIDs in new versions.
+- **Commands**: `treqs check`, `treqs list`, `treqs list --plantuml --outlinks`, `treqs create`; reports/logs.
+- **VS Code extension**: tree-sitter grammar, editor diagnostics, autocomplete, hover, dynamic table; `treqs-ng` in Python.
+- **Rule map** (in the ISO 26262 compliance study): Python dictionary with required fields, required children, and per-type lifecycle constraints; checker that applies rules and generates PDF reports.
+- **Tags in code**: the same elements can go in comments of source/test files.
 ```
   sources: "https://pypi.org/project/treqs-ng"
   sources: "https://github.com/TinArmEngineering/treqs"

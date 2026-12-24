@@ -1,16 +1,16 @@
 selfdoc::user::web::state invalid-model {
   _nid: n_97d3aba17e2478ea3b750d854027701d
-  _hash: h1_b00f57bc95733816bfe7ec62da471a34
-  _ack: h2_2baea83cf959960e4191dc1ef3e3bb8f
+  _hash: h1_1c4150f05803c64a4f92b605adcf2b24
+  _ack: h2_ccd5c3ab68b9c028892751148ab5e75d
   description: ```
-Estado de error cuando los archivos `.dall` dejan de ser válidos o no se pueden leer. Si ya había un modelo publicado, el último modelo válido permanece en pantalla con un cartel y los diagnósticos; si nunca se cargó, se muestra la pantalla fatal `The model cannot be shown`.
+Error state when the `.dall` files stop being valid or cannot be read. If a model was already published, the last valid model remains on screen with a banner and the diagnostics; if it was never loaded, the fatal screen `The model cannot be shown` is shown.
 ```
   kind: error
   recovery: ```
-Corregir los archivos señalados —`dall check` reporta la misma lista— y pulsar Reload o Retry loading; cuando la lectura vuelve a ser válida, el cartel desaparece. Un guardado propio fallido solo en lectura se anuncia con `Saved to disk` y permite reintentar la carga.
+Fix the indicated files —`dall check` reports the same list— and press Reload or Retry loading; when reading becomes valid again, the banner disappears. A failed save of your own in read-only mode is announced with `Saved to disk` and allows the load to be retried.
 ```
-  title: "Modelo inválido en recarga"
+  title: "Invalid model on reload"
   trigger: ```
-`GET /api/model` devuelve diagnósticos o falla la lectura tras una edición externa o una escritura propia que sí llegó a disco pero cuya recarga falló.
+`GET /api/model` returns diagnostics or the read fails after an external edit or an own write that did reach disk but whose reload failed.
 ```
 }

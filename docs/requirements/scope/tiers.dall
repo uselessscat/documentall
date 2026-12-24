@@ -1,49 +1,49 @@
 selfdoc::requirements::requirement scope-tiers {
   _nid: n_7cf638305eadda8846ea310e36fe71cb
-  _hash: h1_97c0f483468af8d9980e55353a6bc428
-  _ack: h2_117403a4458000eb439faf5d5a7623b1
+  _hash: h1_270c727a0d1f793c7c82dccd5a7582fd
+  _ack: h2_236af251032bec6aa7b08a95249be39f
   category: constraint
   derives_from: @local-binary
   description: ```
-El alcance de documentall se organiza por tiers explícitos. Tier 0 es la línea vigente e implementada: binario Rust local, sintaxis y perfil .dall v2, identidad _nid y _hash, anti-rot con h2_ y _ack, formato canónico, apply semántico, validación con cobertura y fuentes, consultas deterministas y pruebas sobre banco, demo, fixtures negativos y propiedades. El visor y el export se incorporaron como bloque implementado y son un consumidor opcional derivado, no la fuente de verdad ni el centro del flujo; la anotación _flag suspicious no altera hashes ni acks. Tier 1 queda para después de que Tier 0 sirva y se toma recién cuando le toque: verify con JUnit o CTRF, review y approve, drift e historial, MCP local de solo lectura, SQLite o FTS solo si el escaneo directo no alcanza, alias de renombre, export JSON Schema o SpecIF y posible pinning inline opcional de relaciones críticas. Tier 2 está estacionado y no se diseña aún: worktrees y refs atómicas, CAS concurrente, testigo externo, líneas base históricas, migración StrictDoc o RST, render PDF, contratos OpenAPI o AsyncAPI, conocimiento y notas, métodos formales y evidencia formal, mutación, multi-repo, rendimiento a 20.000 nodos, IVM y sandbox de sistema operativo. Lo que exceda el corte práctico se toma recién cuando le toque su tier.
+The scope of documentall is organized into explicit tiers. Tier 0 is the current, implemented line: local Rust binary, .dall v2 syntax and profile, _nid identity and _hash, anti-rot with h2_ and _ack, canonical format, semantic apply, validation with coverage and sources, deterministic queries, and tests over a benchmark, demo, negative fixtures, and properties. The viewer and export were incorporated as an implemented block and are an optional derived consumer, not the source of truth or center of the flow; the _flag suspicious annotation alters neither hashes nor acks. Tier 1 is reserved for after Tier 0 serves and is taken up only when its turn comes: verify with JUnit or CTRF, review and approve, drift and history, local read-only MCP, SQLite or FTS only if direct scanning is not enough, rename aliases, JSON Schema or SpecIF export, and optional inline pinning of critical relations. Tier 2 is parked and not yet designed: worktrees and atomic refs, concurrent CAS, external witness, historical baselines, StrictDoc or RST migration, PDF rendering, OpenAPI or AsyncAPI contracts, knowledge and notes, formal methods and formal evidence, mutation, multi-repo, performance at 20,000 nodes, IVM, and OS sandbox. Anything beyond the practical cutoff is taken up only when its tier's turn comes.
 ```
   priority: must
   status: approved
-  title: "Política de alcance por tiers"
+  title: "Scope policy by tiers"
   verification: inspection
 
   selfdoc::requirements::ac scope-tiers-1 {
     _nid: n_15bc3e592e2f6d7a5874dd6dc561a63c
-    _hash: h1_7d0924293433c0bbbbe677571b30d51b
+    _hash: h1_282fabb84cde089b28ef9b8b4bc9d5c8
     description: ```
-Tier 0 cubre y verifica el parser v2 y perfil declarativo, identidad y hashes explícitos, h2_ y _ack con --strict, formato canónico y fmt, apply semántico, validación con cobertura y fuentes externas, consultas deterministas y pruebas doradas, negativas y de propiedades sobre tests/fixtures/projects/library y tests/fixtures/projects/demo.
+Tier 0 covers and verifies the v2 parser and declarative profile, explicit identity and hashes, h2_ and _ack with --strict, canonical format and fmt, semantic apply, validation with coverage and external sources, deterministic queries, and golden, negative, and property tests over tests/fixtures/projects/library and tests/fixtures/projects/demo.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac scope-tiers-2 {
     _nid: n_a247334a616a2498cb1710650c281e7e
-    _hash: h1_b1faa513f269aaac9e37be9dd3f20279
+    _hash: h1_94f03f96c6f0e1cf6c3d70dceb756229
     description: ```
-El visor y el export están implementados como consumidor opcional derivado del modelo, con _flag suspicious como anotación reservada que no cambia hashes ni acks; el visor no es fuente de verdad ni centro del flujo.
+The viewer and export are implemented as an optional consumer derived from the model, with _flag suspicious as a reserved annotation that changes neither hashes nor acks; the viewer is not a source of truth or center of the flow.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac scope-tiers-3 {
     _nid: n_2d300f99fb72b9f8a4c61f283f58ef99
-    _hash: h1_68b17bed3f9528338410a0c8bd2629e8
+    _hash: h1_87ab6c6a908ba4a0ef3bca1d7b739d41
     description: ```
-Las capacidades de Tier 1 permanecen pendientes y no se adelantan al corte vigente: verify con JUnit o CTRF, review y approve con autoridad, drift e historial, MCP local de solo lectura, SQLite o FTS solo si hace falta, alias de renombre, export JSON Schema o SpecIF y pinning inline opcional de relaciones críticas.
+Tier 1 capabilities remain pending and are not brought forward into the current cutoff: verify with JUnit or CTRF, review and approve with authority, drift and history, local read-only MCP, SQLite or FTS only if needed, rename aliases, JSON Schema or SpecIF export, and optional inline pinning of critical relations.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac scope-tiers-4 {
     _nid: n_3d973a479387ef327e1ffd9ff3d461cd
-    _hash: h1_c4696ba3cac1539411808d7989f2929c
+    _hash: h1_8a6769bbb99103bebfefebdf08a5fab9
     description: ```
-Tier 2 permanece estacionado y fuera de diseño por ahora: worktrees y refs de propuestas atómicas, CAS concurrente, testigo externo, líneas base históricas, migración StrictDoc o RST, render HTML o PDF y gráficos, contratos OpenAPI o AsyncAPI, conocimiento y notas, métodos formales, mutación y sensibilidad, multi-repo, rendimiento a 20.000 nodos, IVM y sandbox de sistema operativo.
+Tier 2 remains parked and out of design for now: worktrees and atomic proposal refs, concurrent CAS, external witness, historical baselines, StrictDoc or RST migration, HTML or PDF rendering and graphics, OpenAPI or AsyncAPI contracts, knowledge and notes, formal methods, mutation and sensitivity, multi-repo, performance at 20,000 nodes, IVM, and OS sandbox.
 ```
     status: approved
   }

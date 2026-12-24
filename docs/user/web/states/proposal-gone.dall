@@ -1,16 +1,16 @@
 selfdoc::user::web::state proposal-gone {
   _nid: n_e92c5ceb3d58c2eb4bd3f3979c506518
-  _hash: h1_ef6c55d4ecd36ae71926c9c8de2504ef
-  _ack: h2_e76e327c64b6a7f8252931d599ee9178
+  _hash: h1_8b796b158c3f8f11a3c3809bdf2fd924
+  _ack: h2_35ade0f34aa4d37ba3d306e87fdfd34a
   description: ```
-Estado de error cuando un `proposal_id` ya no existe en la memoria del servidor: pasaron más de 30 minutos, se superó el máximo de 32 propuestas o el servidor se reinició. El código de dominio es `E-PROPOSAL-GONE` con HTTP 410.
+Error state when a `proposal_id` no longer exists in the server's memory: more than 30 minutes passed, the maximum of 32 proposals was exceeded, or the server restarted. The domain code is `E-PROPOSAL-GONE` with HTTP 410.
 ```
   kind: error
   recovery: ```
-Cerrar el diálogo, mirar el estado actual del modelo y pedir una nueva previsualización. Un proposal desconocido no debe reutilizarse.
+Close the dialog, look at the current state of the model, and request a new preview. An unknown proposal must not be reused.
 ```
-  title: "Propuesta vencida o desconocida"
+  title: "Expired or unknown proposal"
   trigger: ```
-Confirmar un cambio cuya previsualización expiró o pertenece a otra ejecución del servidor.
+Confirming a change whose preview expired or belongs to another server run.
 ```
 }

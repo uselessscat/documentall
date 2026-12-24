@@ -1,17 +1,17 @@
 selfdoc::user::web::action select-matrix-cell {
   _nid: n_6eb4f016df531f1f95415eb3e1644104
-  _hash: h1_8c8e1e5de3c4b94bed20a969c9a5b857
-  _ack: h2_cef3ffdcafb2ce5e8a312f130287d5b8
+  _hash: h1_739dc450d41dd6081843c4c5358b336f
+  _ack: h2_1addb2ed31dec32b31dfc92f229a79c1
   description: ```
-Abre el detalle de una celda origen-destino con la proporción de nodos del tipo origen que enlazan al tipo destino y la lista de los que sí y los que no tienen ese vínculo.
+Opens the detail of an origin-destination cell with the proportion of nodes of the origin type that link to the destination type and the list of those that do and those that do not have that link.
 ```
   effect: ```
-Escribe `from` y `to` en el hash y muestra el panel de detalle a la derecha con enlaces clicables. Volver a pulsar la misma celda o el botón × cierra el detalle y quita ambos parámetros.
+Writes `from` and `to` in the hash and shows the detail panel on the right with clickable links. Pressing the same cell again or the × button closes the detail and removes both parameters.
 ```
   failure: ```
-Sin error de dominio; una celda vacía no tiene nada que seleccionar.
+No domain error; an empty cell has nothing to select.
 ```
-  title: "Seleccionar celda de matriz"
-  trigger: "Clic en una celda numérica de la matriz."
-  where: "Pantalla Matrix."
+  title: "Select matrix cell"
+  trigger: "Click a numeric cell in the matrix."
+  where: "Matrix screen."
 }

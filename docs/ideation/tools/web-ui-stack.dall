@@ -1,43 +1,43 @@
 selfdoc::ideation::tool web-ui-stack {
   _nid: n_5bab8c0394e957c51e8581a584c70f7f
-  _hash: h1_7ddf782b845036d9fb734a52b128aa7d
+  _hash: h1_7120fc543a3700d8826e1188ec572171
   adopt: ```
-## Qué robar
-- **Runtime chico y compilado**: apropiado para un visor embebido en un binario Rust y para HTML offline.
-- **Un solo código fuente, dos salidas**: build con assets para `dall view` y build single-file para `dall export --html`.
-- **Hash routing + datos inline**: única combinación confiable para abrir un SPA con doble clic sin servidor.
-- **Dev con Vite, producción sin Node**: Node solo en desarrollo/CI; el usuario final recibe binario o HTML.
-- **CSS propio y pocas dependencias**: menos supply chain y mejor control de densidad de información.
+## What to steal
+- **Small, compiled runtime**: appropriate for a viewer embedded in a Rust binary and for offline HTML.
+- **One source code, two outputs**: build with assets for `dall view` and single-file build for `dall export --html`.
+- **Hash routing + inline data**: the only reliable combination to open an SPA with a double click without a server.
+- **Dev with Vite, production without Node**: Node only in development/CI; the end user receives a binary or HTML.
+- **Own CSS and few dependencies**: less supply chain and better control of information density.
 ```
   avoid: ```
-## Qué evitar
-- **Node como requisito de build/instalación**: `cargo install` no debe invocar npm; el `dist` se commitea o se construye en CI.
-- **`dist` sin verificación**: commitear el build sin un job que reconstruya y compare introduce drift silencioso.
-- **Dependencias de CDN, fuentes remotas o telemetría**: rompen offline y la CSP.
-- **Kits de UI pesados** para formularios/tablas densas: sobran; el visor necesita control fino.
-- **Depender de `fetch` a JSON relativo en `file://`**: prohibido por CORS; los datos van inline o embebidos en un `<script>` clásico.
-- **Confundir el visor con la fuente**: el frontend no parsea `.dall`, no serializa y no escribe archivos; en edición manda ops a Rust.
+## What to avoid
+- **Node as a build/install requirement**: `cargo install` must not invoke npm; `dist` is committed or built in CI.
+- **`dist` without verification**: committing the build without a job that rebuilds and compares introduces silent drift.
+- **CDN dependencies, remote fonts or telemetry**: they break offline operation and the CSP.
+- **Heavy UI kits** for dense forms/tables: unnecessary; the viewer needs fine control.
+- **Relying on `fetch` to relative JSON under `file://`**: forbidden by CORS; data goes inline or embedded in a classic `<script>`.
+- **Confusing the viewer with the source**: the frontend does not parse `.dall`, does not serialize and does not write files; in editing it sends ops to Rust.
 ```
   description: ```
-Stack de frontend estático elegido para el visor de `documentall`: **Svelte 5** (compilador reactivo MIT, sin DOM virtual), **Vite** (dev server/HMR y build de producción) y **vite-plugin-singlefile** (inlinea JS y CSS en un único HTML para abrirlo con `file://`). TypeScript como lenguaje fuente.
+Static frontend stack chosen for the `documentall` viewer: **Svelte 5** (MIT reactive compiler, no virtual DOM), **Vite** (dev server/HMR and production build) and **vite-plugin-singlefile** (inlines JS and CSS into a single HTML to open with `file://`). TypeScript as source language.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Note |
 |---|---|
-| Agent-first | No aplica al núcleo; el visor no cambia CLI/JSON/MCP. |
-| Git-diff-first | No aplica: artefactos estáticos derivados; la fuente sigue en `.dall`. |
-| Trazabilidad dura | No aplica: capa de presentación sin reglas de dominio. |
-| Cercanía | Alta como **stack de entrega** del visor embebido y del HTML offline. |
+| Agent-first | Not applicable to the core; the viewer does not change CLI/JSON/MCP. |
+| Git-diff-first | Not applicable: derived static artifacts; the source remains in `.dall`. |
+| Hard traceability | Not applicable: presentation layer without domain rules. |
+| Closeness | High as the **delivery stack** for the embedded viewer and offline HTML. |
 
-**Conclusión:** adoptar Svelte 5 + Vite + TypeScript; usar `vite-plugin-singlefile` solo para el modo `--html`. Mantener el `dist` embebido con `rust-embed`/`include_dir`, sin Node en runtime ni en `cargo build`.
+**Conclusion:** adopt Svelte 5 + Vite + TypeScript; use `vite-plugin-singlefile` only for the `--html` mode. Keep `dist` embedded with `rust-embed`/`include_dir`, without Node at runtime or in `cargo build`.
 ```
   mechanics: ```
-## Mecánica
-- Svelte compila componentes a JS pequeño y reactividad de grano fino (runas/signals); no hay runtime de framework considerable.
-- Vite sirve HMR en desarrollo y genera bundles con code-splitting; `base: './'` para rutas relativas.
-- `vite-plugin-singlefile` integra todos los chunks y estilos en `index.html`; un `<script>` inline no dispara CORS ni fetch de módulos bajo `file://`.
-- En el servidor local, el mismo build se sirve por HTTP y el enrutado es por hash (`#/n/ID`, `#/view/...`), compatible con ambos modos.
-- Tamaño: el paquete Svelte ronda ~22 KiB min+gz (medición dic-2026); apps reales quedan en el orden de decenas de KiB gz antes del grafo/búsqueda.
+## Mechanics
+- Svelte compiles components to small JS and fine-grained reactivity (runes/signals); there is no considerable framework runtime.
+- Vite serves HMR in development and generates bundles with code-splitting; `base: './'` for relative paths.
+- `vite-plugin-singlefile` integrates all chunks and styles into `index.html`; an inline `<script>` does not trigger CORS or module fetch under `file://`.
+- On the local server, the same build is served over HTTP and routing is by hash (`#/n/ID`, `#/view/...`), compatible with both modes.
+- Size: the Svelte package is around ~22 KiB min+gz (Dec-2026 measurement); real apps stay on the order of tens of KiB gz before the graph/search.
 ```
   sources: "https://svelte.dev/"
   sources: "https://github.com/sveltejs/svelte"
@@ -46,5 +46,5 @@ Stack de frontend estático elegido para el visor de `documentall`: **Svelte 5**
   sources: "https://github.com/richardtallent/vite-plugin-singlefile"
   sources: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors/CORSRequestNotHttp"
   sources: "https://zenn.dev/tweeteafox300/articles/a39a0626afa627"
-  title: "Svelte 5, Vite y vite-plugin-singlefile (stack del visor)"
+  title: "Svelte 5, Vite and vite-plugin-singlefile (viewer stack)"
 }

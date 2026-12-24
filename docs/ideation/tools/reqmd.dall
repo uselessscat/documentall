@@ -1,53 +1,53 @@
 selfdoc::ideation::tool reqmd {
   _nid: n_88c63b5d903ecc352e6b4d78ef463c18
-  _hash: h1_473d062e5aa1f1344faa5eab01c9ae3c
-  _ack: h2_cd82678343e50a9b967677bdb490f07b
+  _hash: h1_62ce1e1abac6dafab847362e6dc2e0bd
+  _ack: h2_89b3aacdcc43b02da2a1402ad032d73e
   adopt: ```
-## Qué robar
-- **Binario único y velocidad**: el objetivo de arranque en milisegundos para que un agente lo llame cientos de veces.
-- **JSON Schema como schema de tipos**: estándar, con herramientas en todos los lenguajes; `specs schema --json` de documentall debería ser compatible.
-- **Exit codes 0/1/2** y separación entre error de validación y error de parseo.
-- **Version pin / staleness**: la idea de que un link puede quedar fijado a una versión y marcarse stale.
-- **Integración con CTRF** (resultados de tests) además de JUnit: documentall podría aceptar ambos.
-- **Lista explícita de graph checks** como inspiración para el catálogo de reglas (criterios).
-- **Enfoque agent-friendly**: un `cat` muestra la spec, el check es rápido, el schema es legible.
+## What to steal
+- **Single binary and speed**: the goal of millisecond startup so an agent can call it hundreds of times.
+- **JSON Schema as the type schema**: a standard, with tools in every language; documentall's `specs schema --json` should be compatible.
+- **Exit codes 0/1/2** and separation between validation error and parse error.
+- **Version pin / staleness**: the idea that a link can be pinned to a version and marked stale.
+- **CTRF integration** (test results) in addition to JUnit: documentall could accept both.
+- **Explicit list of graph checks** as inspiration for the rule catalog (criteria).
+- **Agent-friendly approach**: a `cat` shows the spec, the check is fast, the schema is readable.
 ```
   avoid: ```
-## Qué evitar
-- **Markdown + YAML**: el bloque YAML dentro de Markdown no es estricto (indentación, escalares, anchors) y la prosa Markdown se pudre igual; documentall usa formato propio.
-- **Schema en YAML/JSON Schema como única fuente**: JSON Schema no expresa bien relaciones tipadas, roles, contención ordenada ni cobertura entre tipos; sirve como export, no como modelo completo.
-- **Proyecto joven**: poca comunidad y ecosistema; no es una dependencia, es una referencia.
-- **Sin MCP ni operaciones estructuradas** (hasta donde relevamos): la edición sigue siendo texto.
-- **Checks de grafo cerrados**: si las reglas no son configurables/extensibles, no cubre ADR inmutable o cobertura legal específica.
+## What to avoid
+- **Markdown + YAML**: the YAML block inside Markdown is not strict (indentation, scalars, anchors) and Markdown prose rots just the same; documentall uses its own format.
+- **Schema in YAML/JSON Schema as the only source**: JSON Schema doesn't express typed relationships, roles, ordered containment, or coverage between types well; it works as an export, not as a complete model.
+- **Young project**: small community and ecosystem; it's not a dependency, it's a reference.
+- **No MCP or structured operations** (as far as we surveyed): editing is still text.
+- **Closed graph checks**: if rules aren't configurable/extensible, it doesn't cover immutable ADRs or specific legal coverage.
 
-## Evidencia y críticas (historia)
-- **Prosa Markdown sin gate se pudre:** el estudio SDD 2026 (266 repositorios, 36.890 archivos analizados) estimó un 77,6 % con detalle de implementación en la muestra juzgada y observó un 81,5 % de archivos con un solo commit registrado en la ruta actual ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202)). reqmd agrega checks, pero el formato fuente sigue siendo Markdown/YAML en prosa editable sin IDs por enunciado.
-- **Estándares verificables:** la lección de IEEE 830 → ISO/IEC/IEEE 29148 es que "verificable", "sin ambigüedad" y "trazable" como atributos tipados sirven; como plantilla no (@standards-req-arch).
-- **La cobertura como gate separa trazabilidad de teatro:** el enfoque de checks de reqmd va en la dirección correcta; la evidencia de Ruiz et al. (2023) sobre costo y trazabilidad manual refuerza que los checks tienen que ser automáticos y baratos (@compliance, @requirements-traceability).
-- **Verificación independiente:** un check que el mismo implementador corre sobre su propia spec no impide el contagio del malentendido; ver plan de evidencia (@vibe-coding).
+## Evidence and critiques (history)
+- **Markdown prose without a gate rots:** the 2026 SDD study (266 repositories, 36,890 files analyzed) estimated 77.6% with implementation detail in the judged sample and observed 81.5% of files with a single recorded commit on the current path ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202)). reqmd adds checks, but the source format is still Markdown/YAML in editable prose without per-statement IDs.
+- **Verifiable standards:** the lesson from IEEE 830 → ISO/IEC/IEEE 29148 is that "verifiable," "unambiguous," and "traceable" as typed attributes are useful; as a template they are not (@standards-req-arch).
+- **Coverage as a gate separates traceability from theater:** reqmd's check approach goes in the right direction; the evidence from Ruiz et al. (2023) on manual cost and traceability reinforces that checks must be automatic and cheap (@compliance, @requirements-traceability).
+- **Independent verification:** a check the same implementer runs on their own spec doesn't prevent the spread of misunderstanding; see the evidence plan (@vibe-coding).
 ```
   description: ```
-Herramienta CLI en Go, binario único, para escribir y validar requisitos en Markdown: cada requisito es un heading + un bloque YAML `reqmd` + prosa. Valida el bloque contra JSON Schema 2020-12 por directorio y chequea referencias cruzadas, cobertura, ciclos, versiones pinneadas y resultados de tests.
+A CLI tool in Go, single binary, for writing and validating requirements in Markdown: each requirement is a heading + a `reqmd` YAML block + prose. It validates the block against JSON Schema 2020-12 per directory and checks cross-references, coverage, cycles, pinned versions, and test results.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Rating |
 |---|---|
-| Agent-first | Alta: rápido, CLI clara, schema legible, texto plano. |
-| Git-diff-first | Alta: cambios en el bloque YAML son localizados. |
-| Trazabilidad dura | Media-alta: integridad y cobertura por checks; sin fingerprints de revisión. |
-| Cercanía | Media-alta: el competidor conceptual más cercano en ergonomía CLI; formato distinto. |
+| Agent-first | High: fast, clear CLI, readable schema, plain text. |
+| Git-diff-first | High: changes in the YAML block are localized. |
+| Hard traceability | Medium-high: integrity and coverage through checks; no revision fingerprints. |
+| Closeness | Medium-high: the conceptually closest competitor in CLI ergonomics; different format. |
 
-**Conclusión:** robar ergonomía de CLI, exit codes, JSON Schema export y version pin; descartar Markdown/YAML como formato fuente.
+**Conclusion:** steal CLI ergonomics, exit codes, JSON Schema export, and version pin; discard Markdown/YAML as source format.
 ```
   mechanics: ```
-## Mecánica
-- **Formato**: Markdown con un bloque YAML `reqmd` por requisito (tipo, id, status, links, versión pinneada `~N`, etc.) y prosa debajo.
-- **Schema**: JSON Schema 2020-12 en YAML por directorio; tipos custom se agregan editando `schema.yaml` (enums, campos).
-- **Checks**: `reqmd check` valida schema, links rotos, cobertura faltante, ciclos, version pins stale, veredictos fallidos; exit `0` válido, `1` errores, `2` error de parseo. ~13 graph checks.
-- **Resultados**: `check --results` lee CTRF y markdown de resultados manuales.
-- **Version pin**: `~N` y `--relaxed-versions` para detectar staleness.
-- **Rendimiento**: ~16 ms para 274 requisitos (16 cores); sin runtime Python.
-- **Salida**: export HTML estático y `reqmd serve` para preview; sin DB.
+## Mechanics
+- **Format**: Markdown with one `reqmd` YAML block per requirement (type, id, status, links, pinned version `~N`, etc.) and prose below it.
+- **Schema**: JSON Schema 2020-12 in YAML per directory; custom types are added by editing `schema.yaml` (enums, fields).
+- **Checks**: `reqmd check` validates schema, broken links, missing coverage, cycles, stale version pins, failed verdicts; exit `0` valid, `1` errors, `2` parse error. ~13 graph checks.
+- **Results**: `check --results` reads CTRF and Markdown manual results.
+- **Version pin**: `~N` and `--relaxed-versions` to detect staleness.
+- **Performance**: ~16 ms for 274 requirements (16 cores); no Python runtime.
+- **Output**: static HTML export and `reqmd serve` for preview; no DB.
 ```
   sources: "https://arxiv.org/abs/2608.25202"
   sources: "https://reqmd.dev/faq/"

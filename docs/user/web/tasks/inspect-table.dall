@@ -1,65 +1,65 @@
 selfdoc::user::web::task inspect-table {
   _nid: n_99139f4e5db561ef5d5c46166065f78f
-  _hash: h1_af2905231288c79bf28ea9d62622140e
-  _ack: h2_ec595c635f7648e6d2fa0faffef9f08c
+  _hash: h1_2f0d9b62606c833785fa53f084179c91
+  _ack: h2_7853b99f4b2a19960a3d67711c4a3579
   goal: ```
-Ver todos los nodos filtrados como filas, ordenarlos por una columna del perfil o de estado y abrir desde allí el nodo que interese.
+View all filtered nodes as rows, sort them by a profile or state column, and open the node of interest from there.
 ```
   prerequisites: ```
-Tener el visor abierto con un modelo que contenga al menos un nodo.
+Have the viewer open with a model containing at least one node.
 ```
   related: @filter-model
   related: @explore-node
   result: ```
-La tabla queda filtrada y ordenada según la URL, con columnas del perfil cuando hay un solo tipo o columnas compartidas cuando hay varios; abrir una fila lleva a su tarjeta en Explore.
+The table is filtered and sorted according to the URL, with profile columns when there is a single type or shared columns when there are several; opening a row takes you to its card in Explore.
 ```
   start: @table
-  title: "Revisar nodos en la tabla"
+  title: "Inspect nodes in the table"
   troubleshooting: ```
-Si la tabla está vacía, limpiar los filtros o revisar el mensaje de estado; si hay más de 120 filas, pulsar Show more para cargar la página siguiente. Un solo tipo seleccionado en la faceta desbloquea sus columnas de perfil.
+If the table is empty, clear the filters or check the status message; if there are more than 120 rows, click Show more to load the next page. A single type selected in the facet unlocks its profile columns.
 ```
 
   selfdoc::user::web::step table-open-view {
     _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
-    _hash: h1_46737a210fe93bac5546fa0166d136ce
+    _hash: h1_17f4eb4483e4dec90cdeac5c4f92b562
     action: @switch-view
     expected: ```
-Se ve la tabla con las columnas ID y tipo, los campos relevantes y los estados de ack, fuente o atención cuando aportan datos.
+The table is shown with ID and type columns, relevant fields, and ack, source, or attention states when they add information.
 ```
-    instruction: "Elegí Table en la barra de vistas."
+    instruction: "Choose Table in the view bar."
     screen: @table
   }
 
   selfdoc::user::web::step table-filter-kind {
     _nid: n_7923b5cf08b85745bda5684a90fe3e1b
-    _hash: h1_157030344312b30900733f9320ba6f14
+    _hash: h1_3fff17da03571d6a6fedbd97128f4c24
     action: @filter
     expected: ```
-Las columnas cambian a los campos definidos para ese tipo y el contador indica cuántos nodos coinciden.
+The columns change to the fields defined for that type and the counter indicates how many nodes match.
 ```
-    instruction: "Filtrá por un tipo en la faceta Type para que aparezcan las columnas de su perfil."
+    instruction: "Filter by a type in the Type facet so its profile columns appear."
     screen: @table
   }
 
   selfdoc::user::web::step table-sort {
     _nid: n_a4baebef0e894eb6442ef5685ac8d4ac
-    _hash: h1_4046989dadfea951a21c6a2a2b8ab193
+    _hash: h1_8967b8cdc8a4ea0d267d26fb44838b88
     action: @sort-table
     expected: ```
-La tabla ordena ascendente, luego descendente y luego vuelve al orden natural; `sort` y `dir` quedan en el hash.
+The table sorts ascending, then descending, and then returns to natural order; `sort` and `dir` remain in the hash.
 ```
-    instruction: "Pulsá el encabezado de una columna para ordenar."
+    instruction: "Click a column header to sort."
     screen: @table
   }
 
   selfdoc::user::web::step table-open-row {
     _nid: n_75a817c9c0cdc1a25260a1eea27f83ad
-    _hash: h1_f30a1b483f2229a52cdeab5e4e6895d4
+    _hash: h1_4436b303288ae5889100431c1ba8fe4c
     action: @open
     expected: ```
-El nodo se abre en Explore conservando los filtros y el orden en la consulta.
+The node opens in Explore preserving the filters and sort order in the query.
 ```
-    instruction: "Hacé clic en el ID o en una referencia de una fila."
+    instruction: "Click the ID or a reference in a row."
     screen: @table
   }
 }

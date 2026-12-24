@@ -1,12 +1,12 @@
 selfdoc::user::web::screen matrix {
   _nid: n_ec9ba9629a8f511974445ee2f284a51b
-  _hash: h1_c79de2797246ea2b05c32ca1344afa34
-  _ack: h2_b757429c61df4c5437dab9baa1cc0ead
+  _hash: h1_48d9a636580dd3c03f2db950cc210c45
+  _ack: h2_3336e791b57b0bd493c818ede841591b
   access: ```
-Disponible en lectura en todos los modos; no tiene controles de edición propios.
+Available for reading in all modes; it has no editing controls of its own.
 ```
   accessibility: ```
-Cada celda es un botón con etiqueta `origen a destino: vinculados de total` y estado `aria-pressed`; los encabezados iluminan la fila y columna elegidas. El panel de detalle tiene encabezado jerárquico y botón de cierre enfocable.
+Each cell is a button with the label `origin to destination: linked out of total` and `aria-pressed` state; headers highlight the selected row and column. The detail panel has a hierarchical header and a focusable close button.
 ```
   actions: @select-matrix-cell
   actions: @open
@@ -21,19 +21,19 @@ Cada celda es un botón con etiqueta `origen a destino: vinculados de total` y e
   elements: @search-palette
   elements: @hover-card
   layout: ```
-Título Matrix, explicación breve de la métrica y grilla de tipos. Sin celda seleccionada ocupa todo el ancho; con detalle abierto usa un espacio dividido con la grilla a la izquierda y el panel de vínculos a la derecha, con enlaces clicables a nodos.
+Title Matrix, brief explanation of the metric, and type grid. Without a selected cell it takes the full width; with the detail open it uses a split space with the grid on the left and the links panel on the right, with clickable links to nodes.
 ```
   primary_action: @select-matrix-cell
   purpose: ```
-Cruza tipos contra tipos: cada celda indica qué proporción de nodos del tipo de la fila enlaza con al menos un nodo del tipo de la columna. Al seleccionar una celda se abre el detalle con los vínculos existentes y los nodos que quedan fuera.
+Crosses types against types: each cell indicates what proportion of nodes of the row type link to at least one node of the column type. Selecting a cell opens the detail with existing links and the nodes left out.
 ```
   responsive: ```
-La grilla se desplaza horizontalmente si hay muchos tipos y el espacio dividido apila la matriz y el detalle por debajo de 760 px.
+The grid scrolls horizontally if there are many types and the split space stacks the matrix and the detail below 760 px.
 ```
   route: "#/view/matrix?from=<tipo>&to=<tipo>"
   states: @empty-model
   states: @invalid-model
   states: @loading-model
   states: @edit-unavailable
-  title: "Matrix: vínculos entre tipos"
+  title: "Matrix: links between types"
 }

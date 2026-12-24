@@ -1,57 +1,57 @@
 selfdoc::ideation::tool ecore-emf {
   _nid: n_de6fe57831295634013cfdee545c1e14
-  _hash: h1_3ea509066dfc1f23ac7e2c31398c84ef
-  _ack: h2_bf6dbbfcc32a587c140102ebc1f70db0
+  _hash: h1_a9e39320d0a7cbe7566cb0df6b5f6aae
+  _ack: h2_be44da9ffb40e41d5386ec4486c1edfe
   adopt: ```
-## Qué robar
-- **Contención vs referencia no contenida**: el núcleo del modelo de documentall (hijos ordenados que pertenecen al padre; `＠ID` que no mueve ni duplica).
-- **Referencias opuestas (`eOpposite`)**: mantener el rol inverso derivado del schema sin duplicar datos (como `REVERSE_ROLE` de StrictDoc, pero a nivel de metamodelo).
-- **Cardinalidad y flags por feature** (`ordered`, `unique`, `derived`, `changeable`): el schema de documentall debería declarar cardinalidad, orden y si un campo es derivado/read-only.
-- **API reflexiva**: `specs get`/`schema`/`apply` operando genéricamente sobre tipos definidos por el usuario, sin código por tipo.
-- **Diagnósticos ligados a elemento y feature** (EValidator/OCL): mismo contrato que `node` + `field` de documentall.
-- **Contención con un solo padre y borrado en cascada**: semántica clara para hijos.
+## What to steal
+- **Containment vs non-contained reference**: the core of documentall's model (ordered children belonging to the parent; `＠ID` that doesn't move or duplicate).
+- **Opposite references (`eOpposite`)**: keep the inverse role derived from the schema without duplicating data (like StrictDoc's `REVERSE_ROLE`, but at the metamodel level).
+- **Cardinality and flags per feature** (`ordered`, `unique`, `derived`, `changeable`): documentall's schema should declare cardinality, order, and whether a field is derived/read-only.
+- **Reflective API**: `specs get`/`schema`/`apply` operating generically on user-defined types, without per-type code.
+- **Diagnostics tied to element and feature** (EValidator/OCL): same contract as documentall's `node` + `field`.
+- **Containment with a single parent and cascading deletion**: clear semantics for children.
 ```
   avoid: ```
-## Qué evitar
-- **XMI como formato fuente**: XML con namespaces, IDs posicionales, ilegible y malo para diffs.
-- **Peso Java/Eclipse**: framework enorme, generación de código, dependencias; documentall es un binario Rust.
-- **OCL como lenguaje de constraints**: potente pero otro lenguaje que implementar; documentall arranca con reglas en Rust.
-- **Xtext**: la sintaxis textual es un artefacto separado que puede divergir del metamodelo; documentall prueba adaptadores sintácticos contra un mismo modelo.
-- **Round-trip frágil**: serialización/deserialización con containments y proxies tiene casos borde conocidos; documentall debe garantizar parse→print→parse byte a byte.
-- **Sin documento ni render**: EMF modela el grafo, no la prosa ni la publicación.
+## What to avoid
+- **XMI as source format**: XML with namespaces, positional IDs, unreadable and bad for diffs.
+- **Java/Eclipse weight**: huge framework, code generation, dependencies; documentall is a Rust binary.
+- **OCL as constraint language**: powerful but another language to implement; documentall starts with rules in Rust.
+- **Xtext**: textual syntax is a separate artifact that can diverge from the metamodel; documentall tests syntactic adapters against the same model.
+- **Fragile round-trip**: serialization/deserialization with containments and proxies has known edge cases; documentall must guarantee parse→print→parse byte for byte.
+- **No document or render**: EMF models the graph, not prose or publication.
 
-## Evidencia y críticas (historia)
-- **MDE/MDA no despegó como fuente de verdad:** un estudio empírico en cuatro casos industriales encontró poca evidencia de aceptación ([EMSE 2014](https://link.springer.com/article/10.1007/s10664-012-9196-x)); el éxito depende más de factores organizacionales que técnicos ([Whittle et al.](http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf)). Ver @mda-mdd.
-- **Round-trip irresoluble:** el comportamiento no tiene equivalente directo en el metamodelo; tras dos o tres iteraciones modelo y código divergen ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work); @uml-sysml-bpmn).
-- **Efecto plataforma interna:** un DSL que crece hacia condicionales, bucles y plugins termina siendo "una pobre réplica de la plataforma sobre la que está construido" ([The Art of Machinery](https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html)); documentall no debe crecer por features del parser.
-- **El modelo no es la prosa:** Ecore modela el grafo, no la publicación ni la intención; la historia lo confirma como referencia de metamodelo, no como arquitectura (@architecture-models).
+## Evidence and criticisms (history)
+- **MDE/MDA didn't take off as a source of truth:** an empirical study in four industrial cases found little evidence of adoption ([EMSE 2014](https://link.springer.com/article/10.1007/s10664-012-9196-x)); success depends more on organizational than technical factors ([Whittle et al.](http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf)). See @mda-mdd.
+- **Unsolvable round-trip:** behavior has no direct equivalent in the metamodel; after two or three iterations model and code diverge ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work); @uml-sysml-bpmn).
+- **Internal platform effect:** a DSL that grows toward conditionals, loops, and plugins ends up being "a poor replica of the platform it is built on" ([The Art of Machinery](https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html)); documentall must not grow through parser features.
+- **The model is not prose:** Ecore models the graph, not publication or intent; history confirms it as a metamodel reference, not as an architecture (@architecture-models).
 ```
   description: ```
-Metamodelo y framework de modelado de Eclipse. Ecore define clases (`EClass`), atributos (`EAttribute`), referencias (`EReference`), tipos de datos, paquetes y operaciones. EMF genera código Java, provee una API reflexiva, serialización XMI, validación (`EValidator`, OCL) y editores. Es la referencia clásica para **contención vs referencia**.
+Eclipse metamodeling and modeling framework. Ecore defines classes (`EClass`), attributes (`EAttribute`), references (`EReference`), data types, packages, and operations. EMF generates Java code, provides a reflective API, XMI serialization, validation (`EValidator`, OCL), and editors. It is the classic reference for **containment vs reference**.
 
-## Evaluación para documentall
-| Eje | Nota |
+## Evaluation for documentall
+| Axis | Score |
 |---|---|
-| Agent-first | Media: la API reflexiva es ideal para herramientas, pero el ecosistema es Java/XMI. |
-| Git-diff-first | Baja: XMI. |
-| Trazabilidad dura | Media: validación estructural y OCL; sin fingerprints ni cobertura. |
-| Cercanía | Alta como **modelo conceptual** de containment/reference/opuestos/cardinalidad; baja como stack. |
+| Agent-first | Medium: the reflective API is ideal for tools, but the ecosystem is Java/XMI. |
+| Git-diff-first | Low: XMI. |
+| Hard traceability | Medium: structural validation and OCL; no fingerprints or coverage. |
+| Proximity | High as a **conceptual model** of containment/reference/opposites/cardinality; low as a stack. |
 
-**Conclusión:** documentall es, en el fondo, un Ecore mínimo en Rust con sintaxis textual estricta, más trazabilidad y anti-pudrición. Robar containment/reference/opuestos/reflexión; descartar XMI/Java/OCL.
+**Conclusion:** documentall is, at bottom, a minimal Ecore in Rust with strict textual syntax, plus traceability and anti-rot. Steal containment/reference/opposites/reflection; discard XMI/Java/OCL.
 ```
   mechanics: ```
-## Mecánica
-- **EClass**: tipo con `EStructuralFeature`s: `EAttribute` (valores) y `EReference` (a otras instancias).
+## Mechanics
+- **EClass**: type with `EStructuralFeature`s: `EAttribute` (values) and `EReference` (to other instances).
 - **EReference**:
-  - `containment = true|false`: una referencia de contención implica propiedad. Un objeto tiene **un solo contenedor**; agregarlo a otro contenedor lo quita del anterior; borrar el contenedor borra en cascada el contenido.
-  - `eOpposite`: referencia inversa mantenida automáticamente.
-  - `lowerBound`/`upperBound` (cardinalidad), `ordered`, `unique`, `changeable`, `derived`, `transient`, `volatile`.
-  - Referencias no contenidas = referencias cruzadas entre objetos, sin ownership.
-- **Listas**: `EList` ordenadas para features multi-valor; implementaciones especializadas según containment/opuesto/unique.
-- **API reflexiva**: todo `EObject` responde `eGet`, `eSet`, `eIsSet`, `eUnset`, `eContents`, `eAllContents`, `eCrossReference`, `eContainer`, `eContainmentFeature`; permite herramientas genéricas sobre cualquier metamodelo.
-- **Validación**: `EValidator` por paquete; constraints OCL (invariantes, derivaciones, pre/postcondiciones) evaluadas sobre instancias EMF; diagnóstico con elemento/feature.
-- **Serialización**: XMI 2.0 por defecto; referencias por ID si el atributo es `id`, si no por posición (frágil ante reordenamientos).
-- **Ecosistema**: Xtext (sintaxis textual separada), EMF Transaction (transacciones), Sirius (diagramas), EMF Cloud.
+  - `containment = true|false`: a containment reference implies ownership. An object has **a single container**; adding it to another container removes it from the previous one; deleting the container cascades deletion to the contents.
+  - `eOpposite`: inverse reference maintained automatically.
+  - `lowerBound`/`upperBound` (cardinality), `ordered`, `unique`, `changeable`, `derived`, `transient`, `volatile`.
+  - Non-contained references = cross-references between objects, without ownership.
+- **Lists**: ordered `EList` for multi-valued features; specialized implementations according to containment/opposite/unique.
+- **Reflective API**: every `EObject` responds to `eGet`, `eSet`, `eIsSet`, `eUnset`, `eContents`, `eAllContents`, `eCrossReference`, `eContainer`, `eContainmentFeature`; enables generic tools over any metamodel.
+- **Validation**: `EValidator` per package; OCL constraints (invariants, derivations, pre/postconditions) evaluated on EMF instances; diagnostic with element/feature.
+- **Serialization**: XMI 2.0 by default; references by ID if the attribute is `id`, otherwise by position (fragile under reordering).
+- **Ecosystem**: Xtext (separate textual syntax), EMF Transaction (transactions), Sirius (diagrams), EMF Cloud.
 ```
   sources: "https://link.springer.com/article/10.1007/s10664-012-9196-x"
   sources: "http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf"

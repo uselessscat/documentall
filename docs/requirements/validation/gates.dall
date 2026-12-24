@@ -1,50 +1,50 @@
 selfdoc::requirements::requirement val-gates {
   _nid: n_f036ebea0b679f1e0719e11203c54148
-  _hash: h1_592319108931a6724acb16434b0f8592
-  _ack: h2_b1057f2f0286c2f68973d2e27f90d83e
+  _hash: h1_a401f614cffd4d3164ca59d3dc33aaad
+  _ack: h2_8b9b6a90bfbbff24d737659e0af18a89
   category: nonfunctional
   derives_from: @verifiable-gates
   derives_from: @local-binary
   description: ```
-La verificación documental se expresa en comandos con códigos de salida estables: 0 éxito, 1 rechazo de dominio y 2 error de uso o E/S. `--strict` promueve los warnings de validación, acknowledgement y fuentes a errores en `check`, `trace`, `sources`, `fmt` y `apply`; el envelope `--json` publica `{ok, version, revision, data, diagnostics}` sin logs en stdout, con diagnósticos que incluyen código, severidad, archivo, posición, nodo, campo y mensaje. Los mismos archivos y perfil producen siempre la misma salida y el mismo orden.
+Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation, acknowledgement, and source warnings to errors in `check`, `trace`, `sources`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}` with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
 ```
   priority: must
   status: approved
-  title: "Gates verificables y salida determinista"
+  title: "Verifiable gates and deterministic output"
   verification: test
 
   selfdoc::requirements::ac val-gates-1 {
     _nid: n_d7d5eab128520ef43093a3d5490ea98c
-    _hash: h1_9827de78200792774a9bb1e324f58579
+    _hash: h1_ed4a2077eea7e3441a365a0451d4b441
     description: ```
-Los códigos de salida son 0 para éxito, 1 para rechazo de dominio y 2 para error de uso o E/S, y las operaciones respetan esos contratos.
+Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O error, and operations respect those contracts.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-gates-2 {
     _nid: n_fa947dba6ad3a4999e79634f239cb40f
-    _hash: h1_d92354f8bad36547b11ce7af68771f4a
+    _hash: h1_94129876443a50af14edf06dc7f1799e
     description: ```
-`--strict` convierte todos los warnings de validación, fuente y acknowledgement en errores en `check`, `trace`, `sources`, `fmt` y `apply`.
+`--strict` turns all validation, source, and acknowledgement warnings into errors in `check`, `trace`, `sources`, `fmt`, and `apply`.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-gates-3 {
     _nid: n_6761fbff94678fd9d285e5aab642bb42
-    _hash: h1_be621798a309f590a05a0322fd9f5eba
+    _hash: h1_3fc3d66c148222844bcec0d59ffba0f0
     description: ```
-Con `--json`, stdout contiene solo el envelope documentado y los diagnósticos incluyen código, severidad, archivo, span, línea, columna, nodo, campo y mensaje.
+With `--json`, stdout contains only the documented envelope and diagnostics include code, severity, file, span, line, column, node, field, and message.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac val-gates-4 {
     _nid: n_7c369c4a0b8968cf37145f534ff7279c
-    _hash: h1_15afdfee49b53fc3ea6b9e2af1d92b71
+    _hash: h1_4f1fee7e6c7210bd0964cee4913d5c5a
     description: ```
-El campo `revision` es el hash determinista de los archivos leídos y permite detectar conflictos con E-REVISION-CONFLICT en `apply`, sin depender de red, base de datos ni lockfile.
+The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile.
 ```
     status: approved
   }

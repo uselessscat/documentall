@@ -1,14 +1,14 @@
 selfdoc::user::web::element type-card {
   _nid: n_e9ac8a429a0a1d885d8f89cc651a70b1
-  _hash: h1_80881a96880cb435e0d418204e23f605
-  _ack: h2_c198f9bc89d76fa8ab76e5320e8f0943
+  _hash: h1_95beaa8eaea26e52a1f550e6a76e8c81
+  _ack: h2_fd9b57105b260a5fc0ed7771ff3ba560
   description: ```
-Tarjeta de una definición de tipo del perfil con sus campos, reglas de cobertura y vínculos con otros tipos. Se abre igual que un nodo cuando la capa Types está visible.
+Card for a profile type definition with its fields, coverage rules, and links to other types. It opens the same way as a node when the Types layer is visible.
 ```
   interaction: ```
-Abre la tarjeta en su lugar, atenúa lo ya abierto y conecta con los tipos relacionados. El texto y las listas son seleccionables.
+Opens the card in place, dims what is already open, and connects to related types. Text and lists are selectable.
 ```
   kind: card
-  location: "Cajas y grafo con capa Types; también en el resultado de la paleta."
-  title: "Tarjeta de tipo"
+  location: "Boxes and graph with the Types layer; also in the palette result."
+  title: "Type card"
 }

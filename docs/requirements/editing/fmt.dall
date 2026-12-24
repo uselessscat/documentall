@@ -1,40 +1,40 @@
 selfdoc::requirements::requirement edit-fmt {
   _nid: n_808079a48f5747fab5846b71ae847b40
-  _hash: h1_73599907b09b002c8a008a98a3402c15
-  _ack: h2_deca1a80f45760c9546c9fd431a4cbe9
+  _hash: h1_1fe49df3782e36a9aef25cea47854def
+  _ack: h2_678758d8576dd6d5b9164f30df5facf1
   category: functional
   derives_from: @verifiable-gates
   description: ```
-Un serializador único desde el modelo produce el formato canónico: UTF-8 sin BOM, saltos LF, exactamente un salto final, indentación de dos espacios, imports use primero y ordenados, reservados _nid, _hash, _ack y _flag en ese orden, claves restantes ordenadas lexicográficamente, valores repetidos agrupados en su orden y hijos en su orden semántico. Las cadenas usan solo escapes de comilla y barra invertida; la prosa usa la valla de backticks mínima que evita colisiones y normaliza a LF. El parser acepta archivos no canónicos para poder diagnosticarlos, pero fmt --check falla con E-FMT-NONCANONICAL y exit 1 si algún archivo difiere de su serialización canónica. fmt --write valida parseo, modelo y hashes antes de reescribir atómicamente solo los archivos no canónicos y devuelve diff y archivos cambiados. --check y --write son mutuamente excluyentes y se exige exactamente uno; las rutas opcionales se validan y confinan a la raíz.
+A single serializer from the model produces the canonical format: UTF-8 without BOM, LF line breaks, exactly one final newline, two-space indentation, imports use first and ordered, reserved _nid, _hash, _ack and _flag in that order, remaining keys sorted lexicographically, repeated values grouped in their order and children in their semantic order. Strings use only quote and backslash escapes; prose uses the minimal backtick fence that avoids collisions and normalizes to LF. The parser accepts non-canonical files so they can be diagnosed, but fmt --check fails with E-FMT-NONCANONICAL and exit 1 if any file differs from its canonical serialization. fmt --write validates parsing, model and hashes before atomically rewriting only non-canonical files and returns diff and changed files. --check and --write are mutually exclusive and exactly one is required; optional paths are validated and confined to the root.
 ```
   priority: must
   status: approved
-  title: "Formato canónico único y gate de formato"
+  title: "Single canonical format and format gate"
   verification: test
 
   selfdoc::requirements::ac edit-fmt-1 {
     _nid: n_fc422753eebdc2ef0ff20afca25ea66f
-    _hash: h1_183e6f302de0fac068c389ec94a17e85
+    _hash: h1_98f635128953256fb726ec93a3103973
     description: ```
-Dado un .dall fuera del formato canónico, fmt --check reporta E-FMT-NONCANONICAL y termina con exit 1 sin escribir; tras fmt --write el mismo archivo pasa fmt --check.
+Given a .dall outside the canonical format, fmt --check reports E-FMT-NONCANONICAL and ends with exit 1 without writing; after fmt --write the same file passes fmt --check.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac edit-fmt-2 {
     _nid: n_1b4e3053daf05f71939c824ac432624d
-    _hash: h1_6577e199c7556c5d4363b19435b7da71
+    _hash: h1_656b8ac8b135557fb398f4a69e76a6d4
     description: ```
-La serialización es idempotente y estable en el modelo y en _hash: no altera el orden semántico de hijos ni valores repetidos, mantiene _nid, _hash, _ack y _flag primero, y ajusta la valla de prosa al contenido. Aplica a documentos y a definiciones de perfil, que se serializan sin campos reservados.
+Serialization is idempotent and stable in the model and in _hash: it does not alter the semantic order of children or repeated values, keeps _nid, _hash, _ack and _flag first, and adjusts the prose fence to the content. It applies to documents and profile definitions, which are serialized without reserved fields.
 ```
     status: approved
   }
 
   selfdoc::requirements::ac edit-fmt-3 {
     _nid: n_6e84678817f7b7c7b29ab80eb374ac8e
-    _hash: h1_7f6d9309211f8fc668b3de45f9bbe32a
+    _hash: h1_64d8b3524bd7bff578d500f18ffb78ac
     description: ```
-fmt --write valida parseo, modelo y hashes antes de escribir, reescribe atómicamente solo los archivos no canónicos y devuelve diff y lista de cambiados. --check y --write son excluyentes, se exige exactamente uno, y las rutas pasadas se validan y confinan a la raíz.
+fmt --write validates parsing, model and hashes before writing, atomically rewrites only non-canonical files and returns diff and list of changed files. --check and --write are mutually exclusive, exactly one is required, and passed paths are validated and confined to the root.
 ```
     status: approved
   }

@@ -1,14 +1,14 @@
 selfdoc::user::web::element box-panel {
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
-  _hash: h1_10dcff8eec5ef2a163ef7101dc1f0ae8
-  _ack: h2_39d094d04408e6ba819cad0eba0540a2
+  _hash: h1_0e10a7ceccf165b8da352aa270f00a05
+  _ack: h2_a9760393cbfbb4d2c7706359fb087f54
   description: ```
-Primera columna de Explore y Traceability. Muestra cajas conectadas y siempre sincronizadas con el grafo: abrir, cerrar o filtrar en un lado se refleja en el otro.
+First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other.
 ```
   interaction: ```
-Cada caja se arrastra, se redimensiona y se abre o cierra con clic izquierdo, clic derecho o ×. Contiene controles propios de Rearrange y zoom; si no hay elementos muestra el mensaje de estado vacío.
+Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. It contains its own Rearrange and zoom controls; if there are no elements it shows the empty state message.
 ```
   kind: panel
-  location: "Lado izquierdo o superior del espacio dividido, según el ancho."
-  title: "Panel de cajas"
+  location: "Left or top side of the split space, depending on width."
+  title: "Box panel"
 }
