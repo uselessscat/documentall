@@ -71,6 +71,20 @@ fn canonical_prose_fence_handles_long_backtick_runs_and_literal_markers() {
 }
 
 #[test]
+fn canonical_serialization_handles_multiple_top_level_nodes() {
+    let source = "_type a {\n}\n_type b {\n}\n";
+    let parsed = documentall::syntax::parse_file_str("types.dall", source).unwrap();
+    let canonical = documentall::format::serialize_file(&parsed).unwrap();
+    assert_eq!(canonical, "_type a {\n}\n\n_type b {\n}\n");
+    let reparsed = documentall::syntax::parse_file_str("types.dall", &canonical).unwrap();
+    assert_eq!(
+        documentall::format::serialize_file(&reparsed).unwrap(),
+        canonical
+    );
+    assert_eq!(reparsed.roots().count(), 2);
+}
+
+#[test]
 fn canonical_serialization_preserves_child_order_and_empty_nodes() {
     let src = "doc D {\n\n  item B {\n  }\n\n\n  item A {\n    title: \"A\"\n  }\n}\n";
     let parsed = parse_str("d.dall", src).unwrap();

@@ -31,11 +31,17 @@ use crate::domain::identity::normalize_newlines;
 use crate::domain::model::{Field, Import, Node, ParsedFile, Value};
 use crate::domain::syntax::{is_bare_value, is_instance_id};
 
-/// Serialize a whole file: canonical `use` block plus the root node.
+/// Serialize a whole file: canonical `use` block plus every top-level node,
+/// separated by one blank line.
 pub fn serialize_file(file: &ParsedFile) -> Result<String, String> {
     let mut out = String::new();
     write_imports(&mut out, &file.imports)?;
-    write_node(&mut out, &file.root, 0)?;
+    for (index, root) in file.roots().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        write_node(&mut out, root, 0)?;
+    }
     Ok(out)
 }
 

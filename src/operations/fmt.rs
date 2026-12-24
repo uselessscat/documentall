@@ -56,6 +56,7 @@ pub fn plan_format(
         let parsed = ParsedFile {
             imports: file.imports.clone(),
             root: file.root.clone(),
+            extra_roots: file.extra_roots.clone(),
         };
         match serialize_file(&parsed) {
             Ok(canonical) => {

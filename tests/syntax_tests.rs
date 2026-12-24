@@ -423,13 +423,12 @@ fn rejects_comments_bom_roots_trailing_text_info_string_and_bad_names() {
     assert_eq!(encoding[0].column, Some(4));
     assert_eq!(encoding[0].span, Some(Span::new(3, 4)));
 
-    // Multiple root aggregates.
+    // Multiple root aggregates are allowed in one file.
     let roots = "fr A {\n}\nfr B {\n}\n";
-    let diagnostic = expect_err("E-SYNTAX", roots);
-    let second = roots.find("fr B").unwrap();
-    assert_eq!(diagnostic.line, Some(3));
-    assert_eq!(diagnostic.column, Some(1));
-    assert_eq!(diagnostic.span, Some(Span::new(second, second + 2)));
+    let parsed = parse_file_str("roots.dall", roots).expect("multiple roots parse");
+    assert_eq!(parsed.roots().count(), 2);
+    assert_eq!(parsed.root.id, "A");
+    assert_eq!(parsed.extra_roots[0].id, "B");
 
     // Text after root on the same line.
     let after_same = "fr A {\n} extra\n";

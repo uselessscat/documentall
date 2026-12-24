@@ -178,6 +178,7 @@ fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -
                 bytes: "x".repeat(256),
                 imports: Vec::new(),
                 root,
+                extra_roots: Vec::new(),
             })
             .collect(),
     }
@@ -295,6 +296,35 @@ const CUSTOM_PROFILE_COVERAGE: &[(&str, &str)] = &[
 "#,
     ),
 ];
+
+#[test]
+fn accepts_several_types_and_coverage_in_one_definition_file() {
+    let source = r#"_type fr {
+  child: ac
+
+  _field title {
+    kind: string
+  }
+}
+
+_type ac {
+  _field statement {
+    kind: prose
+  }
+}
+
+_coverage fr_needs_ac {
+  kind: requires_child
+  source_type: fr
+  child_type: ac
+}
+"#;
+    let profile = build_profile_result("multi", false, &[("types/all", source)], &[])
+        .expect("multi-definition profile must load");
+    assert!(profile.types.contains_key("fr"));
+    assert!(profile.types.contains_key("ac"));
+    assert_eq!(profile.coverage.len(), 1);
+}
 
 #[test]
 fn parses_custom_dall_profile_without_stdlib() {

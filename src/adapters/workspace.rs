@@ -36,6 +36,18 @@ pub struct LoadedFile {
     pub bytes: String,
     pub imports: Vec<Import>,
     pub root: Node,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_roots: Vec<Node>,
+}
+
+impl LoadedFile {
+    pub fn roots(&self) -> impl Iterator<Item = &Node> {
+        std::iter::once(&self.root).chain(self.extra_roots.iter())
+    }
+
+    pub fn roots_mut(&mut self) -> impl Iterator<Item = &mut Node> {
+        std::iter::once(&mut self.root).chain(self.extra_roots.iter_mut())
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -53,15 +65,19 @@ impl LoadedProject {
     pub fn all_nodes(&self) -> Vec<&Node> {
         let mut out = Vec::new();
         for file in &self.files {
-            file.root.walk(&mut out);
+            for root in file.roots() {
+                root.walk(&mut out);
+            }
         }
         out
     }
 
     pub fn find_node(&self, id: &str) -> Option<&Node> {
         for file in &self.files {
-            if let Some(node) = file.root.find(id) {
-                return Some(node);
+            for root in file.roots() {
+                if let Some(node) = root.find(id) {
+                    return Some(node);
+                }
             }
         }
         None
@@ -69,8 +85,10 @@ impl LoadedProject {
 
     pub fn parent_of(&self, id: &str) -> Option<&Node> {
         for file in &self.files {
-            if let Some(parent) = file.root.parent_of(id) {
-                return Some(parent);
+            for root in file.roots() {
+                if let Some(parent) = root.parent_of(id) {
+                    return Some(parent);
+                }
             }
         }
         None
@@ -151,6 +169,17 @@ struct ScannedFile {
     bytes: String,
     imports: Vec<Import>,
     root: Node,
+    extra_roots: Vec<Node>,
+}
+
+impl ScannedFile {
+    fn roots(&self) -> impl Iterator<Item = &Node> {
+        std::iter::once(&self.root).chain(self.extra_roots.iter())
+    }
+
+    fn roots_mut(&mut self) -> impl Iterator<Item = &mut Node> {
+        std::iter::once(&mut self.root).chain(self.extra_roots.iter_mut())
+    }
 }
 
 fn read_config(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<(ProjectConfig, String)> {
@@ -251,6 +280,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
                     bytes,
                     imports: parsed.imports,
                     root: parsed.root,
+                    extra_roots: parsed.extra_roots,
                 });
             }
             Err(mut parse_errors) => {
@@ -267,21 +297,54 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         }
     }
 
-    // Classification: profile definitions vs documents.
+    // Classification: profile definitions vs documents. A profile file may
+    // contain several top-level `_type`/`_coverage` declarations, but a file
+    // cannot mix profile definitions and document roots.
     let mut definition_files: Vec<DefinitionFile> = Vec::new();
     let mut document_files: Vec<ScannedFile> = Vec::new();
     for file in scanned {
-        let is_definition = matches!(
-            file.root.kind.as_str(),
-            PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
-        );
-        if is_definition {
+        let roots: Vec<&Node> = file.roots().collect();
+        let profile_count = roots
+            .iter()
+            .filter(|root| {
+                matches!(
+                    root.kind.as_str(),
+                    PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
+                )
+            })
+            .count();
+        if profile_count > 0 && profile_count != roots.len() {
+            let bad = roots
+                .iter()
+                .find(|root| {
+                    !matches!(
+                        root.kind.as_str(),
+                        PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
+                    )
+                })
+                .expect("mixed file has a non-profile root");
+            let span = bad.header_span;
+            let (line, column) = crate::domain::model::line_col(&file.bytes, span.start);
+            diagnostics.push(
+                Diagnostic::error(
+                    "E-PROFILE-INVALID",
+                    "A .dall file cannot mix profile definitions (_type/_coverage) with document roots",
+                    file.path.clone(),
+                )
+                .at_span(span)
+                .at_line_col(line, column)
+                .on_node(bad.id.clone()),
+            );
+            continue;
+        }
+        if profile_count == roots.len() {
             definition_files.push(DefinitionFile {
                 path: file.path.clone(),
                 source: file.bytes.clone(),
                 parsed: crate::domain::model::ParsedFile {
                     imports: file.imports.clone(),
                     root: file.root.clone(),
+                    extra_roots: file.extra_roots.clone(),
                 },
                 dialect: USER_DIALECT,
             });
@@ -372,21 +435,25 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
                     FileImports::default()
                 }
             };
-            let mut ancestors: Vec<String> = Vec::new();
-            resolve_document_node(
-                &mut file.root,
-                &table,
-                &registry,
-                &file.path,
-                &source,
-                &mut ancestors,
-                &mut diagnostics,
-            );
+            let file_path = file.path.clone();
+            for root in file.roots_mut() {
+                let mut ancestors: Vec<String> = Vec::new();
+                resolve_document_node(
+                    root,
+                    &table,
+                    &registry,
+                    &file_path,
+                    &source,
+                    &mut ancestors,
+                    &mut diagnostics,
+                );
+            }
             files.push(LoadedFile {
                 path: file.path,
                 bytes: file.bytes,
                 imports: file.imports,
                 root: file.root,
+                extra_roots: file.extra_roots,
             });
         }
     }
@@ -403,6 +470,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             bytes: file.source.clone(),
             imports: file.parsed.imports.clone(),
             root: file.parsed.root.clone(),
+            extra_roots: file.parsed.extra_roots.clone(),
         });
     }
     profile_files.sort_by(|a, b| a.path.cmp(&b.path));

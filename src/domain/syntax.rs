@@ -724,7 +724,16 @@ impl<'a> Parser<'a> {
             self.skip_blank_trivia();
         }
 
-        if self.idx >= self.tokens.len() {
+        let mut roots = Vec::new();
+        loop {
+            self.skip_blank_trivia();
+            if self.idx >= self.tokens.len() {
+                break;
+            }
+            roots.push(self.parse_node()?);
+        }
+
+        if roots.is_empty() {
             return Err(self.diagnostic(
                 "file without root aggregate: expected 'kind ID {'",
                 self.len(),
@@ -732,26 +741,19 @@ impl<'a> Parser<'a> {
             ));
         }
 
-        let root = self.parse_node()?;
-
-        self.skip_blank_trivia();
-        if self.idx < self.tokens.len() {
-            let after_indent = self.non_ws_index_from(self.idx);
-            let token = if after_indent < self.tokens.len() {
-                self.tokens[after_indent]
-            } else {
-                self.tokens[self.idx]
-            };
-            return Err(self.diagnostic(
-                "unexpected content after the root aggregate; only one root block is allowed",
-                token.start,
-                token.end,
-            ));
-        }
-
         self.builder.finish_node();
         let green = self.builder.finish();
-        Ok((green, ParsedFile { imports, root }))
+        let mut iter = roots.into_iter();
+        let root = iter.next().expect("non-empty roots");
+        let extra_roots = iter.collect();
+        Ok((
+            green,
+            ParsedFile {
+                imports,
+                root,
+                extra_roots,
+            },
+        ))
     }
 
     fn parse_import(&mut self) -> Result<Import, Diagnostic> {
@@ -883,8 +885,8 @@ impl<'a> Parser<'a> {
 
         if !self.consume_spaces() {
             let (start, end) = match self.current() {
-                Some(token) => (token.start, token.end),
-                None => (self.len(), self.len()),
+                Some(token) if token.kind != SyntaxKind::Newline => (token.start, token.end),
+                _ => (kind_span.start, kind_span.end),
             };
             return Err(self.diagnostic("expected space and ID after the type", start, end));
         }

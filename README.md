@@ -18,7 +18,7 @@ dall --version
 ## Why documentall
 
 - **Structured documents:** every document is a typed node with fields, children, and validated references.
-- **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and coverage rules without a separate schema language.
+- **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and coverage rules without a separate schema language; several definitions may share one `.dall` file.
 - **Explicit identity and hashes:** every document node carries `_nid` (128-bit random identity) and `_hash` (128-bit local semantic hash).
 - **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and outgoing references; `_ack` records the hash a reader accepted, with no lockfile.
 - **Typed internal references:** `@ID` links are validated on every load, query, and edit.

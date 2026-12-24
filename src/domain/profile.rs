@@ -421,42 +421,43 @@ pub fn parse_definition_file(
     let path = file.path.as_str();
     let source = file.source.as_str();
     let dialect = file.dialect;
-    let root = &file.parsed.root;
     let mut diagnostics = Vec::new();
     let mut types = Vec::new();
     let mut coverage = Vec::new();
 
-    // Profile nodes never carry the reserved document fields; `_ack`/`_flag` in
-    // particular would be meaningless (definitions have no subtree of
-    // documents to acknowledge).
-    reject_profile_review_fields(path, source, root, &mut diagnostics);
+    for root in file.parsed.roots() {
+        // Profile nodes never carry the reserved document fields; `_ack`/`_flag` in
+        // particular would be meaningless (definitions have no subtree of
+        // documents to acknowledge).
+        reject_profile_review_fields(path, source, root, &mut diagnostics);
 
-    match root.kind.as_str() {
-        PROFILE_KIND_TYPE => {
-            parse_type_node(
+        match root.kind.as_str() {
+            PROFILE_KIND_TYPE => {
+                parse_type_node(
+                    path,
+                    source,
+                    root,
+                    None,
+                    &mut types,
+                    &mut diagnostics,
+                    dialect,
+                );
+            }
+            PROFILE_KIND_COVERAGE => match parse_coverage_node(path, source, root, dialect) {
+                Ok(rule) => coverage.push(rule),
+                Err(mut errors) => diagnostics.append(&mut errors),
+            },
+            other => diagnostics.push(profile_error(
                 path,
                 source,
-                root,
-                None,
-                &mut types,
-                &mut diagnostics,
-                dialect,
-            );
+                root.header_span,
+                dialect.invalid_code,
+                format!(
+                    "Profile definition file must have root '{}' or '{}' nodes, found '{other}'",
+                    PROFILE_KIND_TYPE, PROFILE_KIND_COVERAGE
+                ),
+            )),
         }
-        PROFILE_KIND_COVERAGE => match parse_coverage_node(path, source, root, dialect) {
-            Ok(rule) => coverage.push(rule),
-            Err(mut errors) => diagnostics.append(&mut errors),
-        },
-        other => diagnostics.push(profile_error(
-            path,
-            source,
-            root.header_span,
-            dialect.invalid_code,
-            format!(
-                "Profile definition file must have a root '{}' or '{}' node, found '{other}'",
-                PROFILE_KIND_TYPE, PROFILE_KIND_COVERAGE
-            ),
-        )),
     }
 
     if diagnostics.is_empty() {

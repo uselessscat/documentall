@@ -227,7 +227,18 @@ struct WorkFile {
     original: String,
     imports: Vec<Import>,
     root: Node,
+    extra_roots: Vec<Node>,
     touched: bool,
+}
+
+impl WorkFile {
+    fn roots(&self) -> impl Iterator<Item = &Node> {
+        std::iter::once(&self.root).chain(self.extra_roots.iter())
+    }
+
+    fn roots_mut(&mut self) -> impl Iterator<Item = &mut Node> {
+        std::iter::once(&mut self.root).chain(self.extra_roots.iter_mut())
+    }
 }
 
 fn apply_code(
@@ -291,8 +302,24 @@ fn reject_reserved_field(field: &str, path: &str, id: &str) -> Result<(), Diagno
     Ok(())
 }
 
+fn find_node_in_file<'a>(file: &'a WorkFile, id: &str) -> Option<&'a Node> {
+    file.roots().find_map(|root| find_node_in(root, id))
+}
+
+fn find_node_mut_in_file<'a>(file: &'a mut WorkFile, id: &str) -> Option<&'a mut Node> {
+    if let Some(found) = find_node_mut_in(&mut file.root, id) {
+        return Some(found);
+    }
+    for root in file.extra_roots.iter_mut() {
+        if let Some(found) = find_node_mut_in(root, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
 fn find_node<'a>(files: &'a [WorkFile], id: &str) -> Option<&'a Node> {
-    files.iter().find_map(|file| find_node_in(&file.root, id))
+    files.iter().find_map(|file| find_node_in_file(file, id))
 }
 
 fn find_node_in<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
@@ -321,7 +348,7 @@ fn find_node_mut_in<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
 
 fn find_node_mut<'a>(files: &'a mut [WorkFile], id: &str) -> Option<&'a mut Node> {
     for file in files.iter_mut() {
-        if let Some(found) = find_node_mut_in(&mut file.root, id) {
+        if let Some(found) = find_node_mut_in_file(file, id) {
             return Some(found);
         }
     }
@@ -331,7 +358,7 @@ fn find_node_mut<'a>(files: &'a mut [WorkFile], id: &str) -> Option<&'a mut Node
 fn find_file_index(files: &[WorkFile], id: &str) -> Option<usize> {
     files
         .iter()
-        .position(|file| find_node_in(&file.root, id).is_some())
+        .position(|file| find_node_in_file(file, id).is_some())
 }
 
 fn parent_id_in(node: &Node, id: &str) -> Option<String> {
@@ -934,6 +961,7 @@ fn apply_create(
             original: String::new(),
             imports: Vec::new(),
             root: new_node,
+            extra_roots: Vec::new(),
             touched: true,
         };
         ensure_std_import(profile, &mut new_file, kind);
@@ -961,10 +989,12 @@ fn has_ancestor_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
         false
     }
     for file in files {
-        let mut seen = false;
-        let found = walk(&file.root, id, kind, &mut seen);
-        if seen {
-            return found;
+        for root in file.roots() {
+            let mut seen = false;
+            let found = walk(root, id, kind, &mut seen);
+            if seen {
+                return found;
+            }
         }
     }
     false
@@ -988,14 +1018,17 @@ fn apply_move(
             None,
         ));
     }
-    let old_parent = parent_id_in(&work[old_file_idx].root, id).ok_or_else(|| {
-        apply_error(
-            format!("Root node '{}' cannot be moved", id),
-            &old_path,
-            Some(id),
-            None,
-        )
-    })?;
+    let old_parent = work[old_file_idx]
+        .roots()
+        .find_map(|root| parent_id_in(root, id))
+        .ok_or_else(|| {
+            apply_error(
+                format!("Root node '{}' cannot be moved", id),
+                &old_path,
+                Some(id),
+                None,
+            )
+        })?;
     let dest_file_idx = find_file_index(work, parent).ok_or_else(|| {
         apply_error(
             format!("Parent node '{}' does not exist", parent),
@@ -1027,7 +1060,14 @@ fn apply_move(
             ));
         }
     }
-    let Some(mut moved) = remove_child_by_id(&mut work[old_file_idx].root, id) else {
+    let mut moved_opt = None;
+    for root in work[old_file_idx].roots_mut() {
+        if let Some(moved) = remove_child_by_id(root, id) {
+            moved_opt = Some(moved);
+            break;
+        }
+    }
+    let Some(mut moved) = moved_opt else {
         return Err(apply_error(
             format!("Node '{}' is not a child node", id),
             &old_path,
@@ -1123,7 +1163,13 @@ fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), 
     }
     let mut renamed = false;
     for file in work.iter_mut() {
-        if rename_in_tree(&mut file.root, id, new_id, &mut renamed) {
+        let mut file_changed = false;
+        for root in file.roots_mut() {
+            if rename_in_tree(root, id, new_id, &mut renamed) {
+                file_changed = true;
+            }
+        }
+        if file_changed {
             file.touched = true;
         }
     }
@@ -1148,7 +1194,7 @@ fn apply_flag(
         if project
             .profile_files
             .iter()
-            .any(|file| find_node_in(&file.root, id).is_some())
+            .any(|file| file.roots().any(|root| find_node_in(root, id).is_some()))
         {
             return Err(apply_code(
                 "E-FLAG-PROFILE",
@@ -1195,7 +1241,7 @@ fn apply_delete(
         if project
             .profile_files
             .iter()
-            .any(|file| find_node_in(&file.root, id).is_some())
+            .any(|file| file.roots().any(|root| find_node_in(root, id).is_some()))
         {
             return Err(apply_code(
                 "E-DELETE-PROFILE",
@@ -1214,15 +1260,36 @@ fn apply_delete(
     };
     let path = work[file_idx].path.clone();
     if work[file_idx].root.id == id {
-        let file = work.remove(file_idx);
-        // A file created earlier in the same batch never existed on disk, so
-        // removing it is not a filesystem deletion nor a diff.
-        if !file.original.is_empty() {
-            removed.push((file.path, file.original));
+        if work[file_idx].extra_roots.is_empty() {
+            let file = work.remove(file_idx);
+            // A file created earlier in the same batch never existed on disk, so
+            // removing it is not a filesystem deletion nor a diff.
+            if !file.original.is_empty() {
+                removed.push((file.path, file.original));
+            }
+            return Ok(());
         }
+        work[file_idx].root = work[file_idx].extra_roots.remove(0);
+        work[file_idx].touched = true;
         return Ok(());
     }
-    if remove_child_by_id(&mut work[file_idx].root, id).is_none() {
+    if let Some(position) = work[file_idx]
+        .extra_roots
+        .iter()
+        .position(|root| root.id == id)
+    {
+        work[file_idx].extra_roots.remove(position);
+        work[file_idx].touched = true;
+        return Ok(());
+    }
+    let mut removed_child = false;
+    for root in work[file_idx].roots_mut() {
+        if remove_child_by_id(root, id).is_some() {
+            removed_child = true;
+            break;
+        }
+    }
+    if !removed_child {
         return Err(apply_error(
             format!("Node '{id}' does not exist"),
             &path,
@@ -1396,6 +1463,7 @@ pub fn apply_ops_with_options(
             original: file.bytes.clone(),
             imports: file.imports.clone(),
             root: file.root.clone(),
+            extra_roots: file.extra_roots.clone(),
             touched: false,
         })
         .collect();
@@ -1413,6 +1481,7 @@ pub fn apply_ops_with_options(
             let parsed = ParsedFile {
                 imports: file.imports.clone(),
                 root: file.root.clone(),
+                extra_roots: file.extra_roots.clone(),
             };
             let text = serialize_file(&parsed)
                 .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
@@ -1430,6 +1499,7 @@ pub fn apply_ops_with_options(
                 .unwrap_or_else(|| wf.original.clone()),
             imports: wf.imports.clone(),
             root: wf.root.clone(),
+            extra_roots: wf.extra_roots.clone(),
         })
         .collect();
     let candidate = LoadedProject {

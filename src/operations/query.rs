@@ -829,7 +829,9 @@ pub fn check_summary_scoped(
             continue;
         }
         let mut nodes = Vec::new();
-        file.root.walk(&mut nodes);
+        for root in file.roots() {
+            root.walk(&mut nodes);
+        }
         nodes_count += nodes.len();
         for node in nodes {
             for field in &node.fields {

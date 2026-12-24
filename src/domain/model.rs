@@ -188,11 +188,37 @@ pub struct Node {
     pub file: String,
 }
 
-/// A parsed `.dall` file: file-local imports plus the single root node.
+/// A parsed `.dall` file: file-local imports plus its top-level nodes.
+///
+/// `root` is the first top-level node (kept as a convenience and for
+/// compatibility with single-root documents); `extra_roots` holds any
+/// additional top-level aggregates in file order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParsedFile {
     pub imports: Vec<Import>,
     pub root: Node,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_roots: Vec<Node>,
+}
+
+impl ParsedFile {
+    /// All top-level nodes in file order.
+    pub fn roots(&self) -> impl Iterator<Item = &Node> {
+        std::iter::once(&self.root).chain(self.extra_roots.iter())
+    }
+
+    /// Mutable access to all top-level nodes in file order.
+    pub fn roots_mut(&mut self) -> impl Iterator<Item = &mut Node> {
+        std::iter::once(&mut self.root).chain(self.extra_roots.iter_mut())
+    }
+
+    /// Consume the file and return its top-level nodes in file order.
+    pub fn into_roots(self) -> Vec<Node> {
+        let mut out = Vec::with_capacity(1 + self.extra_roots.len());
+        out.push(self.root);
+        out.extend(self.extra_roots);
+        out
+    }
 }
 
 impl Node {

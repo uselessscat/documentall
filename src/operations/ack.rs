@@ -166,7 +166,9 @@ impl AckIndex {
         let mut hashes: Vec<String> = Vec::with_capacity(nodes.len());
         for file in &project.files {
             let resolve = |id: &str| nid_by_id.get(id).copied();
-            hashes.extend(subtree_hashes(&file.root, &resolve));
+            for root in file.roots() {
+                hashes.extend(subtree_hashes(root, &resolve));
+            }
         }
 
         let mut entries: Vec<AckEntry> = Vec::with_capacity(nodes.len());
@@ -296,10 +298,24 @@ fn find_node_mut<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
     None
 }
 
+fn find_node_mut_in_file<'a>(file: &'a mut LoadedFile, id: &str) -> Option<&'a mut Node> {
+    if let Some(found) = find_node_mut(&mut file.root, id) {
+        return Some(found);
+    }
+    for root in file.extra_roots.iter_mut() {
+        if let Some(found) = find_node_mut(root, id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
 fn profile_declares(project: &LoadedProject, id: &str) -> bool {
     project.profile_files.iter().any(|file| {
         let mut nodes = Vec::new();
-        file.root.walk(&mut nodes);
+        for root in file.roots() {
+            root.walk(&mut nodes);
+        }
         nodes.iter().any(|node| node.id == id)
     })
 }
@@ -381,7 +397,7 @@ pub fn ack_nodes(
     for (position, file) in files.iter_mut().enumerate() {
         let mut touched = false;
         for (id, at) in targets {
-            if let Some(node) = find_node_mut(&mut file.root, id) {
+            if let Some(node) = find_node_mut_in_file(file, id) {
                 if explicit_ack(node) != Some(at.as_str()) {
                     set_ack(node, at);
                     touched = true;
@@ -392,6 +408,7 @@ pub fn ack_nodes(
             let parsed = ParsedFile {
                 imports: file.imports.clone(),
                 root: file.root.clone(),
+                extra_roots: file.extra_roots.clone(),
             };
             match serialize_file(&parsed) {
                 Ok(text) => canonical[position] = Some(text),
@@ -418,6 +435,7 @@ pub fn ack_nodes(
                 .unwrap_or_else(|| original.bytes.clone()),
             imports: updated.imports.clone(),
             root: updated.root.clone(),
+            extra_roots: updated.extra_roots.clone(),
         })
         .collect();
     let candidate = LoadedProject {
