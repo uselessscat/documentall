@@ -1,3 +1,7 @@
 /target
 **/*.rs.bk
 .DS_Store
+.serena
+/viewer/node_modules
+/viewer/test-results
+/viewer/playwright-report

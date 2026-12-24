@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fetch --locked
+      - run: cargo test --offline
+      - name: Package includes the viewer build
+        run: |
+          cargo package --list --offline > "$RUNNER_TEMP/files"
+          for file in index.html app.js app.css offline.html; do
+            grep -qx "viewer/dist/$file" "$RUNNER_TEMP/files"
+          done
+
+  viewer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Committed build matches the source
+        run: |
+          git diff --exit-code --stat -- dist
+          test -z "$(git status --porcelain -- dist)"
+      - name: Size budget
+        run: test "$(gzip -c dist/offline.html | wc -c)" -lt 300000
+      - run: cargo build --locked
+        working-directory: .
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run e2e

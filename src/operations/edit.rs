@@ -4,14 +4,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as JsonValue;
 use similar::TextDiff;
 
-use crate::adapters::fs_store::write_all_atomic;
+use crate::adapters::fs_store::{apply_atomic_changes, safe_relative};
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
-use crate::domain::identity::{generate_nid, materialize_hash, RESERVED_NID};
+use crate::domain::identity::{
+    generate_nid, is_valid_flag, materialize_hash, set_flag, FLAG_VALUES, RESERVED_FLAG,
+    RESERVED_NID,
+};
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
 use crate::operations::ack::{AckIndex, AckPreview};
@@ -69,7 +72,8 @@ enum Op {
         value: Option<RawValue>,
     },
     Create {
-        parent: String,
+        #[serde(default)]
+        parent: Option<String>,
         #[serde(rename = "type")]
         kind: String,
         id: String,
@@ -77,6 +81,8 @@ enum Op {
         fields: BTreeMap<String, RawValue>,
         #[serde(default)]
         after: Option<String>,
+        #[serde(default)]
+        file: Option<String>,
     },
     Move {
         id: String,
@@ -90,15 +96,38 @@ enum Op {
         id: String,
         new_id: String,
     },
+    /// Review annotation (`_flag`). `flag` must be present: a value sets it and
+    /// an explicit `null` clears it.
+    Flag {
+        id: String,
+        #[serde(deserialize_with = "required_nullable")]
+        flag: Option<String>,
+    },
+    /// Delete a node and any descendants. Deleting a root document node removes
+    /// its `.dall` file.
+    Delete {
+        id: String,
+    },
+}
+
+/// Accept `null` but not an absent key, so a forgotten `flag` never clears one.
+fn required_nullable<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer)
 }
 
 impl Op {
     fn impact_ids(&self) -> Vec<String> {
         match self {
             Op::Set { id, .. } | Op::Add { id, .. } | Op::Remove { id, .. } => vec![id.clone()],
-            Op::Create { parent, .. } => vec![parent.clone()],
+            Op::Create { parent, .. } => parent.iter().cloned().collect(),
             Op::Move { id, parent, .. } => vec![id.clone(), parent.clone()],
             Op::Rename { id, .. } => vec![id.clone()],
+            // A review annotation changes neither content nor relationships.
+            Op::Flag { .. } => Vec::new(),
+            Op::Delete { id } => vec![id.clone()],
         }
     }
 }
@@ -609,61 +638,200 @@ fn apply_remove(
     Ok(())
 }
 
+fn normalize_new_document_path(
+    root: &Path,
+    work: &[WorkFile],
+    raw: &str,
+) -> Result<String, Diagnostic> {
+    let Some(relative) = safe_relative(raw) else {
+        return Err(apply_error(
+            format!(
+                "Invalid document file path '{raw}': expected a relative path inside the project root"
+            ),
+            raw,
+            None,
+            None,
+        ));
+    };
+    let mut parts = Vec::new();
+    for component in relative.components() {
+        let std::path::Component::Normal(part) = component else {
+            continue;
+        };
+        let part = part.to_string_lossy().into_owned();
+        if part.starts_with('.') || matches!(part.as_str(), "target" | "node_modules") {
+            return Err(apply_error(
+                format!(
+                    "Invalid document file path '{raw}': path components starting with '.' and 'target'/'node_modules' are not loaded by the engine"
+                ),
+                raw,
+                None,
+                None,
+            ));
+        }
+        parts.push(part);
+    }
+    if parts.is_empty() || !parts.last().is_some_and(|name| name.ends_with(".dall")) {
+        return Err(apply_error(
+            format!("Invalid document file path '{raw}': document files must end with '.dall'"),
+            raw,
+            None,
+            None,
+        ));
+    }
+    let path = parts.join("/");
+    if work.iter().any(|file| file.path == path) || root.join(&path).exists() {
+        return Err(apply_error(
+            format!("Document file '{path}' already exists"),
+            &path,
+            None,
+            None,
+        ));
+    }
+    Ok(path)
+}
+
+fn imports_cover(imports: &[Import], canonical: &str) -> bool {
+    imports.iter().any(|import| {
+        import.path == canonical || canonical.starts_with(&format!("{}::", import.path))
+    })
+}
+
+fn collect_local_names(profile: &Profile, imports: &[Import]) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for import in imports {
+        if let Some(alias) = &import.alias {
+            names.insert(alias.clone());
+            continue;
+        }
+        if profile.types.contains_key(&import.path) {
+            let short = import.path.rsplit("::").next().unwrap_or(&import.path);
+            names.insert(short.to_string());
+            continue;
+        }
+        let prefix = format!("{}::", import.path);
+        for name in profile.types.keys() {
+            if let Some(rest) = name.strip_prefix(&prefix) {
+                if !rest.contains("::") {
+                    let short = name.rsplit("::").next().unwrap_or(name);
+                    names.insert(short.to_string());
+                }
+            }
+        }
+    }
+    names
+}
+
+fn ensure_std_import(profile: &Profile, file: &mut WorkFile, kind: &str) {
+    if !kind.starts_with("_std::") || imports_cover(&file.imports, kind) {
+        return;
+    }
+    let used = collect_local_names(profile, &file.imports);
+    let short = kind.rsplit("::").next().unwrap_or(kind);
+    let alias = if !used.contains(short) {
+        None
+    } else {
+        let base = format!("std_{short}");
+        let mut candidate = base.clone();
+        let mut suffix = 2usize;
+        while used.contains(&candidate) {
+            candidate = format!("{base}_{suffix}");
+            suffix += 1;
+        }
+        Some(candidate)
+    };
+    file.imports.push(Import {
+        path: kind.to_string(),
+        alias,
+        span: Span::default(),
+    });
+}
+
 fn apply_create(
+    root: &Path,
     profile: &Profile,
     work: &mut Vec<WorkFile>,
-    parent: &str,
+    parent: Option<&str>,
     kind: &str,
     id: &str,
     fields: BTreeMap<String, RawValue>,
     after: Option<&str>,
+    file: Option<&str>,
 ) -> Result<(), Diagnostic> {
-    let file_idx = find_file_index(work, parent).ok_or_else(|| {
-        apply_error(
-            format!("Parent node '{parent}' does not exist"),
-            "",
-            Some(parent),
+    if parent.is_some() && file.is_some() {
+        return Err(apply_error(
+            "create cannot combine 'parent' with 'file'",
+            file.unwrap_or(""),
+            parent,
             None,
-        )
-    })?;
-    let path = work[file_idx].path.clone();
+        ));
+    }
+    if parent.is_none() && file.is_none() {
+        return Err(apply_error(
+            "create requires 'parent' (child node) or 'file' (new document file)",
+            "",
+            Some(id),
+            None,
+        ));
+    }
+    let child_parent = match (parent, file) {
+        (Some(parent), None) => Some(parent),
+        _ => None,
+    };
+    let target_path = if let Some(parent) = child_parent {
+        let file_idx = find_file_index(work, parent).ok_or_else(|| {
+            apply_error(
+                format!("Parent node '{parent}' does not exist"),
+                "",
+                Some(parent),
+                None,
+            )
+        })?;
+        work[file_idx].path.clone()
+    } else {
+        normalize_new_document_path(root, work, file.expect("file present"))?
+    };
+
     if crate::domain::syntax::PROFILE_KINDS.contains(&kind) {
         return Err(apply_code(
             "E-RESERVED-NAME",
             format!("Reserved profile kind '{kind}' cannot be used to create a document node"),
-            &path,
-            Some(parent),
+            &target_path,
+            Some(child_parent.unwrap_or(id)),
             None,
         ));
     }
     if !profile.types.contains_key(kind) {
         return Err(apply_error(
             format!("Unknown canonical type '{kind}'"),
-            &path,
-            Some(parent),
+            &target_path,
+            Some(child_parent.unwrap_or(id)),
             None,
         ));
     }
     if let Some(type_def) = profile.types.get(kind) {
         if let Some(owner) = type_def.owner.as_deref() {
-            if !has_ancestor_kind(work, parent, owner) {
+            let inside_owner = child_parent
+                .map(|parent| has_ancestor_kind(work, parent, owner))
+                .unwrap_or(false);
+            if !inside_owner {
                 return Err(apply_code(
                     "E-LOCAL-TYPE-OUTSIDE",
                     format!(
                         "Local type '{kind}' is private to '{owner}' and can only be created inside an instance of '{owner}'"
                     ),
-                    &path,
+                    &target_path,
                     Some(id),
                     None,
                 ));
             }
         }
     }
-    reject_reserved_id(id, &path)?;
+    reject_reserved_id(id, &target_path)?;
     if !is_id_token(id) {
         return Err(apply_error(
             format!("Invalid node ID '{id}'"),
-            &path,
+            &target_path,
             Some(id),
             None,
         ));
@@ -671,12 +839,20 @@ fn apply_create(
     if find_node(work, id).is_some() {
         return Err(apply_error(
             format!("Node ID '{id}' already exists"),
-            &path,
+            &target_path,
             Some(id),
             None,
         ));
     }
-    if let Some(after) = after {
+    if file.is_some() && after.is_some() {
+        return Err(apply_error(
+            "create with 'file' cannot use 'after' (the new file has no siblings)",
+            &target_path,
+            Some(id),
+            None,
+        ));
+    }
+    if let (Some(parent), Some(after)) = (child_parent, after) {
         let parent_node = find_node(work, parent).expect("parent exists");
         if !parent_node.children.iter().any(|child| child.id == after) {
             return Err(apply_error(
@@ -684,7 +860,7 @@ fn apply_create(
                     "Sibling '{}' does not exist under parent '{}'",
                     after, parent
                 ),
-                &path,
+                &target_path,
                 Some(parent),
                 None,
             ));
@@ -692,8 +868,8 @@ fn apply_create(
     }
     let mut node_fields = Vec::new();
     for (key, raw) in fields {
-        reject_reserved_field(&key, &path, id)?;
-        let value = resolve_value(raw, &path, id, &key)?;
+        reject_reserved_field(&key, &target_path, id)?;
+        let value = resolve_value(raw, &target_path, id, &key)?;
         node_fields.push(Field {
             key,
             value,
@@ -703,7 +879,7 @@ fn apply_create(
         });
     }
     let nid = generate_nid()
-        .map_err(|message| apply_error(message, &path, Some(id), Some(RESERVED_NID)))?;
+        .map_err(|message| apply_error(message, &target_path, Some(id), Some(RESERVED_NID)))?;
     node_fields.push(Field {
         key: RESERVED_NID.to_string(),
         value: Value::Bare { value: nid },
@@ -719,7 +895,7 @@ fn apply_create(
         header_span: Span::default(),
         fields: node_fields,
         children: Vec::new(),
-        file: path.clone(),
+        file: target_path.clone(),
     };
     // A created node never receives an `_ack`: acknowledging is an explicit act
     // and `apply` never writes `_ack`. The node is reported in `ack_needed`
@@ -727,28 +903,46 @@ fn apply_create(
     // same batch); a new leaf stays acknowledgement-free.
     materialize_hash(&mut new_node);
 
-    let parent_node = find_node_mut(work, parent).expect("parent exists");
-    if let Some(after) = after {
-        let position = parent_node
-            .children
-            .iter()
-            .position(|child| child.id == after)
-            .ok_or_else(|| {
-                apply_error(
-                    format!(
-                        "Sibling '{}' does not exist under parent '{}'",
-                        after, parent
-                    ),
-                    &path,
-                    Some(parent),
-                    None,
-                )
-            })?;
-        parent_node.children.insert(position + 1, new_node);
+    if let Some(parent) = child_parent {
+        let file_idx = find_file_index(work, parent).expect("parent file exists");
+        let parent_node = find_node_mut(work, parent).expect("parent exists");
+        if let Some(after) = after {
+            let position = parent_node
+                .children
+                .iter()
+                .position(|child| child.id == after)
+                .ok_or_else(|| {
+                    apply_error(
+                        format!(
+                            "Sibling '{}' does not exist under parent '{}'",
+                            after, parent
+                        ),
+                        &target_path,
+                        Some(parent),
+                        None,
+                    )
+                })?;
+            parent_node.children.insert(position + 1, new_node);
+        } else {
+            parent_node.children.push(new_node);
+        }
+        work[file_idx].touched = true;
+        ensure_std_import(profile, &mut work[file_idx], kind);
     } else {
-        parent_node.children.push(new_node);
+        let mut new_file = WorkFile {
+            path: target_path.clone(),
+            original: String::new(),
+            imports: Vec::new(),
+            root: new_node,
+            touched: true,
+        };
+        ensure_std_import(profile, &mut new_file, kind);
+        let insert_at = work
+            .iter()
+            .position(|candidate| candidate.path.as_str() > target_path.as_str())
+            .unwrap_or(work.len());
+        work.insert(insert_at, new_file);
     }
-    work[file_idx].touched = true;
     Ok(())
 }
 
@@ -944,7 +1138,110 @@ fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), 
     Ok(())
 }
 
-fn apply_one(profile: &Profile, work: &mut Vec<WorkFile>, op: &Op) -> Result<(), Diagnostic> {
+fn apply_flag(
+    project: &LoadedProject,
+    work: &mut [WorkFile],
+    id: &str,
+    flag: Option<&str>,
+) -> Result<(), Diagnostic> {
+    let Some(file_idx) = find_file_index(work, id) else {
+        if project
+            .profile_files
+            .iter()
+            .any(|file| find_node_in(&file.root, id).is_some())
+        {
+            return Err(apply_code(
+                "E-FLAG-PROFILE",
+                format!("Profile node '{id}' never carries a review flag"),
+                "",
+                Some(id),
+                Some(RESERVED_FLAG),
+            ));
+        }
+        return Err(apply_error(
+            format!("Node '{id}' does not exist"),
+            "",
+            Some(id),
+            None,
+        ));
+    };
+    if let Some(value) = flag {
+        if !is_valid_flag(value) {
+            return Err(apply_code(
+                "E-FLAG-INVALID",
+                format!(
+                    "Invalid flag '{value}' for '{id}': expected one of {} or null",
+                    FLAG_VALUES.join(", ")
+                ),
+                &work[file_idx].path,
+                Some(id),
+                Some(RESERVED_FLAG),
+            ));
+        }
+    }
+    let node = find_node_mut(work, id).expect("node exists");
+    set_flag(node, flag);
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_delete(
+    project: &LoadedProject,
+    work: &mut Vec<WorkFile>,
+    removed: &mut Vec<(String, String)>,
+    id: &str,
+) -> Result<(), Diagnostic> {
+    let Some(file_idx) = find_file_index(work, id) else {
+        if project
+            .profile_files
+            .iter()
+            .any(|file| find_node_in(&file.root, id).is_some())
+        {
+            return Err(apply_code(
+                "E-DELETE-PROFILE",
+                format!("Profile node '{id}' cannot be deleted"),
+                "",
+                Some(id),
+                None,
+            ));
+        }
+        return Err(apply_error(
+            format!("Node '{id}' does not exist"),
+            "",
+            Some(id),
+            None,
+        ));
+    };
+    let path = work[file_idx].path.clone();
+    if work[file_idx].root.id == id {
+        let file = work.remove(file_idx);
+        // A file created earlier in the same batch never existed on disk, so
+        // removing it is not a filesystem deletion nor a diff.
+        if !file.original.is_empty() {
+            removed.push((file.path, file.original));
+        }
+        return Ok(());
+    }
+    if remove_child_by_id(&mut work[file_idx].root, id).is_none() {
+        return Err(apply_error(
+            format!("Node '{id}' does not exist"),
+            &path,
+            Some(id),
+            None,
+        ));
+    }
+    work[file_idx].touched = true;
+    Ok(())
+}
+
+fn apply_one(
+    root: &Path,
+    project: &LoadedProject,
+    work: &mut Vec<WorkFile>,
+    removed: &mut Vec<(String, String)>,
+    op: &Op,
+) -> Result<(), Diagnostic> {
+    let profile = &project.profile;
     match op {
         Op::Set { id, field, value } => apply_set(profile, work, id, field, RawValue::clone(value)),
         Op::Add { id, field, value } => apply_add(profile, work, id, field, RawValue::clone(value)),
@@ -961,12 +1258,23 @@ fn apply_one(profile: &Profile, work: &mut Vec<WorkFile>, op: &Op) -> Result<(),
             id,
             fields,
             after,
+            file,
         } => {
             let fields = fields
                 .iter()
                 .map(|(key, value)| (key.clone(), RawValue::clone(value)))
                 .collect();
-            apply_create(profile, work, parent, kind, id, fields, after.as_deref())
+            apply_create(
+                root,
+                profile,
+                work,
+                parent.as_deref(),
+                kind,
+                id,
+                fields,
+                after.as_deref(),
+                file.as_deref(),
+            )
         }
         Op::Move {
             id,
@@ -975,6 +1283,8 @@ fn apply_one(profile: &Profile, work: &mut Vec<WorkFile>, op: &Op) -> Result<(),
             position,
         } => apply_move(work, id, parent, after.as_deref(), *position),
         Op::Rename { id, new_id } => apply_rename(work, id, new_id),
+        Op::Flag { id, flag } => apply_flag(project, work, id, flag.as_deref()),
+        Op::Delete { id } => apply_delete(project, work, removed, id),
     }
 }
 
@@ -1090,8 +1400,10 @@ pub fn apply_ops_with_options(
         })
         .collect();
 
+    let mut removed: Vec<(String, String)> = Vec::new();
     for op in &parsed.ops {
-        apply_one(&project.profile, &mut work, op).map_err(|diagnostic| vec![diagnostic])?;
+        apply_one(root, &project, &mut work, &mut removed, op)
+            .map_err(|diagnostic| vec![diagnostic])?;
     }
 
     // Serialize touched files canonically before validating the full candidate.
@@ -1108,14 +1420,14 @@ pub fn apply_ops_with_options(
         }
     }
 
-    let candidate_files: Vec<LoadedFile> = project
-        .files
+    let candidate_files: Vec<LoadedFile> = work
         .iter()
-        .zip(work.iter())
         .enumerate()
-        .map(|(idx, (orig, wf))| LoadedFile {
+        .map(|(idx, wf)| LoadedFile {
             path: wf.path.clone(),
-            bytes: canonical[idx].clone().unwrap_or_else(|| orig.bytes.clone()),
+            bytes: canonical[idx]
+                .clone()
+                .unwrap_or_else(|| wf.original.clone()),
             imports: wf.imports.clone(),
             root: wf.root.clone(),
         })
@@ -1204,23 +1516,36 @@ pub fn apply_ops_with_options(
     let mut changed_files = Vec::new();
     let mut diff = String::new();
     let mut writes: Vec<(String, String)> = Vec::new();
+    let mut deletes: Vec<String> = Vec::new();
+    let mut changes: Vec<(String, String, String)> = Vec::new();
     for (idx, file) in work.iter().enumerate() {
         let Some(text) = &canonical[idx] else {
             continue;
         };
         if *text != file.original {
-            changed_files.push(file.path.clone());
-            diff.push_str(&unified_diff(&file.path, &file.original, text));
-            writes.push((file.path.clone(), text.clone()));
+            changes.push((file.path.clone(), file.original.clone(), text.clone()));
+        }
+    }
+    for (path, original) in &removed {
+        changes.push((path.clone(), original.clone(), String::new()));
+    }
+    changes.sort_by(|a, b| a.0.cmp(&b.0));
+    for (path, old, new) in &changes {
+        changed_files.push(path.clone());
+        diff.push_str(&unified_diff(path, old, new));
+        if new.is_empty() {
+            deletes.push(path.clone());
+        } else {
+            writes.push((path.clone(), new.clone()));
         }
     }
 
-    if write && !writes.is_empty() {
+    if write && (!writes.is_empty() || !deletes.is_empty()) {
         let refs: Vec<(String, &str)> = writes
             .iter()
             .map(|(path, text)| (path.clone(), text.as_str()))
             .collect();
-        write_all_atomic(root, &refs).map_err(|diagnostic| vec![diagnostic])?;
+        apply_atomic_changes(root, &refs, &deletes).map_err(|diagnostic| vec![diagnostic])?;
     }
 
     Ok(ApplyResult {

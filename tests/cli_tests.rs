@@ -891,6 +891,113 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
 }
 
 #[test]
+fn apply_create_root_creates_missing_file_and_directories_with_imports() {
+    let project = TempProject::new("apply-create-file");
+    let root = project.path();
+    let rel = "nested/new/FR-20.dall";
+    let target = root.join(rel);
+    let ops = write_ops(
+        root,
+        "create-root.json",
+        json!({"ops": [
+            {"op": "create", "file": rel, "type": "_std::docs::fr", "id": "FR-20", "fields": {
+                "title": {"kind": "string", "value": "New requirement"},
+                "status": {"kind": "bare", "value": "draft"},
+                "statement": {"kind": "prose", "text": "A new requirement."}
+            }},
+            {"op": "create", "parent": "FR-20", "type": "_std::docs::ac", "id": "AC-FR-20-1", "fields": {
+                "statement": {"kind": "string", "value": "Criterion."}
+            }}
+        ]}),
+    );
+    let ops_arg = ops.to_string_lossy().into_owned();
+
+    let dry = run(root, &["apply", "--dry-run", "--ops", &ops_arg, "--json"]);
+    assert_eq!(
+        exit_code(&dry),
+        0,
+        "{}",
+        String::from_utf8_lossy(&dry.stdout)
+    );
+    let dry_json = parse_json(&dry);
+    assert_eq!(dry_json["data"]["changed_files"][0], rel);
+    assert!(dry_json["data"]["diff"]
+        .as_str()
+        .unwrap()
+        .contains("+_std::docs::fr FR-20 {"));
+    assert!(!target.exists());
+    assert!(!root.join("nested").exists());
+
+    let write = run(root, &["apply", "--write", "--ops", &ops_arg, "--json"]);
+    assert_eq!(
+        exit_code(&write),
+        0,
+        "{}",
+        String::from_utf8_lossy(&write.stdout)
+    );
+    let text = fs::read_to_string(&target).unwrap();
+    assert!(
+        text.starts_with("use _std::docs::ac\nuse _std::docs::fr\n\n_std::docs::fr FR-20 {"),
+        "{text}"
+    );
+    let parsed = documentall::syntax::parse_file_str(rel, &text).unwrap();
+    assert_eq!(parsed.imports.len(), 2);
+    assert!(is_valid_nid(explicit_nid(&parsed.root).unwrap()));
+    assert_eq!(
+        explicit_hash(&parsed.root).unwrap(),
+        documentall::identity::node_hash(&parsed.root)
+    );
+    let child = parsed.root.find("AC-FR-20-1").unwrap();
+    assert_eq!(child.file, rel);
+    assert!(is_valid_nid(explicit_nid(child).unwrap()));
+
+    let check = run(root, &["check", "--json"]);
+    assert_eq!(
+        exit_code(&check),
+        0,
+        "{}",
+        String::from_utf8_lossy(&check.stdout)
+    );
+    let check_json = parse_json(&check);
+    assert_eq!(check_json["data"]["errors"], 0);
+    let fmt = run(root, &["fmt", "--check", rel]);
+    assert_eq!(
+        exit_code(&fmt),
+        0,
+        "{}",
+        String::from_utf8_lossy(&fmt.stdout)
+    );
+
+    // Root creation is rejected for existing paths, invalid paths, and conflicting fields.
+    for bad in [
+        json!({"ops": [{"op": "create", "file": rel, "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "../escape.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "notes/FR-21.txt", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "ok/FR-21.dall", "parent": "FR-20", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+        json!({"ops": [{"op": "create", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+    ] {
+        let path = write_ops(root, "create-bad.json", bad);
+        let out = run(
+            root,
+            &[
+                "apply",
+                "--write",
+                "--ops",
+                &path.to_string_lossy(),
+                "--json",
+            ],
+        );
+        assert_eq!(
+            exit_code(&out),
+            1,
+            "{}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        assert!(!root.join("ok").exists());
+    }
+}
+
+#[test]
 fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     let project = TempProject::new("schema");
     let root = project.path();
@@ -908,8 +1015,10 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     let data = &json["data"];
     assert_eq!(data["project"], "documentall-demo");
     assert_eq!(data["name"], "documentall-demo");
-    assert_eq!(data["schema_version"], 2);
-    assert_eq!(data["reserved_fields"], json!(["_nid", "_hash", "_ack"]));
+    assert_eq!(
+        data["reserved_fields"],
+        json!(["_nid", "_hash", "_ack", "_flag"])
+    );
     assert_eq!(
         data["reserved_kinds"],
         json!(["_type", "_field", "_coverage"])
@@ -1367,10 +1476,7 @@ fn help_and_version_json_envelopes_and_fmt_help() {
     for args in [vec!["--version"], vec!["-V"]] {
         let output = run(root, &args);
         assert_eq!(exit_code(&output), 0, "args={args:?}");
-        assert_eq!(
-            String::from_utf8_lossy(&output.stdout).trim(),
-            "dall 0.1.0"
-        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "dall 0.1.0");
     }
     let version = run(root, &["--version", "--json"]);
     assert_eq!(parse_json(&version)["data"]["version"], "0.1");
@@ -2217,6 +2323,191 @@ fn apply_rejects_reserved_identity_ops_with_specific_codes() {
             "expected {code}: {json}"
         );
         assert_eq!(fs::read(&fr_path).unwrap(), original);
+    }
+}
+
+#[test]
+fn apply_delete_removes_subtree_and_root_file_atomically() {
+    let project = TempProject::new("apply-delete");
+    let root = project.path();
+    let fr_path = root.join("requirements/FR-14.dall");
+    let adr_path = root.join("decisions/ADR.PRIV-2.dall");
+    let rfc_path = root.join("sources/RFC-9110.dall");
+    let fr_original = fs::read(&fr_path).unwrap();
+    let adr_original = fs::read(&adr_path).unwrap();
+
+    // Dry-run of a child deletion previews the diff without writing.
+    let del_child = write_ops(
+        root,
+        "del-child.json",
+        json!({"ops": [{"op": "delete", "id": "AC-FR-14-2"}]}),
+    );
+    let del_child_arg = del_child.to_string_lossy().into_owned();
+    let dry = run(
+        root,
+        &["apply", "--dry-run", "--ops", &del_child_arg, "--json"],
+    );
+    assert_eq!(
+        exit_code(&dry),
+        0,
+        "{}",
+        String::from_utf8_lossy(&dry.stdout)
+    );
+    let dry_json = parse_json(&dry);
+    assert_eq!(
+        dry_json["data"]["changed_files"][0],
+        "requirements/FR-14.dall"
+    );
+    let diff = dry_json["data"]["diff"].as_str().unwrap();
+    assert!(diff.contains("-  _std::docs::ac AC-FR-14-2 {"), "{diff}");
+    assert!(diff.contains("AC-FR-14-2") && !diff.contains("+  _std::docs::ac"));
+    assert_eq!(fs::read(&fr_path).unwrap(), fr_original);
+
+    let write = run(
+        root,
+        &["apply", "--write", "--ops", &del_child_arg, "--json"],
+    );
+    assert_eq!(
+        exit_code(&write),
+        0,
+        "{}",
+        String::from_utf8_lossy(&write.stdout)
+    );
+    let after_child = fs::read_to_string(&fr_path).unwrap();
+    assert!(!after_child.contains("AC-FR-14-2"));
+    assert!(after_child.contains("AC-FR-14-1"));
+    assert!(after_child.contains("bank::fr FR-14") || after_child.contains("_std::docs::fr FR-14"));
+    assert_eq!(exit_code(&run(root, &["check", "--json"])), 0);
+
+    // Deleting a referenced node is rejected without writing anything.
+    let before_ref_delete = fs::read(&fr_path).unwrap();
+    let del_ref = write_ops(
+        root,
+        "del-ref.json",
+        json!({"ops": [{"op": "delete", "id": "FR-14"}]}),
+    );
+    let out = run(
+        root,
+        &[
+            "apply",
+            "--write",
+            "--ops",
+            &del_ref.to_string_lossy(),
+            "--json",
+        ],
+    );
+    assert_eq!(exit_code(&out), 1);
+    let rejected = parse_json(&out);
+    assert!(
+        rejected["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "E-REF-NOT-FOUND"),
+        "{rejected}"
+    );
+    assert_eq!(fs::read(&fr_path).unwrap(), before_ref_delete);
+    assert_eq!(fs::read(&adr_path).unwrap(), adr_original);
+
+    // Removing the incoming reference in the same batch allows deleting the
+    // root: its children are cascaded and the document file disappears.
+    let del_root = write_ops(
+        root,
+        "del-root.json",
+        json!({"ops": [
+            {"op": "remove", "id": "ADR.PRIV-2", "field": "relates"},
+            {"op": "delete", "id": "FR-14"}
+        ]}),
+    );
+    let out = run(
+        root,
+        &[
+            "apply",
+            "--write",
+            "--ops",
+            &del_root.to_string_lossy(),
+            "--json",
+        ],
+    );
+    assert_eq!(
+        exit_code(&out),
+        0,
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let done = parse_json(&out);
+    let changed: Vec<&str> = done["data"]["changed_files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        changed,
+        vec!["decisions/ADR.PRIV-2.dall", "requirements/FR-14.dall"]
+    );
+    let root_diff = done["data"]["diff"].as_str().unwrap();
+    assert!(root_diff.contains("-_std::docs::fr FR-14 {"), "{root_diff}");
+    assert!(root_diff.contains("-  _std::docs::ac AC-FR-14-1 {"));
+    assert!(!fr_path.exists());
+    assert!(!fs::read_to_string(&adr_path)
+        .unwrap()
+        .contains("relates: @FR-14"));
+    assert_eq!(exit_code(&run(root, &["check", "--json"])), 0);
+
+    // An unreferenced root deletion removes just that file and leaves no
+    // temporary or backup files behind.
+    let del_rfc = write_ops(
+        root,
+        "del-rfc.json",
+        json!({"ops": [{"op": "delete", "id": "RFC-9110"}]}),
+    );
+    let out = run(
+        root,
+        &[
+            "apply",
+            "--write",
+            "--ops",
+            &del_rfc.to_string_lossy(),
+            "--json",
+        ],
+    );
+    assert_eq!(
+        exit_code(&out),
+        0,
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    assert!(!rfc_path.exists());
+    for dir in [
+        root.join("sources"),
+        root.join("requirements"),
+        root.join("decisions"),
+    ] {
+        for entry in fs::read_dir(&dir).unwrap() {
+            let name = entry.unwrap().file_name().to_string_lossy().into_owned();
+            assert!(!name.contains(".tmp."), "residual temp file: {name}");
+            assert!(!name.contains(".bak."), "residual backup: {name}");
+        }
+    }
+
+    // Missing nodes and unknown fields are rejected.
+    for bad in [
+        json!({"ops": [{"op": "delete", "id": "MISSING"}]}),
+        json!({"ops": [{"op": "delete", "id": "RFC-9110", "extra": true}]}),
+    ] {
+        let path = write_ops(root, "del-bad.json", bad);
+        let out = run(
+            root,
+            &[
+                "apply",
+                "--dry-run",
+                "--ops",
+                &path.to_string_lossy(),
+                "--json",
+            ],
+        );
+        assert_eq!(exit_code(&out), 1);
     }
 }
 

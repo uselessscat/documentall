@@ -55,12 +55,11 @@ pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
 /// rules).
 pub fn profile_schema_json(profile: &Profile) -> Value {
     json!({
-        "schema_version": profile.schema,
         "project": profile.project,
         "name": profile.project,
         "ack_limit": profile.ack_limit,
         "ack_limit_default": DEFAULT_ACK_LIMIT,
-        "reserved_fields": ["_nid", "_hash", "_ack"],
+        "reserved_fields": ["_nid", "_hash", "_ack", "_flag"],
         "reserved_kinds": ["_type", "_field", "_coverage"],
         "reserved_namespaces": ["_std"],
         "types": &profile.types,

@@ -8,7 +8,7 @@ use serde_json::{json, Value as JsonValue};
 
 use crate::adapters::workspace::{load_profile, LoadedProject};
 use crate::domain::identity::{
-    explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
+    explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
 use crate::domain::profile::STD_SOURCE_TYPE;
@@ -77,6 +77,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
             "ack": entry.and_then(|entry| entry.ack.clone()),
             "ack_status": entry.map(|entry| entry.status.label()),
             "needs_ack": entry.map(|entry| entry.needs_ack).unwrap_or(false),
+            "flag": explicit_flag(node),
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
@@ -86,7 +87,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
     })
 }
 
-fn source_status_label(status: &SourceStatus) -> &'static str {
+pub(crate) fn source_status_label(status: &SourceStatus) -> &'static str {
     match status {
         SourceStatus::Current => "current",
         SourceStatus::Expired => "expired",
@@ -496,7 +497,7 @@ pub fn context_for_as_of(
         .unwrap_or_else(|| "none".to_string());
     let ack_status = entry.map(|entry| entry.status.label()).unwrap_or("ok");
     let needs_ack = entry.map(|entry| entry.needs_ack).unwrap_or(false);
-    let identity_text = format!(
+    let mut identity_text = format!(
         "id: {}\nkind: {}\nnid: {}\nhash: {}\nsubtree_hash: {}\nack: {}\nack_status: {}\nneeds_ack: {}\nfile: {}\nspan: {}..{}\n",
         node.id,
         node.kind,
@@ -510,6 +511,9 @@ pub fn context_for_as_of(
         node.span.start,
         node.span.end
     );
+    if let Some(flag) = explicit_flag(node) {
+        identity_text.push_str(&format!("flag: {flag}\n"));
+    }
     let identity_item = ContextItem {
         label: format!("identity {}", node.id),
         text: identity_text,

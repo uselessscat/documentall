@@ -20,6 +20,8 @@ pub(super) enum View {
     Fmt,
     Apply,
     Ack,
+    Export,
+    View,
 }
 
 pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
@@ -230,6 +232,24 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 contract::print_diagnostics(&diagnostics);
             }
         }
+        View::Export => {
+            if let Some(content) = data.get("content").and_then(Value::as_str) {
+                use std::io::Write;
+                // A closed pipe (`export --jsonl | head`) is not an error.
+                let _ = std::io::stdout().write_all(content.as_bytes());
+            } else if let Some(path) = data.get("path").and_then(Value::as_str) {
+                println!("written: {path} ({} bytes)", data["bytes"]);
+                for asset in data["copied_assets"].as_array().into_iter().flatten() {
+                    println!("copied asset: {}", asset.as_str().unwrap_or(""));
+                }
+            } else {
+                // stdout is reserved for records, so a pipe never reads prose.
+                for diagnostic in &diagnostics {
+                    eprintln!("{}", contract::format_diagnostic(diagnostic));
+                }
+            }
+        }
+        View::View => contract::print_diagnostics(&diagnostics),
         View::Ack => {
             if ok {
                 if let Some(diff) = data.get("diff").and_then(Value::as_str) {

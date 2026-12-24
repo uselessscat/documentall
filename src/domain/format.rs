@@ -8,8 +8,8 @@
 //! - Header `kind ID {`, or `kind NAME + comp comp {` for a composed `_type`,
 //!   with components in lexicographic canonical order. Closing `}` sits at the
 //!   node indentation and fields are one per line as `key: value`.
-//! - `_nid`, `_hash` then `_ack` are always emitted first when present; all
-//!   other keys are sorted lexicographically. Repeated values of the same key
+//! - `_nid`, `_hash`, `_ack` then `_flag` are always emitted first when
+//!   present; all other keys are sorted lexicographically. Repeated values of the same key
 //!   stay together in their current semantic/file order.
 //! - Children keep their semantic order. A blank line separates the
 //!   header/reserved/fields block from the first child, and sibling children
@@ -116,7 +116,7 @@ fn ordered_fields<'a>(node: &'a Node) -> Vec<&'a Field> {
         groups.entry(field.key.as_str()).or_default().push(field);
     }
     let mut out = Vec::with_capacity(node.fields.len());
-    for key in ["_nid", "_hash", "_ack"] {
+    for key in ["_nid", "_hash", "_ack", "_flag"] {
         if let Some(values) = groups.remove(key) {
             out.extend(values);
         }

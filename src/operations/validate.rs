@@ -8,8 +8,9 @@ use sha2::{Digest, Sha256};
 use crate::adapters::clock::validate_date_literal;
 use crate::adapters::workspace::{asset_exists_under_root, read_under_root, resolve_under_root};
 use crate::domain::identity::{
-    is_reserved_field, is_valid_hash, is_valid_nid, is_valid_subtree_hash, node_hash, RESERVED_ACK,
-    RESERVED_FIELDS, RESERVED_HASH, RESERVED_NID,
+    is_reserved_field, is_valid_flag, is_valid_hash, is_valid_nid, is_valid_subtree_hash,
+    node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
+    RESERVED_NID,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType, STD_SOURCE_TYPE};
@@ -409,7 +410,9 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
     check_acknowledgements(project, &file_texts, &mut diagnostics);
 
     // Coverage rules from the profile.
-    check_coverage(project, &nodes, &first_by_id, &file_texts, &mut diagnostics);
+    let mut gaps = Vec::new();
+    check_coverage(project, &nodes, &first_by_id, &file_texts, &mut gaps);
+    diagnostics.extend(gaps.into_iter().map(|gap| gap.diagnostic));
 
     // External source status and diagnostics.
     for node in &nodes {
@@ -546,7 +549,7 @@ fn validate_node_identity(
                     "E-RESERVED-NAME",
                     Severity::Error,
                     format!(
-                        "Reserved field name '{}' is invalid (only _nid, _hash and _ack are reserved)",
+                        "Reserved field name '{}' is invalid (only _nid, _hash, _ack and _flag are reserved)",
                         field.key
                     ),
                 )
@@ -749,6 +752,49 @@ fn validate_node_identity(
                 .on_node(node.id.clone())
                 .on_field(RESERVED_ACK),
             ),
+        }
+    }
+
+    let flag_fields: Vec<&Field> = node
+        .fields
+        .iter()
+        .filter(|field| field.key == RESERVED_FLAG)
+        .collect();
+    if flag_fields.len() > 1 {
+        diagnostics.push(
+            make_diag(
+                file_texts,
+                &node.file,
+                flag_fields[1].span,
+                "E-FIELD-DUPLICATE",
+                Severity::Error,
+                format!(
+                    "Node '{}' declares reserved field '_flag' more than once",
+                    node.id
+                ),
+            )
+            .on_node(node.id.clone())
+            .on_field(RESERVED_FLAG),
+        );
+    } else if let Some(field) = flag_fields.first() {
+        let valid = matches!(&field.value, Value::Bare { value } if is_valid_flag(value));
+        if !valid {
+            diagnostics.push(
+                make_diag(
+                    file_texts,
+                    &node.file,
+                    field.span,
+                    "E-FLAG-INVALID",
+                    Severity::Error,
+                    format!(
+                        "Invalid '_flag' in '{}': expected one of {}",
+                        node.id,
+                        FLAG_VALUES.join(", ")
+                    ),
+                )
+                .on_node(node.id.clone())
+                .on_field(RESERVED_FLAG),
+            );
         }
     }
 }
@@ -1292,12 +1338,37 @@ fn coverage_diag(
     diagnostic
 }
 
-fn check_coverage<'a>(
-    project: &LoadedProject,
+/// One unmet coverage rule on one node, keeping the rule that produced it.
+#[derive(Clone, Debug)]
+pub struct CoverageGap<'p> {
+    pub rule: &'p CoverageRule,
+    pub diagnostic: Diagnostic,
+}
+
+/// Unmet coverage rules of the project, in the same order and with the same
+/// diagnostics reported by [`validate_project`] before its global sort.
+pub fn coverage_gaps(project: &LoadedProject) -> Vec<CoverageGap<'_>> {
+    let file_texts: HashMap<String, &str> = project
+        .files
+        .iter()
+        .map(|file| (file.path.clone(), file.bytes.as_str()))
+        .collect();
+    let nodes = project.all_nodes();
+    let mut first_by_id: HashMap<&str, &Node> = HashMap::new();
+    for node in &nodes {
+        first_by_id.entry(node.id.as_str()).or_insert(node);
+    }
+    let mut gaps = Vec::new();
+    check_coverage(project, &nodes, &first_by_id, &file_texts, &mut gaps);
+    gaps
+}
+
+fn check_coverage<'a, 'p>(
+    project: &'p LoadedProject,
     nodes: &'a [&'a Node],
     first_by_id: &HashMap<&str, &Node>,
     file_texts: &HashMap<String, &str>,
-    diagnostics: &mut Vec<Diagnostic>,
+    gaps: &mut Vec<CoverageGap<'p>>,
 ) {
     let mut incoming: HashMap<&str, Vec<(&Node, &Field)>> = HashMap::new();
     for node in nodes {
@@ -1334,14 +1405,17 @@ fn check_coverage<'a>(
                                 node.id, node.kind, child_type
                             )
                         });
-                        diagnostics.push(coverage_diag(
+                        gaps.push(CoverageGap {
                             rule,
-                            node,
-                            file_texts,
-                            "REQUIRES_CHILD",
-                            None,
-                            message,
-                        ));
+                            diagnostic: coverage_diag(
+                                rule,
+                                node,
+                                file_texts,
+                                "REQUIRES_CHILD",
+                                None,
+                                message,
+                            ),
+                        });
                     }
                 }
             }
@@ -1387,14 +1461,17 @@ fn check_coverage<'a>(
                                 node.id, node.kind, field_name
                             )
                         });
-                        diagnostics.push(coverage_diag(
+                        gaps.push(CoverageGap {
                             rule,
-                            node,
-                            file_texts,
-                            "REQUIRES_REF",
-                            Some(field_name),
-                            message,
-                        ));
+                            diagnostic: coverage_diag(
+                                rule,
+                                node,
+                                file_texts,
+                                "REQUIRES_REF",
+                                Some(field_name),
+                                message,
+                            ),
+                        });
                     }
                 }
             }
@@ -1440,14 +1517,17 @@ fn check_coverage<'a>(
                                 }
                             )
                         });
-                        diagnostics.push(coverage_diag(
+                        gaps.push(CoverageGap {
                             rule,
-                            node,
-                            file_texts,
-                            "REQUIRES_INCOMING",
-                            rule.field.as_deref(),
-                            message,
-                        ));
+                            diagnostic: coverage_diag(
+                                rule,
+                                node,
+                                file_texts,
+                                "REQUIRES_INCOMING",
+                                rule.field.as_deref(),
+                                message,
+                            ),
+                        });
                     }
                 }
             }

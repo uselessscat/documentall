@@ -1,0 +1,2 @@
+viewer/dist/** -text linguist-generated
+tests/fixtures/export/** -text

@@ -10,13 +10,13 @@ use crate::operations::{query, validate};
 
 use super::{not_found_diagnostic, prepare_as_of, prepare_root, ExitPolicy, Outcome};
 
-struct ReadContext {
-    project: LoadedProject,
-    revision: String,
-    diagnostics: Vec<Diagnostic>,
+pub(super) struct ReadContext {
+    pub project: LoadedProject,
+    pub revision: String,
+    pub diagnostics: Vec<Diagnostic>,
 }
 
-fn load_for_read(root: &Path, as_of: &str) -> Result<ReadContext, Outcome> {
+pub(super) fn load_for_read(root: &Path, as_of: &str) -> Result<ReadContext, Outcome> {
     let project = load_project(root, Some(as_of))
         .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
     let revision = query::project_revision(&project);

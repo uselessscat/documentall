@@ -10,6 +10,8 @@
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).
+//! - `export.rs`: versioned export (`export --jsonl|--html`).
+//! - `view.rs`: local viewer server (`view`, `view --edit`).
 //! - `fmt.rs`: canonical formatting (`fmt --check|--write`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
@@ -17,21 +19,25 @@
 
 mod ack;
 mod edit;
+mod export;
 mod fmt;
 mod policy;
 mod profile;
 mod read;
 mod sources;
 mod validation;
+mod view;
 
 pub use ack::{ack, AckRequest};
 pub use edit::apply;
+pub use export::{export, ExportFormat};
 pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};
 pub use profile::schema;
 pub use read::{context, get, impact, refs};
 pub use sources::sources;
 pub use validation::{check, trace};
+pub use view::{view, ViewRequest, ViewStarted};
 
 use std::path::{Path, PathBuf};
 

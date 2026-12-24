@@ -24,7 +24,8 @@
 //! Reserved names: a name that starts with `_` in a name position belongs to
 //! the engine. The only accepted reserved kinds are `_type`, `_field` and
 //! `_coverage`; the only accepted reserved namespace segment is `_std`; the
-//! only accepted reserved document field keys are `_nid`, `_hash` and `_ack`.
+//! only accepted reserved document field keys are `_nid`, `_hash`, `_ack` and
+//! `_flag`.
 //! Every other `_`-prefixed name (kind, namespace segment, type name, field
 //! key, instance ID, reference role) is rejected with `E-RESERVED-NAME`.
 
@@ -62,10 +63,12 @@ pub const RESERVED_NAMESPACE: &str = "_std";
 pub const RESERVED_DOC_FIELD_NID: &str = "_nid";
 pub const RESERVED_DOC_FIELD_HASH: &str = "_hash";
 pub const RESERVED_DOC_FIELD_ACK: &str = "_ack";
+pub const RESERVED_DOC_FIELD_FLAG: &str = "_flag";
 pub const RESERVED_DOC_FIELDS: &[&str] = &[
     RESERVED_DOC_FIELD_NID,
     RESERVED_DOC_FIELD_HASH,
     RESERVED_DOC_FIELD_ACK,
+    RESERVED_DOC_FIELD_FLAG,
 ];
 
 /// Syntax kinds for both tokens/trivia and CST nodes.

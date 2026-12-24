@@ -118,7 +118,7 @@ fn canonical_doc(source: &str, prefix: &str) -> String {
 fn write_negative_project(root: &Path, project: &str, docs: &[(&str, &str)]) {
     fs::write(
         root.join("documentall.toml"),
-        format!("name = \"{project}\"\nschema = 2\n"),
+        format!("name = \"{project}\"\n"),
     )
     .unwrap();
     for (rel, source) in docs {
@@ -132,7 +132,6 @@ fn write_negative_project(root: &Path, project: &str, docs: &[(&str, &str)]) {
 fn bank_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
     let project = load_bank();
     assert_eq!(project.profile.project, "documentall-bank");
-    assert_eq!(project.config.schema, 2);
     assert_eq!(project.files.len(), 7, "7 document .dall files");
     assert!(
         project

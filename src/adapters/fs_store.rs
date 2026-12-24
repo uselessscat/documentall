@@ -37,6 +37,13 @@ struct PreparedWrite {
     has_backup: bool,
 }
 
+struct PreparedDelete {
+    relative: String,
+    destination: PathBuf,
+    backup: PathBuf,
+    has_backup: bool,
+}
+
 fn cleanup_prepared(items: &mut [PreparedWrite]) {
     for item in items {
         // Dropping the NamedTempFile removes it if it was never persisted.
@@ -47,8 +54,27 @@ fn cleanup_prepared(items: &mut [PreparedWrite]) {
     }
 }
 
+fn cleanup_deletes(items: &mut [PreparedDelete]) {
+    for item in items {
+        if item.has_backup {
+            let _ = fs::remove_file(&item.backup);
+        }
+    }
+}
+
 pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Diagnostic> {
-    if files.is_empty() {
+    apply_atomic_changes(root, files, &[])
+}
+
+/// Write and delete files as one atomic batch: every write is fsynced to a
+/// temporary file before any destination is touched, originals are backed up,
+/// and a failure restores replaced files and re-creates already deleted ones.
+pub fn apply_atomic_changes(
+    root: &Path,
+    files: &[(String, &str)],
+    deletes: &[String],
+) -> Result<(), Diagnostic> {
+    if files.is_empty() && deletes.is_empty() {
         return Ok(());
     }
     let nanos = SystemTime::now()
@@ -57,6 +83,7 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
         .unwrap_or(0);
     let pid = std::process::id();
     let mut prepared: Vec<PreparedWrite> = Vec::new();
+    let mut prepared_deletes: Vec<PreparedDelete> = Vec::new();
 
     // Phase 1: prepare and fsync every temporary file, preserving permissions.
     for (idx, (relative, text)) in files.iter().enumerate() {
@@ -70,6 +97,16 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
         };
         let destination = root.join(&relative_path);
         let parent = destination.parent().unwrap_or(root);
+        if !parent.exists() {
+            if let Err(err) = fs::create_dir_all(parent) {
+                cleanup_prepared(&mut prepared);
+                return Err(Diagnostic::error(
+                    "E-IO",
+                    format!("Could not create parent directory for {relative}: {err}"),
+                    relative.as_str(),
+                ));
+            }
+        }
         let file_name = destination
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -110,6 +147,31 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
         });
     }
 
+    for (idx, relative) in deletes.iter().enumerate() {
+        let Some(relative_path) = safe_relative(relative) else {
+            cleanup_prepared(&mut prepared);
+            return Err(Diagnostic::error(
+                "E-IO",
+                format!("Path outside the project root: {relative}"),
+                relative.as_str(),
+            ));
+        };
+        let destination = root.join(&relative_path);
+        let parent = destination.parent().unwrap_or(root);
+        let file_name = destination
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "file".to_string());
+        let backup_index = files.len() + idx;
+        let backup = parent.join(format!(".{file_name}.bak.{pid}.{nanos}.{backup_index}"));
+        prepared_deletes.push(PreparedDelete {
+            relative: relative.clone(),
+            destination,
+            backup,
+            has_backup: false,
+        });
+    }
+
     // Phase 2: back up every original before touching destinations.
     for item in prepared.iter_mut() {
         if item.destination.exists() {
@@ -117,6 +179,24 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
                 let backup = item.backup.clone();
                 let relative = item.relative.clone();
                 cleanup_prepared(&mut prepared);
+                cleanup_deletes(&mut prepared_deletes);
+                let _ = fs::remove_file(&backup);
+                return Err(Diagnostic::error(
+                    "E-IO",
+                    format!("Could not back up {relative}: {err}"),
+                    relative,
+                ));
+            }
+            item.has_backup = true;
+        }
+    }
+    for item in prepared_deletes.iter_mut() {
+        if item.destination.exists() {
+            if let Err(err) = fs::copy(&item.destination, &item.backup) {
+                let backup = item.backup.clone();
+                let relative = item.relative.clone();
+                cleanup_prepared(&mut prepared);
+                cleanup_deletes(&mut prepared_deletes);
                 let _ = fs::remove_file(&backup);
                 return Err(Diagnostic::error(
                     "E-IO",
@@ -158,9 +238,51 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
                     }
                 }
                 cleanup_prepared(&mut prepared);
+                cleanup_deletes(&mut prepared_deletes);
                 return Err(Diagnostic::error(
                     "E-IO",
                     format!("Could not replace {relative}: {}", err.error),
+                    relative,
+                ));
+            }
+        }
+    }
+
+    // Phase 4: remove deleted files; on failure restore every deleted file and
+    // every already-replaced write so the batch stays all-or-nothing.
+    let mut removed: Vec<usize> = Vec::new();
+    for idx in 0..prepared_deletes.len() {
+        if !prepared_deletes[idx].destination.exists() {
+            continue;
+        }
+        let relative = prepared_deletes[idx].relative.clone();
+        let destination = prepared_deletes[idx].destination.clone();
+        match fs::remove_file(&destination) {
+            Ok(()) => removed.push(idx),
+            Err(err) => {
+                for &didx in removed.iter().rev() {
+                    let item = &prepared_deletes[didx];
+                    if item.has_backup {
+                        let _ = fs::copy(&item.backup, &item.destination);
+                    }
+                }
+                for &ridx in renamed.iter().rev() {
+                    let item = &prepared[ridx];
+                    if item.has_backup {
+                        if fs::rename(&item.backup, &item.destination).is_err() {
+                            if fs::copy(&item.backup, &item.destination).is_ok() {
+                                let _ = fs::remove_file(&item.backup);
+                            }
+                        }
+                    } else {
+                        let _ = fs::remove_file(&item.destination);
+                    }
+                }
+                cleanup_prepared(&mut prepared);
+                cleanup_deletes(&mut prepared_deletes);
+                return Err(Diagnostic::error(
+                    "E-IO",
+                    format!("Could not delete {relative}: {err}"),
                     relative,
                 ));
             }
@@ -172,7 +294,32 @@ pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Dia
             let _ = fs::remove_file(&item.backup);
         }
     }
+    for item in &prepared_deletes {
+        if item.has_backup {
+            let _ = fs::remove_file(&item.backup);
+        }
+    }
     Ok(())
+}
+
+/// Write a derived artifact to a user-chosen path (which may be outside the
+/// project). Model sources are never a valid destination.
+pub fn write_output(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if name.ends_with(".dall") || name == "documentall.toml" {
+        return Err(format!(
+            "Refusing to overwrite a model source with an export: {}",
+            path.display()
+        ));
+    }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|err| format!("Could not create {}: {err}", parent.display()))?;
+    }
+    fs::write(path, bytes).map_err(|err| format!("Could not write {}: {err}", path.display()))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

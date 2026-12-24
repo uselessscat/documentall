@@ -56,7 +56,6 @@ impl Drop for TempDir {
 fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
         name: name.to_string(),
-        schema: 2,
         ack_limit: None,
     }
 }
@@ -411,7 +410,7 @@ fn local_types_are_scoped_to_their_owner() {
 #[test]
 fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
     let dir = TempDir::new("local-docs");
-    dir.write("documentall.toml", "name = \"local\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"local\"\n");
     dir.write(
         "types/bank.dall",
         "use _std::docs::ac\n\n_type bank::fr {\n  child: _std::docs::ac\n\n  _type local_ac {\n    _field statement {\n      kind: prose\n    }\n  }\n}\n",
@@ -433,7 +432,7 @@ fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
 
     // Invalid: a local type as the root of a document.
     let outside = TempDir::new("local-outside");
-    outside.write("documentall.toml", "name = \"local\"\nschema = 2\n");
+    outside.write("documentall.toml", "name = \"local\"\n");
     outside.write(
         "types/bank.dall",
         "use _std::docs::ac\n\n_type bank::fr {\n  child: _std::docs::ac\n\n  _type local_ac {\n    _field statement {\n      kind: prose\n    }\n  }\n}\n",
@@ -465,7 +464,7 @@ fn canonical_kind_participates_in_the_hash() {
     assert_ne!(node_hash(&short), node_hash(&canonical));
 
     let dir = TempDir::new("hash");
-    dir.write("documentall.toml", "name = \"hash\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"hash\"\n");
     let mut parsed = documentall::syntax::parse_file_str(
         "requirements/FR-1.dall",
         "use _std::docs::fr\n\nfr FR-1 {\n  title: \"T\"\n  status: draft\n  statement: \"S\"\n}\n",
@@ -490,28 +489,19 @@ fn canonical_kind_participates_in_the_hash() {
 
 #[test]
 fn project_configuration_is_minimal_toml() {
-    let parsed = parse_config("documentall.toml", "name = \"p\"\nschema = 2\n").unwrap();
+    let parsed = parse_config("documentall.toml", "name = \"p\"\n").unwrap();
     assert_eq!(parsed.name, "p");
-    assert_eq!(parsed.schema, 2);
     assert_eq!(parsed.ack_limit, None);
 
-    let with_ack = parse_config(
-        "documentall.toml",
-        "name = \"p\"\nschema = 2\nack_limit = 12\n",
-    )
-    .unwrap();
+    let with_ack = parse_config("documentall.toml", "name = \"p\"\nack_limit = 12\n").unwrap();
     assert_eq!(with_ack.ack_limit, Some(12));
 
     for (source, label) in [
-        ("schema = 2\n", "missing name"),
-        ("name = \"p\"\n", "missing schema"),
-        ("name = \"p\"\nschema = 1\n", "wrong schema"),
-        ("name = \"p\"\nschema = 2\nuse_std = true\n", "unknown key"),
-        ("name = \"\"\nschema = 2\n", "empty name"),
-        (
-            "name = \"p\"\nschema = 2\nack_limit = 0\n",
-            "invalid ack_limit",
-        ),
+        ("ack_limit = 3\n", "missing name"),
+        ("name = \"p\"\nschema = 2\n", "schema key is not accepted"),
+        ("name = \"p\"\nuse_std = true\n", "unknown key"),
+        ("name = \"\"\n", "empty name"),
+        ("name = \"p\"\nack_limit = 0\n", "invalid ack_limit"),
         ("name = \n", "invalid toml"),
     ] {
         let errors = parse_config("documentall.toml", source).expect_err(label);
@@ -525,7 +515,7 @@ fn project_configuration_is_minimal_toml() {
 #[test]
 fn definitions_are_discovered_without_a_reserved_folder() {
     let dir = TempDir::new("scan");
-    dir.write("documentall.toml", "name = \"scan\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"scan\"\n");
     dir.write(
         "defs/anywhere.dall",
         "use _std::docs::ac\n\n_type scan::req {\n  child: _std::docs::ac\n\n  _field title {\n    kind: string\n    required: true\n  }\n}\n",
@@ -555,7 +545,7 @@ fn definitions_are_discovered_without_a_reserved_folder() {
 #[test]
 fn reserved_profile_kinds_inside_documents_are_rejected() {
     let dir = TempDir::new("reserved-in-doc");
-    dir.write("documentall.toml", "name = \"reserved\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"reserved\"\n");
     dir.write(
         "docs/D.dall",
         "use _std::docs::fr\n\nfr D {\n  _nid: n_00000000000000000000000000000021\n  _hash: h1_00000000000000000000000000000000\n\n  _field bogus {\n    kind: string\n  }\n}\n",
@@ -629,7 +619,7 @@ fn reserved_names_are_rejected_in_profile_positions() {
 #[test]
 fn document_ids_and_roles_cannot_use_the_reserved_prefix() {
     let dir = TempDir::new("reserved-ids");
-    dir.write("documentall.toml", "name = \"ids\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"ids\"\n");
     dir.write(
         "docs/D.dall",
         "use _std::docs::fr\n\nfr _D {\n  title: \"x\"\n}\n",
@@ -638,7 +628,7 @@ fn document_ids_and_roles_cannot_use_the_reserved_prefix() {
     assert!(has_code(&errors, "E-RESERVED-NAME"), "{errors:?}");
 
     let dir = TempDir::new("reserved-roles");
-    dir.write("documentall.toml", "name = \"roles\"\nschema = 2\n");
+    dir.write("documentall.toml", "name = \"roles\"\n");
     dir.write(
         "docs/D.dall",
         "use _std::docs::adr\nuse _std::docs::fr\n\nfr D {\n  _nid: n_00000000000000000000000000000031\n  _hash: h1_00000000000000000000000000000000\n  relates: @A as _role\n}\n",

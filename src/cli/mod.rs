@@ -9,6 +9,7 @@
 
 use clap::Parser;
 
+use crate::adapters::http::open_browser;
 use crate::app;
 use crate::contract;
 
@@ -140,5 +141,59 @@ pub fn run() -> i32 {
             let outcome = app::ack(&base_root, &request);
             finish(json_mode, View::Ack, outcome)
         }
+        Command::Export {
+            jsonl,
+            html,
+            out,
+            as_of,
+        } => {
+            let format = match (jsonl, html) {
+                (_, Some(out)) => app::ExportFormat::Html { out },
+                (true, None) if json_mode && out.is_none() => app::ExportFormat::Records,
+                (true, None) => app::ExportFormat::Jsonl { out },
+                (false, None) if json_mode => app::ExportFormat::Records,
+                (false, None) => {
+                    return usage_error(json_mode, "export requires --jsonl, --html FILE or --json")
+                }
+            };
+            let outcome = app::export(&base_root, &format, as_of.as_deref());
+            finish(json_mode, View::Export, outcome)
+        }
+        Command::View {
+            edit,
+            port,
+            no_open,
+            as_of,
+        } => {
+            let request = app::ViewRequest { port, edit, as_of };
+            let outcome = app::view(&base_root, &request, |started| {
+                announce_view(json_mode, started);
+                if !no_open {
+                    if let Err(err) = open_browser(&started.url) {
+                        eprintln!("could not open a browser ({err}); open the URL manually");
+                    }
+                }
+            });
+            finish(json_mode, View::View, outcome)
+        }
     }
+}
+
+/// Report the viewer address before serving, so callers can read it from a pipe.
+fn announce_view(json: bool, started: &app::ViewStarted) {
+    use std::io::Write;
+    if json {
+        let data = serde_json::json!({
+            "url": started.url,
+            "port": started.port,
+            "edit": started.edit,
+            "token": started.token,
+        });
+        contract::output_json(true, data, &[], None);
+    } else {
+        let mode = if started.edit { "edit" } else { "read-only" };
+        println!("viewer ({mode}): {}", started.url);
+        println!("press Ctrl+C to stop");
+    }
+    let _ = std::io::stdout().flush();
 }

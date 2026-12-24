@@ -571,6 +571,12 @@ pub fn read_under_root(root: &Path, raw: &str) -> Option<Vec<u8>> {
     fs::read(path).ok()
 }
 
+/// Size in bytes of a project-relative file confined to the project root.
+pub fn file_size_under_root(root: &Path, raw: &str) -> Option<u64> {
+    let path = resolve_under_root(root, raw)?;
+    fs::metadata(path).ok().map(|metadata| metadata.len())
+}
+
 /// Deterministic project revision over a path-ordered manifest of files:
 /// for each file, `path` + NUL + exact bytes + NUL. The manifest covers
 /// `documentall.toml`, every profile definition file and every document.

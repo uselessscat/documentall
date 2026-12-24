@@ -111,7 +111,6 @@ fn node(kind: &str, id: &str, fields: Vec<Field>, children: Vec<Node>) -> Node {
 fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
         name: name.to_string(),
-        schema: 2,
         ack_limit: None,
     }
 }
@@ -208,7 +207,7 @@ fn has_code(diagnostics: &[Diagnostic], code: &str) -> bool {
 fn write_profile(root: &Path, project: &str, types: &[(&str, &str)], coverage: &[(&str, &str)]) {
     fs::write(
         root.join("documentall.toml"),
-        format!("name = \"{project}\"\nschema = 2\n"),
+        format!("name = \"{project}\"\n"),
     )
     .unwrap();
     for (name, source) in types {
@@ -306,7 +305,6 @@ fn parses_custom_dall_profile_without_stdlib() {
         CUSTOM_PROFILE_COVERAGE,
     );
     assert_eq!(profile.project, "my-project");
-    assert_eq!(profile.schema, 2);
     assert!(profile.types.contains_key("fr"));
     assert!(!profile.types.contains_key("_std::docs::source"));
     assert!(!profile.types.contains_key("_std::docs::class"));
@@ -424,11 +422,7 @@ fn definitions_are_classified_by_root_kind_and_revision_includes_config_and_defi
 
     let revision_before = documentall::query::project_revision(&loaded);
     // Changing only the configuration changes the revision.
-    fs::write(
-        dir.path().join("documentall.toml"),
-        "name = \"excl2\"\nschema = 2\n",
-    )
-    .unwrap();
+    fs::write(dir.path().join("documentall.toml"), "name = \"excl2\"\n").unwrap();
     let loaded2 = load_project(dir.path(), None).unwrap();
     assert_ne!(
         revision_before,
@@ -465,7 +459,7 @@ fn missing_or_broken_profile_is_diagnosed() {
     let dir = TempDir::new("bad-config");
     fs::write(
         dir.path().join("documentall.toml"),
-        "name = \"x\"\nschema = 3\n",
+        "name = \"x\"\nunknown = 1\n",
     )
     .unwrap();
     let errors = load_profile(dir.path()).unwrap_err();
@@ -477,7 +471,7 @@ fn missing_or_broken_profile_is_diagnosed() {
     let dir = TempDir::new("unknown-config-key");
     fs::write(
         dir.path().join("documentall.toml"),
-        "name = \"x\"\nschema = 2\nuse_std = true\n",
+        "name = \"x\"\nuse_std = true\n",
     )
     .unwrap();
     let errors = load_profile(dir.path()).unwrap_err();
@@ -503,11 +497,7 @@ fn missing_or_broken_profile_is_diagnosed() {
     );
 
     let dir = TempDir::new("parse-type-profile");
-    fs::write(
-        dir.path().join("documentall.toml"),
-        "name = \"x\"\nschema = 2\n",
-    )
-    .unwrap();
+    fs::write(dir.path().join("documentall.toml"), "name = \"x\"\n").unwrap();
     fs::create_dir_all(dir.path().join("types")).unwrap();
     fs::write(
         dir.path().join("types/broken.dall"),
@@ -545,10 +535,9 @@ fn schema_json_describes_profile_and_reserved_names() {
     let schema = profile_schema_json(&profile);
     assert_eq!(schema["project"], "my-project");
     assert_eq!(schema["name"], "my-project");
-    assert_eq!(schema["schema_version"], 2);
     assert_eq!(
         schema["reserved_fields"],
-        serde_json::json!(["_nid", "_hash", "_ack"])
+        serde_json::json!(["_nid", "_hash", "_ack", "_flag"])
     );
     assert_eq!(
         schema["reserved_kinds"],

@@ -17,6 +17,8 @@ Options:\n\
 If --as-of is omitted, the current UTC date is used. --ops paths are confined to the root.\n\
 `ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
 `ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
+`export` needs --jsonl, --html FILE or the global --json (records in the envelope).\n\
+`view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
 --strict promotes validation warnings (including pending _ack) to errors.\n\
 Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
 
@@ -153,5 +155,35 @@ pub(super) enum Command {
         /// Preview the canonical rewrite without writing
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Export the versioned read model (documentall.export/v1)
+    Export {
+        /// Write JSON Lines, one record per line
+        #[arg(long, conflicts_with = "html")]
+        jsonl: bool,
+        /// Write a self-contained read-only HTML viewer
+        #[arg(long, value_name = "FILE")]
+        html: Option<PathBuf>,
+        /// Destination of --jsonl (defaults to stdout)
+        #[arg(long, value_name = "FILE", requires = "jsonl")]
+        out: Option<PathBuf>,
+        /// Evaluation date (defaults to today UTC)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
+    },
+    /// Browse the model in a local viewer on 127.0.0.1
+    View {
+        /// Allow edits through semantic operations and ack
+        #[arg(long)]
+        edit: bool,
+        /// Local port (defaults to an ephemeral one)
+        #[arg(long, value_name = "N", default_value_t = 0)]
+        port: u16,
+        /// Print the URL without opening a browser
+        #[arg(long)]
+        no_open: bool,
+        /// Evaluation date (defaults to today UTC on every load)
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        as_of: Option<String>,
     },
 }

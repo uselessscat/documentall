@@ -1,0 +1,64 @@
+<script lang="ts">
+  import type { Model } from "../lib/app.svelte";
+  import { acceptsTarget, emptyValue, type DraftValue } from "../lib/edit";
+  import type { FieldDef } from "../lib/types";
+  import RefPicker from "./RefPicker.svelte";
+
+  let {
+    model,
+    name,
+    def,
+    values = $bindable(),
+  }: { model: Model; name: string; def: FieldDef; values: DraftValue[] } = $props();
+
+  const title = $derived(name.replaceAll("_", " "));
+  const canAdd = $derived(def.many || values.length === 0);
+  const inputType = $derived(def.type === "date" ? "date" : "text");
+</script>
+
+<fieldset class="field-input">
+  <legend>{title}{#if def.required}<span class="required" title="Required"> *</span>{/if}</legend>
+  {#each values as item, index (index)}
+    {const label = $derived(def.many ? `${title} ${index + 1}` : title)}
+    <div class="row">
+      {#if def.type === "ref"}
+        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(def, node.kind)} />
+        {#if def.roles.length > 0}
+          <select aria-label={`${label} role`} bind:value={item.role}>
+            <option value="">role…</option>
+            {#each def.roles as role (role)}<option value={role}>{role}</option>{/each}
+          </select>
+        {/if}
+      {:else if def.type === "prose"}
+        <textarea aria-label={label} rows="6" bind:value={item.value}></textarea>
+      {:else if def.type === "enum" || def.type === "bool"}
+        <select aria-label={label} bind:value={item.value}>
+          <option value="">—</option>
+          {#each def.type === "bool" ? ["true", "false"] : def.values as value (value)}
+            <option {value}>{value}</option>
+          {/each}
+        </select>
+      {:else}
+        <input
+          aria-label={label}
+          type={inputType}
+          inputmode={def.type === "number" ? "decimal" : undefined}
+          placeholder={def.type === "asset" ? "path inside the project" : def.type === "external" ? "https://…" : undefined}
+          bind:value={item.value}
+        />
+      {/if}
+      <button
+        type="button"
+        class="icon"
+        aria-label={`Remove ${label}`}
+        title="Remove value"
+        onclick={() => (values = values.filter((_, position) => position !== index))}>×</button
+      >
+    </div>
+  {/each}
+  {#if canAdd}
+    <button type="button" class="quiet" onclick={() => (values = [...values, emptyValue(def)])}>
+      + Add {title}
+    </button>
+  {/if}
+</fieldset>

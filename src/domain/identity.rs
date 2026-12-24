@@ -67,6 +67,8 @@
 //!   never changes a `h2_`.
 //! - `_ack` is excluded from both `h1_` and `h2_`: acknowledging a node never
 //!   changes any hash.
+//! - `_flag` is excluded from both as well: flagging a node for review is not a
+//!   content change and never invalidates an acknowledgement.
 //! - A missing `_nid` or an unresolved reference target contributes the literal
 //!   placeholder `?` instead of panicking; such a project is invalid anyway and
 //!   structural diagnostics are reported independently of `h2_`.
@@ -91,7 +93,13 @@ pub const RESERVED_HASH: &str = "_hash";
 /// Reserved anti-rot acknowledgement: the last subtree hash (`h2_`) the node's
 /// content and dependencies were read and accepted at.
 pub const RESERVED_ACK: &str = "_ack";
-pub const RESERVED_FIELDS: &[&str] = &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK];
+/// Reserved review annotation (e.g. `suspicious`). It is review state, not
+/// content: no hash covers it and only the `flag` operation writes it.
+pub const RESERVED_FLAG: &str = "_flag";
+pub const RESERVED_FIELDS: &[&str] = &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK, RESERVED_FLAG];
+
+/// Closed set of accepted `_flag` values.
+pub const FLAG_VALUES: &[&str] = &["suspicious"];
 
 pub const NID_PREFIX: &str = "n_";
 pub const HASH_PREFIX: &str = "h1_";
@@ -175,6 +183,18 @@ pub fn explicit_ack(node: &Node) -> Option<&str> {
         .iter()
         .find(|field| field.key == RESERVED_ACK)
         .and_then(scalar_text)
+}
+
+/// The materialized `_flag` value, if the node declares one.
+pub fn explicit_flag(node: &Node) -> Option<&str> {
+    node.fields
+        .iter()
+        .find(|field| field.key == RESERVED_FLAG)
+        .and_then(scalar_text)
+}
+
+pub fn is_valid_flag(value: &str) -> bool {
+    FLAG_VALUES.contains(&value)
 }
 
 fn value_for_hash(field: &Field) -> Option<HashedValue<'_>> {
@@ -418,6 +438,20 @@ pub fn set_ack(node: &mut Node, subtree_hash: &str) {
             value: subtree_hash.to_string(),
         },
     );
+}
+
+/// Set (`Some`) or clear (`None`) the review annotation `_flag`.
+pub fn set_flag(node: &mut Node, flag: Option<&str>) {
+    match flag {
+        Some(flag) => upsert_reserved(
+            node,
+            RESERVED_FLAG,
+            Value::Bare {
+                value: flag.to_string(),
+            },
+        ),
+        None => node.fields.retain(|field| field.key != RESERVED_FLAG),
+    }
 }
 
 /// Recompute and materialize `_hash` from the node's current semantic content.

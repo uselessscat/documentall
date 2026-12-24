@@ -4,7 +4,7 @@
 //! under the project root and classifies it by its root kind:
 //!
 //! ```text
-//! documentall.toml        # project config: name, schema, ack_limit
+//! documentall.toml        # project config: name, ack_limit
 //! types/bank.dall         # root `_type bank::fr { ... }`
 //! coverage/rules.dall     # root `_coverage bank::coverage::rule { ... }`
 //! requirements/FR-14.dall # root `fr FR-14 { ... }` (document)
@@ -31,7 +31,6 @@ use crate::domain::syntax::{
 };
 
 pub const CONFIG_FILE: &str = "documentall.toml";
-pub const PROFILE_SCHEMA: u32 = 2;
 /// Default maximum number of nodes a single `ack` invocation may acknowledge
 /// when `documentall.toml` does not declare `ack_limit` (and `--limit` is not
 /// given). Exceeding the effective limit is `E-ACK-LIMIT` and writes nothing.
@@ -111,7 +110,6 @@ pub struct CoverageRule {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Profile {
     pub project: String,
-    pub schema: u32,
     pub ack_limit: Option<u64>,
     pub types: BTreeMap<String, TypeDef>,
     pub coverage: Vec<CoverageRule>,
@@ -121,7 +119,6 @@ pub struct Profile {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ProjectConfig {
     pub name: String,
-    pub schema: u32,
     pub ack_limit: Option<u64>,
 }
 
@@ -152,8 +149,6 @@ pub const STDLIB_DIALECT: Dialect = Dialect {
 struct RawConfig {
     #[serde(default)]
     name: Option<String>,
-    #[serde(default)]
-    schema: Option<i64>,
     #[serde(default)]
     ack_limit: Option<i64>,
 }
@@ -192,28 +187,6 @@ pub fn parse_config(path: &str, source: &str) -> Result<ProjectConfig, Vec<Diagn
         }
     };
 
-    let schema = match raw.schema {
-        Some(value) if value == i64::from(PROFILE_SCHEMA) => PROFILE_SCHEMA,
-        Some(value) => {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-INVALID",
-                format!(
-                    "{CONFIG_FILE} declares schema {value}; this engine requires {PROFILE_SCHEMA}"
-                ),
-                path,
-            ));
-            PROFILE_SCHEMA
-        }
-        None => {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-INVALID",
-                format!("{CONFIG_FILE} is missing the required key 'schema'"),
-                path,
-            ));
-            PROFILE_SCHEMA
-        }
-    };
-
     let ack_limit = match raw.ack_limit {
         Some(value) if value > 0 => Some(value as u64),
         Some(value) => {
@@ -228,11 +201,7 @@ pub fn parse_config(path: &str, source: &str) -> Result<ProjectConfig, Vec<Diagn
     };
 
     if diagnostics.is_empty() {
-        Ok(ProjectConfig {
-            name,
-            schema,
-            ack_limit,
-        })
+        Ok(ProjectConfig { name, ack_limit })
     } else {
         Err(diagnostics)
     }
@@ -251,24 +220,32 @@ fn profile_error(
         .at_line_col(line, column)
 }
 
-/// Profile nodes (`_type`, `_field`, `_coverage`) never carry `_ack`.
-fn reject_profile_ack(path: &str, source: &str, node: &Node, diagnostics: &mut Vec<Diagnostic>) {
+/// Profile nodes (`_type`, `_field`, `_coverage`) never carry `_ack`/`_flag`.
+fn reject_profile_review_fields(
+    path: &str,
+    source: &str,
+    node: &Node,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     let mut nodes = Vec::new();
     node.walk(&mut nodes);
     for current in nodes {
         for field in &current.fields {
-            if field.key == crate::domain::identity::RESERVED_ACK {
-                diagnostics.push(profile_error(
-                    path,
-                    source,
-                    field.span,
-                    "E-ACK-PROFILE",
-                    format!(
-                        "Profile node '{}' cannot declare '_ack': acknowledgements only exist on document nodes",
-                        current.id
-                    ),
-                ));
-            }
+            let (code, what) = match field.key.as_str() {
+                crate::domain::identity::RESERVED_ACK => ("E-ACK-PROFILE", "acknowledgements"),
+                crate::domain::identity::RESERVED_FLAG => ("E-FLAG-PROFILE", "review flags"),
+                _ => continue,
+            };
+            diagnostics.push(profile_error(
+                path,
+                source,
+                field.span,
+                code,
+                format!(
+                    "Profile node '{}' cannot declare '{}': {what} only exist on document nodes",
+                    current.id, field.key
+                ),
+            ));
         }
     }
 }
@@ -449,10 +426,10 @@ pub fn parse_definition_file(
     let mut types = Vec::new();
     let mut coverage = Vec::new();
 
-    // Profile nodes never carry the reserved document fields; `_ack` in
+    // Profile nodes never carry the reserved document fields; `_ack`/`_flag` in
     // particular would be meaningless (definitions have no subtree of
     // documents to acknowledge).
-    reject_profile_ack(path, source, root, &mut diagnostics);
+    reject_profile_review_fields(path, source, root, &mut diagnostics);
 
     match root.kind.as_str() {
         PROFILE_KIND_TYPE => {
@@ -1739,7 +1716,6 @@ pub fn assemble_profile(
 
     let profile = Profile {
         project: config.name,
-        schema: config.schema,
         ack_limit: config.ack_limit,
         types: composed,
         coverage,

@@ -42,14 +42,26 @@ pub fn apply(
         }
     };
 
-    let base_revision = load_project(&root, Some(&as_of))
+    apply_text(&root, &ops_text, write, expect_revision, &as_of, strict)
+}
+
+/// Apply already read operations JSON over a resolved root.
+pub(super) fn apply_text(
+    root: &Path,
+    ops_text: &str,
+    write: bool,
+    expect_revision: Option<&str>,
+    as_of: &str,
+    strict: bool,
+) -> Outcome {
+    let base_revision = load_project(root, Some(as_of))
         .ok()
         .map(|project| query::project_revision(&project));
     let result = match edit::apply_ops_with_options(
-        &root,
-        &ops_text,
+        root,
+        ops_text,
         write,
-        Some(&as_of),
+        Some(as_of),
         expect_revision,
         strict,
     ) {

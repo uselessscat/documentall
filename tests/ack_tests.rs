@@ -526,7 +526,7 @@ fn ack_limit_comes_from_the_toml_and_is_overridden_by_the_cli() {
     let root = project.path();
     fs::write(
         root.join("documentall.toml"),
-        "name = \"documentall-demo\"\nschema = 2\nack_limit = 1\n",
+        "name = \"documentall-demo\"\nack_limit = 1\n",
     )
     .unwrap();
     remove_ack(root, "requirements/FR-14.dall", "FR-14");
@@ -575,11 +575,7 @@ fn ack_limit_comes_from_the_toml_and_is_overridden_by_the_cli() {
 fn ack_default_limit_of_thirty_is_enforced() {
     let project = TempProject::empty("default-limit");
     let root = project.path();
-    fs::write(
-        root.join("documentall.toml"),
-        "name = \"acks\"\nschema = 2\n",
-    )
-    .unwrap();
+    fs::write(root.join("documentall.toml"), "name = \"acks\"\n").unwrap();
     let mut source = String::from(
         "use _std::docs::ac\nuse _std::docs::fr\n\n_std::docs::fr ROOT {\n  title: \"Root\"\n  status: draft\n  statement: \"Root statement.\"\n",
     );

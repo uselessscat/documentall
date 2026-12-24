@@ -1,0 +1,343 @@
+//! View scope: the local viewer server (`view`, `view --edit`).
+//!
+//! The viewer is a consumer of the versioned export. Reads serve the embedded
+//! build and `/api/export`; writes exist only with `--edit` and are limited to
+//! the semantic operations of `apply` and to `ack`, both executed by the engine.
+//!
+//! Every write requires the per-run token, a same-origin request, JSON and the
+//! revision the client is looking at.
+
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use crate::adapters::http::{self, HttpRequest, HttpResponse, LoopbackServer};
+use crate::adapters::{viewer_assets, workspace};
+use crate::contract::envelope;
+use crate::domain::model::Diagnostic;
+use crate::domain::profile::CONFIG_FILE;
+use crate::operations::export::{declared_assets, media_type};
+use crate::operations::query::project_revision;
+
+use super::ack::{ack, AckRequest};
+use super::edit::apply_text;
+use super::export::load_bundle;
+use super::{prepare_as_of, prepare_root, ExitClass, Outcome};
+
+/// Maximum number of operations or acknowledgements per request.
+const MAX_BATCH: usize = 500;
+
+#[derive(Clone, Debug, Default)]
+pub struct ViewRequest {
+    pub port: u16,
+    pub edit: bool,
+    pub as_of: Option<String>,
+}
+
+/// Address of a server that is ready to accept requests.
+#[derive(Clone, Debug)]
+pub struct ViewStarted {
+    pub port: u16,
+    pub edit: bool,
+    /// URL to open. In edit mode the token travels in the fragment, which is
+    /// never sent to the server nor exposed by any response.
+    pub url: String,
+    pub token: Option<String>,
+}
+
+/// Start the server, report its address through `started` and serve until the
+/// process is interrupted. Only returns on failure.
+pub fn view(
+    base_root: &Path,
+    request: &ViewRequest,
+    started: impl FnOnce(&ViewStarted),
+) -> Outcome {
+    let root = match prepare_root(base_root) {
+        Ok(root) => root,
+        Err(outcome) => return outcome,
+    };
+    if !root.join(CONFIG_FILE).is_file() {
+        return Outcome::io(format!("{CONFIG_FILE} not found in {}", root.display()));
+    }
+    if let Err(outcome) = prepare_as_of(request.as_of.as_deref()) {
+        return outcome;
+    }
+    let token = if request.edit {
+        let mut bytes = [0u8; 32];
+        if let Err(err) = getrandom::fill(&mut bytes) {
+            return Outcome::io(format!("Could not generate the session token: {err}"));
+        }
+        Some(hex::encode(bytes))
+    } else {
+        None
+    };
+    let server = match LoopbackServer::bind(request.port) {
+        Ok(server) => server,
+        Err(message) => return Outcome::io(message),
+    };
+    let base = format!("http://127.0.0.1:{}/", server.port());
+    started(&ViewStarted {
+        port: server.port(),
+        edit: request.edit,
+        url: match &token {
+            Some(token) => format!("{base}#token={token}"),
+            None => base,
+        },
+        token: token.clone(),
+    });
+    let session = Session {
+        root,
+        as_of: request.as_of.clone(),
+        token,
+    };
+    let message = server
+        .serve(|request| session.handle(request, |authority| server.is_local_authority(authority)));
+    Outcome::io(message)
+}
+
+struct Session {
+    root: PathBuf,
+    as_of: Option<String>,
+    /// Present only in edit mode; without it no mutating route exists.
+    token: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OpsBody {
+    ops: Vec<Value>,
+    expect_revision: String,
+    dry_run: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AckBody {
+    targets: Vec<AckTarget>,
+    expect_revision: String,
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AckTarget {
+    id: String,
+    at: String,
+}
+
+fn failure(status: u16, code: &str, message: impl Into<String>) -> HttpResponse {
+    let diagnostics = [Diagnostic::error(code, message, "")];
+    json_response(status, &envelope(false, Value::Null, &diagnostics, None))
+}
+
+fn json_response(status: u16, value: &Value) -> HttpResponse {
+    HttpResponse::new(status, "application/json", value.to_string())
+}
+
+/// Domain rejections keep their stable codes in the envelope.
+fn outcome_response(outcome: Outcome) -> HttpResponse {
+    let status = if outcome.ok {
+        200
+    } else if outcome
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.code == "E-REVISION-CONFLICT")
+    {
+        409
+    } else if outcome.exit == ExitClass::UsageOrIo {
+        500
+    } else {
+        422
+    };
+    json_response(
+        status,
+        &envelope(
+            outcome.ok,
+            outcome.data,
+            &outcome.diagnostics,
+            outcome.revision.as_deref(),
+        ),
+    )
+}
+
+fn constant_time_eq(left: &str, right: &str) -> bool {
+    left.len() == right.len()
+        && left
+            .bytes()
+            .zip(right.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0
+}
+
+impl Session {
+    fn handle(&self, request: &HttpRequest, is_local: impl Fn(&str) -> bool) -> HttpResponse {
+        match request.method.as_str() {
+            "GET" => self.handle_get(request),
+            "POST" => self.handle_post(request, is_local),
+            _ => failure(405, "E-HTTP-METHOD", "method not allowed")
+                .with_header("Allow", "GET, POST"),
+        }
+    }
+
+    fn handle_get(&self, request: &HttpRequest) -> HttpResponse {
+        if let Some((content_type, content)) = viewer_assets::served_file(&request.path) {
+            return HttpResponse::new(200, content_type, content);
+        }
+        match request.path.as_str() {
+            "/api/session" => json_response(
+                200,
+                &envelope(true, json!({ "edit": self.token.is_some() }), &[], None),
+            ),
+            "/api/export" => self.export(),
+            path => match path.strip_prefix("/asset/") {
+                Some(raw) => self.asset(raw),
+                None => failure(404, "E-HTTP-NOT-FOUND", "unknown route"),
+            },
+        }
+    }
+
+    fn export(&self) -> HttpResponse {
+        let as_of = match prepare_as_of(self.as_of.as_deref()) {
+            Ok(as_of) => as_of,
+            Err(outcome) => return outcome_response(outcome),
+        };
+        match load_bundle(&self.root, &as_of) {
+            Ok(bundle) => HttpResponse::new(200, "application/x-ndjson", bundle.jsonl)
+                .with_header("X-Dall-Revision", bundle.context.revision),
+            Err(outcome) => outcome_response(outcome),
+        }
+    }
+
+    /// Serve a project file only when some asset field declares exactly it.
+    fn asset(&self, raw: &str) -> HttpResponse {
+        let not_found = || failure(404, "E-HTTP-NOT-FOUND", "unknown asset");
+        let Some(path) = http::percent_decode(raw) else {
+            return not_found();
+        };
+        let Ok(project) = workspace::load_project(&self.root, None) else {
+            return not_found();
+        };
+        if !declared_assets(&project).contains(&path) {
+            return not_found();
+        }
+        match workspace::read_under_root(&self.root, &path) {
+            // Project files are untrusted content: never let one run script on
+            // the origin that can reach the write API.
+            Some(bytes) => HttpResponse::new(200, media_type(&path), bytes).with_header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            ),
+            None => not_found(),
+        }
+    }
+
+    fn handle_post(&self, request: &HttpRequest, is_local: impl Fn(&str) -> bool) -> HttpResponse {
+        let Some(token) = &self.token else {
+            return failure(
+                404,
+                "E-HTTP-NOT-FOUND",
+                "read-only viewer: start it with `dall view --edit` to allow changes",
+            );
+        };
+        let origin = request.header("origin").or(request.header("referer"));
+        if let Some(origin) = origin {
+            let authority = origin
+                .strip_prefix("http://")
+                .and_then(|rest| rest.split('/').next());
+            if !authority.is_some_and(is_local) {
+                return failure(403, "E-HTTP-ORIGIN", "cross-origin request rejected");
+            }
+        }
+        if !request
+            .header("x-dall-token")
+            .is_some_and(|given| constant_time_eq(given, token))
+        {
+            return failure(403, "E-HTTP-TOKEN", "missing or invalid X-Dall-Token");
+        }
+        let content_type = request.header("content-type").unwrap_or("");
+        let media = content_type.split(';').next().unwrap_or("").trim();
+        if !media.eq_ignore_ascii_case("application/json") {
+            return failure(415, "E-HTTP-CONTENT-TYPE", "expected application/json");
+        }
+        match request.path.as_str() {
+            "/api/ops" => match serde_json::from_slice::<OpsBody>(&request.body) {
+                Ok(body) => self.ops(body),
+                Err(err) => failure(400, "E-HTTP-BODY", format!("invalid request body: {err}")),
+            },
+            "/api/ack" => match serde_json::from_slice::<AckBody>(&request.body) {
+                Ok(body) => self.ack(body),
+                Err(err) => failure(400, "E-HTTP-BODY", format!("invalid request body: {err}")),
+            },
+            _ => failure(404, "E-HTTP-NOT-FOUND", "unknown route"),
+        }
+    }
+
+    fn current_revision(&self) -> Option<String> {
+        workspace::load_project(&self.root, None)
+            .ok()
+            .map(|project| project_revision(&project))
+    }
+
+    fn ops(&self, body: OpsBody) -> HttpResponse {
+        if body.ops.is_empty() || body.ops.len() > MAX_BATCH {
+            return failure(
+                400,
+                "E-HTTP-BODY",
+                format!("expected between 1 and {MAX_BATCH} operations"),
+            );
+        }
+        let as_of = match prepare_as_of(self.as_of.as_deref()) {
+            Ok(as_of) => as_of,
+            Err(outcome) => return outcome_response(outcome),
+        };
+        let write = !body.dry_run;
+        let ops = json!({ "ops": body.ops }).to_string();
+        let mut outcome = apply_text(
+            &self.root,
+            &ops,
+            write,
+            Some(&body.expect_revision),
+            &as_of,
+            false,
+        );
+        if outcome.ok && write {
+            outcome.revision = self.current_revision();
+        }
+        outcome_response(outcome)
+    }
+
+    fn ack(&self, body: AckBody) -> HttpResponse {
+        if body.targets.is_empty() || body.targets.len() > MAX_BATCH {
+            return failure(
+                400,
+                "E-HTTP-BODY",
+                format!("expected between 1 and {MAX_BATCH} targets"),
+            );
+        }
+        if let Some(current) = self.current_revision() {
+            if current != body.expect_revision {
+                let message = format!(
+                    "expect_revision '{}' does not match current revision '{current}'",
+                    body.expect_revision
+                );
+                return outcome_response(Outcome::domain_failure(
+                    vec![Diagnostic::error("E-REVISION-CONFLICT", message, "")],
+                    Some(current),
+                ));
+            }
+        }
+        let request = AckRequest {
+            targets: body
+                .targets
+                .iter()
+                .map(|target| format!("{}={}", target.id, target.at))
+                .collect(),
+            at: None,
+            limit: None,
+            dry_run: body.dry_run,
+        };
+        outcome_response(ack(&self.root, &request))
+    }
+}
