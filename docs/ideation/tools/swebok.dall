@@ -1,0 +1,54 @@
+selfdoc::ideation::tool swebok {
+  _nid: n_b434db0dbb492fa0247c9f8f03e290fc
+  _hash: h1_311fc36e4891482febaedded5d5c020e
+  _ack: h2_3326574e68d98321bea06c81d593db0a
+  adopt: ```
+## Qué robar
+- **Vocabulario de áreas** para formular casos de aceptación independientes por área y evaluar sus dependencias.
+- **Documentación como actividad transversal, no como silo:** justifica modelar tipos de nodo por área (`FR`, `NFR`, `KPI`, `PROCESS`, `ADR`, `LEGAL`) en un mismo corpus.
+- **Checklist de cobertura conceptual:** sirve para justificar campos de calidad/NFR con métricas y umbrales (cruce con ISO/IEC 25010, ver @standards-req-arch).
+- **Separación de "modelos y métodos"**: los métodos formales son un área, no la base de todo (ver @formal-methods).
+```
+  avoid: ```
+## Críticas y fracasos
+- **No dice cómo evitar que la documentación mienta:** da temas y vocabulario, no mecanismos de verificación ni enforcement. La evidencia de la historia (SDD, docs-as-code, wikis) muestra que sin gate se pudre igual (@synthesis).
+- **Currículum, no práctica medida:** no es evidencia de adopción ni de efectividad; citarlo no justifica una regla.
+- **No es roadmap del producto:** los perfiles que necesiten arquitectura, calidad o procesos los pueden expresar con campos, reglas y evidencia.
+- **Riesgo de "checklist de libro":** tomar SWEBOK como plantilla de proceso lleva a ceremonia sin verificación (la crítica de "estándar = burocracia").
+```
+  description: ```
+Software Engineering Body of Knowledge, guía curricular de IEEE Computer Society. La **v4** es de octubre de 2024 (v4.0a, revisión menor, septiembre de 2025); tiene **18 knowledge areas** y sumó Arquitectura, Operaciones y Seguridad, además de incorporar Agile y DevOps. No tiene un área "documentación": la trata como actividad transversal repartida en varias áreas.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica como herramienta; como referencia, baja. |
+| Git-diff-first | No aplica. |
+| Trazabilidad dura | Ninguna por sí mismo; aporta categorías para exigirla. |
+| Cercanía | Media como **mapa de cobertura conceptual**; baja como mecanismo. |
+
+**Conclusión:** usarlo como checklist para justificar cobertura de tipos (procesos, calidad, operaciones) y vocabulario frente a otros modelos; no convertirlo en temario ni en proceso. El valor de `documentall` sigue estando en el gate, no en el índice temático.
+```
+  mechanics: ```
+## Qué prescribe
+- **18 áreas:** requisitos, arquitectura, diseño, construcción, pruebas, operación, mantenimiento, configuración, gestión de ingeniería, proceso, modelos y métodos, calidad, seguridad, práctica profesional, economía, fundamentos de computación, matemática e ingeniería.
+- **Documentación como actividad transversal:** Requisitos (elicitación, análisis, especificación, validación y gestión), Arquitectura (vistas y evaluación), Configuración (líneas base y auditorías), Calidad (medición), Modelos y métodos (métodos formales), Operaciones (despliegue y monitoreo).
+- **Naturaleza:** es un **currículum consensuado**, no un manual operativo. Dice qué debe saber un ingeniero, no qué artefacto debe existir ni cómo evitar que se pudra.
+
+### Aplicación al alcance de documentall
+
+| Eje | Documentación esperada | Caso en el plan |
+|---|---|---|
+| Requisitos | SRS con atributos y verificación | Requisitos, criterios y cobertura por perfil |
+| Arquitectura | Vistas y perspectivas | Nodos, contratos y vistas derivadas |
+| Diseño | Descripciones y racional | Decisiones con alternativas, consecuencias y vigencia |
+| Pruebas | Casos, resultados, trazabilidad | Marcadores, evidencia y veredicto explicable |
+| Configuración | Líneas base, cambios, auditoría | Git, cambios revisados, huellas y líneas base |
+| Calidad | Modelo medible | NFR y métricas tipadas por perfil |
+| Procesos / modelos | Procedimientos y notaciones | Actividades, reglas, KPIs y traspasos por perfil |
+| Operaciones | Runbooks, incidentes | Runbooks, observaciones y evidencia de ensayo |
+```
+  sources: "https://en.wikipedia.org/wiki/Software_Engineering_Body_of_Knowledge"
+  sources: "https://www.computer.org/education/bodies-of-knowledge/software-engineering"
+  title: "SWEBOK v4"
+}

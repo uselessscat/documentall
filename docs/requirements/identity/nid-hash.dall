@@ -1,0 +1,60 @@
+selfdoc::requirements::requirement id-identity {
+  _nid: n_4c677c0f38aeb60ce101933de9a762ca
+  _hash: h1_fcda2d1f87df3f941cbc4857285ea24e
+  _ack: h2_aaa5e9412667427f23894533f32588bf
+  category: constraint
+  derives_from: @inline-anti-rot
+  derives_from: @typed-documentation
+  description: ```
+Cada nodo de documento declara dos campos reservados explícitos: `_nid`, con formato `n_` más 32 hex minúsculas y generado desde el CSPRNG del sistema, y `_hash`, con formato `h1_` más 32 hex minúsculas calculado como el primer truncado a 128 bits de SHA-256 sobre la preimagen versionada `documentall:hash:v2`. `_nid` es único, obligatorio e inmutable; `_hash` cubre kind canónico, ID visible y campos no reservados ni de tipo ref, con prosa normalizada y claves ordenadas. Los escritores materializan y recalculan ambos valores en nodos creados o tocados.
+```
+  priority: must
+  status: approved
+  title: "Identidad explícita _nid y hash semántico _hash"
+  verification: test
+
+  selfdoc::requirements::ac id-identity-1 {
+    _nid: n_b2b4cd62aa45cf54b748f4429d831432
+    _hash: h1_94d2201371d32b30783c91471bb6bc44
+    description: ```
+Crear un nodo materializa un `_nid` aleatorio de 128 bits que no depende del ID visible ni del contenido, y `move`, `rename` y la edición de campos lo conservan.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-identity-2 {
+    _nid: n_489007c2af4e2bd09c9dd82b1859ebbc
+    _hash: h1_d2311c31d85b04f979f2c6dd8ec42e79
+    description: ```
+La ausencia, formato inválido o duplicado de `_nid` falla con E-NID-MISSING, E-NID-INVALID o E-NID-DUPLICATE; intentar modificarlo falla con E-NID-IMMUTABLE.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-identity-3 {
+    _nid: n_5b2995391e17a2be227715a482db9852
+    _hash: h1_b929e5a1a9f75caba9fdf8497ea97899
+    description: ```
+El `_hash` cambia al modificar un campo no relacional o el ID y no cambia al cambiar referencias, hijos, orden de campos, espacios de prosa, CRLF ni el nombre corto importado.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-identity-4 {
+    _nid: n_7ca3c09388c93ddd6ce5670dd6e303f1
+    _hash: h1_44cfbb5c45529ddbd53ef6885b8b4975
+    description: ```
+Un `_hash` ausente, mal formado o diferente del recalculado falla con E-HASH-MISSING, E-HASH-INVALID o E-HASH-MISMATCH.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-identity-5 {
+    _nid: n_4da4d4cde7b3a879787b512979f29046
+    _hash: h1_7677b165b0f6360dd5583df0ff094685
+    description: ```
+`apply` y `fmt --write` materializan y refrescan `_hash`; `create` y `rename` recalculan el hash y nunca se acepta `_hash` como campo de operación.
+```
+    status: approved
+  }
+}

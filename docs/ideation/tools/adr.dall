@@ -1,0 +1,49 @@
+selfdoc::ideation::tool adr {
+  _nid: n_2061328eed5a9af3438efbaf407ba9ac
+  _hash: h1_463855e6d4026cdc6a0c23cc02b55162
+  _ack: h2_f771f9dfb24c06135d7995b3a056ddb3
+  adopt: ```
+## Qué robar
+- **Un archivo por decisión, inmutable al aceptarse:** base de `E-ADR-IMMUTABLE`; modificar un ADR aceptado sin supersede es error.
+- **`supersedes` / `superseded_by` sin ciclos:** `supersedes` se valida sin ciclos (`E-CYCLE`) y `superseded_by` se deriva; quién reemplaza a quién se consulta por ID.
+- **Campos `status`, `context`, `decision`, `consequences`, `options`/`chosen`:** schema cerrado para el tipo `ADR`.
+- **Vistas derivadas:** `adr generate toc/graph` confirma que índice y grafo son consultas, no datos en la fuente.
+- **Contexto del ADR en `specs context`:** el agente que implementa un FR debe recibir los ADRs linkeados (p. ej. `relates: ＠ADR-CARD-2 [role: constrained_by]`).
+- **Link desde FR/proceso al ADR aceptado:** cobertura configurable ("ADR aceptado linkeado desde un FR/proceso") como regla de `trace`.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Estado "accepted" para siempre:** no hay transiciones ni verificación de que las consecuencias se cumplan; el ADR queda como foto vieja.
+- **Supersesión tácita:** se cambia la decisión en el código y nadie marca el ADR anterior; no se sabe cuál rige.
+- **Falta de lectores:** se los describe como "write-only"; "la documentación vieja es peor que no tener" ([Java Code Geeks](https://www.javacodegeeks.com/2026/05/the-reason-most-architecture-decision-records-get-written-and-never-read-is-architectural-not-cultural.html); [olmene](https://olmene.com/article/why-architecture-decision-records-rot-and-how-to-keep-them-useful)). **No hay estudio que mida lectura de ADRs:** es opinión plausible por ausencia de enforcement (@synthesis).
+- **Burocracia:** se escriben para cumplir el proceso, a veces como justificación retroactiva, y se exigen para cambios triviales.
+- **Sin cobertura ni gate:** nada falla si un ADR no se linkea, si dos ADRs se contradicen o si un ADR `accepted` nunca se implementó.
+- **Numeración y supersede manuales:** sin validación, los links `supersedes` se rompen o quedan obsoletos.
+```
+  description: ```
+Práctica de registrar cada decisión de arquitectura en un archivo corto e inmutable: **Nygard (2011)** originó el formato, **MADR** (Markdown Architectural Decision Records) lo estructuró con plantilla, **adr-tools** lo automatizó. Un ADR por decisión, versionado en Git, visible en el PR; decisiones sucesivas se reemplazan por nuevos ADRs.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto en Git y fácil de leer; sin CLI/JSON/MCP. |
+| Git-diff-first | Alta: un archivo por decisión, cambios localizados e inmutables. |
+| Trazabilidad dura | Media: si se agregan links a FR/legal y máquina de estados, alta; hoy queda en disciplina. |
+| Cercanía | Alta: el banco incluye decisiones con enlaces a obligaciones y requisitos. |
+
+**Conclusión:** el ADR es el caso donde `documentall` más agrega sobre la práctica: `status` con transiciones validadas (`E-STATUS-TRANSITION`), supersesión explícita mediante `supersedes` e inversa derivada, inmutabilidad, cobertura y entrega por `context`. Robar el formato mínimo de Nygard/MADR; evitar el "accepted para siempre" y la supersesión tácita.
+```
+  mechanics: ```
+## Mecánica
+- **Nygard:** archivo `NNNN-titulo.md` con título, **status** (`proposed`/`accepted`/`deprecated`/`superseded`), **context**, **decision**, **consequences**. La decisión es un registro histórico: no se edita; se supersede.
+- **MADR:** plantilla Markdown con frontmatter YAML (`status`, `date`, `deciders`, `consulted`, `informed`), contexto y problema, opciones consideradas con pros/cons, decisión, consecuencias (positivas/negativas), confirmación y más información. Variantes minimal/full.
+- **adr-tools:** `adr init`, `adr new`, `adr link`, `adr supersede`, `adr generate toc`, `adr generate graph`; numeración y enlaces entre decisiones.
+- **Práctica:** ~5 minutos por ADR, en el repo junto al código, visible en la revisión del PR.
+```
+  sources: "https://www.javacodegeeks.com/2026/05/the-reason-most-architecture-decision-records-get-written-and-never-read-is-architectural-not-cultural.html"
+  sources: "https://olmene.com/article/why-architecture-decision-records-rot-and-how-to-keep-them-useful"
+  sources: "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+  sources: "https://github.com/adr/madr"
+  sources: "https://github.com/npryce/adr-tools"
+  title: "ADRs (Architecture Decision Records)"
+}

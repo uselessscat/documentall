@@ -1,0 +1,52 @@
+selfdoc::ideation::tool dita {
+  _nid: n_29f6eb018aeec4273c3f7fb490e3d86f
+  _hash: h1_0dcfe94fd49b783ef89a173b0ded17a2
+  _ack: h2_fa6e23aeff6447f632b396e0e6f3a610
+  adopt: ```
+## Qué robar
+- **Tópicos tipados + mapas como composición ordenada separada del contenido**: exactamente la separación que documentall necesita entre nodos (contenido) y páginas/colecciones (vistas ordenadas). El plan prueba composición de tópicos y mapas como vistas derivadas.
+- **`keyref` (indirección)**: los IDs de referencia pueden resolverse por clave según contexto. Útil para alias y para "referencias lógicas" que cambian según el conjunto (p. ej. `＠carnet` → `ADR-CARD-2`).
+- **`conref` con validación de compatibilidad**: transcluir un fragmento solo si el tipo/contexto lo permite.
+- **Filtrado condicional**: publicar subconjuntos (por producto, audience) sin duplicar contenido. Futuro para documentall (variantes de spec).
+- **Lista de checks de completitud** (Oxygen): catálogo de validaciones de integridad que inspira el de documentall.
+- **Separación contenido/publicación**: el mismo tópico alimenta varias salidas.
+```
+  avoid: ```
+## Qué evitar
+- **XML verboso**: etiquetas por todos lados, malísimo para editar con agentes y para diffs legibles.
+- **Toolchain pesado**: DITA-OT, XSLT, Java/Ant; validación con DTD/XSD/Schematron.
+- **Resolución de keys compleja**: el key space depende del mapa raíz, del orden y del filtrado; semántica sutil y difícil de depurar.
+- **Sin formato canónico simple**: el XML se formatea pero el contenido se llena de ruido.
+- **Curva de aprendizaje alta**: especialización, dominios, mapas, subject schemes.
+```
+  description: ```
+Estándar OASIS de autoría y publicación de documentación estructurada en XML. Separa **tópicos** (unidades de contenido tipadas: concept, task, reference) de **mapas** (composición ordenada y jerárquica de tópicos). DITA-OT es el toolkit de transformación (preprocesamiento, keyref, conref, filtrado, plugins de salida).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: XML + toolchain; los agentes pueden pero el costo de tokens y errores es alto. |
+| Git-diff-first | Baja-media: XML formateado da diffs ruidosos. |
+| Trazabilidad dura | Media-alta: integridad y completitud fuertes; cobertura por tipo no es nativa. |
+| Cercanía | Media como **modelo conceptual** (tópico/mapa/keyref/conref); baja como implementación. |
+
+**Conclusión:** robar la separación tópico/mapa, la indirección por claves y el catálogo de checks; descartar XML y DITA-OT.
+```
+  mechanics: ```
+## Mecánica
+- **Tópicos tipados**: `concept`, `task`, `reference` (y especializaciones), con estructura interna (title, shortdesc, body, secciones, pasos, tablas…).
+- **Mapas**: árbol ordenado de `topicref` que referencia tópicos; el mapa es la publicación, no el contenido. Un tópico puede aparecer en varios mapas.
+- **Reuso**:
+  - `conref`/`conkeyref`: transclusión de fragmentos entre tópicos, con validación de compatibilidad de dominios/tipos.
+  - `keyref`: direccionamiento indirecto; los mapas definen claves (`keys="..."`) que se resuelven en tiempo de procesamiento según el mapa raíz (key space). La misma referencia resuelve a recursos distintos en mapas distintos.
+- **Procesamiento condicional**: atributos de perfilado (`product`, `platform`, `audience`, etc.) + `ditaval` que filtra contenido al publicar.
+- **Especialización y dominios**: se pueden definir nuevos tipos de tópicos/elementos restringiendo los existentes; los dominios declaran vocabularios.
+- **DITA-OT**: pipeline de preprocesamiento (map-reader, validación, keyref, conref, filtrado, branch filtering), luego transformaciones XSLT/plugins a HTML, PDF, etc.
+- **Validación**: DTD/XSD + Schematron; Oxygen ofrece "Validate and Check for Completeness" con decenas de checks (IDs duplicados, keys sin destino, conref inválido, links a tópicos fuera del mapa, etc.).
+```
+  sources: "https://docs.oasis-open.org/dita/v1.2/cd03/spec/archSpec/keyref.html"
+  sources: "https://docs.oasis-open.org/dita/v1.2/cd04/spec/archSpec/conref.html"
+  sources: "https://github.com/dita-ot/dita-ot/wiki/Map%E2%80%90first-pre%E2%80%90processing"
+  sources: "https://blog.oxygenxml.com/topics/validateCheckForCompletness.html"
+  title: "DITA (Darwin Information Typing Architecture)"
+}

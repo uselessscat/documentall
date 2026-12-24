@@ -1,0 +1,125 @@
+selfdoc::internal::architecture architecture {
+  _nid: n_2cb325eda903227393deec75bf475ffa
+  _hash: h1_0692441db83281d673892af0830f7469
+  _ack: h2_b305187643e3eee55877dc5d7489b488
+  debt: ```
+- operations::query sigue devolviendo serde_json::Value con claves armadas con json!; los DTO tipados por comando aún no se extrajeron a contract y query::schema_json duplica el json! de contract::profile_schema_json para no hacer depender operations de contract.
+- operations::validate conserva lógica de análisis de fuentes (incluido el cálculo de digest) aunque las lecturas de archivo y el confinamiento están en adapters::workspace.
+- operations::edit orquesta todo el flujo de apply (parseo de ops JSON, carga, aplicación en memoria, serialización canónica, validación, impacto y escritura vía adaptador); la escritura atómica está aislada en adapters::fs_store.
+- cli vive en lib.rs como módulo público para que el binario sea mínimo; podría moverse a un binario-only más adelante para reducir la API pública.
+- domain::syntax mantiene la construcción de CST con rowan; si su costo importara en producción podría feature-gatearse o reemplazarse por un parser directo al modelo conservando spans y tests.
+- domain::format serializa el modelo completo; no hay edición quirúrgica por spans (se reemplazó por edición semántica por ID y serialización canónica de archivos tocados).
+- No hay lockfile (el anti-rot es _ack inline sobre h2_), alias de renombre ni fragmentos; la reutilización se hace con composición + y namespaces/imports, y la autoridad de revisión queda en Git/CI (Tier 1).
+- El proyecto es un único crate y no usa workspace/Salsa: no hay consultas incrementales ni estado mutable compartido que lo justifiquen.
+```
+  description: ```
+documentall es un único crate Rust organizado en capas limpias/hexagonales por módulos concretos, sin traits o puertos especulativos. El núcleo puro de dominio queda separado de las operaciones, la infraestructura de E/S, el contrato de salida, la orquestación de casos de uso, el adaptador de entrada CLI y el visor derivado del export. La separación se realiza por carpetas y funciones, de modo que extraer crates más adelante no obligue a acoplar hoy la API pública.
+```
+  rules: ```
+Flujo de dependencias permitido de dentro hacia fuera:
+- domain <- operations, adapters, contract, app, cli; domain no importa operations, adapters, contract, app, cli, std::fs ni serde_json.
+- operations -> domain + adapters mínimos; no realiza E/S directa con std::fs ni std::path: validate consulta assets/snapshots/digests y fechas a través de adapters::workspace y adapters::clock, y edit/ack/fmt escriben a través de adapters::fs_store.
+- adapters -> domain; no depende de operations, app, contract ni cli.
+- contract -> domain; no imprime decisiones de negocio ni parsea argumentos, solo serializa envelope, diagnósticos y schema.
+- app -> operations + adapters + domain + contract; no imprime ni parsea argv y devuelve Outcome con ok, data, diagnostics, revision, ExitClass y detalle opcional para errores planos.
+- cli -> app + contract + domain::model; es el único lugar que imprime, lee argv/entorno y traduce ExitClass a los códigos 0/1/2.
+- viewer -> operations (export documentall.export/v1); el visor solo consume el export y nunca envía texto .dall.
+El grafo de dependencias entre módulos es acíclico y la separación usa módulos y funciones concretas en lugar de puertos especulativos.
+```
+  status: active
+  title: "Arquitectura interna de documentall"
+
+  selfdoc::internal::module domain {
+    _nid: n_7879ebe1f3f8a5d899b509e87ca848c7
+    _hash: h1_be3ee066e2a621cdc48c2ddc52fda56e
+    _ack: h2_7d8dff3cea035095c1804763578bece7
+    layer: domain
+    path: "src/domain/"
+    responsibility: ```
+Núcleo puro de documentall, sin E/S ni CLI. Contiene model (Span, Severity, Diagnostic, Node, Field, Value), identity (_nid/_hash explícitos, preimagen documentall:hash:v2, h2_ derivado documentall:subtree:v1, helpers de _ack y _flag, validación de formato, generación CSPRNG y materialización), format (serializador canónico único desde el modelo), profile (Profile/TypeDef/FieldDef/CoverageRule, config TOML mínima, meta-esquemas _type/_field/_coverage, resolución de imports, composición y stdlib embebida en domain/stdlib) y syntax (lexer logos con token ::, parser estricto con CST lossless de rowan y spans exactos). No importa capas externas, std::fs ni serde_json; getrandom se usa solo para generar _nid.
+```
+    title: "Módulo domain"
+  }
+
+  selfdoc::internal::module operations {
+    _nid: n_6758683f98db23cd3456cec5c9f94bd9
+    _hash: h1_c91d419c1d001f020a98f7320c397c96
+    _ack: h2_cc641bf5759695450d84c43a1fd5fa50
+    dependencies: @domain
+    dependencies: @adapters
+    layer: operations
+    path: "src/operations/"
+    responsibility: ```
+Casos de uso y operaciones de dominio. validate (validación semántica, identidad/hashes, _ack, cobertura y fuentes), query (get/refs/impact/context/trace/sources/check summary; expone subtree_hash, ack, ack_status y needs_ack), edit (apply_ops: operaciones semánticas por ID sobre el modelo, recomputación de hashes, serialización canónica, validación y escritura; nunca toca _ack y reporta stale_acks/ack_needed), ack (índice de acknowledgements h2_ por nodo, obligatoriedad, estado ok/stale/missing y escritura atómica de _ack con límite configurable), export (documentall.export/v1 determinista y tabla de roles inversos de la stdlib), change (PlannedChange con bytes exactos de un cambio preparado, precondiciones y persistencia) y fmt (plan de formato canónico de documentos y definiciones, diff y escritura). No hace E/S directa: usa adapters::workspace, adapters::clock y adapters::fs_store.
+```
+    title: "Módulo operations"
+  }
+
+  selfdoc::internal::module adapters {
+    _nid: n_9d70dabb102abaceb80d0eec7137d31c
+    _hash: h1_6ac21a2ed109feb6224b20eb1bf2137a
+    _ack: h2_aabd627c1b8c1858ee27a2a69c2ee2e4
+    dependencies: @domain
+    layer: adapters
+    path: "src/adapters/"
+    responsibility: ```
+Infraestructura concreta de salida. workspace (escaneo de todos los .dall sin carpeta reservada, LoadedFile/LoadedProject, load_project/load_profile, clasificación por kind raíz, resolución de kinds e imports, confinamiento de rutas y project_revision sobre documentall.toml más definiciones y documentos), fs_store (escritura atómica multiarchivo, backups/rollback, permisos, safe_relative y confinamiento de --ops/stdin), clock (validación YYYY-MM-DD, today_utc, civil_from_days y --as-of efectivo), http (servidor HTTP de loopback con tiny_http: Host, límite de cuerpo, cabeceras de seguridad y apertura del navegador) y viewer_assets (build del visor embebido con include_str! de viewer/dist).
+```
+    title: "Módulo adapters"
+  }
+
+  selfdoc::internal::module contract {
+    _nid: n_dbd1ee732eb07c31876c2548f0e7ebe7
+    _hash: h1_108521ca8d8e74d9ca9f84c792cca750
+    _ack: h2_5da32828fc9ac484af3794412701fb98
+    dependencies: @domain
+    layer: contract
+    path: "src/contract/"
+    responsibility: ```
+Contrato de salida legible por máquina. Define el envelope ok/version/revision/data/diagnostics, output_json, el formato estable de diagnósticos y el schema del perfil. Serializa la salida uniforme para la CLI y otros consumidores; no imprime decisiones de negocio ni parsea argumentos.
+```
+    title: "Módulo contract"
+  }
+
+  selfdoc::internal::module app {
+    _nid: n_05dc5e47244d7b21950c39c13bcafbb7
+    _hash: h1_663a547e261b15b332ec8d01ba741200
+    _ack: h2_6a14d7633b790fdcb89725e8a793fd85
+    dependencies: @domain
+    dependencies: @operations
+    dependencies: @adapters
+    dependencies: @contract
+    layer: app
+    path: "src/app/"
+    responsibility: ```
+Orquestación de casos de uso por ámbito y fachada plana de re-exports. policy concentra Outcome, ExitClass y ExitPolicy (bloqueo de lectura, exit codes y promoción de warnings a error con --strict); read, validation, sources, profile, edit, ack, fmt, export y view separan cada ámbito; proposals gestiona propuestas previsualizadas en memoria (caducidad, límites y resultado de las ya confirmadas); view traduce HTTP a los mismos casos de uso que apply y ack sin lógica de edición propia. No imprime ni parsea argv; devuelve Outcome con ok, data, diagnostics, revision, ExitClass y detalle opcional.
+```
+    title: "Módulo app"
+  }
+
+  selfdoc::internal::module cli-layer {
+    _nid: n_bd2af5b7d63afd3b4494799efa04bcf4
+    _hash: h1_0879244df5f931f7403db0e8e3560b61
+    dependencies: @app
+    dependencies: @contract
+    dependencies: @domain
+    layer: cli
+    path: "src/cli/"
+    responsibility: ```
+Adaptador de entrada de la CLI. mod.rs configura los argumentos, despacha a app y fija el exit 0/1/2; args.rs define los subcomandos clap y la plantilla de ayuda; errors.rs maneja errores de uso/E/S y de parseo; render.rs produce las vistas humanas de nodos y referencias; output.rs elige JSON frente a humano y traduce ExitClass a código de salida. Es el único lugar que imprime, lee argv/entorno y traduce ExitClass; el binario main.rs solo llama a documentall::cli::run().
+```
+    title: "Módulo cli"
+  }
+
+  selfdoc::internal::module viewer {
+    _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
+    _hash: h1_7eb3f01939164b2cb41afdede9e3fbc5
+    dependencies: @operations
+    layer: viewer
+    path: "viewer/"
+    responsibility: ```
+Visor y editor local (Svelte 5 + TypeScript + Vite) embebido en el binario; solo consume el export documentall.export/v1 y nunca envía texto .dall. src/lib concentra la lógica sin DOM (export, búsqueda, filtros, grafo, edición); src/components y src/views contienen la interfaz; src/lib/session mantiene el modelo publicado y su actualización desde /api/model; src/lib/editing gestiona borradores, propuesta y confirmación. tests/unit y tests/e2e (Vitest y Playwright contra el binario real) cubren la interfaz, y dist/ se commitea y se embebe con include_str!.
+```
+    title: "Módulo viewer"
+  }
+}

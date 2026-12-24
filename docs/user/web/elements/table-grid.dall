@@ -1,0 +1,14 @@
+selfdoc::user::web::element table-grid {
+  _nid: n_f6b07e9cf30275e4ca7bb80adde23e82
+  _hash: h1_0e804228ab5fb8a1e837197387cb5a22
+  _ack: h2_ef5fbb4ba002980c786a1f8e671c2c08
+  description: ```
+Tabla de todos los nodos que pasan los filtros, paginada de a 120. Con un solo tipo seleccionado las columnas son los campos del perfil; con varios usa columnas compartidas y añade estado de ack, fuente y atención cuando aportan información.
+```
+  interaction: ```
+Las cabeceras ordenan ascendente, descendente y luego dejan de ordenar; los IDs y referencias abren el nodo. Show more agrega la página siguiente.
+```
+  kind: list
+  location: "Cuerpo de la vista Table."
+  title: "Tabla de nodos"
+}

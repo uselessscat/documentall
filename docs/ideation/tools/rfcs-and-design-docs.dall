@@ -1,0 +1,51 @@
+selfdoc::ideation::tool rfcs-and-design-docs {
+  _nid: n_a7401d2f455a87872f9241886f6b11e6
+  _hash: h1_328a23e16a886989beb78a83500b732d
+  _ack: h2_29d2422bf92af8a4a62fc1e3a61747a7
+  adopt: ```
+## Qué robar
+- **Estado explícito y transiciones** (Oxide/Rust): estados validados, `supersedes`/`superseded_by`, inmutabilidad al publicar. En `documentall`: máquina de estados + `E-ADR-IMMUTABLE` + `E-CYCLE`.
+- **Registro del porqué, no solo del qué:** alternativas (`options`) y la elegida (`chosen`) con racional, consecuencias y trade-offs. Es un ADR extendido.
+- **Narrativa para revisión humana:** prosa ordenada por ID, legible, con secciones claras; el humano revisa el diff, no navega una UI.
+- **Revisión por pares antes de codificar:** útil para decisiones grandes; no obligatoria para todo (selectividad).
+- **Numeración y relación entre documentos:** `RFD-N`/`RFC-N` con vínculo a la decisión que reemplaza; IDs estables.
+- **El RFC no es la spec:** es registro histórico; la spec viva es el contrato con IDs, links y gate (plan).
+```
+  avoid: ```
+## Críticas y fracasos
+- **Foro cronológico y ruidoso:** "es imposible saber leyendo un RFC aceptado si se implementó o se estabilizó"; 54 RFC abiertos de 2020 o antes ([Cameron 2022](https://www.ncameron.org/blog/the-problem-with-rfcs)).
+- **Costo y burocracia:** el proceso es "mucho esfuerzo de escribir, gestionar, leer en detalle"; incentiva diseño excesivo o 80/20 sin seguimiento; se exigen design docs hasta para fixes triviales ([Ruzora](https://www.ruzora.com/blog/design-docs-and-rfcs-writing-before-code)).
+- **Justificación retroactiva:** el design doc se escribe después de decidir o para justificar lo ya hecho; "ofuscan, no iluminan... crean anti-documentación" ([HN 13274064](https://news.ycombinator.com/item?id=13274064)); "no todas las alternativas se presentan" ([HN 40282727](https://news.ycombinator.com/item?id=40282727)).
+- **Envejecen con el código:** nadie los relee; un RFC aceptado puede contradecir el sistema actual y no hay mecanismo que lo marque.
+- **No hay enforcement:** el estado "accepted" no garantiza que se haya implementado ni que siga siendo cierto.
+```
+  description: ```
+Formatos para proponer, discutir y registrar decisiones técnicas antes de implementar: **IETF RFC**, **Python PEP**, **Rust RFC**, **Oxide RFD** (Requests for Discussion), **design docs de Google** y **Amazon narratives** (PR/FAQ, six-pager). Son documentos históricos de decisión, no especificaciones vivas.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto, pero proceso humano y foro; sin CLI/MCP. |
+| Git-diff-first | Alta: Markdown en el repo, cambios localizados. |
+| Trazabilidad dura | Baja-media: estado y vínculos manuales; sin cobertura ni revisión por hash. |
+| Cercanía | Media como **modelo de decisión y estados**; baja como spec viva. |
+
+**Conclusión:** robar la máquina de estados validada, el registro de alternativas y la narrativa; evitar el proceso ceremonial y la expectativa de que un RFC/documento reemplace a la spec. En `documentall`: `ADR` con `options`/`chosen`, `status` con transiciones, `supersedes` obligatorio y consulta por `context`.
+```
+  mechanics: ```
+## Mecánica
+- **RFC/PEP:** propuesta + discusión + estado (draft/accepted/final/rejected); número y archivo perpetuo; las revisiones quedan en el proceso, no en el documento.
+- **Rust RFC:** PR al repo `rfcs`, discusión en el tracker, estados y `tracking-issue`; el RFC aceptado no es la spec final.
+- **Oxide RFD** ([RFD 1](https://oxide.computer/blog/rfd-1-requests-for-discussion)): metadata, estados explícitos (*prediscussion*, *ideation*, *discussion*, *published*, *committed*, *abandoned*), numeración, autor y relaciones.
+- **Google design docs** ([Ubl](https://www.industrialempathy.com/posts/design-docs-at-google)): documento informal de 10–20 páginas sobre decisión técnica y trade-offs, revisado por pares senior antes de codificar.
+- **Amazon narratives:** prosa narrativa con foco en el lector (PR/FAQ, six-pager), se lee en reunión en vez de slides; obliga a pensar la historia completa.
+- **Design doc:** contexto, goals/non-goals, alternativas consideradas, diseño propuesto, riesgos, preguntas abiertas.
+```
+  sources: "https://oxide.computer/blog/rfd-1-requests-for-discussion"
+  sources: "https://www.industrialempathy.com/posts/design-docs-at-google"
+  sources: "https://www.ncameron.org/blog/the-problem-with-rfcs"
+  sources: "https://www.ruzora.com/blog/design-docs-and-rfcs-writing-before-code"
+  sources: "https://news.ycombinator.com/item?id=13274064"
+  sources: "https://news.ycombinator.com/item?id=40282727"
+  title: "RFCs y design docs (IETF, PEP, Rust RFC, Oxide RFD, Google, Amazon)"
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LAYERS, type Layer } from "../lib/elements";
+  import { LAYERS, type Layer } from "../lib/model/ids";
 
   let { layers = $bindable() }: { layers: ReadonlySet<Layer> } = $props();
 

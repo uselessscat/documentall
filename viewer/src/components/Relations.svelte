@@ -1,57 +1,20 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { kindLabel, summary } from "../lib/bundle";
-  import type { ModelNode, Relation } from "../lib/types";
+  import { summary } from "../lib/model/nodes";
+  import type { ModelNode } from "../lib/model/types";
+  import { backlinks, references, type RelationGroup } from "../lib/presentation/node";
   import RefLink from "./RefLink.svelte";
 
   let { node, model }: { node: ModelNode; model: Model } = $props();
 
-  interface Group {
-    label: string;
-    hint: string;
-    ids: string[];
-  }
-
-  function group(relations: Relation[], describe: (relation: Relation) => Omit<Group, "ids">, end: "from" | "to") {
-    const groups = new Map<string, Group>();
-    for (const relation of relations) {
-      const { label, hint } = describe(relation);
-      const key = JSON.stringify([label, hint]);
-      const current = groups.get(key) ?? { label, hint, ids: [] };
-      current.ids.push(relation[end]);
-      groups.set(key, current);
-    }
-    return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label));
-  }
-
-  const written = (relation: Relation) =>
-    relation.role ? `${relation.field} as ${relation.role}` : relation.field;
-  const outgoing = $derived(
-    group(
-      model.outgoing.get(node.id) ?? [],
-      (relation) => ({ label: relation.role ?? relation.field, hint: relation.role ? relation.field : "" }),
-      "to",
-    ),
-  );
-  const incoming = $derived(
-    group(
-      model.incoming.get(node.id) ?? [],
-      (relation) => {
-        const kind = model.byId.get(relation.from)?.kind ?? "";
-        const from = kindLabel(model.profile, kind);
-        return relation.inverse_role
-          ? { label: relation.inverse_role, hint: `${from} · ${written(relation)}` }
-          : { label: `${written(relation)} (incoming)`, hint: from };
-      },
-      "from",
-    ),
-  );
+  const outgoing = $derived(references(model, node.id));
+  const incoming = $derived(backlinks(model, node.id));
   const mentions = $derived([
     ...new Set((model.mentionedBy.get(node.id) ?? []).map((mention) => mention.from)),
   ]);
 </script>
 
-{#snippet list(groups: Group[])}
+{#snippet list(groups: RelationGroup[])}
   {#each groups as { label, hint, ids } (label + hint)}
     <div class="relation-group">
       <h4>{label.replaceAll("_", " ")} {#if hint}<span class="muted">{hint}</span>{/if}</h4>

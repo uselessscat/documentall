@@ -1,0 +1,16 @@
+selfdoc::user::web::state empty-model {
+  _nid: n_29cf6213f05d877ed7c78f99d52fc697
+  _hash: h1_e9ce37d873f004a961a7a1f3c5a27b99
+  _ack: h2_862c082cd3defcd2f2f78249101c0adb
+  description: ```
+Estado cuando el modelo no tiene nodos que mostrar: la tabla queda sin filas, Explore puede ofrecer tipos y carpetas, Traceability sin nodos traza de tipo a tipo y Coverage indica que el perfil no declara reglas cuando es el caso.
+```
+  kind: empty
+  recovery: ```
+Crear el primer nodo con `dall apply` o New document en modo edición, o revisar que el proyecto y el perfil cargados sean los esperados.
+```
+  title: "Modelo vacío"
+  trigger: ```
+El export válido contiene conteo de nodos cero o la vista concreta no tiene elementos que mostrar.
+```
+}

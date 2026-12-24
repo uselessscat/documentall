@@ -1,0 +1,29 @@
+selfdoc::user::cli fmt {
+  _nid: n_5514033ed71a1db936b7dc2328fd4665
+  _hash: h1_e26c537d606412d9fd0f807086bf18a2
+  arguments: "paths: archivos o directorios relativos a la raíz; si se omiten, se procesa todo el proyecto."
+  command: "fmt"
+  description: ```
+Exige exactamente uno de `--check` o `--write` (ambos o ninguno es error de uso). Valida primero el proyecto: los errores de validación bloquean el formateo. `--check` devuelve `mode`, `changed_files`, `diff` y `written: false`, sin tocar archivos. `--write` reescribe con archivo temporal, `sync_all` y rename, preservando permisos, y devuelve los archivos cambiados y el diff. Formatea tanto documentos como definiciones de perfil. Códigos de salida: 0 todo canónico o escrito; 1 archivos no canónicos en `--check` o errores de validación; 2 uso o E/S.
+```
+  examples: ````
+Verificar el formato canónico de todo el proyecto:
+
+```bash
+dall --root docs-dall fmt --check --json
+```
+````
+  examples: ````
+Reescribir solo lo no canónico:
+
+```bash
+dall --root docs-dall fmt --write --json
+```
+````
+  options: "--check: verifica sin escribir y falla con `E-FMT-NONCANONICAL` si algo no es canónico."
+  options: "--write: valida y reescribe atómicamente solo los archivos no canónicos."
+  options: "--json: emite el sobre JSON uniforme."
+  options: "--strict: promueve los warnings de validación a errores."
+  title: "Comando fmt"
+  usage: "dall fmt --check|--write [paths...]"
+}

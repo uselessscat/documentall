@@ -1,0 +1,20 @@
+selfdoc::user::web::action edit-field {
+  _nid: n_6a027fd9282c1f41051a86355516815d
+  _hash: h1_03ca5ba76bfcf212fd034f5f171b1645
+  _ack: h2_65b2e3f013ff4015b809f77f2f091eb5
+  description: ```
+Abre el panel de edición del nodo y prepara operaciones semánticas `set`, `add` o `remove` según el perfil, sin editar texto `.dall`.
+```
+  effect: ```
+Al pedir Preview changes se envía un `dry_run` al motor; el diálogo muestra el diff canónico, diagnósticos, impacto y acknowledgements pendientes. Al confirmar se escriben exactamente los bytes previsualizados y el panel se cierra.
+```
+  failure: ```
+El motor puede rechazar con diagnósticos; si el archivo cambió en disco y colisiona con el borrador se muestran los dos valores y hay que elegir uno antes de previsualizar. Una colisión de revisión invalida la vista previa y exige reintentar.
+```
+  input: ```
+Valores de campos del tipo; los campos repetidos se editan como una unidad y las referencias usan un selector filtrado por tipo y rol destino. Los campos obligatorios no pueden quedar vacíos.
+```
+  title: "Editar campos del nodo"
+  trigger: "Clic en Edit fields en la barra de acciones de la tarjeta."
+  where: "Tarjeta de nodo en modo edición."
+}

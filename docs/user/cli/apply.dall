@@ -1,0 +1,35 @@
+selfdoc::user::cli apply {
+  _nid: n_2043e898aa41421e0dce14c675abd441
+  _hash: h1_1e2fa4e2222ac58e7c13db762eea8b48
+  arguments: "Sin argumentos posicionales; las operaciones llegan por JSON desde stdin o desde `--ops`."
+  command: "apply"
+  description: ```
+Aplica operaciones semánticas por ID sobre el modelo: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag` y `delete`. El JSON de entrada es estricto (`deny_unknown_fields`) y admite `ops` y `expect_revision` opcional. Aplica todo en memoria, recalcula `_hash` en nodos tocados o creados, valida el candidato completo y devuelve `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks` y `ack_needed`. Nunca escribe `_ack`: los acuses se registran después con `dall ack`. Códigos de salida: 0 éxito; 1 candidato inválido o `E-REVISION-CONFLICT` (sin escribir); 2 uso o E/S, incluido un `--ops` fuera de la raíz.
+```
+  examples: ````
+Previsualizar un cambio antes de escribirlo:
+
+```bash
+dall --root docs-dall apply --dry-run --ops - --json <<'EOF'
+{"ops":[{"op":"set","id":"project","field":"title","value":{"kind":"string","value":"Configuración"}}]}
+EOF
+```
+````
+  examples: ````
+Aplicar un cambio y luego revisar acuses pendientes:
+
+```bash
+dall --root docs-dall apply --write --ops ops.json --json
+dall --root docs-dall check --strict --json
+```
+````
+  options: "--dry-run: simula las operaciones y muestra el diff sin escribir ni crear directorios."
+  options: "--write: aplica los cambios de forma atómica con rollback si algo falla."
+  options: "--ops FILE|-: archivo JSON de operaciones relativo a la raíz, o `-` para stdin (valor por defecto)."
+  options: "--expect-revision HASH: rechaza con `E-REVISION-CONFLICT` si el proyecto cambió desde esa revisión."
+  options: "--as-of YYYY-MM-DD: fecha de referencia para fuentes externas."
+  options: "--json: emite el sobre JSON uniforme."
+  options: "--strict: falla sin escribir si queda algún warning, incluidos acuses pendientes."
+  title: "Comando apply"
+  usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH] [--as-of DATE]"
+}

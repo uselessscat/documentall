@@ -1,0 +1,19 @@
+selfdoc::user::web::navigation transition-to-traceability {
+  _nid: n_ef031a8e674e80b0b168dc979db2da62
+  _hash: h1_06598fb03473c286662fe0bf5bc00398
+  description: ```
+Cambiar a la vista Traceability conserva el modelo y abre el espacio de traza con los parámetros de inicio que ya existan en el hash. Sin `from`, elige como inicio el nodo mejor conectado; el seguimiento de la cadena queda en la URL.
+```
+  fallback: @explore
+  from: @explore
+  path: "Explore"
+  path: "Barra de vistas"
+  path: "Traceability"
+  title: "Ir de Explore a Traceability"
+  to: @traceability
+  trigger: "Clic en el enlace Traceability de la navegación."
+  url_behavior: ```
+El hash pasa a `#/view/trace`; si antes había un nodo abierto no se arrastra como `from` automáticamente, se usa el inicio por defecto y luego se puede elegir From en la barra de herramientas.
+```
+  via: @switch-view
+}

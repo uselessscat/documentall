@@ -1,0 +1,50 @@
+selfdoc::requirements::requirement lang-syntax {
+  _nid: n_8d764157c2169e6425bc62e29450994b
+  _hash: h1_0a67104e636120383d4d290036898701
+  _ack: h2_23822975e0b88acbb8e9013735cdb6e4
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+Un archivo .dall se compone de imports `use` opcionales seguidos de uno o más agregados `kind ID { ... }`. Cada campo ocupa una línea `clave: valor` y admite cadena entre comillas con escapes `\"` y `\\`, escalar desnudo, referencia interna con rol opcional o prosa literal en valla de backticks. Las colecciones repiten la clave en orden de archivo. El parser es estricto: ante el primer error de sintaxis informa ubicación exacta y no devuelve un modelo parcial; no existen comentarios ni recuperación.
+```
+  priority: must
+  status: approved
+  title: "Sintaxis estricta de archivos .dall"
+  verification: test
+
+  selfdoc::requirements::ac lang-syntax-1 {
+    _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
+    _hash: h1_b5918e1c0cdb4ddad139e43a6949f1ba
+    description: ```
+Los archivos se decodifican como UTF-8 sin BOM, aceptan LF o CRLF y normalizan el modelo a LF.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-syntax-2 {
+    _nid: n_057522681ea4cf20cc154724a82f47c6
+    _hash: h1_c244e9307ba428999d270c6ef91708ee
+    description: ```
+Un error de sintaxis, BOM inicial, encoding inválido o profundidad excedida produce un diagnóstico con archivo, línea y columna, y la carga falla sin modelo parcial.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-syntax-3 {
+    _nid: n_e971988ce611b100a2f1764334c69176
+    _hash: h1_cf425c1b23d953e3b21aedee905c77d6
+    description: ```
+Los valores respetan su forma léxica: cadenas con solo `\"` y `\\`, escalares desnudos sin `:`, referencias sin `::` y prosa con cierre en columna 0 de longitud suficiente.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-syntax-4 {
+    _nid: n_420e8200cf3bd36fb314f6e316480279
+    _hash: h1_7a745ef5ca18488dd873b048a5fe7a1a
+    description: ```
+Solo se aceptan nombres reservados conocidos (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`); cualquier otro nombre con prefijo `_` falla con E-RESERVED-NAME.
+```
+    status: approved
+  }
+}

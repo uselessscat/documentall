@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { summary } from "../lib/bundle";
-  import type { ModelNode } from "../lib/types";
+  import { summary } from "../lib/model/nodes";
+  import type { ModelNode } from "../lib/model/types";
 
   let {
     model,

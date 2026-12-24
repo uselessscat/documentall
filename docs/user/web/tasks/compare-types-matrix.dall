@@ -1,0 +1,75 @@
+selfdoc::user::web::task compare-types-matrix {
+  _nid: n_d30478de5b94ca6eb30b4650d5e184a8
+  _hash: h1_a34f2c820e4973176735bd7227b67eed
+  _ack: h2_b10da12ce90a9f80f8df9e89d7df98ab
+  goal: ```
+Ver qué proporción de nodos de un tipo enlaza con otro tipo y abrir el detalle de una celda para distinguir los nodos vinculados de los que no lo están.
+```
+  prerequisites: ```
+Tener un modelo con relaciones tipadas entre nodos de al menos dos tipos y el visor abierto.
+```
+  related: @explore-node
+  related: @follow-traceability
+  result: ```
+La celda elegida queda seleccionada y el panel de detalle muestra la proporción, el rol o campo de los vínculos, los pares vinculados y los nodos sin vínculo, todos enlazables.
+```
+  start: @matrix
+  title: "Comparar tipos en la matriz"
+  troubleshooting: ```
+Una celda vacía significa que no existe ningún vínculo de ese par de tipos en la dirección fila a columna. Si hay más de 100 elementos en una lista, el detalle avisa cuántos más hay sin mostrar.
+```
+
+  selfdoc::user::web::step matrix-open-view {
+    _nid: n_19d5718d43ad470b583cae7433bca97e
+    _hash: h1_be69d7396ae55252c5cf9c7b671e28ff
+    action: @switch-view
+    expected: ```
+La matriz muestra filas y columnas de tipos con porcentajes en las celdas que tienen vínculo.
+```
+    instruction: "Elegí Matrix en la barra de vistas."
+    screen: @matrix
+  }
+
+  selfdoc::user::web::step matrix-select-cell {
+    _nid: n_698ef006e7afc7b4b5f1548cea7724e3
+    _hash: h1_5a257a5d5181c2f2adbd94598fc2e9e5
+    action: @select-matrix-cell
+    expected: ```
+El detalle se abre a la derecha con `from` y `to` en el hash, la proporción de vinculados y los nombres de los campos o roles.
+```
+    instruction: "Hacé clic en una celda con porcentaje."
+    screen: @matrix
+  }
+
+  selfdoc::user::web::step matrix-review-detail {
+    _nid: n_8d806a441666d22947f5c8fd2ba790ad
+    _hash: h1_b02a5f758326b8030c85a795e03ec8f1
+    expected: ```
+Cada nodo de las listas es un enlace navegable y el detalle separa origen sin vínculo, destino no referenciado y pares vinculados.
+```
+    instruction: "Leé las listas de nodos vinculados y de nodos sin el vínculo."
+    screen: @matrix
+  }
+
+  selfdoc::user::web::step matrix-open-node {
+    _nid: n_bb5358b147bf1ad0ead37715dbca9f96
+    _hash: h1_d9bb2c426f2e35c7db7e54cab47e6534
+    action: @open
+    expected: ```
+El hash pasa a `#/n/<ID>` y la tarjeta se abre en Explore con sus relaciones visibles.
+```
+    instruction: "Hacé clic en un nodo del detalle para inspeccionarlo."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step matrix-close {
+    _nid: n_c846ffcf36452d0e9f1ddc877cac76f0
+    _hash: h1_f84258411aaf6582e491966b081b4bb3
+    action: @select-matrix-cell
+    expected: ```
+El panel lateral se cierra, la matriz ocupa todo el ancho y `from` y `to` desaparecen del hash.
+```
+    instruction: "Para cerrar el detalle, volvé a pulsar la misma celda o su botón ×."
+    screen: @matrix
+  }
+}

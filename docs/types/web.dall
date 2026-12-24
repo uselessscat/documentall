@@ -1,0 +1,330 @@
+_type selfdoc::user::web::manual {
+  label: "Web UI manual"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field audience {
+    kind: prose
+  }
+
+  _field prerequisites {
+    kind: prose
+  }
+
+  _field entry {
+    kind: ref
+    target: selfdoc::user::web::screen
+  }
+
+  _field screens {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::screen
+  }
+
+  _field tasks {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::task
+  }
+}
+
+_type selfdoc::user::web::screen {
+  label: "Screen"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field purpose {
+    kind: prose
+    required: true
+  }
+
+  _field route {
+    kind: string
+  }
+
+  _field access {
+    kind: prose
+  }
+
+  _field layout {
+    kind: prose
+  }
+
+  _field primary_action {
+    kind: ref
+    target: selfdoc::user::web::action
+  }
+
+  _field actions {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::action
+  }
+
+  _field elements {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::element
+  }
+
+  _field states {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::state
+  }
+
+  _field accessibility {
+    kind: prose
+  }
+
+  _field responsive {
+    kind: prose
+  }
+}
+
+_type selfdoc::user::web::action {
+  label: "UI action"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field trigger {
+    kind: string
+  }
+
+  _field where {
+    kind: string
+  }
+
+  _field input {
+    kind: prose
+  }
+
+  _field effect {
+    kind: prose
+  }
+
+  _field failure {
+    kind: prose
+  }
+
+  _field shortcuts {
+    kind: string
+    many: true
+  }
+}
+
+_type selfdoc::user::web::navigation {
+  label: "Navigation path"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+  }
+
+  _field from {
+    kind: ref
+    required: true
+    target: selfdoc::user::web::screen
+  }
+
+  _field via {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::action
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: selfdoc::user::web::screen
+  }
+
+  _field path {
+    kind: string
+    many: true
+  }
+
+  _field trigger {
+    kind: string
+  }
+
+  _field failure {
+    kind: prose
+  }
+
+  _field fallback {
+    kind: ref
+    target: selfdoc::user::web::screen
+  }
+
+  _field url_behavior {
+    kind: prose
+  }
+}
+
+_type selfdoc::user::web::element {
+  label: "UI element"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field kind {
+    kind: enum
+    required: true
+    values: button
+    values: link
+    values: menu
+    values: tab
+    values: field
+    values: filter
+    values: list
+    values: card
+    values: graph
+    values: panel
+    values: dialog
+    values: toggle
+    values: label
+    values: other
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field location {
+    kind: string
+  }
+
+  _field interaction {
+    kind: prose
+  }
+
+  _field shortcuts {
+    kind: string
+    many: true
+  }
+}
+
+_type selfdoc::user::web::state {
+  label: "UI state"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field kind {
+    kind: enum
+    required: true
+    values: empty
+    values: loading
+    values: ready
+    values: filtered
+    values: no_results
+    values: error
+    values: success
+    values: disabled
+    values: other
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field trigger {
+    kind: prose
+  }
+
+  _field recovery {
+    kind: prose
+  }
+}
+
+_type selfdoc::user::web::task {
+  child: selfdoc::user::web::step
+  label: "User task"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field goal {
+    kind: prose
+    required: true
+  }
+
+  _field prerequisites {
+    kind: prose
+  }
+
+  _field start {
+    kind: ref
+    target: selfdoc::user::web::screen
+  }
+
+  _field result {
+    kind: prose
+  }
+
+  _field troubleshooting {
+    kind: prose
+  }
+
+  _field related {
+    kind: ref
+    many: true
+    target: selfdoc::user::web::task
+  }
+}
+
+_type selfdoc::user::web::step {
+  label: "Task step"
+
+  _field instruction {
+    kind: string
+    required: true
+  }
+
+  _field screen {
+    kind: ref
+    target: selfdoc::user::web::screen
+  }
+
+  _field action {
+    kind: ref
+    target: selfdoc::user::web::action
+  }
+
+  _field expected {
+    kind: prose
+  }
+}

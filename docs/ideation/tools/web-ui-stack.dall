@@ -1,0 +1,50 @@
+selfdoc::ideation::tool web-ui-stack {
+  _nid: n_5bab8c0394e957c51e8581a584c70f7f
+  _hash: h1_7ddf782b845036d9fb734a52b128aa7d
+  adopt: ```
+## Qué robar
+- **Runtime chico y compilado**: apropiado para un visor embebido en un binario Rust y para HTML offline.
+- **Un solo código fuente, dos salidas**: build con assets para `dall view` y build single-file para `dall export --html`.
+- **Hash routing + datos inline**: única combinación confiable para abrir un SPA con doble clic sin servidor.
+- **Dev con Vite, producción sin Node**: Node solo en desarrollo/CI; el usuario final recibe binario o HTML.
+- **CSS propio y pocas dependencias**: menos supply chain y mejor control de densidad de información.
+```
+  avoid: ```
+## Qué evitar
+- **Node como requisito de build/instalación**: `cargo install` no debe invocar npm; el `dist` se commitea o se construye en CI.
+- **`dist` sin verificación**: commitear el build sin un job que reconstruya y compare introduce drift silencioso.
+- **Dependencias de CDN, fuentes remotas o telemetría**: rompen offline y la CSP.
+- **Kits de UI pesados** para formularios/tablas densas: sobran; el visor necesita control fino.
+- **Depender de `fetch` a JSON relativo en `file://`**: prohibido por CORS; los datos van inline o embebidos en un `<script>` clásico.
+- **Confundir el visor con la fuente**: el frontend no parsea `.dall`, no serializa y no escribe archivos; en edición manda ops a Rust.
+```
+  description: ```
+Stack de frontend estático elegido para el visor de `documentall`: **Svelte 5** (compilador reactivo MIT, sin DOM virtual), **Vite** (dev server/HMR y build de producción) y **vite-plugin-singlefile** (inlinea JS y CSS en un único HTML para abrirlo con `file://`). TypeScript como lenguaje fuente.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica al núcleo; el visor no cambia CLI/JSON/MCP. |
+| Git-diff-first | No aplica: artefactos estáticos derivados; la fuente sigue en `.dall`. |
+| Trazabilidad dura | No aplica: capa de presentación sin reglas de dominio. |
+| Cercanía | Alta como **stack de entrega** del visor embebido y del HTML offline. |
+
+**Conclusión:** adoptar Svelte 5 + Vite + TypeScript; usar `vite-plugin-singlefile` solo para el modo `--html`. Mantener el `dist` embebido con `rust-embed`/`include_dir`, sin Node en runtime ni en `cargo build`.
+```
+  mechanics: ```
+## Mecánica
+- Svelte compila componentes a JS pequeño y reactividad de grano fino (runas/signals); no hay runtime de framework considerable.
+- Vite sirve HMR en desarrollo y genera bundles con code-splitting; `base: './'` para rutas relativas.
+- `vite-plugin-singlefile` integra todos los chunks y estilos en `index.html`; un `<script>` inline no dispara CORS ni fetch de módulos bajo `file://`.
+- En el servidor local, el mismo build se sirve por HTTP y el enrutado es por hash (`#/n/ID`, `#/view/...`), compatible con ambos modos.
+- Tamaño: el paquete Svelte ronda ~22 KiB min+gz (medición dic-2026); apps reales quedan en el orden de decenas de KiB gz antes del grafo/búsqueda.
+```
+  sources: "https://svelte.dev/"
+  sources: "https://github.com/sveltejs/svelte"
+  sources: "https://bundlecheck.dev/package/svelte"
+  sources: "https://vite.dev/"
+  sources: "https://github.com/richardtallent/vite-plugin-singlefile"
+  sources: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS/Errors/CORSRequestNotHttp"
+  sources: "https://zenn.dev/tweeteafox300/articles/a39a0626afa627"
+  title: "Svelte 5, Vite y vite-plugin-singlefile (stack del visor)"
+}

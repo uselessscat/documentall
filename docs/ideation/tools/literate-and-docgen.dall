@@ -1,0 +1,52 @@
+selfdoc::ideation::tool literate-and-docgen {
+  _nid: n_c8bb8eef036c282bc2dc28487fcd5a3b
+  _hash: h1_a6d2545e74537362bebf39b4afb26930
+  _ack: h2_6d238d8235de67519fff745a8e9b9148
+  adopt: ```
+## Qué robar
+- **Prosa y código en el mismo lugar verificable:** los bloques ejecutables (doctests, Org-babel) son documentación que no puede mentir sin que falle un test. Es el antecedente más cercano a "ejemplos ejecutables + Living Documentation".
+- **Derivación como mecanismo anti-pudrición:** API docs desde el código/contrato, changelog desde commits convencionales, y en `documentall` los `#[spec]`/`＠spec` que puentean código y ACs. Derivar lo derivable en vez de confiar en disciplina.
+- **Docstrings siguen al código por construcción:** están en el mismo archivo que cambia; buena señal de proximidad.
+- **Weave/tangle como vistas de una misma fuente:** refuerza la idea de vistas derivadas (consultas) de un modelo único.
+- **Doctests como evidencia:** el test que documenta un AC también lo verifica; `rustdoc` muestra que se puede compilar y correr.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Literate quedó de nicho:** costo, fricción y tooling; la idea no prosperó masivamente ([Autotomy](https://autotomy.dev/blog/knuth-literate-programming-history); [HN](https://news.ycombinator.com/item?id=29860951)).
+- **Comentarios viejos mienten y sesgan:** el estudio ASE 2026 *When Comments Mislead* encuentra comentarios desactualizados comunes y que **sesgan la generación de código hacia implementaciones históricas** ([ASE 2026](https://dl.acm.org/doi/10.1145/3832783.3834359)).
+- **El código no explica el porqué:** docstrings y API docs describen el cómo/qué estructural, no la intención, los trade-offs ni los bordes no ejecutados (Raskin; [owiki](https://owiki.org/wiki/Self-describing)).
+- **Uncle Bob:** "el uso correcto de los comentarios es compensar nuestra falla de expresarnos en código" ([Clean Code](https://bpoplauschi.github.io/2021/01/20/Clean-Code-Comments-by-Uncle-Bob-part-2.html)); preferir código expresivo a comentario narrativo.
+- **Generadores acoplados al toolchain:** Sphinx/Python, Doxygen config, builds lentos; la doc generada no es spec de comportamiento ni cubre decisiones.
+- **Derivar no reemplaza la intención:** la API doc generada no dice por qué un endpoint existe ni qué obligación legal cubre.
+```
+  description: ```
+Dos linajes para que la documentación siga al código: (1) **programación literaria** de Knuth: el programa es un ensayo con bloques de código (*chunks*) donde `tangle` extrae el código ejecutable y `weave` produce el documento; implementaciones: WEB, **noweb**, **Org-babel** (literate org-mode). (2) **Generadores de documentación** desde anotaciones/docstrings: **Javadoc**, **Doxygen**, **Sphinx** (`autodoc`/`autosummary`), **rustdoc** (`cargo doc`, doctests).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto y generación automática; sin operaciones por ID. |
+| Git-diff-first | Alta en anotaciones/docstrings; media en literate (fuente único grande). |
+| Trazabilidad dura | Baja-media: doctests y referencias, sin cobertura ni revisión de links. |
+| Cercanía | Media como **principio de derivación y ejemplos ejecutables**; baja como formato. |
+
+**Conclusión:** no usar literate programming ni Sphinx/Doxygen como formato fuente. Robar: derivar (API, changelog), doctests/ejemplos ejecutables como evidencia, y `#[spec]` como puente verificable en vez de comentarios narrativos. El "porqué" va en ADR/spec, no en comentarios.
+```
+  mechanics: ```
+## Mecánica
+- **Literate:** un archivo fuente mezcla prosa y chunks de código nombrados; el orden de los chunks es de lectura, no de ejecución; `tangle` reordena y genera el fuente, `weave` formatea el documento. Org-babel ejecuta bloques dentro del mismo archivo y exporta.
+- **Javadoc/Doxygen:** comentarios estructurados (`/** ＠param ... */`, `///`, `\brief`) parseados a HTML/XML/LaTeX; Doxygen soporta muchos lenguajes y diagramas.
+- **Sphinx:** fuentes RST/MyST + `autodoc` desde docstrings + referencias cruzadas + extensiones (entre ellas Sphinx-Needs).
+- **rustdoc:** extrae `///` y `//!`, genera HTML con búsqueda y enlaza tipos; los **doctests** se compilan y ejecutan con `cargo test`.
+- **Concepto común:** el código es la fuente; la documentación se deriva o se co-loca para que cambie junto con él.
+```
+  sources: "https://autotomy.dev/blog/knuth-literate-programming-history"
+  sources: "https://news.ycombinator.com/item?id=29860951"
+  sources: "https://dl.acm.org/doi/10.1145/3832783.3834359"
+  sources: "https://owiki.org/wiki/Self-describing"
+  sources: "https://bpoplauschi.github.io/2021/01/20/Clean-Code-Comments-by-Uncle-Bob-part-2.html"
+  sources: "https://doc.rust-lang.org/rustdoc/what-is-rustdoc.html"
+  sources: "https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html"
+  sources: "https://www.doxygen.nl/"
+  title: "Programación literaria y generadores de documentación (Knuth, noweb, Org-babel, Javadoc, Doxygen, Sphinx, rustdoc)"
+}

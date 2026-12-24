@@ -1,0 +1,13 @@
+selfdoc::ideation::idea inline-anti-rot {
+  _nid: n_229d49389d52cac1b66a5cf7d1ae5561
+  _hash: h1_34eb4c3397574f1776ac3a18181df381
+  _ack: h2_c1ed55e8b18c149a37abe3f0a9a653d4
+  description: ```
+Cada nodo lleva `_nid` explícito e inmutable y `_hash` semántico local; el motor deriva un hash de subárbol `h2_` que cubre contenido, hijos y referencias, y el nodo guarda `_ack` con el último `h2_` leído y aceptado. Los warnings `W-ACK-MISSING` y `W-REF-STALE` se vuelven gate con `--strict`.
+```
+  rationale: ```
+Los fingerprints y links sospechosos deben vivir en el nodo revisado y viajar con el diff, sin un lockfile separado que se desincronice. Renombrar preserva la identidad; cambiar una referencia o un hijo invalida el acknowledgement.
+```
+  status: accepted
+  title: "Anti-rot inline sin lockfile"
+}

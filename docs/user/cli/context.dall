@@ -1,0 +1,21 @@
+selfdoc::user::cli context {
+  _nid: n_1a596166f91aae10bdaba5f971aefca2
+  _hash: h1_327095efa32576316783a753438808dc
+  arguments: "ID: identificador global del nodo que se quiere contextualizar."
+  command: "context"
+  description: ```
+Construye un contexto mínimo y determinista con bloque de identidad (`id`, `kind`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, `file`, `span`), campos, resumen de hijos y referencias salientes y entrantes. Si el texto supera `--max-bytes`, el sobre informa `bytes`, `max_bytes`, `incomplete` y `omitted`, y `text` conserva la vista truncada. Es la lectura previa recomendada antes de `ack`. Códigos de salida: 0 éxito; 1 nodo inexistente o error estructural; 2 uso o E/S. Los problemas de fuentes y cobertura se muestran como diagnóstico o estado sin bloquear la lectura.
+```
+  examples: ````
+Obtener contexto acotado para un agente:
+
+```bash
+dall --root docs-dall context objective --max-bytes 4000 --json
+```
+````
+  options: "--max-bytes N: presupuesto máximo de bytes del texto generado."
+  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes enlazadas."
+  options: "--json: emite el sobre JSON uniforme."
+  title: "Comando context"
+  usage: "dall context <ID> [--max-bytes N] [--as-of DATE]"
+}

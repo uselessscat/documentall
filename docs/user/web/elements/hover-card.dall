@@ -1,0 +1,14 @@
+selfdoc::user::web::element hover-card {
+  _nid: n_7cac871a5c929ecbaf8bf670c9542c52
+  _hash: h1_2f37cf4f59c857c2f1b268afd7b17ad2
+  _ack: h2_71e606afb9d36186d8efc38584564d80
+  description: ```
+Tooltip compacto que anticipa nombre, tipo, detalle y badges de un elemento referenciado antes de abrirlo. Se coloca junto al elemento y evita salir de la ventana.
+```
+  interaction: ```
+Aparece al posar el puntero y usa `role=tooltip`; no bloquea el clic ni cambia el estado de la vista.
+```
+  kind: other
+  location: "Sobre enlaces y elementos referenciados."
+  title: "Miniatura al pasar"
+}

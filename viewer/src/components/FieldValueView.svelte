@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { parseInline } from "../lib/prose";
-  import type { FieldValue, ModelNode } from "../lib/types";
+  import { parseInline } from "../lib/presentation/prose";
+  import type { FieldValue, ModelNode } from "../lib/model/types";
   import InlineText from "./InlineText.svelte";
   import Prose from "./Prose.svelte";
   import RefLink from "./RefLink.svelte";
@@ -14,7 +14,7 @@
   );
   // Static exports carry their own asset locations; the server serves the rest.
   const url = $derived(
-    asset && (app.source === "file" ? app.assetUrls[asset.path] : asset.url),
+    asset && (app.source.kind === "file" ? app.source.assetUrls[asset.path] : asset.url),
   );
   const external = $derived(def?.type === "external" && /^https?:\/\//i.test(field.value));
 

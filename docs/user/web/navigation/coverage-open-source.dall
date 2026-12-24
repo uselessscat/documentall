@@ -1,0 +1,19 @@
+selfdoc::user::web::navigation coverage-open-source {
+  _nid: n_1832af1ec44161fcd97c598a9699d016
+  _hash: h1_611e242d1d77685c5c1aff597cd52e71
+  description: ```
+Cada hueco de Coverage enlaza el nodo origen que incumple la regla; seguirlo abre su tarjeta en Explore para corregir el nodo o revisar por qué falta el hijo o la referencia.
+```
+  fallback: @coverage
+  from: @coverage
+  path: "Coverage"
+  path: "Regla con huecos"
+  path: "Enlace del nodo origen"
+  title: "Ir de un hueco de cobertura a su nodo"
+  to: @explore
+  trigger: "Clic en el ID del nodo de un hueco o de un diagnóstico."
+  url_behavior: ```
+El hash pasa a `#/n/<ID>`, que se muestra en Explore con la tarjeta del nodo abierta.
+```
+  via: @open
+}

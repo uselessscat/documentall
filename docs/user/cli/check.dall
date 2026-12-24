@@ -1,0 +1,28 @@
+selfdoc::user::cli check {
+  _nid: n_c297be10f12ea8c3b1e55a79936ad6ef
+  _hash: h1_6010006d89d9d5c429e61cd5a28bdc46
+  arguments: "paths: archivos o directorios relativos a la raíz; no admite `..`, rutas absolutas ni escapes de symlink. Si se omiten, valida todo el proyecto."
+  command: "check"
+  description: ```
+Valida el perfil, la sintaxis, el esquema, la identidad y los hashes, las referencias y roles tipados, las fuentes externas, la cobertura, los acuses y las menciones. Con rutas, valida solo ese alcance y devuelve el resumen `errors`, `warnings`, `files`, `nodes`, `typed_refs`, `pending_acks` y `ok`. Códigos de salida: 0 éxito; 1 cualquier error de dominio; 2 uso o E/S (por ejemplo una ruta inexistente o fuera de la raíz). Con `--strict`, los warnings se reportan con severidad error y el comando sale con 1.
+```
+  examples: ````
+Validación completa estricta:
+
+```bash
+dall --root docs-dall check --strict --json
+```
+````
+  examples: ````
+Validación acotada a un archivo:
+
+```bash
+dall --root docs-dall check --json user/config/project.dall
+```
+````
+  options: "--as-of YYYY-MM-DD: fecha de referencia para fuentes externas."
+  options: "--json: emite el sobre JSON uniforme."
+  options: "--strict: promueve los warnings de validación a errores."
+  title: "Comando check"
+  usage: "dall check [paths...] [--as-of DATE]"
+}

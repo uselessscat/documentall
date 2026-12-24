@@ -1,0 +1,22 @@
+selfdoc::user::web::navigation filter-explore {
+  _nid: n_7c401cbd3ddbbc7a21009d265b6d3dff
+  _hash: h1_e8bb2b94a545097bf9d4dbf129ed67d1
+  description: ```
+Aplicar un filtro de texto o una faceta en Explore deja en la primera columna lo que pide el filtro y aparta temporalmente lo abierto antes. La vista no pierde el estado de la exploración y al limpiar vuelve lo apartado.
+```
+  failure: ```
+Si el filtro no coincide con nada se muestra el estado sin resultados; el grafo y las cajas quedan vacíos hasta aclarar el filtro.
+```
+  fallback: @explore
+  from: @explore
+  path: "Explore"
+  path: "Barra de filtros"
+  path: "Escribir texto o marcar una faceta"
+  title: "Filtrar la exploración"
+  to: @explore
+  trigger: "Entrada de texto o cambio de una casilla de faceta."
+  url_behavior: ```
+Agrega `q`, `kind`, `folder` o `attention` al hash de la vista; el botón Atrás o Clear revierte el filtro.
+```
+  via: @filter
+}

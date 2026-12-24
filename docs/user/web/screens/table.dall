@@ -1,0 +1,51 @@
+selfdoc::user::web::screen table {
+  _nid: n_611b2a4995ad5f0d003273ee588f62ef
+  _hash: h1_34cb311cfa797e792e5eb7b150ea7823
+  _ack: h2_3894fef0a534af75660c2d2e11c66bcf
+  access: ```
+Disponible en lectura en todos los modos; con `--edit` ofrece New document para crear un nodo raíz.
+```
+  accessibility: ```
+La tabla usa encabezados de fila y columna con `aria-sort` en cada columna; los botones de orden son enfocables y los enlaces de ID y referencias son navegables por teclado. La barra de filtros tiene etiquetas accesibles.
+```
+  actions: @open
+  actions: @filter
+  actions: @clear-filter
+  actions: @reload
+  actions: @switch-view
+  actions: @search
+  actions: @create
+  actions: @sort-table
+  actions: @copy
+  actions: @confirm-change
+  actions: @discard-change
+  elements: @provenance-bar
+  elements: @filter-bar
+  elements: @table-grid
+  elements: @search-palette
+  elements: @attention-badge
+  elements: @ack-badge
+  elements: @change-dialog
+  layout: ```
+Cabecera con título Table y botón New document en edición; barra de filtros; tabla con columnas ID, tipo, campos y estados, ordenable desde los encabezados; botón Show more al pie cuando hay más de 120 filas.
+```
+  primary_action: @open
+  purpose: ```
+Vista tabular de todos los nodos del export con filtros compartidos, ordenamiento por columna y paginación. Con un único tipo seleccionado muestra las columnas definidas por su perfil; con varios tipos comparte columnas frecuentes y agrega estado de ack, fuente y atención.
+```
+  responsive: ```
+La tabla se desplaza horizontalmente dentro de su contenedor para conservar columnas legibles en pantallas angostas; los filtros se envuelven en la barra.
+```
+  route: "#/view/table?q=...&kind=...&folder=...&attention=...&sort=...&dir=asc|desc"
+  states: @needs-attention
+  states: @empty-model
+  states: @no-results
+  states: @invalid-model
+  states: @loading-model
+  states: @preview-ready
+  states: @write-success
+  states: @revision-conflict
+  states: @proposal-gone
+  states: @edit-unavailable
+  title: "Table: tabla de nodos filtrable"
+}

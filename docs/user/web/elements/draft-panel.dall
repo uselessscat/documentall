@@ -1,0 +1,14 @@
+selfdoc::user::web::element draft-panel {
+  _nid: n_407bf69716b0e05b9abd1cde704cad0b
+  _hash: h1_35acb44b0c50c41ed875e920f887db1e
+  _ack: h2_9228bd93050dea0bcb978e91afd09073
+  description: ```
+Panel de edición dentro de la tarjeta para campos, creación de hijo, movimiento, renombrado o eliminación. En edición de campos muestra un formulario derivado del perfil y resalta campos que necesitan resolución o están vacíos.
+```
+  interaction: ```
+Los borradores sobreviven a las recargas del modelo; los campos no tocados siguen al disco y un campo cambiado en ambos lados ofrece elegir `mine` o `theirs`. Si el nodo desaparece, el borrador permanece en un cartel aparte hasta descartarlo.
+```
+  kind: panel
+  location: "Debajo de la barra de acciones de la tarjeta de nodo."
+  title: "Panel de borrador"
+}

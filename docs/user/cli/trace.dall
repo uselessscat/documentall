@@ -1,0 +1,22 @@
+selfdoc::user::cli trace {
+  _nid: n_8e1c03f600ed2de0a2eccdc80d504249
+  _hash: h1_06a3418cb15280bcd733819efb5038ac
+  arguments: "Sin argumentos posicionales."
+  command: "trace"
+  description: ```
+Recorre las reglas de cobertura del perfil y devuelve en `data.gaps` las reglas incumplidas, junto con todos los diagnósticos de validación. Falla con cualquier error estructural del grafo. Códigos de salida: 0 sin brechas ni errores; 1 con brechas o errores de validación (incluidos warnings bajo `--strict`); 2 uso o E/S, por ejemplo si se omite `--gaps`.
+```
+  examples: ````
+Listar brechas de cobertura en modo estricto:
+
+```bash
+dall --root docs-dall trace --gaps --strict --json
+```
+````
+  options: "--gaps (obligatorio): enumera las brechas de cobertura que exige el perfil."
+  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes externas."
+  options: "--json: emite el sobre JSON uniforme."
+  options: "--strict: promueve los warnings de validación a errores."
+  title: "Comando trace"
+  usage: "dall trace --gaps [--as-of DATE]"
+}

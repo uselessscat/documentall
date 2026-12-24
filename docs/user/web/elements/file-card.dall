@@ -1,0 +1,14 @@
+selfdoc::user::web::element file-card {
+  _nid: n_73c98d93c9ef343adcdb3e9fd06aa554
+  _hash: h1_f9bbceaf9e439d7adc13c933f83e8571
+  _ack: h2_c21b230da2c0c2948a4a0dd2dba72141
+  description: ```
+Tarjeta de un archivo `.dall` que lista los tipos y nodos que define, incluidos los archivos de definición de perfil. Es el puente entre la navegación por carpetas y el modelo.
+```
+  interaction: ```
+Abre el archivo en su lugar y enlaza cada nodo o tipo que contiene; los breadcrumbs de una tarjeta también llevan a su archivo.
+```
+  kind: card
+  location: "Capa Folders y breadcrumbs de archivo de una tarjeta."
+  title: "Tarjeta de archivo"
+}

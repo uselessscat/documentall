@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import type { Draft } from "../lib/edit";
-  import type { TypeDef } from "../lib/types";
+  import type { Draft } from "../lib/editing/draft";
+  import type { TypeDef } from "../lib/model/types";
   import FieldInput from "./FieldInput.svelte";
 
   let {

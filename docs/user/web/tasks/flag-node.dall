@@ -1,0 +1,65 @@
+selfdoc::user::web::task flag-node {
+  _nid: n_c1c976cdfc8523cf7936a422c26d2331
+  _hash: h1_c97bfff7876b51cc9a9bc953920c07e9
+  _ack: h2_0438b60cf1a72b2363d27c057cb815ec
+  goal: ```
+Usar `_flag: suspicious` como anotación de revisión sobre un nodo documento sin contaminar hashes ni acknowledgements, y poder quitarla después.
+```
+  prerequisites: ```
+Estar en `dall view --edit` con token y haber abierto el nodo que se quiere marcar o desmarcar.
+```
+  related: @ack-node
+  related: @edit-node-fields
+  result: ```
+La marca queda visible en la tarjeta, la caja, el filtro Needs attention y el diff de Git; los hashes y acks no cambian.
+```
+  start: @explore
+  title: "Marcar o quitar un nodo sospechoso"
+  troubleshooting: ```
+Si el nodo no muestra el botón Mark suspicious, verificar que sea un nodo documento y que el perfil permita ese valor de flag. La marca no invalida acks ni debe usarse para reemplazar una corrección de contenido.
+```
+
+  selfdoc::user::web::step flag-open-node {
+    _nid: n_bdfad03a80a9e50194aec3e1f9d7a73c
+    _hash: h1_3de1e1cf7a922ab8a90a9a0e9d69ac9c
+    action: @open
+    expected: ```
+La barra de acciones muestra Mark suspicious o Clear suspicious según el estado actual del flag.
+```
+    instruction: "Abrí el nodo en modo edición."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step flag-mark {
+    _nid: n_dc65ead5a2eeb672ddb6659cbc16fba7
+    _hash: h1_ad44f7cceef5f15950108e96ef48d430
+    action: @flag
+    expected: ```
+Aparece el chip de flag en la tarjeta y la caja, y el nodo entra en Needs attention sin que cambien sus hashes.
+```
+    instruction: "Hacé clic en Mark suspicious y confirmá el cambio previsualizado."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step flag-filter {
+    _nid: n_7dc833d0582bb6de3045c9ba2776631d
+    _hash: h1_927dde052510d77cad6ff80487137f9d
+    action: @filter
+    expected: ```
+Solo quedan los nodos con los motivos elegidos y se puede abrir cada uno para decidir qué hacer.
+```
+    instruction: "Filtrá por Needs attention o por el motivo flagged para revisar los nodos marcados."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step flag-clear {
+    _nid: n_89b5ef340da3a7cfbdd2aaa35c3cb135
+    _hash: h1_dcb49cae461f943fa0c8802b718d5829
+    action: @flag
+    expected: ```
+La marca desaparece de la tarjeta y del diff de Git sin haber tocado el contenido ni el ack.
+```
+    instruction: "Cuando termines la revisión, pulsá Clear suspicious y confirmá."
+    screen: @explore
+  }
+}

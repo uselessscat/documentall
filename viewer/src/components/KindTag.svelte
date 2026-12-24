@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { kindLabel } from "../lib/bundle";
+  import { kindLabel } from "../lib/model/kinds";
 
   /** `plain` keeps only the symbol. */
   let { kind, plain = false, size = 10 }: { kind: string; plain?: boolean; size?: number } = $props();

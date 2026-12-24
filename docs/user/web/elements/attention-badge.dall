@@ -1,0 +1,14 @@
+selfdoc::user::web::element attention-badge {
+  _nid: n_b92232caf13366f57de122e6d2d34c52
+  _hash: h1_0973fee75ebbe66fe92f85d1a505cbb7
+  _ack: h2_21f9d89486423cd4e38d84535b55480e
+  description: ```
+Chips y contadores que señalan por qué un nodo o una caja requiere atención: flag suspicious, ack obsoleto o nunca reconocido, fuente no vigente, hueco de cobertura o diagnóstico. En una caja agrupada indica cuántos elementos pendientes contiene.
+```
+  interaction: ```
+El detalle accesible resume los motivos; al filtrar por Needs attention se eligen solo los motivos seleccionados. Los diagnósticos y archivos no canónicos que no pertenecen a un nodo se muestran en Coverage.
+```
+  kind: label
+  location: "Cajas, tarjetas, badges de nodo y contadores de la vista Coverage."
+  title: "Marca de atención"
+}

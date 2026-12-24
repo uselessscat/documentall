@@ -1,0 +1,16 @@
+selfdoc::user::web::state loading-model {
+  _nid: n_e9098ea3daadd97a1d2cee49f0ba3e00
+  _hash: h1_9e857add02a8fa1b73108bd0c3b225a7
+  _ack: h2_a738b580af499c1fe5ea680c21516903
+  description: ```
+Estado inicial o de recarga mientras se lee el export y se construye el modelo en memoria. La interfaz muestra `Loading the model…`; los botones de recarga se deshabilitan mientras la lectura está en curso.
+```
+  kind: loading
+  recovery: ```
+Esperar a que termine la lectura; si falla pasa al estado de modelo inválido con diagnósticos o mensaje.
+```
+  title: "Cargando modelo"
+  trigger: ```
+Arranque del visor o clic en Reload/Retry loading antes de recibir la respuesta de `/api/model`.
+```
+}

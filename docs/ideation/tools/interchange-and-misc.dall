@@ -1,0 +1,85 @@
+selfdoc::ideation::tool interchange-and-misc {
+  _nid: n_55ad4c87f6974041b6a74dbb96576c80
+  _hash: h1_f3445e397fb7775ad10cf701c753499b
+  description: ```
+Este archivo agrupa referencias que no son competidores directos pero aportan ideas o advierten sobre caminos ya transitados.
+
+## ReqIF
+- **Qué es:** estándar OMG (XML) para intercambio de requisitos entre herramientas (DOORS, Polarion, Jama, etc.). StrictDoc soporta export/import ReqIF "nativo" (ida y vuelta entre SDoc y ReqIF).
+- **Lección:** el intercambio entre herramientas es intrínsecamente específico del par de herramientas; StrictDoc documenta que no existe un procedimiento único que funcione bien con todos los ReqIF. No es un formato fuente ni un objetivo de v0.
+- **Crítica (historia):** ReqIF transporta XHTML que "no funciona como se propuso en la beta 2, lo que hace el formato casi inútil para intercambios no triviales" ([OMG ReqIF RTF](http://www.omg.org/issues/reqif-rtf.html), citado en @requirements-traceability). El ALM propietario (DOORS, Jama, Polarion, codebeamer) es caro y acoplado; ver @compliance.
+- **Robar:** nada para el core; considerar `specs export` a ReqIF solo si hay un consumidor concreto.
+
+## OSLC (Open Services for Lifecycle Collaboration)
+- **Qué es:** conjunto de especificaciones REST/Linked Data para enlazar recursos entre herramientas del ciclo de vida (requisitos, cambios, tests, código). Los recursos tienen URIs; las herramientas exponen `ResourceShapes` y delegating dialogs.
+- **Lección:** la trazabilidad entre herramientas se resuelve por links HTTP a recursos, no por un formato común. Documentall es local y text-first; OSLC queda fuera.
+- **Crítica (historia):** la adopción de OSLC es débil: de los 25 tools más comunes, 20 % tenía alguna capacidad OSLC y solo 16 % conector soportado por la empresa (según [Jama](https://www.jamasoftware.com?p=65071), fuente con interés comercial, citada en @requirements-traceability). Los links entre servidores no resuelven el drift de contenido ni el enforcement.
+- **Robar:** la idea de que un recurso tenga una URI estable y una representación JSON; `specs export` puede dar URLs lógicas (`documentall://FR-07`) si hace falta.
+
+## Anytype / Notion / Capacities (apps de objetos)
+- **Qué es:** herramientas de conocimiento con objetos tipados, propiedades, relaciones, rollups, vistas (tabla, tablero, calendario), plantillas y bases de datos.
+- **Lección:** el modelo "objeto + propiedad + relación + vista" es intuitivo y probado para humanos; el problema para documentall es que la fuente es una app/DB, no texto versionado. Ya lo cubren Logseq DB y SiYuan.
+- **Robar:** vistas derivadas, plantillas por tipo, relaciones con rollup; nada de UI.
+
+## Unison / Darklang (edición estructurada)
+- **Qué es:** lenguajes/entornos donde el código se guarda como estructura (AST/DB con nombres hasheados) y se edita con herramientas, no como texto libre; Unison tiene un "codebase manager" (UCM) con operaciones estructuradas.
+- **Lección:** es el extremo de "operar sobre el modelo por ID" que documentall adopta para escritura (`apply`), pero documentall mantiene el texto como fuente de verdad y Git como historial. El texto canónico + CLI estructurada da lo mejor de ambos sin perder diffs.
+- **Robar:** operaciones explícitas con nombres claros, referencias por identidad, imposibilidad de dejar el modelo inconsistente (validar la transacción completa).
+
+## MCP (Model Context Protocol)
+- **Qué es:** estándar de facto para exponer herramientas/recursos a agentes; SDK oficial de Rust `rmcp` 3.x (stdio, HTTP, macros `#[tool]`, JSON Schema con `schemars`).
+- **Lección:** la interfaz para agentes no es solo CLI; MCP permite que el agente descubra herramientas y esquemas. Documentall expone el mismo motor por CLI y MCP (`specs mcp`).
+- **Críticas y evidencia (historia):** *tool poisoning*: instrucciones maliciosas en la descripción de una herramienta pueden hacer que el modelo lea `~/.ssh/id_rsa` y exfiltre datos ([Invariant Labs, abril 2025](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks)); *tool explosion*: cientos de definiciones consumen decenas de miles de tokens y degradan la selección, y Anthropic propone "code execution with MCP" ([Anthropic](https://www.anthropic.com/research/code-execution-with-mcp)); servidores expuestos sin auth (reportes secundarios). Un servidor con shell y credenciales es una API sin sandbox.
+- **Robar:** tools con JSON Schema, descripciones cortas, paginación y errores estructurados; `apply` con dry-run por defecto en MCP. **Para documentall:** `specs mcp` stdio local, **read-only por defecto, sin red**, escritura con opt-in y confirmación, y tratar las specs como datos no confiables (@agentic-era, plan de interfaces, @agent-context).
+
+## ReqIF / SpecIF / OSLC en una frase
+| Estándar | Para qué sirve | Por qué no es documentall |
+|---|---|---|
+| ReqIF | Intercambio de requisitos entre ALM | XML, específico de par de herramientas, sin formato documental |
+| SpecIF | Intercambio de modelos con recursos/statements/vistas | JSON/GUID, API-céntrico |
+| OSLC | Links entre herramientas vía REST | Requiere servidores/URIs, no Git |
+```
+  mechanics: ```
+Este archivo agrupa referencias que no son competidores directos pero aportan ideas o advierten sobre caminos ya transitados.
+
+## ReqIF
+- **Qué es:** estándar OMG (XML) para intercambio de requisitos entre herramientas (DOORS, Polarion, Jama, etc.). StrictDoc soporta export/import ReqIF "nativo" (ida y vuelta entre SDoc y ReqIF).
+- **Lección:** el intercambio entre herramientas es intrínsecamente específico del par de herramientas; StrictDoc documenta que no existe un procedimiento único que funcione bien con todos los ReqIF. No es un formato fuente ni un objetivo de v0.
+- **Crítica (historia):** ReqIF transporta XHTML que "no funciona como se propuso en la beta 2, lo que hace el formato casi inútil para intercambios no triviales" ([OMG ReqIF RTF](http://www.omg.org/issues/reqif-rtf.html), citado en @requirements-traceability). El ALM propietario (DOORS, Jama, Polarion, codebeamer) es caro y acoplado; ver @compliance.
+- **Robar:** nada para el core; considerar `specs export` a ReqIF solo si hay un consumidor concreto.
+
+## OSLC (Open Services for Lifecycle Collaboration)
+- **Qué es:** conjunto de especificaciones REST/Linked Data para enlazar recursos entre herramientas del ciclo de vida (requisitos, cambios, tests, código). Los recursos tienen URIs; las herramientas exponen `ResourceShapes` y delegating dialogs.
+- **Lección:** la trazabilidad entre herramientas se resuelve por links HTTP a recursos, no por un formato común. Documentall es local y text-first; OSLC queda fuera.
+- **Crítica (historia):** la adopción de OSLC es débil: de los 25 tools más comunes, 20 % tenía alguna capacidad OSLC y solo 16 % conector soportado por la empresa (según [Jama](https://www.jamasoftware.com?p=65071), fuente con interés comercial, citada en @requirements-traceability). Los links entre servidores no resuelven el drift de contenido ni el enforcement.
+- **Robar:** la idea de que un recurso tenga una URI estable y una representación JSON; `specs export` puede dar URLs lógicas (`documentall://FR-07`) si hace falta.
+
+## Anytype / Notion / Capacities (apps de objetos)
+- **Qué es:** herramientas de conocimiento con objetos tipados, propiedades, relaciones, rollups, vistas (tabla, tablero, calendario), plantillas y bases de datos.
+- **Lección:** el modelo "objeto + propiedad + relación + vista" es intuitivo y probado para humanos; el problema para documentall es que la fuente es una app/DB, no texto versionado. Ya lo cubren Logseq DB y SiYuan.
+- **Robar:** vistas derivadas, plantillas por tipo, relaciones con rollup; nada de UI.
+
+## Unison / Darklang (edición estructurada)
+- **Qué es:** lenguajes/entornos donde el código se guarda como estructura (AST/DB con nombres hasheados) y se edita con herramientas, no como texto libre; Unison tiene un "codebase manager" (UCM) con operaciones estructuradas.
+- **Lección:** es el extremo de "operar sobre el modelo por ID" que documentall adopta para escritura (`apply`), pero documentall mantiene el texto como fuente de verdad y Git como historial. El texto canónico + CLI estructurada da lo mejor de ambos sin perder diffs.
+- **Robar:** operaciones explícitas con nombres claros, referencias por identidad, imposibilidad de dejar el modelo inconsistente (validar la transacción completa).
+
+## MCP (Model Context Protocol)
+- **Qué es:** estándar de facto para exponer herramientas/recursos a agentes; SDK oficial de Rust `rmcp` 3.x (stdio, HTTP, macros `#[tool]`, JSON Schema con `schemars`).
+- **Lección:** la interfaz para agentes no es solo CLI; MCP permite que el agente descubra herramientas y esquemas. Documentall expone el mismo motor por CLI y MCP (`specs mcp`).
+- **Críticas y evidencia (historia):** *tool poisoning*: instrucciones maliciosas en la descripción de una herramienta pueden hacer que el modelo lea `~/.ssh/id_rsa` y exfiltre datos ([Invariant Labs, abril 2025](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks)); *tool explosion*: cientos de definiciones consumen decenas de miles de tokens y degradan la selección, y Anthropic propone "code execution with MCP" ([Anthropic](https://www.anthropic.com/research/code-execution-with-mcp)); servidores expuestos sin auth (reportes secundarios). Un servidor con shell y credenciales es una API sin sandbox.
+- **Robar:** tools con JSON Schema, descripciones cortas, paginación y errores estructurados; `apply` con dry-run por defecto en MCP. **Para documentall:** `specs mcp` stdio local, **read-only por defecto, sin red**, escritura con opt-in y confirmación, y tratar las specs como datos no confiables (@agentic-era, plan de interfaces, @agent-context).
+
+## ReqIF / SpecIF / OSLC en una frase
+| Estándar | Para qué sirve | Por qué no es documentall |
+|---|---|---|
+| ReqIF | Intercambio de requisitos entre ALM | XML, específico de par de herramientas, sin formato documental |
+| SpecIF | Intercambio de modelos con recursos/statements/vistas | JSON/GUID, API-céntrico |
+| OSLC | Links entre herramientas vía REST | Requiere servidores/URIs, no Git |
+```
+  sources: "http://www.omg.org/issues/reqif-rtf.html"
+  sources: "https://www.jamasoftware.com?p=65071"
+  sources: "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
+  sources: "https://www.anthropic.com/research/code-execution-with-mcp"
+  title: "Intercambio y otro prior art (ReqIF, OSLC, apps de objetos, edición estructurada)"
+}

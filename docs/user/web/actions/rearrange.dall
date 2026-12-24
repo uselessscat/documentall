@@ -1,0 +1,17 @@
+selfdoc::user::web::action rearrange {
+  _nid: n_d0abfcf89bf85ebf561223ea8d305811
+  _hash: h1_3e33175072ee851a974d9861faeb9e37
+  _ack: h2_6aa41ba3b87eb55d28d29bf9ee3fd031
+  description: ```
+Vuelve a disponer las cajas o los nodos visibles del grafo con un diseño que reduce cruces.
+```
+  effect: ```
+Recalcula posiciones de lo visible; las cajas se redimensionan y el grafo adopta el nuevo diseño con el mínimo de cruces posible. El grafo no mueve lo ya colocado salvo al cambiar el inicio, los filtros o las capas visibles.
+```
+  failure: ```
+Sin error de dominio; si no hay elementos visibles no hay nada que reorganizar.
+```
+  title: "Reorganizar cajas y grafo"
+  trigger: "Clic en el botón Rearrange de los controles del lienzo."
+  where: "Controles de cajas y del grafo en Explore y Traceability."
+}

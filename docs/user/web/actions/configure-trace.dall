@@ -1,0 +1,20 @@
+selfdoc::user::web::action configure-trace {
+  _nid: n_94a7a9673e15346a0a9029d9364fede0
+  _hash: h1_87c1fa9548bf71b941e88ddad49b565d
+  _ack: h2_71ae95105347cad39a977324a2ec6574
+  description: ```
+Elige el nodo de inicio, la dirección y la profundidad máxima de la trazabilidad. Cambiar cualquiera de estos valores reinicia la traza con el nuevo alcance.
+```
+  effect: ```
+Actualiza `from`, `direction` y `depth` en el hash, descarta `to` y vuelve a calcular lo alcanzado y los caminos. La capa del inicio se hace visible automáticamente.
+```
+  failure: ```
+Un texto de inicio que no existe en el modelo no se aplica; la profundidad se acota entre 1 y 8 y un valor inválido cae en el valor por defecto.
+```
+  input: ```
+ID o elemento de inicio, dirección Both, Outgoing o Incoming y profundidad entre 1 y 8. Sin `from` se usa el nodo mejor conectado como inicio por defecto.
+```
+  title: "Configurar la traza"
+  trigger: "Cambiar el selector From, la dirección o el campo Depth en la barra de herramientas."
+  where: "Barra de herramientas de Traceability."
+}

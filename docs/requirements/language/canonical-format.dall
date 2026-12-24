@@ -1,0 +1,51 @@
+selfdoc::requirements::requirement lang-canonical {
+  _nid: n_f351b65c855c56e03b0badfc71d233ca
+  _hash: h1_95d27facbf4ceeb21aa1faaa637d131a
+  _ack: h2_7ecf7dccc1f1daa1fe7a7b891a2f0acc
+  category: functional
+  derives_from: @typed-documentation
+  derives_from: @verifiable-gates
+  description: ```
+Un único serializador produce la forma canónica de cada `.dall`: UTF-8 sin BOM, LF, un salto final, indentación de dos espacios, imports ordenados, campos reservados primero y claves no reservadas en orden lexicográfico, valores repetidos agrupados y prosa con valla ajustada. `fmt --check` es un gate que falla con E-FMT-NONCANONICAL ante cualquier archivo que difiera, y `fmt --write` reescribe atómicamente solo los archivos no canónicos después de validar el modelo y los hashes.
+```
+  priority: must
+  status: approved
+  title: "Formato canónico y comando fmt"
+  verification: test
+
+  selfdoc::requirements::ac lang-canonical-1 {
+    _nid: n_357cb89f03543cc8f5c7c9f15fd7c0ad
+    _hash: h1_f747f329094d3789b449ad325a7382f3
+    description: ```
+La serialización es idempotente y preserva el orden semántico de hijos y de valores repetidos, sin mover el `h2_` de ningún nodo.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-canonical-2 {
+    _nid: n_d2cbf46771a0b8d0b55720e8f6002d11
+    _hash: h1_6260e734ef9041e2831bac5282ff6655
+    description: ```
+`fmt --check` no escribe y devuelve E-FMT-NONCANONICAL por cada archivo no canónico; `fmt --write` solo reescribe los archivos que difieren y devuelve el diff resultante.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-canonical-3 {
+    _nid: n_aa75323b9c3bd13bad1bae3040504c1a
+    _hash: h1_26a713121dfaafe85015634136107a0d
+    description: ```
+`fmt` exige exactamente uno de `--check` o `--write`, valida antes de formatear y aplica el formato tanto a documentos como a definiciones de perfil.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-canonical-4 {
+    _nid: n_e0dfa346d1563777f37a14d27810e99b
+    _hash: h1_654e41f3eb4cb190559ff469cf96bba8
+    description: ```
+La prosa calcula la valla como `max(3, 1 + racha máxima de backticks al inicio de línea)` y normaliza CRLF a LF preservando el contenido literal.
+```
+    status: approved
+  }
+}

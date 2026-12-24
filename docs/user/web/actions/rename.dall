@@ -1,0 +1,20 @@
+selfdoc::user::web::action rename {
+  _nid: n_3bafac9870f22c6844f55647b818c415
+  _hash: h1_c38ca8cc04eca016654de4ae3480761d
+  _ack: h2_df7136a5d43f288bc6a8d9ecf6256fdd
+  description: ```
+Cambia el ID visible de un nodo preservando su `_nid` y re-apuntando todas las referencias tipadas.
+```
+  effect: ```
+La previsualización muestra las referencias reescritas y el impacto; al confirmar el nodo se abre en su nuevo hash y las menciones libres en prosa no se modifican.
+```
+  failure: ```
+Colisiones e IDs inválidos se rechazan; el texto de las menciones no se reescribe y puede quedar desactualizado.
+```
+  input: ```
+Nuevo ID no vacío y distinto del actual.
+```
+  title: "Renombrar nodo"
+  trigger: "Clic en Rename en la barra de acciones de la tarjeta."
+  where: "Panel de renombrado."
+}

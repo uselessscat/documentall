@@ -1,0 +1,20 @@
+selfdoc::user::cli impact {
+  _nid: n_e1b06d573a722296fdf86bb5d2c52624
+  _hash: h1_3ed93cde4d92cc64aec1e158d5807b43
+  arguments: "ID: identificador global del nodo cuyo impacto se evalúa."
+  command: "impact"
+  description: ```
+Calcula los dependientes alcanzables desde el nodo a través de referencias tipadas entrantes y menciones de texto, con distancia, `via_field`, `via_role` e información de la mención. Sirve para estimar el alcance de un `rename` o `delete` antes de ejecutarlo. Códigos de salida: 0 éxito; 1 nodo inexistente o error estructural; 2 uso o E/S.
+```
+  examples: ````
+Ver el impacto de cambiar un nodo antes de renombrarlo:
+
+```bash
+dall --root docs-dall impact project --json
+```
+````
+  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes enlazadas."
+  options: "--json: emite el sobre JSON uniforme."
+  title: "Comando impact"
+  usage: "dall impact <ID> [--as-of DATE]"
+}

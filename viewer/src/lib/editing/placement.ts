@@ -1,0 +1,36 @@
+// Which nodes the profile lets exist, and where.
+
+import type { Bundle } from "../model/bundle";
+import { ancestors } from "../model/nodes";
+import type { ModelNode, Profile } from "../model/types";
+import type { Op } from "./change";
+
+/** Types that can be created inside `parent` or, without it, as a document. */
+export function creatableKinds({ types }: Profile, parent: ModelNode | null): string[] {
+  if (!parent) return Object.keys(types).filter((kind) => !types[kind]?.owner);
+  const allowed = types[parent.kind]?.children ?? [];
+  return allowed.includes("*") ? Object.keys(types) : allowed;
+}
+
+/** Why a new node cannot have this ID; empty when it can. */
+export function idProblem(bundle: Bundle, id: string): string {
+  if (id === "") return "An ID is required";
+  if (!/^[A-Za-z0-9.-][A-Za-z0-9_.-]*$/.test(id)) return "Use letters, digits, dots, dashes and underscores";
+  return bundle.byId.has(id) ? `${id} already exists` : "";
+}
+
+/** Whether `node` can be moved inside `parent`. */
+export function canHold(bundle: Bundle, parent: ModelNode, node: ModelNode): boolean {
+  const children = bundle.profile.types[parent.kind]?.children ?? [];
+  return (
+    parent.id !== node.id &&
+    (children.includes("*") || children.includes(node.kind)) &&
+    !ancestors(bundle, parent).some(({ id }) => id === node.id)
+  );
+}
+
+/** `place` is `start`, `end` or `after:<ID>`. */
+export function moveOp(id: string, parent: string, place: string): Op {
+  if (place === "start" || place === "end") return { op: "move", id, parent, position: place };
+  return { op: "move", id, parent, after: place.slice("after:".length) };
+}

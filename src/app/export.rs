@@ -6,16 +6,10 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::adapters::{fs_store, viewer_assets, workspace};
-use crate::operations::export::{asset_url, build_export, declared_assets, media_type, to_jsonl};
+use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl};
 
 use super::read::{load_for_read, ReadContext};
 use super::{prepare_as_of, prepare_root, Outcome};
-
-/// Assets up to this size are embedded in the offline HTML; larger ones are
-/// copied next to it.
-const MAX_EMBEDDED_ASSET_BYTES: usize = 256 * 1024;
-/// Total budget of embedded assets.
-const MAX_EMBEDDED_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExportFormat {
@@ -23,7 +17,7 @@ pub enum ExportFormat {
     Records,
     /// Raw JSONL, returned in `data.content` or written to `out`.
     Jsonl { out: Option<PathBuf> },
-    /// Self-contained read-only viewer.
+    /// Read-only static viewer folder.
     Html { out: PathBuf },
 }
 
@@ -83,111 +77,99 @@ fn written(format: &str, out: &Path, bytes: usize, copied: Vec<String>) -> Value
     })
 }
 
+/// Where a `--html PATH` export is written. A path ending in `.html`/`.htm`
+/// keeps the old convenience (`visor.html` -> folder `visor`); `index.html`
+/// itself is the entry point of its parent directory. Anything else is the
+/// folder directly.
+fn export_dir(out: &Path) -> PathBuf {
+    let name = out
+        .file_name()
+        .map(|name| name.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if name == "index.html" || name == "index.htm" {
+        match out.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+            _ => PathBuf::from("."),
+        }
+    } else if name.ends_with(".html") || name.ends_with(".htm") {
+        out.with_extension("")
+    } else {
+        out.to_path_buf()
+    }
+}
+
 fn write_html(root: &Path, bundle: &ExportBundle, out: &Path) -> Result<Value, String> {
-    let assets_dir = format!(
-        "{}_assets",
-        out.file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "export".to_string())
-    );
+    let directory = export_dir(out);
     let mut urls: BTreeMap<String, String> = BTreeMap::new();
     let mut copies: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut copied = Vec::new();
-    let mut embedded = 0usize;
     for path in declared_assets(&bundle.context.project) {
         let Some(bytes) = workspace::read_under_root(root, &path) else {
             continue;
         };
-        if bytes.len() <= MAX_EMBEDDED_ASSET_BYTES
-            && embedded + bytes.len() <= MAX_EMBEDDED_TOTAL_BYTES
-        {
-            embedded += bytes.len();
-            let uri = format!("data:{};base64,{}", media_type(&path), base64(&bytes));
-            urls.insert(path, uri);
-            continue;
-        }
         // Declared paths may contain `..` segments that stay inside the project;
-        // copies must stay inside the assets directory, so those are skipped.
+        // copies must stay inside the export folder, so those are skipped.
         let Some(relative) = fs_store::safe_relative(&path) else {
             continue;
         };
-        let directory = out.with_file_name(&assets_dir);
-        copies.push((directory.join(&relative), bytes));
-        let encoded = asset_url(&format!("{assets_dir}/{path}"));
+        let relative = relative.to_string_lossy();
+        let inside = relative.strip_prefix("assets/").unwrap_or(&relative);
+        copies.push((directory.join("assets").join(inside), bytes));
+        let encoded = asset_url(inside);
         urls.insert(
             path.clone(),
-            encoded.trim_start_matches("asset/").to_string(),
+            format!("assets/{}", encoded.trim_start_matches("asset/")),
         );
         copied.push(path);
     }
 
-    let urls = serde_json::to_string(&urls).map_err(|err| err.to_string())?;
-    let html = fill_template(
-        viewer_assets::OFFLINE_HTML,
-        &viewer_assets::escape_inline_json(&bundle.jsonl),
-        &viewer_assets::escape_inline_json(&urls),
-    )?;
-    fs_store::write_output(out, html.as_bytes())?;
+    let export_js = js_json(&bundle.jsonl)?;
+    let assets_js = js_json(&serde_json::to_string(&urls).map_err(|err| err.to_string())?)?;
+    let data = format!(
+        "globalThis.__DALL_EXPORT__ = {export_js};\nglobalThis.__DALL_ASSETS__ = {assets_js};\n"
+    );
+    let html = viewer_assets::EXPORT_HTML;
+    let entry = directory.join("index.html");
+    let files = [
+        (entry.clone(), html),
+        (directory.join("app.js"), viewer_assets::APP_JS),
+        (directory.join("app.css"), viewer_assets::APP_CSS),
+        (directory.join("data.js"), &data),
+    ];
+    for (path, text) in &files {
+        fs_store::write_output(path, text.as_bytes())?;
+    }
     for (path, bytes) in &copies {
         fs_store::write_output(path, bytes)?;
     }
-    Ok(written("html", out, html.len(), copied))
+    Ok(written("html", &entry, html.len(), copied))
 }
 
-/// Fill both data slots without rescanning inserted data for slot names.
-fn fill_template(template: &str, export: &str, assets: &str) -> Result<String, String> {
-    let missing = || "The embedded offline viewer has no data slots".to_string();
-    let (head, rest) = template
-        .split_once(viewer_assets::EXPORT_SLOT)
-        .ok_or_else(missing)?;
-    let (middle, tail) = rest
-        .split_once(viewer_assets::ASSETS_SLOT)
-        .ok_or_else(missing)?;
-    Ok([head, export, middle, assets, tail].concat())
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let group = (u32::from(chunk[0]) << 16)
-            | (u32::from(chunk.get(1).copied().unwrap_or(0)) << 8)
-            | u32::from(chunk.get(2).copied().unwrap_or(0));
-        for position in 0..4 {
-            if position <= chunk.len() {
-                let index = (group >> (18 - 6 * position)) & 63;
-                out.push(ALPHABET[index as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
+/// JSON text as a JavaScript string literal. `</script>` cannot close an
+/// external file, but escaping line separators keeps it valid in any engine.
+fn js_json(text: &str) -> Result<String, String> {
+    serde_json::to_string(text)
+        .map(|json| json.replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029"))
+        .map_err(|err| err.to_string())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{base64, fill_template};
+    use std::path::Path;
+
+    use super::{export_dir, js_json};
 
     #[test]
-    fn base64_matches_rfc4648_vectors() {
-        for (input, expected) in [
-            ("", ""),
-            ("f", "Zg=="),
-            ("fo", "Zm8="),
-            ("foo", "Zm9v"),
-            ("foob", "Zm9vYg=="),
-            ("fooba", "Zm9vYmE="),
-            ("foobar", "Zm9vYmFy"),
-        ] {
-            assert_eq!(base64(input.as_bytes()), expected);
-        }
+    fn export_dir_accepts_folders_and_html_names() {
+        assert_eq!(export_dir(Path::new("site")), Path::new("site"));
+        assert_eq!(export_dir(Path::new("site/index.html")), Path::new("site"));
+        assert_eq!(export_dir(Path::new("visor.html")), Path::new("visor"));
+        assert_eq!(export_dir(Path::new("out/visor.htm")), Path::new("out/visor"));
     }
 
     #[test]
-    fn template_data_is_not_rescanned_for_slots() {
-        let html =
-            fill_template("a__DALL_EXPORT__b__DALL_ASSETS__c", "__DALL_ASSETS__", "x").unwrap();
-        assert_eq!(html, "a__DALL_ASSETS__bxc");
+    fn js_json_is_a_valid_string_literal() {
+        assert_eq!(js_json("a\"b\nc").unwrap(), "\"a\\\"b\\nc\"");
+        assert_eq!(js_json("x\u{2028}y").unwrap(), "\"x\\u2028y\"");
     }
 }

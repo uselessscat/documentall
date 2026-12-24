@@ -1,0 +1,20 @@
+selfdoc::user::cli refs {
+  _nid: n_1d0f5b255330be24b89c0f93a445c3ba
+  _hash: h1_b33cc8c5e8b7bf0db3da3be57223809a
+  arguments: "ID: identificador global del nodo consultado."
+  command: "refs"
+  description: ```
+Muestra las referencias salientes del nodo (campo, rol y destino), las entrantes (origen, campo y rol), las inversas, las menciones de texto filtradas al nodo consultado, las fuentes enlazadas, `ack`, `ack_status`, `needs_ack`, `subtree_hash` y `local_hash`. Códigos de salida: 0 éxito; 1 nodo inexistente o error estructural; 2 uso o E/S.
+```
+  examples: ````
+Consultar relaciones entrantes y salientes:
+
+```bash
+dall --root docs-dall refs objective --json
+```
+````
+  options: "--as-of YYYY-MM-DD: fecha de referencia para las fuentes enlazadas."
+  options: "--json: emite el sobre JSON uniforme."
+  title: "Comando refs"
+  usage: "dall refs <ID> [--as-of DATE]"
+}

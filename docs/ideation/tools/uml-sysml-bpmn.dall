@@ -1,0 +1,53 @@
+selfdoc::ideation::tool uml-sysml-bpmn {
+  _nid: n_125c398de95009900789379787c91a88
+  _hash: h1_c918e7736d94d0f3bf2988cb28b04b81
+  _ack: h2_b67fc348aca6a37de8130655fb6c4fcd
+  adopt: ```
+## Qué robar
+- **Metamodelo y contención ordenada + referencias tipadas:** la base del modelo de `documentall` es hija de UML/Ecore; se mantiene chica de propósito.
+- **UML como *sketch*, no como *blueprint*:** Fowler distingue sketch, blueprint y lenguaje de programación; el uso real dominante es comunicar en pizarra. Las técnicas que sobreviven son las que se verifican contra código/tests, no los diagramas formales.
+- **Procesos como datos trazables:** modelarlos como nodos con hijos ordenados (`activity`, `rule`, `kpi`, `boundary`) y reglas de cobertura, no como dibujo BPMN. BPMN como asset referenciado por ruta + hash.
+- **SysML/MBSE — la idea de vista derivada del modelo:** el diagrama no es la fuente; el modelo sí. En `documentall` las vistas son consultas (`trace`, `context`), no archivos.
+- **BPMN — vocabulario de proceso:** eventos, actividades, gateways, boundaries, dominios; sirve para nombrar el schema de procesos, no para implementar un motor.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Uso acotado de UML:** Petre (2013), 50 ingenieros de 50 empresas: la evidencia de la industria no respalda la *lingua franca* ([ICSE](https://2013.icse-conferences.org/content/uml-practice.html)). Un estudio terciario cita que solo 15 de 50 practicantes decían usar UML ([arXiv:2511.06103](https://arxiv.org/pdf/2511.06103)).
+- **Muerte lenta del blueprint (Wayne 2021):** restricciones de legado de los tres métodos, falta de formalización (la generalización es ambigua), complejidad (14 tipos de diagrama encarecen el tooling), **sin formato de texto**, **sin formato de datos** (XMI frágil e incompatible), **sin round-trip real**. "Pensaban que UML se pudría demasiado rápido como para ser útil" ([Wayne](https://buttondown.com/hillelwayne/archive/why-uml-really-died), opinión informada). La tesis "Agile mató a UML y las user stories fueron las flechas envenenadas" es una simplificación que Wayne desarma.
+- **Round-trip irresoluble:** lo estructural es mapeable, pero el comportamiento no tiene equivalente directo; el código se reescribe a mano y tras dos o tres iteraciones diagrama y código quedan mal ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work)).
+- **Herramientas:** Rational Rose discontinuado, reemplazos caros, open source débiles.
+- **SysML/MBSE:** adopción lenta, curva alta, "después del entrenamiento los modeladores no saben cómo empezar"; modelo y repositorio de requisitos desconectados ([NASA 2016](https://ntrs.nasa.gov/api/citations/20160011276/downloads/20160011276.pdf); [OMG 2009](https://www.omg.org/sysml/SysML_2009_RFI_Response_Summary-bone-cloutier.pdf)). Un paper crítico reporta una encuesta del MIT donde **88 % de la industria seguía usando documentos como modo primario** ([TSP 2023](https://t-s-partners.com/wp-content/uploads/2024/09/A-wolf-in-sheeps-clothing.pdf); dato secundario, paper de opinión informada).
+- **BPMN:** "demasiado comprehensivo — demasiado largo y detallado para que lo usara bien nadie salvo una casta de expertos"; las organizaciones no producían modelos precisos ([The Curse of BPMN](https://www.linkedin.com/pulse/curse-bpmn-process-modeling-digital-era-jason-bloomberg), opinión). Evidencia: 585 modelos de seis empresas con problemas de splits/joins, flujos de mensaje, descomposición y etiquetado ([VU](https://research.vu.nl/en/publications/what-we-can-learn-from-quality-issues-of-bpmn-models-from-industr)).
+```
+  description: ```
+Familia de notaciones de modelado: **UML** (OMG, 1997; unificó Booch, OMT y OOSE; 14 tipos de diagrama), **SysML/MBSE** (model-based systems engineering: el modelo como fuente de verdad del ciclo de vida) y **BPMN** (modelado y ejecución de procesos de negocio). La historia los trata como el intento de representar el sistema con diagramas normalizados y, en el caso de UML/MBSE, como fuente de verdad.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja como notación (XML/diagramas/herramientas GUI); media como fuente de metamodelo. |
+| Git-diff-first | Baja en UML/XMI/BPMN XML; media si se usa como sketch. |
+| Trazabilidad dura | Baja-media: modelar no verifica contra código; el round-trip no se sostiene. |
+| Cercanía | Baja como herramienta; media como **fuente de lecciones y vocabulario de procesos**. |
+
+**Conclusión:** conservar diagramas externos como assets o publicarlos desde un export versionado. Los vínculos van del código/tests a las specs en una sola dirección verificable. Modelar procesos como datos trazables (con reglas de actividad/KPI/boundary), no como BPMN dibujado; si hace falta un diagrama, asset con hash y revisión.
+```
+  mechanics: ```
+## Qué prescribe / Mecánica
+- **UML:** estructura y comportamiento con notación normalizada (clases, secuencia, estados, actividad, componentes, despliegue, casos de uso). Herramientas CASE (Rational Rose, Together) generaban esqueletos y diagramas; el metamodelo se volvió estándar de facto del modelado OO e influyó en Ecore, SysML y los schemas actuales.
+- **SysML/MBSE:** un modelo integrado de requisitos, estructura, comportamiento y verificación a lo largo del ciclo de vida; el diagrama es una vista del modelo.
+- **BPMN:** diagramas de proceso con semántica de ejecución (gateways, eventos, lanes, mensajes); pensado para ser ejecutado por un motor de workflow.
+```
+  sources: "https://2013.icse-conferences.org/content/uml-practice.html"
+  sources: "https://arxiv.org/pdf/2511.06103"
+  sources: "https://buttondown.com/hillelwayne/archive/why-uml-really-died"
+  sources: "https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work"
+  sources: "https://ntrs.nasa.gov/api/citations/20160011276/downloads/20160011276.pdf"
+  sources: "https://www.omg.org/sysml/SysML_2009_RFI_Response_Summary-bone-cloutier.pdf"
+  sources: "https://t-s-partners.com/wp-content/uploads/2024/09/A-wolf-in-sheeps-clothing.pdf"
+  sources: "https://www.linkedin.com/pulse/curse-bpmn-process-modeling-digital-era-jason-bloomberg"
+  sources: "https://research.vu.nl/en/publications/what-we-can-learn-from-quality-issues-of-bpmn-models-from-industr"
+  sources: "https://martinfowler.com/bliki/UmlMode.html"
+  sources: "http://martinfowler.com/bliki/UmlAsBlueprint.html"
+  title: "UML, SysML/MBSE y BPMN"
+}

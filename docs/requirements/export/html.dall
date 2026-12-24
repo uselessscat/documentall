@@ -1,0 +1,41 @@
+selfdoc::requirements::requirement export-html {
+  _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
+  _hash: h1_5f0230109b6bbc828422ff837e7feec6
+  _ack: h2_f5ed199e74cb9b32e17e7d6a084bf302
+  category: functional
+  derives_from: @derived-viewer
+  description: ```
+dall export --html FILE genera un visor offline autocontenido en un solo archivo HTML: JavaScript, CSS y datos del export van inline, el ruteo es por hash y no hay fetch, módulos externos, CDN ni backend. El archivo abre directamente con file:// y es de solo lectura: no expone rutas mutantes ni reescribe .dall desde JavaScript. Los assets se embeben cuando son pequeños o se copian o enlazan de forma relativa junto al HTML, con límites documentados. La vista muestra revision, as_of y version del export. Como extensión futura puede ofrecer un archivo de operaciones descargable para aplicar con dall apply, manteniendo a Rust como único ejecutor.
+```
+  priority: should
+  status: approved
+  title: "HTML estático autocontenido de solo lectura"
+  verification: test
+
+  selfdoc::requirements::ac export-html-1 {
+    _nid: n_63204b805174c2029a5abc3e6623bd03
+    _hash: h1_295a297fa7ba56009a3452715a066ca0
+    description: ```
+dall export --html escribe un único archivo HTML con JS, CSS y datos inline que abre con doble clic mediante file://, funciona sin red, sin módulos externos y sin fetch, y usa ruteo por hash.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac export-html-2 {
+    _nid: n_96181db4d1d956bf8ef957e1a5644a41
+    _hash: h1_2e68fd9e50154355eef69318b8c10b33
+    description: ```
+El HTML exportado es estrictamente de solo lectura: no tiene backend ni rutas mutantes, no reescribe .dall desde JavaScript y muestra revision, as_of y versión del export.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac export-html-3 {
+    _nid: n_975632826c6a29657cf7a95da5b39f26
+    _hash: h1_756892aaaa3ca7ebadcec9bbecd85c3a
+    description: ```
+Los assets se embeben cuando son pequeños o se copian o enlazan con rutas relativas cuando son grandes, y los límites de empaquetado quedan documentados y cubiertos por la verificación de apertura offline.
+```
+    status: approved
+  }
+}

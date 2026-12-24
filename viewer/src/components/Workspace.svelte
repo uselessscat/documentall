@@ -2,9 +2,9 @@
   // Boxes on one side and a graph on the other, over one exploration state.
   import type { Snippet } from "svelte";
   import type { Model } from "../lib/app.svelte";
-  import { nextLimit, type Box, type BoxKey } from "../lib/boxes";
-  import { toggle, type Exploration } from "../lib/explorer";
-  import type { BoxActions, GraphView } from "../lib/workspace";
+  import { nextLimit, type Box } from "../lib/exploration/boxes";
+  import { type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
+  import type { BoxActions, GraphView } from "../lib/exploration/workspace";
   import BoxCanvas from "./BoxCanvas.svelte";
   import EdgeDetail from "./EdgeDetail.svelte";
   import FilterBar from "./FilterBar.svelte";

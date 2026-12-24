@@ -1,0 +1,47 @@
+selfdoc::ideation::tool cytoscape {
+  _nid: n_41a5fd2ed0fac59e103a31e4a0519013
+  _hash: h1_b5d8dc41d37735a6d599aa8e903ec0a7
+  adopt: ```
+## Qué robar
+- **Selectores y estilos declarativos**: filtrar por tipo/rol y resaltar un camino es directo.
+- **Algoritmos incluidos**: útil para trazabilidad/caminos y vecindad sin escribir BFS a mano.
+- **Datos tipados en aristas**: `field`, `role`, `inverse_role` como `data`; clic en arista abre el detalle.
+- **Render autocontenido**: se ha usado en reportes HTML de un solo archivo; encaja con el export offline.
+- **Simplicidad de API** para un visor local pequeño comparado con stacks más pesados.
+```
+  avoid: ```
+## Qué evitar
+- **Escala del grafo global**: Canvas con 4.400 nodos y 8.400 aristas sin filtros ni GPU dedicada puede degradar; el WebGL preview aún es experimental.
+- **Usarlo como fuente de semántica**: los selectores no validan roles ni cobertura; el export debe traerlos resueltos.
+- **Extensiones como arquitectura**: layouts/plugins extra agrandan el bundle y la superficie de mantenimiento.
+- **Elegirlo solo por familiaridad**: si el requisito principal es un global suave con WebGL, Sigma + graphology es más directo.
+- **Renderizar el hairball**: igual que con Sigma, local primero y límites.
+```
+  description: ```
+Librería MIT de teoría de grafos y visualización interactiva para el navegador. Modelo de elementos (nodos y aristas), selectores, estilos declarativos, eventos, algoritmos y layouts; renderer Canvas con vista previa WebGL experimental desde 3.31.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica: visualización cliente. |
+| Git-diff-first | No aplica: vista derivada. |
+| Trazabilidad dura | No aplica por sí sola; buena para resaltar caminos del modelo tipado. |
+| Cercanía | Alta-media como **alternativa de capa de grafo**. |
+
+**Conclusión:** candidato principal si el equipo prioriza selectores, algoritmos y API simple sobre rendimiento WebGL; para el corpus objetivo (4.400/8.400) es viable con filtros y grafo local. Si se adopta Sigma, Cytoscape puede quedar como opción para vistas de análisis de caminos.
+```
+  mechanics: ```
+## Mecánica
+- Elementos `nodes`/`edges` con `data`; aristas múltiples entre el mismo par si se identifican por ID.
+- Selectores tipo CSS y hojas de estilo por atributos; filtros y resaltados declarativos.
+- Algoritmos de grafo (BFS/DFS, caminos, centralidad, etc.) y layouts (breadthfirst, circle, cose, extensions).
+- Eventos de nodo/arista, drag, zoom/pan; export a imagen; API cómoda para inspección de aristas.
+- Canvas es muy capaz para miles de nodos; WebGL preview busca mejorar redes grandes. Bundle ~139 KiB según la comparativa de Sigma.
+```
+  sources: "https://js.cytoscape.org/"
+  sources: "https://github.com/cytoscape/cytoscape.js"
+  sources: "https://blog.js.cytoscape.org/2025/01/13/webgl-preview"
+  sources: "https://www.sigmajs.org/compare/feature-comparison"
+  sources: "https://ajbarea.github.io/ariadne/architecture/decisions/0017-interactive-workup-report"
+  title: "Cytoscape.js"
+}

@@ -1,0 +1,17 @@
+selfdoc::user::web::action toggle-layer {
+  _nid: n_ac631387ef28a2a2a72de743d62c2058
+  _hash: h1_bd2d714f5cdbac26ed1545a3e5514e71
+  _ack: h2_263b622b09dfb9f3776395b8166f0fa6
+  description: ```
+Activa o desactiva las capas Types, Nodes y Folders para decidir qué muestran las cajas y el grafo.
+```
+  effect: ```
+Cambia el conjunto de capas visibles y siempre deja al menos una activa. Explore empieza con las tres capas y Traceability solo con Nodes; si se oculta la capa de un nodo, su tipo o su archivo lo representan. Al cambiar las capas, el grafo busca sitio libre para lo nuevo.
+```
+  failure: ```
+No permite apagar la última capa activa.
+```
+  title: "Mostrar u ocultar capas"
+  trigger: "Clic en un botón del selector Show."
+  where: "Selector segmentado de la barra de herramientas de Explore y Traceability."
+}

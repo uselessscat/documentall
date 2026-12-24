@@ -17,7 +17,7 @@ Options:\n\
 If --as-of is omitted, the current UTC date is used. --ops paths are confined to the root.\n\
 `ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
 `ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
-`export` needs --jsonl, --html FILE or the global --json (records in the envelope).\n\
+`export` needs --jsonl, --html DIR or the global --json (records in the envelope).\n\
 `view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
 --strict promotes validation warnings (including pending _ack) to errors.\n\
 Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
@@ -161,8 +161,8 @@ pub(super) enum Command {
         /// Write JSON Lines, one record per line
         #[arg(long, conflicts_with = "html")]
         jsonl: bool,
-        /// Write a self-contained read-only HTML viewer
-        #[arg(long, value_name = "FILE")]
+        /// Write a read-only viewer folder (index.html, app.js, app.css, data.js, assets/)
+        #[arg(long, value_name = "DIR")]
         html: Option<PathBuf>,
         /// Destination of --jsonl (defaults to stdout)
         #[arg(long, value_name = "FILE", requires = "jsonl")]

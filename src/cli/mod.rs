@@ -153,7 +153,7 @@ pub fn run() -> i32 {
                 (true, None) => app::ExportFormat::Jsonl { out },
                 (false, None) if json_mode => app::ExportFormat::Records,
                 (false, None) => {
-                    return usage_error(json_mode, "export requires --jsonl, --html FILE or --json")
+                    return usage_error(json_mode, "export requires --jsonl, --html DIR or --json")
                 }
             };
             let outcome = app::export(&base_root, &format, as_of.as_deref());

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { parseProse } from "../lib/prose";
+  import { parseProse } from "../lib/presentation/prose";
   import InlineText from "./InlineText.svelte";
 
   let { text }: { text: string } = $props();

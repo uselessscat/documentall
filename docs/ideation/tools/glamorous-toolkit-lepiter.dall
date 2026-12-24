@@ -1,0 +1,48 @@
+selfdoc::ideation::tool glamorous-toolkit-lepiter {
+  _nid: n_c5546d82c26992f19a688b629f44b314
+  _hash: h1_21d29f06c7a719b5bd2195e9878b7320
+  adopt: ```
+## Qué robar
+- **Vista = consulta + visualización, barata de crear**: el modelo de "vistas moldeables" es la mejor respuesta a "no quiero una UI fija". En documentall: `specs find`/`trace`/`context` son vistas; el agente puede componer consultas sin tocar el core.
+- **Todo es inspeccionable y programable**: `specs get --json`, `specs schema --json`, `specs export` hacen que cada objeto sea accesible a herramientas.
+- **Links bidireccionales derivados**: backlinks calculados, nunca escritos a mano.
+- **Snippets tipados como bloques de contenido**: idea para el `content` ordenado (párrafo, código, lista, embed).
+- **Anotaciones extensibles en texto**: el parser reconoce extensiones registradas; útil si algún día se agregan bloques nuevos.
+- **Local y text-first con Git**: confirma que se puede tener conocimiento rico sin servidor.
+```
+  avoid: ```
+## Qué evitar
+- **Ecosistema Pharo/Smalltalk**: documentall es Rust y CLI; nada de image-based development.
+- **GUI-céntrico**: el valor de Lepiter está en la interacción visual; para agentes es difícil de operar.
+- **Sin formato canónico estricto**: los snippets son texto libre por lenguaje; no hay schema ni validación de dominio.
+- **Sin trazabilidad dura**: links sí, cobertura/fingerprints/gates no.
+- **Base de conocimiento, no especificación**: no hay tipos de dominio, cardinalidades ni reglas.
+```
+  description: ```
+Entorno de desarrollo moldeable (Pharo/Smalltalk) con **Lepiter**, un sistema de conocimiento hecho de páginas y snippets interconectados en un grafo. Cada página y snippet es inspeccionable y programable; las vistas se moldean según la pregunta (moldable development). Los datos se guardan como texto estructurado local, versionable con Git.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja-media: programable pero GUI/Pharo; sin CLI/MCP. |
+| Git-diff-first | Media: texto local, pero sin formato canónico. |
+| Trazabilidad dura | Baja-media: grafo y backlinks; sin reglas. |
+| Cercanía | Baja-media: referencia conceptual para **vistas derivadas y programabilidad**; no para implementación. |
+
+**Conclusión:** guardar la idea de vistas moldeables (consulta + visualización barata) y backlinks derivados; no copiar el stack ni la GUI.
+```
+  mechanics: ```
+## Mecánica
+- **Páginas y snippets**: una página es una secuencia de snippets, cada uno con su lenguaje/editor (texto Markdown, código Pharo/JS/Python, visualizaciones, mapas, links externos).
+- **Grafo de conocimiento**: links entre páginas/snippets, backlinks bidireccionales; consultas sobre la base (`database pages`, `gtReferences`, etc.).
+- **Vistas moldeables**: una vista = una consulta encapsulada + una visualización; se crean rápido (miles de vistas custom en el propio GT), en lugar de esperar que la herramienta traiga la vista.
+- **Programabilidad total**: cada snippet es un objeto accesible; se puede inspeccionar, ejecutar, serializar; el parser de texto es extensible con anotaciones (`gtWordExplanation` como ejemplo) y snippets dedicados.
+- **Persistencia**: texto estructurado local primero; Git u otros mecanismos de sync; importers/exporters (Roam, Jupyter).
+- **Inspector**: navegación en columnas Miller, playground por objeto, vistas custom por contexto.
+```
+  sources: "https://lepiter.io/feenk/introducing-lepiter--knowledge-management--e2p6apqsz5npq7m4xte0kkywn/"
+  sources: "https://book.gtoolkit.com/lepiter--a-single-starting-point-for-scrip-2sslgxkw1agkq7liw4heoqycp"
+  sources: "https://book.gtoolkit.com/extending-lepiter-with-dedicated-snippets--e5aw30djc0oyppnc0xoxrd2wj"
+  sources: "https://www.oscar.nierstrasz.org/files/publications/Nier22a-ExplainableSystems.pdf"
+  title: "Glamorous Toolkit / Lepiter"
+}

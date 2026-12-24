@@ -1,0 +1,54 @@
+selfdoc::user::web::task ack-node {
+  _nid: n_1f927a45e576966b31a672d9432b53c7
+  _hash: h1_809a826d93cef5eec8f67f90f334add4
+  _ack: h2_a55064f6aa1b6b2fd7bfeae0b063fb73
+  goal: ```
+Registrar un acknowledgement explícito del nodo con su `subtree_hash` actual para dejar constancia de que su contenido y dependencias fueron revisados.
+```
+  prerequisites: ```
+Estar en `dall view --edit` con token, haber abierto el nodo y revisado su contenido, y haber comprobado que su estado de ack no es `ok`.
+```
+  related: @flag-node
+  related: @edit-node-fields
+  result: ```
+El nodo deja de figurar como pendiente de ack y su `_ack` coincide con el subtree hash leído; no se modificó ningún otro contenido ni se hizo commit.
+```
+  start: @explore
+  title: "Reconocer un nodo leído"
+  troubleshooting: ```
+Si el nodo cambió entre la lectura y la confirmación, el motor rechaza el ack con desajuste de hash: recargar la versión actual, releer el nodo y volver a reconocer. Recordar que editar o crear nunca ackea automáticamente.
+```
+
+  selfdoc::user::web::step ack-open-node {
+    _nid: n_03db5ab395bc71dbb6266958774a5224
+    _hash: h1_8083b4d05000f2192fc43ae84f33b16f
+    action: @open
+    expected: ```
+La tarjeta muestra un badge de ack `missing` u `stale` y la barra de acciones ofrece Acknowledge as read.
+```
+    instruction: "Abrí el nodo en modo edición y revisá sus campos, relaciones e hijos."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step ack-request {
+    _nid: n_7d03b37bd6bd620258b63457fa06d609
+    _hash: h1_6343dfa4dfd3f922b4fdd8937f0e8b80
+    action: @acknowledge
+    expected: ```
+El diálogo previsualiza el ack con el subtree hash leído y lo muestra en el diff antes de escribir.
+```
+    instruction: "Hacé clic en Acknowledge as read."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step ack-confirm {
+    _nid: n_cba1c1fa8a97243e20e4a8dfd4cc168a
+    _hash: h1_0f8ce260ef232e8cd3e5bdd674624a6d
+    action: @confirm-change
+    expected: ```
+El nodo se recarga con el ack actualizado, el badge pasa a `ack ok` y el nodo sale del filtro de atención por ack.
+```
+    instruction: "Confirmá con Write to working tree."
+    screen: @explore
+  }
+}

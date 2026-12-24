@@ -1,0 +1,77 @@
+selfdoc::user::web::task create-node {
+  _nid: n_bc9e1e2ba04f61fc695e416a20293d9b
+  _hash: h1_7e915f62bae31dd2e079ecb72098bb14
+  _ack: h2_d9ae3b72d15dc5bec5bffdfd7cba5219
+  goal: ```
+Crear un documento raíz o un hijo permitido con tipo, ID y campos iniciales, previsualizando el alta antes de escribirla.
+```
+  prerequisites: ```
+Estar en `dall view --edit` con token y conocer el tipo que se quiere crear y, para un hijo, un padre que lo acepte. Para un documento raíz hace falta un archivo relativo nuevo dentro del proyecto.
+```
+  related: @edit-node-fields
+  related: @move-node
+  related: @delete-node
+  result: ```
+El nodo nuevo existe con `_nid` y `_hash` generados por el motor, su archivo se creó o el hijo quedó en la posición elegida, y la vista navega al nodo creado.
+```
+  start: @explore
+  title: "Crear un nodo"
+  troubleshooting: ```
+Si el botón de previsualización está deshabilitado, revisar el mensaje junto al pie: ID vacío o duplicado, campos obligatorios faltantes o archivo vacío. Un tipo no permitido no aparece en la lista de opciones. El nodo creado no recibe `_ack` automáticamente.
+```
+
+  selfdoc::user::web::step create-open-form {
+    _nid: n_c8f5b7a9869d0c728a2ef8b3ac0e21d3
+    _hash: h1_f89ba30ac92b354a2738cd81c66c6cb4
+    action: @create
+    expected: ```
+Se muestra el formulario de creación con tipo, ID y, según el caso, archivo o posición dentro del padre.
+```
+    instruction: "En Explore o Table, pulsá New document; para un hijo, abrí la tarjeta del padre y pulsá Add child."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step create-fill {
+    _nid: n_59c1fa9570cf8bfbedaa49401b9ff8ad
+    _hash: h1_e111bdcb8c7cbe38426933dc2b7ee308
+    action: @create
+    expected: ```
+Los tipos ofrecidos son los root permitidos o los hijos aceptados por el padre, y los campos requeridos se muestran de inmediato.
+```
+    instruction: "Elegí el tipo, escribí un ID único, indicá el archivo o la posición y completá los campos obligatorios."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step create-preview {
+    _nid: n_f278e3b6cbfeaca22a964afd848df77e
+    _hash: h1_ab1831cf9697a7472ef67e5af52e59b9
+    action: @create
+    expected: ```
+El diálogo muestra el título `Create <ID>`, el diff del alta y los diagnósticos; todavía no se escribió nada.
+```
+    instruction: "Pulsá Preview creation o Preview child según corresponda."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step create-confirm {
+    _nid: n_81f7503dc82f23da0e3c48551f3bed8b
+    _hash: h1_39793510e1dd4351c68311263396b26f
+    action: @confirm-change
+    expected: ```
+El archivo o hijo aparece en el modelo, la vista navega a `#/n/<ID>` y el aviso indica el archivo escrito.
+```
+    instruction: "Confirmá con Write to working tree."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step create-verify {
+    _nid: n_1955f4c683d1284fdcadc29d978597c8
+    _hash: h1_07a8f1972d2eba4b9176825c017a46c4
+    action: @open
+    expected: ```
+La tarjeta muestra el nodo con sus campos, contiene el alta y el estado de ack correspondiente.
+```
+    instruction: "Revisá la nueva tarjeta y su tipo antes de agregar referencias o hijos."
+    screen: @explore
+  }
+}

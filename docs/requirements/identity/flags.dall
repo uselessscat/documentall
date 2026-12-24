@@ -1,0 +1,41 @@
+selfdoc::requirements::requirement id-flag {
+  _nid: n_1a7e31e6434694d25622de1b74cb5c90
+  _hash: h1_1ba6ee2c563c21efaff41f710de14505
+  _ack: h2_65112b12537f39eca44a6c6081d23f3d
+  category: functional
+  derives_from: @inline-anti-rot
+  description: ```
+La clave reservada opcional `_flag` admite el valor desnudo `suspicious` para señalar un nodo para revisión. Se modifica solo mediante la operación semántica `flag` (`suspicious` para marcarlo, `null` para quitarlo), queda excluida de `_hash` y `h2_` y por eso no invalida acknowledgements; las lecturas y el export la exponen como `flag`.
+```
+  priority: must
+  status: approved
+  title: "Marca de revisión _flag"
+  verification: test
+
+  selfdoc::requirements::ac id-flag-1 {
+    _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
+    _hash: h1_c8b69c1d5b6519ef865b9a903cce9fb1
+    description: ```
+`_flag` solo acepta `suspicious`, rechaza valores inválidos con E-FLAG-INVALID, repeticiones con E-FIELD-DUPLICATE y nodos de perfil con E-FLAG-PROFILE.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-flag-2 {
+    _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
+    _hash: h1_00d92422dcf2da64b5d8280f2780afd3
+    description: ```
+Marcar o desmarcar con `flag` no cambia el `_hash` ni el `h2_` ni deja stale ningún `_ack`, pero sí modifica la revisión del proyecto.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-flag-3 {
+    _nid: n_27347d85d3278a3216931dec02eaaa15
+    _hash: h1_3eb94bf493be4b4b1369647c260b9cba
+    description: ```
+`_flag` no puede fijarse mediante `set` (E-RESERVED-FIELD) y se refleja en `get --json` y en el export.
+```
+    status: approved
+  }
+}

@@ -1,0 +1,60 @@
+selfdoc::requirements::requirement viewer-local {
+  _nid: n_acd20b397b31ffc91070b1d85975d14a
+  _hash: h1_d8ad79c75c3cb907d18deaf0f9723fb6
+  _ack: h2_85af374a7c2e800b83e5d1421109ce2a
+  category: functional
+  derives_from: @derived-viewer
+  derives_from: @local-binary
+  description: ```
+dall view sirve un visor offline embebido en el binario, enlazado solo a 127.0.0.1 con puerto efímero por defecto, sin red saliente, base de datos ni Node en runtime. El visor consume el export versionado y nunca parsea, serializa ni reescribe .dall por su cuenta. Por defecto es de solo lectura; --edit habilita la edición local mediante POST /api/ops y POST /api/ack, que delegan siempre en las operaciones semánticas del motor Rust. Toda escritura exige el token aleatorio por ejecución en X-Dall-Token, valida Origin o Referer y Content-Type application/json, no usa CORS, limita tamaño de cuerpo y cantidad de operaciones, aplica CSP estricta y confina assets y rutas a la raíz. La UI se genera desde el perfil exportado y ofrece navegación por tarjetas, búsqueda, filtros, backlinks, grafo local de uno o dos saltos, trazabilidad, vistas derivadas de tabla, matriz y cobertura, marca suspicious y edición con preview obligatorio en dry_run del diff canónico con diagnósticos, impacto, stale_acks y ack_needed. expect_revision es obligatorio en cada escritura: un conflicto se rechaza, se pide recargar y nunca se hace merge silencioso. El ack se ofrece como acción explícita con el subtree_hash actual, nunca automáticamente tras editar; tampoco hay auto-commit ni acceso a Git. La implementación usa Svelte 5, Svelte Flow, d3-force, graphology y MiniSearch con viewer/dist commiteado y embebido.
+```
+  priority: should
+  status: approved
+  title: "Visor local embebido y edición semántica opt-in"
+  verification: demo
+
+  selfdoc::requirements::ac viewer-local-1 {
+    _nid: n_6ac9fc65dd14d1974091eccf68826bfc
+    _hash: h1_439e4cc4da85518b81694d0aeec25d00
+    description: ```
+dall view sirve assets embebidos solo en 127.0.0.1 con puerto efímero por defecto, sin red externa ni base de datos; el visor lee el export v1, no reimplementa parser, serializador, hashes ni reglas de perfil, y funciona sin Node en runtime.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac viewer-local-2 {
+    _nid: n_75fd2996fde08966807cd719b6ab7b7b
+    _hash: h1_9d1479b43af463c602fa9a8b15b323af
+    description: ```
+Sin --edit el visor no expone rutas mutantes y oculta controles de edición. Con --edit, cada POST exige token por ejecución, Origin o Referer válido, application/json, respeta límites de cuerpo y operaciones, aplica CSP estricta sin CORS, confina assets y rutas a la raíz y no permite directory listing.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac viewer-local-3 {
+    _nid: n_a8e40fed9664b48cde345073bd6a0a2b
+    _hash: h1_381984eb2061f3f0f4ae30c738dd746c
+    description: ```
+La edición envía operaciones semánticas set, add, remove, create, move, rename, flag y delete al motor; el preview dry_run muestra diff canónico, diagnósticos, impacto, stale_acks y ack_needed antes de confirmar; expect_revision es obligatorio, un conflicto se rechaza con mensaje de recarga y no hay merge silencioso, auto-ack ni auto-commit.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac viewer-local-4 {
+    _nid: n_b9223452f0e7529cff20d296b981f9b1
+    _hash: h1_5a60985326b3e69a43a302bc22b83693
+    description: ```
+La interfaz permite navegar tarjetas, búsqueda, filtros, backlinks, grafo local de uno o dos saltos con grafo global acotado y filtrable, trazabilidad, vistas derivadas de tabla, matriz y cobertura, señales de atención, flag suspicious y formularios de edición generados desde el perfil; está construida con Svelte 5, Svelte Flow, d3-force, graphology y MiniSearch con viewer/dist commiteado y embebido.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac viewer-local-5 {
+    _nid: n_473dbc0986f464ef59d55d9d52cdd468
+    _hash: h1_acac01d53763e55062ce1a49baa25fdb
+    description: ```
+El ack desde el visor usa el subtree_hash actual y solo se ejecuta por acción explícita; tras una escritura exitosa la UI recibe la nueva revision y recarga el export local. Git sigue siendo historial, revisión y undo, sin caché persistente ni acceso a Git desde el visor.
+```
+    status: approved
+  }
+}

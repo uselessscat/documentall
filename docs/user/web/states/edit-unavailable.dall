@@ -1,0 +1,16 @@
+selfdoc::user::web::state edit-unavailable {
+  _nid: n_f5ec510fffaa1910477b99232302de19
+  _hash: h1_5d4f1818870332055d979d6f75317aff
+  _ack: h2_2b6b231a053d47a25a55c6cb2d87f57e
+  description: ```
+Estado en el que los controles de edición no se muestran o no pueden usarse: el servidor corre sin `--edit`, el export es un HTML estático o la pestaña en modo edición no tiene el token de la sesión en `sessionStorage`. En este último caso aparece un cartel que pide abrir la URL impresa por `dall view --edit` y un banner indica que `Editing is on, but this tab has no session token`.
+```
+  kind: disabled
+  recovery: ```
+Reabrir la URL completa impresa por `dall view --edit` en una pestaña nueva. El visor sigue funcionando para lectura y las rutas de escritura no existen sin modo edición.
+```
+  title: "Edición no disponible"
+  trigger: ```
+Modo solo lectura, export offline, o carga de una pestaña sin el fragmento `#token=...` de la ejecución actual.
+```
+}

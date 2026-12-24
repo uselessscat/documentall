@@ -1,0 +1,47 @@
+import { expect, go, test } from "./support/dall";
+import { at, card, layer, symbol } from "./support/page";
+
+test("traces a path between distant nodes with the same boxes and graph", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=3");
+  await page.locator('.box[data-key$="/n:FR-07"] .face').click();
+  await expect(page.getByTestId("chain")).toContainText("ADR-CARD-2");
+  await expect(card(page, "FR-07")).toBeVisible();
+  // Without the node in between there is no path.
+  await symbol(page, "ADR-CARD-2").click({ button: "right" });
+  await expect(page.locator('.box[data-key*="ADR-CARD-2"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore closed (1)" }).click();
+  await expect(page.locator('.box[data-key$="n:ADR-CARD-2"]')).toBeVisible();
+});
+
+test("a trace fades with distance, shows structure and keeps its links", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=2");
+  const box = (id: string) => page.locator(`.box[data-key$="n:${id}"]`);
+  await expect(box("ADR-CARD-2")).toHaveCSS("opacity", "0.88");
+  await expect(box("FR-07")).toHaveCSS("opacity", "0.76");
+  await expect(symbol(page, "FR-07").locator(".graph-node")).toHaveCSS("opacity", "0.76");
+  await box("ADR-CARD-2").locator(".face").click();
+  // Within reach a link opens the card; further away the trace goes on from it.
+  await card(page, "ADR-CARD-2").getByRole("link", { name: "FR-07", exact: true }).first().click();
+  await expect(page).toHaveURL(/view\/trace\?.*to=FR-07/);
+  await expect(card(page, "FR-07")).toBeVisible();
+  await card(page, "FR-07").getByRole("link", { name: "BOOK-LOAN", exact: true }).first().click();
+  await expect(page).toHaveURL(/view\/trace\?.*from=BOOK-LOAN/);
+  await expect(at(page, "n:BOOK-LOAN")).toBeVisible();
+  await page.goBack();
+  await expect(at(page, "n:OBL-07")).toBeVisible();
+  await expect(card(page, "FR-07")).toBeVisible();
+
+  await layer(page, "Types").click();
+  await expect(symbol(page, "t:_std::docs::obligation")).toBeVisible();
+  await layer(page, "Nodes").click();
+  await expect(at(page, "t:_std::docs::obligation")).toBeVisible();
+  await expect(symbol(page, "FR-07")).toHaveCount(0);
+  await layer(page, "Nodes").click();
+  await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN-1");
+  await expect(at(page, "n:AC-LOAN-1")).toHaveCount(0);
+  await page.getByRole("spinbutton").fill("3");
+  await page.getByRole("spinbutton").press("Enter");
+  await expect(at(page, "n:AC-LOAN-1")).toContainText("3 steps away");
+});

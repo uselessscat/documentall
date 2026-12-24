@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import type { ModelNode } from "../lib/types";
+  import type { ModelNode } from "../lib/model/types";
 
   let { node, compact = false }: { node: ModelNode; compact?: boolean } = $props();
 

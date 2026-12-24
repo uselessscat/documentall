@@ -1,0 +1,55 @@
+selfdoc::ideation::tool rust-embed-http {
+  _nid: n_f18497b4f757edff8e8681d8bd2ffb7a
+  _hash: h1_5a765e06b1a95f660aa88f3f20408142
+  adopt: ```
+## Qué robar
+- **Un solo artefacto de distribución**: assets embebidos en el binario, versión del visor alineada con la del motor.
+- **Loopback y puerto efímero**: `127.0.0.1:0` evita conflictos y exposición de red.
+- **`--no-open` y `--port`** para CI/entornos sin navegador y para depuración.
+- **Separación adaptador/app**: `adapters::http` transporta; `app::view` enruta y llama a `operations`/`app`; la lógica de edición sigue siendo `apply`/`ack`.
+- **Chequeo de paquete**: `viewer/dist` debe entrar en `cargo package`/crates.io o el binario instalado no tendría assets.
+```
+  avoid: ```
+## Qué evitar
+- **Meter tokio + axum** solo para servir archivos estáticos y dos endpoints: más tiempo de compilación, dependencias y tamaño de binario.
+- **Escribir un parser HTTP completo a mano**: usar tiny_http (o equivalente) si no se justifica otra cosa; si se usa `std::net`, limitarse a GET/escucha confiable y probarlo.
+- **Ignorar el mantenimiento de tiny_http**: su última release es de 2022; fijar versión, revisar avisos de dependencias y probar; evaluar `std::net` o un servidor activo si aparece un CVE relevante.
+- **Bind `0.0.0.0` o CORS abierto**: jamás; solo loopback y sin cabeceras CORS.
+- **Directory listing/traversal**: rutas de assets fijas y `safe_relative` para archivos del proyecto; nada de servir el repo entero.
+- **Auto-abrir navegador en CI/servidor sin display**: respetar `--no-open` y no fallar si no hay navegador.
+- **Confiar en el token sin Origin y sin límites**: defensa en profundidad en rutas de escritura.
+```
+  description: ```
+Conjunto de crates para que `dall view` sea un **único binario** que sirve el visor estático y el export por loopback, sin Node ni servidor externo:
+
+- **tiny_http** (MIT/Apache, ~50 KiB, v0.12.0 de 2022): servidor HTTP síncrono y de bajo nivel.
+- **rust-embed** (MIT, v8.x activo en 2026) o **include_dir** (MIT): embeben `viewer/dist` en el binario en tiempo de compilación.
+- **mime_guess**: tipo MIME por extensión.
+- **open** (o similar): abre el navegador; desactivable con `--no-open`.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica: infraestructura del visor humano; la CLI sigue siendo la interfaz agéntica. |
+| Git-diff-first | No aplica: solo sirve artefactos derivados y recibe ops ya validadas por el motor. |
+| Trazabilidad dura | No aplica. |
+| Cercanía | Alta como **infraestructura de entrega** de `dall view`. |
+
+**Conclusión:** usar tiny_http + rust-embed/include_dir + mime_guess para el servidor local embebido; mantener el modo read-only por defecto y activar la API de edición solo con `--edit`. Verificar empaquetado y avisos de dependencias en CI.
+```
+  mechanics: ```
+## Mecánica
+- `#[derive(Embed)] #[folder = "viewer/dist"]` (release embebe; debug lee del disco) o `include_dir!("...")`.
+- `tiny_http::Server::http("127.0.0.1:0")` abre un puerto efímero; se atienden requests GET de assets y del export JSON/JSONL.
+- Al habilitar `--edit`, se agregan POST `/api/ops` y `/api/ack` con token por sesión, verificación de `Origin`, límite de cuerpo y sin CORS.
+- El servidor es de solo lectura por defecto; las rutas mutantes ni siquiera se registran sin `--edit`.
+- Binario único: el usuario instala `dall` con Cargo y ya tiene visor; sin `npm install` en runtime.
+```
+  sources: "https://github.com/tiny-http/tiny-http"
+  sources: "https://docs.rs/tiny_http/latest/tiny_http/"
+  sources: "https://crates.io/crates/rust-embed"
+  sources: "https://docs.rs/include_dir/latest/include_dir/"
+  sources: "https://docs.rs/mime_guess/latest/mime_guess/"
+  sources: "https://carlriis.com/posts/rust-one-binary"
+  title: "tiny_http, rust-embed / include_dir y open (servir el visor desde Rust)"
+}

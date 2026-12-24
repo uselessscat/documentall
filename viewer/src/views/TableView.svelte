@@ -1,8 +1,8 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { kindLabel } from "../lib/bundle";
-  import { applyFilters, filtersFromParams } from "../lib/filters";
-  import type { ModelNode } from "../lib/types";
+  import { kindLabel } from "../lib/model/kinds";
+  import { applyFilters, filtersFromParams } from "../lib/search/filters";
+  import type { ModelNode } from "../lib/model/types";
   import CreateNode from "../components/CreateNode.svelte";
   import FilterBar from "../components/FilterBar.svelte";
   import KindTag from "../components/KindTag.svelte";
@@ -14,7 +14,7 @@
   let limit = $state(PAGE);
   let creating = $state(false);
 
-  const filters = $derived(filtersFromParams(app.route.params));
+  const filters = $derived(filtersFromParams(app.navigator.route.params));
   const matches = $derived(applyFilters(model, model.search, filters));
   $effect(() => {
     void filters;
@@ -38,8 +38,8 @@
   );
 
   const values = (node: ModelNode, column: string) => node.fields.filter((field) => field.key === column);
-  const sortKey = $derived(app.route.params.get("sort") ?? "");
-  const descending = $derived(app.route.params.get("dir") === "desc");
+  const sortKey = $derived(app.navigator.route.params.get("sort") ?? "");
+  const descending = $derived(app.navigator.route.params.get("dir") === "desc");
 
   function cell(node: ModelNode, column: string): string {
     if (column === "id") return node.id;
@@ -59,17 +59,17 @@
 
   function sortBy(column: string) {
     const next = sortKey !== column ? [column, null] : descending ? [null, null] : [column, "desc"];
-    app.setParams({ sort: next[0] ?? null, dir: next[1] ?? null });
+    app.navigator.setParams({ sort: next[0] ?? null, dir: next[1] ?? null });
   }
 </script>
 
 <div class="row spread">
   <h1>Table</h1>
-  {#if app.canEdit}
+  {#if app.source.canEdit}
     <button aria-pressed={creating} onclick={() => (creating = !creating)}>New document</button>
   {/if}
 </div>
-{#if creating && app.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
+{#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
 <FilterBar {model} count={matches.length} />
 
 {#if matches.length === 0}

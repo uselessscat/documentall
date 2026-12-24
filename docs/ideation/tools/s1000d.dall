@@ -1,0 +1,53 @@
+selfdoc::ideation::tool s1000d {
+  _nid: n_19858ccef956923d8e7d01dc30c8d183
+  _hash: h1_2a79b907b7feabf4db2646ca56ef524f
+  _ack: h2_8df9832b2a8fe70cd7d43a0a1bca5624
+  adopt: ```
+## Qué robar
+- **Data module como unidad de información autocontenida e identificada**: antecedente directo de "un archivo por unidad, nombrado por ID".
+- **Sección de identificación/estado separada del contenido**: metadatos de gestión (issue, estado, aplicabilidad, calidad) separados de la prosa. En documentall: campos de estado/revisión separados del `statement`/`content`.
+- **BREX**: reglas de negocio del proyecto **separadas del schema estructural**, versionadas como dato y ejecutables como validación. Es el antecedente de `specs.toml` + reglas de cobertura/inmutabilidad.
+- **Publicación como selección ordenada** (PMC) separada del contenido: idea para futuras páginas/colecciones.
+- **Assets referenciados por identificador** (ICN), no embebidos.
+- **Data management list**: distinguir lo planificado de lo existente; útil para `trace --gaps`.
+- **Single source, multiple outputs**.
+```
+  avoid: ```
+## Qué evitar
+- **XML/SGML y DTD/XSD**: formato ilegible y pesado para agentes y diffs.
+- **BREX con XPath**: potente pero críptico; documentall prefiere reglas en Rust + schema declarativo.
+- **Gobernanza y cadena de BREX**: complejidad de estándar militar; documentall es una herramienta interna.
+- **CSDB como sistema**: no hay que construir un repositorio de publicación, solo la fuente.
+- **Vocabulario y códigos rígidos**: DMC/ICN son específicos de dominio; documentall usa IDs legibles configurables.
+```
+  description: ```
+Especificación internacional (ASD/AIA/ATA) para producción de publicaciones técnicas usando una **Common Source DataBase (CSDB)**. Nació en defensa/aerospace y se usa también en aviación civil, construcción, naval y procedimientos. Su unidad es el **data module (DM)**, identificado por un **Data Module Code (DMC)**, con reglas de negocio validadas por **BREX** (Business Rules Exchange).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: XML y estándar enorme. |
+| Git-diff-first | Baja: XML. |
+| Trazabilidad dura | Alta: BREX + aplicabilidad + estados; pero a costa de complejidad. |
+| Cercanía | Media: inspira unidad/estado/BREX/publicación; no el formato. |
+
+**Conclusión:** robar la separación identificación/estado/contenido, las reglas BREX como dato del proyecto y la publicación como selección ordenada.
+```
+  mechanics: ```
+## Mecánica
+- **Data module**: unidad de información autocontenida (XML/SGML) con dos partes:
+  - **Identification and status section**: DMC, título, issue/in-work, fecha, idioma, seguridad, aplicabilidad, calidad/verificación, referencia al BREX.
+  - **Content section**: según el tipo (description, procedure, fault, IPD, process, BREX, etc.).
+- **DMC**: código jerárquico con guiones que identifica producto/sistema/componente/tipo de información; el nombre del archivo suele incluir DMC + issue + idioma.
+- **CSDB**: almacén de data modules, ilustraciones (referenciadas por **ICN**, no embebidas), publication modules (PMC: orden de DMs para una publicación), data management lists (DML: plan vs estado), comentarios, notas de despacho, archivos de actualización. "Single source, multiple outputs".
+- **BREX**: un data module especial con reglas de negocio del proyecto (expresiones XPath) que validan los demás DMs; hay una cadena de BREX (default + proyecto) y herramientas de validación BREX que reportan cumplimiento.
+- **Aplicabilidad**: condiciones que indican a qué variantes/modelos aplica cada DM; se evalúan al publicar.
+- **Gobernanza**: estados de verificación, roles, aprobaciones, historial.
+```
+  sources: "https://s1000d.org/?page_id=101"
+  sources: "https://shuji-bonji.github.io/s1000d-stack/guide/csdb"
+  sources: "https://shuji-bonji.github.io/s1000d-stack/guide/data-module-and-dmc"
+  sources: "https://contiem.com/wp-content/uploads/2026/08/S1000D-101_2026.pdf"
+  sources: "https://docs.rws.com/en-US/contenta-s1000d-5-10-900404/brex-validation-overview-15485"
+  title: "S1000D"
+}

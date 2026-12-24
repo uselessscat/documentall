@@ -1,0 +1,76 @@
+selfdoc::user::web::task filter-model {
+  _nid: n_d17b25e8c5a60f3cf906c35541fb1920
+  _hash: h1_f1df853bafc4d877427c8b82b956ad94
+  _ack: h2_183e34ae45d5477e7af70c3fa5d7f2d5
+  goal: ```
+Reducir lo que muestran cajas, grafo o tabla con texto y facetas de tipo, carpeta y atención, y volver al estado completo limpiando los filtros.
+```
+  prerequisites: ```
+Tener `dall view` abierto con un modelo cargado y al menos un nodo para filtrar.
+```
+  related: @inspect-table
+  related: @follow-traceability
+  result: ```
+Solo queda visible lo que cumple el filtro; en Explore lo abierto antes espera apartado y vuelve al limpiar, y la URL refleja los parámetros aplicados.
+```
+  start: @explore
+  title: "Filtrar el modelo"
+  troubleshooting: ```
+Si no aparece nada, aparece el estado sin resultados; borrar el texto o pulsar Clear restaura la vista. Recordar que valores de una misma faceta se suman como alternativa y facetas distintas se exigen todas juntas.
+```
+
+  selfdoc::user::web::step filter-type-text {
+    _nid: n_0da45926439124b26577e6ab6ebed467
+    _hash: h1_491e90a66cc97f260b32fc56bc8d712c
+    action: @filter
+    expected: ```
+La lista de cajas y el grafo se angostan a los nodos coincidentes y el contador muestra `N of M nodes`; `q` aparece en el hash.
+```
+    instruction: "Escribí en el campo de filtro un ID, título o fragmento de prosa."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step filter-check-facet {
+    _nid: n_9a35612b082db8a71ae7bde3aa6bfe92
+    _hash: h1_8a9074a400d635d8fe156535f76af4be
+    action: @filter
+    expected: ```
+Se aplican en conjunto con el texto y el estado queda en `kind`, `folder` o `attention`; en Explore lo abierto antes queda apartado.
+```
+    instruction: "Abrí una faceta y marcá una o más opciones, por ejemplo Needs attention o un tipo."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step filter-layers {
+    _nid: n_6bddc4dabec4a46c8fe689e45b679c80
+    _hash: h1_df90f723e3bde0451387985d1ea50dc6
+    action: @toggle-layer
+    expected: ```
+Cajas y grafo muestran u ocultan esas clases de elementos y siempre queda al menos una capa activa.
+```
+    instruction: "Cambiá las capas visibles con el selector Types, Nodes y Folders."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step filter-clear {
+    _nid: n_ef07ad1a38affe7a5d53e4154f5d7c53
+    _hash: h1_b6497a3c4eee1310644ba635fff723d1
+    action: @clear-filter
+    expected: ```
+Se borran los parámetros del filtro y reaparece lo que estaba apartado sin recargar el modelo.
+```
+    instruction: "Hacé clic en Clear cuando quieras volver al modelo completo."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step filter-trace {
+    _nid: n_e5643e2f9b8661f1b4747f74d8e5706b
+    _hash: h1_d4a9ad91a18ed9fa8e35300de644fc6f
+    action: @filter
+    expected: ```
+Traceability elige entre lo alcanzado y conserva el camino hasta cada resultado filtrado.
+```
+    instruction: "Pasá a Traceability y aplicá un filtro allá."
+    screen: @traceability
+  }
+}

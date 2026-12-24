@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Diagnostic } from "../lib/types";
+  import type { Diagnostic } from "../lib/model/types";
   import RefLink from "./RefLink.svelte";
 
   let { items, showNode = true }: { items: Diagnostic[]; showNode?: boolean } = $props();

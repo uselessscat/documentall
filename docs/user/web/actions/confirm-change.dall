@@ -1,0 +1,17 @@
+selfdoc::user::web::action confirm-change {
+  _nid: n_9fa88f7a28977540a7d4e4a64577e0bb
+  _hash: h1_2f63972460d92ec73a6cb89140e4ef77
+  _ack: h2_5fc72fc494f819a4a77eb36072645a77
+  description: ```
+Escribe en el árbol de trabajo exactamente los bytes producidos por la previsualización, sin editar `.dall` desde JavaScript.
+```
+  effect: ```
+Envía la confirmación del `proposal_id`; si la revisión íntegra y los archivos afectados no cambiaron, escribe atómicamente y muestra el aviso `Written: ...`. Repetir la confirmación devuelve el primer resultado sin escribir dos veces y luego recarga el modelo.
+```
+  failure: ```
+Si algo cambió después de la previsualización responde 409 y no escribe; un proposal vencido o desconocido responde 410 `E-PROPOSAL-GONE`. Sin respuesta de red el resultado es incierto y se avisa que reintentar es seguro.
+```
+  title: "Confirmar y escribir cambio"
+  trigger: "Clic en Write to working tree en el diálogo de cambio."
+  where: "Diálogo de previsualización de cambio."
+}

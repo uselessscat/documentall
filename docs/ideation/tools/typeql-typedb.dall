@@ -1,0 +1,48 @@
+selfdoc::ideation::tool typeql-typedb {
+  _nid: n_afcb5b294b6cb1657878e05c3e66d580
+  _hash: h1_2e46c980174b1dd906c258b285f9680b
+  adopt: ```
+## Qué robar
+- **Relaciones de primera clase con roles tipados y `plays`**: una relación declara sus roles y qué tipos pueden jugarlos. Es más expresivo que `Parent/Child + ROLE` y aplica a `chosen`, `supersedes`, `relates`, cobertura.
+- **Cardinalidad por rol y validación al escribir**: `＠card` por rol; documentall puede declarar en el schema `relates: ＠ADR [role: constrained_by, 0..*]`.
+- **Validación al commit**: el grafo completo debe ser válido antes de aceptar el cambio; es la misma semántica que `specs apply` (validar el modelo resultante antes de escribir).
+- **Relaciones n-arias**: una relación puede conectar más de dos elementos (p. ej. una decisión con contexto, opciones y elegida); en documentall se modela con campos, pero vale la idea.
+- **Schema obligatorio y tipado**: no hay datos sin tipo; refuerza la cerradura estricta.
+```
+  avoid: ```
+## Qué evitar
+- **Requiere servidor/DB**: la fuente de verdad es la base, no archivos de texto; rompe Git, diffs y worktrees.
+- **Sin formato textual de documentos**: TypeQL es un lenguaje de consulta, no un formato de especificación legible con prosa y comentarios.
+- **Sin orden documental ni composición**: no hay "sección con bloques ordenados" ni páginas.
+- **IDs internos opacos**: `iid` generado; hay que agregar IDs de dominio.
+- **Peso operativo**: levantar TypeDB, drivers, migraciones; documentall es un binario local.
+- **Lenguaje de consulta propio**: documentall v0 no necesita un query language embebido; alcanza CLI + SQLite.
+```
+  description: ```
+TypeQL es el lenguaje de consulta y definición de TypeDB, una base de datos con modelo **PERA** (Polymorphic Entity-Relation-Attribute). Su aporte conceptual es tratar las **relaciones como tipos de primera clase** con **roles tipados** y validar al escribir que solo los tipos habilitados pueden jugar cada rol.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: TypeQL es expresivo pero el agente necesita el servidor y el schema. |
+| Git-diff-first | Baja: la fuente es la DB. |
+| Trazabilidad dura | Alta: validación de tipos/roles/cardinalidad al commit. |
+| Cercanía | Baja como herramienta; alta como **modelo de relaciones con roles** para el schema de documentall. |
+
+**Conclusión:** robar la semántica de relaciones/roles/`plays`/cardinalidad y la validación al commit; descartar el servidor y el query language.
+```
+  mechanics: ```
+## Mecánica
+- **Tipos**: `entity`, `relation`, `attribute`; subtipos (`sub`); interfaces (`＠abstract`); capabilities: `owns` (atributos) y `plays` (roles).
+- **Relaciones**: `relation employment, relates employer, relates employee;` — los roles se definen dentro de la relación; `entity company, plays employment:employer;`; una instancia de relación se crea con `links (employer: $c, employee: $p)`; roles con cardinalidad `＠card(...)`; relaciones n-arias y relaciones que juegan roles de otras relaciones.
+- **Validación**: el schema es obligatorio; no se pueden insertar datos que no conformen los tipos; las conexiones se validan contra `owns`/`plays`/`relates`; la cardinalidad se valida al commit; no quedan relaciones colgantes sin role players.
+- **Lenguaje**: `define`, `insert`, `match`, `fetch`, `delete`, `update`; etapas encadenadas; funciones; reglas de inferencia; agregaciones/orden/paginación.
+- **Arquitectura**: servidor TypeDB; clientes en varios lenguajes; IDs internos (`iid`) generados; se recomienda crear keys/IDs de dominio.
+```
+  sources: "https://typedb.com/docs/typeql-reference"
+  sources: "https://typedb.com/docs/core-concepts/typeql/entities-relations-attributes"
+  sources: "https://typedb.com/docs/typeql/schema/"
+  sources: "https://typedb.com/docs/typeql-reference/statements/links"
+  sources: "https://typedb.com/docs/typeql/concepts/data-instances"
+  title: "TypeQL / TypeDB"
+}

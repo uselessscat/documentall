@@ -1,0 +1,30 @@
+selfdoc::user::cli export {
+  _nid: n_b7a3c7d9e5a863024a75774bdffdd097
+  _hash: h1_09f14c00135a277c787489e076f7c307
+  arguments: "Sin argumentos posicionales."
+  command: "export"
+  description: ```
+Exporta el modelo completo de forma determinista: mismos archivos, fecha `--as-of` y versión de `dall` producen los mismos bytes, sin timestamps ni rutas absolutas. El orden de registros es fijo: `manifest`, `profile`, luego `node`, `relation`, `diagnostic` y `gap`. `--jsonl` junto a `--json` sin `--out` coloca los registros en `data.records`; `--json` solo también es aceptado. En HTML, los assets declarados de hasta 256 KiB cada uno (8 MiB en total) se incrustan; los mayores se copian a `<nombre>_assets/` junto al HTML. Los errores estructurales del grafo fallan con salida 1 sin escribir salida; los problemas de fuentes y cobertura se exportan como datos. Códigos de salida: 0 éxito; 1 error estructural; 2 uso o E/S.
+```
+  examples: ````
+Generar JSON Lines en stdout:
+
+```bash
+dall --root docs-dall export --jsonl --as-of 2026-12-24
+```
+````
+  examples: ````
+Crear un visor HTML autocontenido:
+
+```bash
+dall --root docs-dall export --html visor.html
+```
+````
+  options: "--jsonl: emite el export versionado `documentall.export/v1` como JSON Lines."
+  options: "--out FILE: con `--jsonl`, escribe la salida en el archivo indicado en lugar de stdout."
+  options: "--html FILE: genera un visor HTML autónomo y de solo lectura que funciona desde `file://`."
+  options: "--json: devuelve los registros en `data.records` dentro del sobre JSON."
+  options: "--as-of YYYY-MM-DD: fecha usada en el manifiesto y en el estado de fuentes."
+  title: "Comando export"
+  usage: "dall export --jsonl [--out FILE] | --html FILE | --json [--as-of DATE]"
+}

@@ -1,0 +1,16 @@
+selfdoc::user::web::state revision-conflict {
+  _nid: n_ad0bfc46c90b948ffc588da85f2202ce
+  _hash: h1_615a623c7cbe64032530e45240a26415
+  _ack: h2_5aed466e54557d809261e8d93cf7e807
+  description: ```
+Estado de error cuando la revisión del proyecto cambió entre la carga o la vista previa y la confirmación. El servidor responde 409 y no escribe nada; el diálogo indica que hay que cargar la versión actual y previsualizar de nuevo.
+```
+  kind: error
+  recovery: ```
+Pulsar Load current version and retry para recargar el modelo y repetir la vista previa; nunca hay merge silencioso. Después de recargar, reconciliar los campos en conflicto si el borrador también cambió.
+```
+  title: "Conflicto de revisión"
+  trigger: ```
+Otra pestaña, la CLI o un editor modificó el proyecto después de previsualizar, o la confirmación Detecta que la revisión o los archivos afectados ya no coinciden.
+```
+}

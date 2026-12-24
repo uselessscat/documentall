@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { Edge, Node } from "@xyflow/svelte";
-  import type { Point, Size } from "../lib/layout";
+  import type { Point, Size } from "../lib/canvas/geometry";
 
   /** A node where it should end up; `from` is where a new one appears. */
   export type Item = Node & { from?: Point | undefined };

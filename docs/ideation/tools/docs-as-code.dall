@@ -1,0 +1,54 @@
+selfdoc::ideation::tool docs-as-code {
+  _nid: n_ea61b2d72d18f1afdba3e6e575708212
+  _hash: h1_f951db6dcc6cdb0c5e3747e8aa8e7082
+  _ack: h2_08dd503cb238ee40ddd4129577f62b20
+  adopt: ```
+## Qué robar
+- **Versionado, PR y revisión como código:** el flujo es bueno; pero **el gate es la diferencia**: sin CI que falle, Git no impide drift.
+- **Tipar por propósito (Diátaxis):** se mapea a tipos de nodo (`FR`, `ADR`, `PROCESS`, `GLOSSARY`, `LEGAL`) y a que cada tipo tenga campos y reglas propios, no una plantilla única.
+- **Derivar lo derivable:** changelog desde commits convencionales, API docs desde contrato/código, cobertura desde `trace`; no confiar en disciplina manual.
+- **README como entrada, no como spec:** qué es y cómo empezar; la verdad de requisitos y decisiones vive en specs.
+- **Medir la deuda y la fricción del gate:** tiempo de `validate`/`trace`/`verify`, violaciones, cambios que reabren revisiones (@synthesis).
+- **Revisión de diffs legibles:** `specs diff` por campo/párrafo + `git diff`; el humano revisa el cambio, no un portal.
+```
+  avoid: ```
+## Críticas y fracasos
+- **"Docs-as-code no cumplió su promesa"** (Moir 2024): "no hay forma de forzar a los contribuyentes a adherir a las buenas prácticas"; los merge gates solo existen si se construyen ([Moir](https://thisisimportant.net/posts/docs-as-code-broken-promise/); [SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code)).
+- **"Renombrá una opción en el código y el párrafo dos directorios más allá no falla al compilar, no falla un test, no aparece en ningún reporte"** (SupportPages): estar en el mismo repo no crea el vínculo semántico.
+- **Diátaxis no aborda la calidad funcional:** "no puede abordar la calidad funcional" ([diataxis.fr/quality](https://diataxis.fr/quality)); tipa documentos pero no verifica que digan la verdad ni que correspondan al sistema.
+- **La deuda no se paga con campañas:** InsighTD muestra que las campañas de limpieza no eliminan la deuda documental ([InsightTD](https://www.cs.montana.edu/izurieta/pubs/2020_REFSQ.pdf)).
+- **README abandonado o usado como arquitectura:** termina desactualizado o duplicando información que vive en otro lado.
+- **CHANGELOG desde el log de commits:** "usar diffs del log de commits como changelog es una mala idea: están llenos de ruido" ([Keep a Changelog](https://keepachangelog.com/en/1.0.0/)); hay que curaduría o convención verificada.
+- **API docs describen lo estructural:** no cubren intención, trade-offs ni bordes no ejecutados; "docs como producto" cuesta headcount y no es trasladable a cualquier equipo ([ReadMe](https://readme.com/blog/stripe-developer-portal-teardown), caso).
+```
+  description: ```
+Familia de prácticas y comunidades: **docs-as-code** (documentación en el mismo repo, flujo y CI que el código), **Write the Docs** (comunidad de documentación técnica), **Diátaxis** (marco de tipos de documento por propósito), **deuda documental** como deuda técnica, y **README/CHANGELOG/API docs como producto**.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto en repo; sin JSON/CLI estructurada ni MCP. |
+| Git-diff-first | Alta: commits, PRs y diffs son el flujo natural. |
+| Trazabilidad dura | Baja: sin links tipados ni verificación contra código/tests. |
+| Cercanía | Media como **flujo de trabajo y tipado por propósito**; baja como mecanismo anti-pudrición. |
+
+**Conclusión:** adoptar el flujo (Git, PR, revisión, CI) y el tipado por propósito; descartar la confianza en que "estar en Git" alcance. `documentall` aporta lo que docs-as-code no tiene: IDs, links tipados con fingerprint, cobertura exigida y gates que fallan. El diff legible y el gate rápido son requisitos de diseño.
+```
+  mechanics: ```
+## Mecánica / Qué prescribe
+- **Docs-as-code:** fuentes en Markdown/RST/AsciiDoc en el repo; ramas, PR y revisión por pares; build estático, linters y despliegue con CI; "la doc es código".
+- **Diátaxis:** cuatro tipos por propósito: **tutorial** (aprendizaje), **how-to** (tarea), **reference** (información), **explanation** (comprensión); no mezclar tipos en un mismo documento; cada tipo tiene su estructura.
+- **Deuda documental:** la falta o desactualización de documentación se comporta como deuda técnica (InsighTD): se acumula, se mide y se "paga", pero las campañas de limpieza no la eliminan.
+- **README:** qué es, cómo empezar, cómo correr; **CHANGELOG** (Keep a Changelog): cambios por versión agrupados por tipo; **API docs** generadas de anotaciones/contratos; **docs como producto** (Stripe, ReadMe): portal de desarrolladores cuidado como producto.
+- **Write the Docs:** comunidad y guías de estilo, revisión y herramientas (Sphinx, MkDocs, etc.).
+```
+  sources: "https://thisisimportant.net/posts/docs-as-code-broken-promise/"
+  sources: "https://supportpages.io/blog/the-case-against-docs-as-code"
+  sources: "https://diataxis.fr/quality"
+  sources: "https://www.cs.montana.edu/izurieta/pubs/2020_REFSQ.pdf"
+  sources: "https://keepachangelog.com/en/1.0.0/"
+  sources: "https://readme.com/blog/stripe-developer-portal-teardown"
+  sources: "https://diataxis.fr/quality/"
+  sources: "https://www.writethedocs.org/"
+  title: "Docs-as-code, Write the Docs, Diátaxis y deuda documental"
+}

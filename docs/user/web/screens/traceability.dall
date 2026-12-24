@@ -1,0 +1,71 @@
+selfdoc::user::web::screen traceability {
+  _nid: n_e326374802b30474af1d88312a64c8fa
+  _hash: h1_091f4f0a78d3f86360300436a6e795bd
+  _ack: h2_4a7fccdf4b2a5441771ab08594680307
+  access: ```
+Disponible en lectura en todos los modos. La edición de nodos se hace desde la tarjeta cuando `dall view --edit` está activo con token.
+```
+  accessibility: ```
+La cadena del camino es una secuencia de enlaces navegables; los controles de profundidad y dirección tienen etiquetas y el contador usa `role=status`. El grafo y las cajas comparten controles accesibles de navegación y zoom.
+```
+  actions: @open
+  actions: @close
+  actions: @filter
+  actions: @clear-filter
+  actions: @reload
+  actions: @rearrange
+  actions: @zoom
+  actions: @switch-view
+  actions: @search
+  actions: @toggle-layer
+  actions: @configure-trace
+  actions: @edit-field
+  actions: @create
+  actions: @move
+  actions: @rename
+  actions: @delete
+  actions: @flag
+  actions: @acknowledge
+  actions: @confirm-change
+  actions: @discard-change
+  actions: @copy
+  elements: @node-card
+  elements: @type-card
+  elements: @folder-card
+  elements: @file-card
+  elements: @box-panel
+  elements: @graph-canvas
+  elements: @filter-bar
+  elements: @split-divider
+  elements: @layers-selector
+  elements: @search-palette
+  elements: @hover-card
+  elements: @attention-badge
+  elements: @ack-badge
+  elements: @provenance-bar
+  elements: @change-dialog
+  elements: @draft-panel
+  layout: ```
+Misma barra de herramientas que Explore, con selector From, dirección Both/Outgoing/Incoming y profundidad entre 1 y 8; barra de filtros y contador de nodos alcanzados. El espacio dividido muestra cajas y grafo; arriba aparece la cadena del camino con botón Clear path. Empieza con la capa Nodes y, si no hay nodos, traza de tipo a tipo.
+```
+  primary_action: @open
+  purpose: ```
+Explora lo alcanzable desde un nodo de inicio con profundidad y dirección configurables. Las cajas y el grafo se atenúan con cada paso de distancia; abrir un nodo muestra el camino hasta él y, si el destino queda fuera del alcance, la traza continúa desde ese destino. Compartir tipo, archivo o carpeta no cuenta como relación.
+```
+  responsive: ```
+Por debajo de 760 px las cajas y el grafo se apilan; la barra de herramientas acomoda los controles de inicio, dirección, profundidad y conteo en varias líneas.
+```
+  route: "#/view/trace?from=<ID>&to=<ID>&direction=both|in|out&depth=1..8"
+  states: @needs-attention
+  states: @empty-model
+  states: @no-results
+  states: @invalid-model
+  states: @loading-model
+  states: @preview-ready
+  states: @write-success
+  states: @revision-conflict
+  states: @proposal-gone
+  states: @write-unknown
+  states: @edit-unavailable
+  title: "Traceability: recorrido de trazabilidad"
+}

@@ -1,0 +1,44 @@
+selfdoc::ideation::tool pandoc {
+  _nid: n_5f5a15433411a7b473852a7e219d8d91
+  _hash: h1_40fd6c3cb497d615769de9cb95847d32
+  adopt: ```
+## Qué robar
+- **Un AST intermedio único para transformar**: documentall puede tener `specs export --format jsonl`/JSON como AST estable y dejar que herramientas externas (Pandoc, scripts) hagan render o análisis.
+- **Filtros composables**: pipeline de transformaciones separadas (parse → validar → render) sin acoplar etapas.
+- **Muchos writers sin tocar el modelo**: el modelo no debe saber de HTML/PDF.
+- **Metadatos + bloques**: idea de separar metadatos estructurados del cuerpo; documentall lo hace con campos tipados.
+```
+  avoid: ```
+## Qué evitar
+- **AST sin identidad**: no hay IDs estables para nodos ni referencias entre documentos; los headers con `{#id}` son la excepción.
+- **Sin schema ni validación**: Pandoc no sabe qué es un requisito, un ADR o una obligación.
+- **Filtros de documento completo**: transforman todo el árbol; no hay operaciones por ID ni transacciones.
+- **Round-trip lossy**: no sirve como formato fuente.
+- **Markdown como entrada**: de nuevo, lo que se quiere evitar.
+```
+  description: ```
+Convertidor universal de documentos: lee muchos formatos (Markdown, RST, HTML, LaTeX, DOCX, …) a un AST intermedio (`Pandoc` types) y lo escribe en muchos formatos; filtros Lua/JSON transforman el AST; los writers son extensibles.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: `--to=json` es útil para agentes, pero sin operaciones ni validación. |
+| Git-diff-first | Baja: el AST JSON no es fuente, es derivado. |
+| Trazabilidad dura | Baja: no valida ni correlaciona. |
+| Cercanía | Baja-media: referencia para **export/render** posterior, no para el modelo. |
+
+**Conclusión:** usar Pandoc (o similar) como consumidor del export de documentall para publicar HTML o PDF desde un export versionado y como comparador de estructura RST.
+```
+  mechanics: ```
+## Mecánica
+- **AST intermedio**: bloques (`Para`, `Header`, `CodeBlock`, `BulletList`, `OrderedList`, `Table`, `Div`, …) e inline (`Str`, `Emph`, `Link`, `Code`, …); metadatos YAML; `Pandoc` JSON serializable.
+- **Lectores/escritores**: decenas de formatos; `-f`/`-t`; `--to=json` expone el AST.
+- **Filtros**: `--lua-filter` (funciones `Pandoc(doc)` o por elemento) y filtros JSON; se encadenan; transforman el documento completo.
+- **Writers custom**: Lua custom writers; `--template` para plantillas.
+- **Sin identidad ni schema**: solo los headers tienen identificador; no hay tipos de dominio, referencias persistentes ni validación.
+- **Round-trip**: no es lossless entre formatos; la conversión puede perder estructura.
+```
+  sources: "https://pandoc.org/lua-filters.html"
+  sources: "https://pandoc.org/lua-filters.html#type-block"
+  title: "Pandoc"
+}

@@ -1,0 +1,18 @@
+selfdoc::internal::cli cli {
+  _nid: n_0e37d2fb78cea49c920bbc1ba4146842
+  _hash: h1_545904c028384364661ae6f168790cf4
+  command: "dall [--root DIR] [--json] [--strict] <subcomando> ..."
+  description: ```
+La CLI es el adaptador de entrada de documentall y se expone como el binario local dall (paquete documentall). Configura los argumentos con clap, despacha cada subcomando a la capa app y es el único lugar que imprime, lee argv/entorno y traduce el ExitClass a códigos de salida. No requiere servidor, base de datos, lockfile ni red en el núcleo.
+```
+  errors: ```
+Exit codes: 0 éxito, 1 rechazo de dominio, 2 uso o E/S (incluidos E-USAGE, E-IO y E-PROFILE-MISSING). --strict convierte los warnings de validación (W-ACK-MISSING, W-REF-STALE, W-MENTION-UNRESOLVED, W-SOURCE-*, etc.) en errores y devuelve 1 en check, trace, sources, fmt y apply; ack y los comandos de lectura no se ven afectados. Errores de uso y E/S salen con 2, por ejemplo --ops fuera de la raíz, paths absolutos o con .., o un archivo de ops que no se puede leer. Los rechazos de dominio salen con 1: E-REVISION-CONFLICT, E-FMT-NONCANONICAL, E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-PROFILE-*, E-REF-*, entre otros. Con --json los errores también se envuelven en el envelope con ok=false y diagnósticos estructurados. Subcomandos disponibles: check [paths...], get <ID>, refs <ID>, impact <ID>, context <ID> [--max-bytes N], trace --gaps, sources, schema --json, fmt --check|--write [paths...], apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH], ack <ID> --at <h2_...> o ack <ID>=<h2_...> ..., export --jsonl [--out FILE] | --html FILE | --json, y view [--edit] [--port N] [--no-open].
+```
+  flow: ```
+main.rs es un entrypoint mínimo que llama a documentall::cli::run(). cli/args.rs parsea argv con clap; cli/errors.rs convierte errores de uso o parseo en diagnósticos; cli/mod.rs carga la configuración de root/as-of y despacha el subcomando a la función correspondiente de app (read, validation, sources, profile, edit, ack, fmt, export o view). app devuelve un Outcome con ok, data, diagnostics, revision y ExitClass sin imprimir. cli/output.rs decide entre salida humana y envelope JSON y traduce ExitClass a exit code. Las lecturas fallan solo ante errores estructurales del grafo; fuentes y cobertura se reportan como diagnósticos o estados. apply y ack preparan bytes exactos mediante operations::change y los persisten de forma atómica.
+```
+  output: ```
+En modo --json, stdout contiene únicamente el envelope {ok, version, revision, data, diagnostics}; los logs operativos van a stderr. revision es sha256 del manifiesto ordenado de documentos y archivos de perfil (o null si el proyecto no se pudo cargar). Cada diagnóstico incluye code, severity, file, span, line, column, node, field y message. Sin --json se emiten vistas humanas de nodos y referencias; --json también funciona con --help y --version. check reporta pending_acks, revision y diagnósticos; get expone nid, hash, local_hash, subtree_hash, ack, ack_status y needs_ack; schema --json expone el perfil efectivo completo. Flags globales: --root DIR (raíz del proyecto, por defecto el directorio actual), --json y --strict (promueve warnings a error en check, trace, sources, fmt y apply). --as-of YYYY-MM-DD es un flag por comando en los que lo aceptan (check, get, refs, impact, context, trace, sources, apply, export, view) y por defecto usa la fecha UTC actual.
+```
+  title: "CLI de documentall (dall)"
+}

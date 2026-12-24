@@ -1,0 +1,22 @@
+selfdoc::user::web::navigation reference-to-card {
+  _nid: n_b26b57d214bc575794b0abb5b4d59fe6
+  _hash: h1_0657f45a6a81b2ff99833f6396a01171
+  description: ```
+Desde una tarjeta abierta en Explore, hacer clic en una referencia saliente, un backlink o un breadcrumb abre el nodo de destino en su tarjeta única; si ya está abierto, simplemente va a ella sin crear otra copia.
+```
+  failure: ```
+Si el ID de destino ya no existe en el modelo, se muestra el aviso de que puede haber sido renombrado o eliminado y no se abre una tarjeta vacía.
+```
+  fallback: @explore
+  from: @explore
+  path: "Explore"
+  path: "Tarjeta de nodo"
+  path: "Referencia, backlink o breadcrumb"
+  title: "Seguir una referencia hasta su tarjeta"
+  to: @explore
+  trigger: "Clic en un enlace de referencia o Enter sobre él."
+  url_behavior: ```
+El hash pasa a `#/n/<ID>` y conserva los filtros de la exploración; al cerrar la tarjeta o volver atrás se recupera el lugar anterior.
+```
+  via: @open
+}

@@ -1,0 +1,21 @@
+selfdoc::user::config project {
+  _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
+  _hash: h1_be80738feb917f081bc000bf4e3431d7
+  description: ```
+`documentall.toml` es la única configuración del proyecto y se ubica en la raíz. Solo define el nombre del proyecto y, opcionalmente, el límite de nodos que una invocación de `dall ack` puede aceptar. No declara tipos, campos, reglas de cobertura ni importaciones: todo el perfil vive en archivos `.dall` con kinds de perfil. Un archivo ausente produce `E-PROFILE-MISSING`; una clave desconocida, un `name` ausente o un `ack_limit` inválido producen `E-PROFILE-INVALID`.
+```
+  example: ````
+Ejemplo mínimo en la raíz del proyecto:
+
+```toml
+name = "mi-proyecto"
+ack_limit = 30
+```
+
+`name` es obligatorio y no vacío. `ack_limit` es opcional: si se omite, el valor efectivo es 30; debe ser un entero positivo y se expone en `dall schema --json` como `ack_limit`, junto con `ack_limit_default`.
+````
+  file: "documentall.toml"
+  keys: "name"
+  keys: "ack_limit"
+  title: "Configuración del proyecto"
+}

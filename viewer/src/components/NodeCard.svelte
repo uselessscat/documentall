@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { ancestors, nodeText, summary } from "../lib/bundle";
+  import { ancestors, summary } from "../lib/model/nodes";
+  import { nodeText } from "../lib/presentation/markdown";
+  import { fieldGroups } from "../lib/presentation/node";
   import type { Panel } from "../lib/editing/editor.svelte";
-  import type { FieldValue, ModelNode } from "../lib/types";
-  import { pathId, typeId } from "../lib/elements";
+  import type { ModelNode } from "../lib/model/types";
+  import { pathId, typeId } from "../lib/model/ids";
   import Badges from "./Badges.svelte";
   import Card from "./Card.svelte";
   import CopyButton from "./CopyButton.svelte";
@@ -34,20 +36,9 @@
   const element = $derived(model.world.elements.get(node.id));
   const path = $derived(ancestors(model, node).map(({ id }) => id));
   const diagnostics = $derived(model.diagnosticsByNode.get(node.id) ?? []);
-  const canEdit = $derived(app.canEdit);
+  const canEdit = $derived(app.source.canEdit);
 
-  // Title and state already head the card; statement-like prose reads first.
-  const LEAD = ["statement", "description"];
-  const groups = $derived.by(() => {
-    const byKey = new Map<string, FieldValue[]>();
-    for (const field of node.fields) {
-      if (field.key === "title" || field.value_kind === "ref") continue;
-      byKey.set(field.key, [...(byKey.get(field.key) ?? []), field]);
-    }
-    const order = [...LEAD, ...Object.keys(type?.fields ?? {})];
-    const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
-    return [...byKey].sort(([a], [b]) => rank(a) - rank(b));
-  });
+  const groups = $derived(fieldGroups(node, type));
 
   const toggle = (next: Panel) => app.editor.toggle(model, node, next);
 

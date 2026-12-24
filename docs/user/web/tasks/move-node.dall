@@ -1,0 +1,65 @@
+selfdoc::user::web::task move-node {
+  _nid: n_f039f0dfd6decb17c5642c71af3a6f98
+  _hash: h1_d409c364e6046a65aef627e89fc21fc0
+  _ack: h2_5024ec1a2a041117849133cbc8d83fb7
+  goal: ```
+Cambiar el padre o la posición de un nodo hijo sin perder su identidad ni romper las restricciones de hijos del perfil.
+```
+  prerequisites: ```
+Tener `dall view --edit` con token y un nodo que tenga padre o un destino que acepte su tipo como hijo.
+```
+  related: @create-node
+  related: @delete-node
+  result: ```
+El nodo aparece bajo el nuevo padre en la posición elegida, conserva su `_nid` y sus descendientes se mueven con él en la vista previa y en el modelo.
+```
+  start: @explore
+  title: "Mover un nodo hijo"
+  troubleshooting: ```
+El botón Preview move permanece deshabilitado si el destino no acepta el tipo, si es el propio nodo o un descendiente suyo. Si el nodo o el padre desaparecieron en una recarga, el formulario queda como borrador perdido hasta descartarlo.
+```
+
+  selfdoc::user::web::step move-open-panel {
+    _nid: n_d9f00ab64d075aa114c58c99a3b6e659
+    _hash: h1_b93ac311674dcd548c0ec8b740c4d6be
+    action: @move
+    expected: ```
+Se muestra el formulario con New parent y Position (First, Last o después de un hermano).
+```
+    instruction: "Abrí la tarjeta del nodo hijo y pulsá Move."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step move-choose {
+    _nid: n_2860b0250ae1e3f45e2fe0216924e756
+    _hash: h1_f14d80c55d6d66605be00e81631a252a
+    action: @move
+    expected: ```
+Solo se ofrecen candidatos válidos y el botón Preview move se habilita cuando la combinación es aceptada.
+```
+    instruction: "Elegí el nuevo padre con el selector y la posición deseada."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step move-preview {
+    _nid: n_3af2bab26df03b4057da4974cd728083
+    _hash: h1_5e570f30b226e828ce1ab2b5832d10f1
+    action: @move
+    expected: ```
+El diálogo muestra el diff del movimiento y el impacto; los descendientes viajan con el nodo.
+```
+    instruction: "Pulsá Preview move."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step move-confirm {
+    _nid: n_4ca9a12677e2b9cfd30bb87b6a8aa2f2
+    _hash: h1_0fdd0215744c19799ac83a4581b584f3
+    action: @confirm-change
+    expected: ```
+La tarjeta muestra el nuevo padre y orden, y el nodo conserva su identidad y sus referencias.
+```
+    instruction: "Confirmá con Write to working tree."
+    screen: @explore
+  }
+}

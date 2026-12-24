@@ -1,0 +1,50 @@
+selfdoc::requirements::requirement edit-apply {
+  _nid: n_6aeb5a06b4b8461f872a27dfbf07e9eb
+  _hash: h1_1f5116339318189eac59ceebbf0033d4
+  _ack: h2_a4a9169c6ef1f35da9ad8a63031647a7
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+El comando apply edita el modelo mediante operaciones semánticas dirigidas por ID, no por spans ni texto crudo. Recibe un documento JSON estricto con lista de operaciones set, add, remove, create, move, rename, flag y delete; los valores son string, bare, prose o ref con rol opcional, y el cliente nunca envía spans, texto .dall ni value_kind. Cada lote se valida completo en memoria antes de escribir: se chequean tipos, campos, enlaces, roles, destinos, cardinalidad, cobertura y hashes del proyecto candidato. apply materializa _nid nuevo para create y recalcula _hash en nodos tocados o creados, serializa canónicamente cada archivo afectado y nunca escribe _ack; en su lugar informa los nodos afectados en stale_acks y ack_needed. --dry-run devuelve diff unificado generado por el motor, diagnósticos e impacto sin tocar archivos; --write usa archivos temporales con sync_all, rename y rollback ante fallo. rename preserva _nid y re-apunta las referencias tipadas del proyecto; move preserva _nid y cambia padre o posición; flag marca o limpia _flag suspicious sin afectar hashes; delete elimina el subárbol en cascada y borra el archivo si el nodo es raíz. Los campos reservados están prohibidos en operaciones y los nodos de perfil no se pueden borrar. La ruta de --ops queda confinada a la raíz del proyecto.
+```
+  priority: must
+  status: approved
+  title: "Edición semántica por ID con apply"
+  verification: test
+
+  selfdoc::requirements::ac edit-apply-1 {
+    _nid: n_d086ce1124ddd09c1a3ea9b7c52ca938
+    _hash: h1_6d26eb9e6dc0b2e27649eaac495deb9e
+    description: ```
+Dado un lote válido con set, add, remove, create, move, rename, flag o delete, el motor valida el proyecto candidato completo en memoria, genera _nid para nodos nuevos, recalcula _hash en nodos tocados y serializa canónicamente cada archivo afectado. rename conserva _nid y actualiza las referencias tipadas; move conserva _nid y reubica el nodo; flag fija o quita suspicious sin cambiar hashes.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac edit-apply-2 {
+    _nid: n_b04b5227eda785af0a47a8b27c9923c7
+    _hash: h1_2f3de60d114ee0f634f8b171cf1841ce
+    description: ```
+apply --dry-run devuelve diff canónico, diagnósticos, impacto y acknowledgements pendientes sin escribir ni crear archivos; apply --write escribe atómicamente con temporales, sync_all y rename, y aplica rollback si falla. Sin --strict escribe y advierte; con --strict falla sin escribir mientras quede cualquier warning.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac edit-apply-3 {
+    _nid: n_121379cd69a9b04703b52f4b7d0f1c24
+    _hash: h1_ee1cead530eba181b6bc2233f8a2219d
+    description: ```
+apply nunca modifica _ack y reporta los nodos pendientes en stale_acks y ack_needed. Rechaza campos reservados o intentos de cambiar _nid y _hash con diagnósticos estables, y rechaza crear un archivo que ya existe.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac edit-apply-4 {
+    _nid: n_375088091b23036a1df4c74726b7eb0a
+    _hash: h1_05efadf497351c6d2efde00e742c2f85
+    description: ```
+delete elimina el nodo y sus descendientes en cascada y borra el archivo cuando el nodo es raíz; si quedan referencias entrantes rotas el candidato falla salvo que se quiten o eliminen en el mismo lote, y los nodos de perfil no se pueden borrar. La ruta de --ops debe permanecer dentro de la raíz del proyecto.
+```
+    status: approved
+  }
+}

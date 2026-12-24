@@ -1,0 +1,117 @@
+_type selfdoc::ideation::objective {
+  label: "Objective"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: achieved
+    values: abandoned
+  }
+
+  _field ideas {
+    kind: ref
+    many: true
+    target: selfdoc::ideation::idea
+  }
+}
+
+_type selfdoc::ideation::idea {
+  label: "Idea"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field rationale {
+    kind: prose
+  }
+
+  _field status {
+    kind: enum
+    values: proposed
+    values: accepted
+    values: rejected
+    values: superseded
+  }
+}
+
+_type selfdoc::ideation::history {
+  label: "History entry"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field decade {
+    kind: scalar
+  }
+
+  _field practice {
+    kind: prose
+    required: true
+  }
+
+  _field context {
+    kind: prose
+  }
+
+  _field tools {
+    kind: ref
+    many: true
+    target: selfdoc::ideation::tool
+  }
+
+  _field sources {
+    kind: external
+    many: true
+  }
+}
+
+_type selfdoc::ideation::tool {
+  label: "Existing tool"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field mechanics {
+    kind: prose
+  }
+
+  _field adopt {
+    kind: prose
+  }
+
+  _field avoid {
+    kind: prose
+  }
+
+  _field sources {
+    kind: external
+    many: true
+  }
+}

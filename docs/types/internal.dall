@@ -1,0 +1,114 @@
+_type selfdoc::internal::architecture {
+  child: selfdoc::internal::module
+  label: "Internal architecture"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field rules {
+    kind: prose
+  }
+
+  _field debt {
+    kind: prose
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+}
+
+_type selfdoc::internal::module {
+  label: "Internal module"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field path {
+    kind: string
+  }
+
+  _field responsibility {
+    kind: prose
+    required: true
+  }
+
+  _field layer {
+    kind: scalar
+  }
+
+  _field dependencies {
+    acyclic: true
+    kind: ref
+    many: true
+    target: selfdoc::internal::module
+  }
+}
+
+_type selfdoc::internal::cli {
+  label: "Internal CLI"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field command {
+    kind: string
+  }
+
+  _field flow {
+    kind: prose
+  }
+
+  _field output {
+    kind: prose
+  }
+
+  _field errors {
+    kind: prose
+  }
+}
+
+_type selfdoc::internal::parser {
+  label: "Parser"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field grammar {
+    kind: prose
+  }
+
+  _field mechanics {
+    kind: prose
+  }
+
+  _field errors {
+    kind: prose
+  }
+}

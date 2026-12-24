@@ -131,7 +131,7 @@ fn broken_models_are_not_exported() {
 }
 
 #[test]
-fn html_is_self_contained_and_escapes_the_model() {
+fn html_export_is_a_folder_with_separate_assets_data_and_scripts() {
     let copy = TempDir::copy_of("library");
     let text = copy.read("requirements/FR-07.dall");
     write_doc(
@@ -143,15 +143,38 @@ fn html_is_self_contained_and_escapes_the_model() {
         ),
     );
     let out = TempDir::empty();
-    let file = out.path().join("model.html");
-    dall_ok(copy.path(), &["export", "--html", file.to_str().unwrap()]);
-    let html = fs::read_to_string(&file).unwrap();
+    let dir = out.path().join("model");
+    dall_ok(copy.path(), &["export", "--html", dir.to_str().unwrap()]);
+    for file in ["index.html", "app.js", "app.css", "data.js"] {
+        assert!(dir.join(file).is_file(), "missing {file}");
+    }
+    let html = fs::read_to_string(dir.join("index.html")).unwrap();
     assert!(!html.contains("<script>alert(1)"));
     assert!(!html.contains("__DALL_EXPORT__") && !html.contains("__DALL_ASSETS__"));
     assert!(html.contains("connect-src 'none'"));
-    for external in ["src=\"http", "href=\"http", "src=\"./", "href=\"./"] {
+    assert!(html.contains("src=\"./data.js\"") && html.contains("src=\"./app.js\""));
+    assert!(html.contains("href=\"./app.css\""));
+    assert!(!html.contains("type=\"module\""));
+    for external in ["src=\"http", "href=\"http", "src=\"//", "href=\"//"] {
         assert!(!html.contains(external), "unexpected {external}");
     }
+    let data = fs::read_to_string(dir.join("data.js")).unwrap();
+    assert!(data.contains("globalThis.__DALL_EXPORT__"));
+    assert!(data.contains("assets/bpmn/BOOK-LOAN.bpmn"));
+    assert!(dir.join("assets/bpmn/BOOK-LOAN.bpmn").is_file());
+    assert!(!data.contains("data:"));
+    assert!(!html.contains("data:application"));
+}
+
+#[test]
+fn html_export_accepts_the_html_filename_shorthand() {
+    let copy = TempDir::copy_of("library");
+    let out = TempDir::empty();
+    let file = out.path().join("model.html");
+    dall_ok(copy.path(), &["export", "--html", file.to_str().unwrap()]);
+    let dir = out.path().join("model");
+    assert!(dir.join("index.html").is_file());
+    assert!(!file.exists());
 }
 
 #[test]

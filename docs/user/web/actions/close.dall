@@ -1,0 +1,20 @@
+selfdoc::user::web::action close {
+  _nid: n_6a0534d99258c7998ad36cac2f23a06a
+  _hash: h1_f78fef3a808925ba0efd4cfb16abf39e
+  _ack: h2_1140a50968e1f37c60efc474695721e6
+  description: ```
+Quita una caja de la exploración o de la traza actual sin modificar el modelo ni los archivos `.dall`. Es una acción de la vista, no una eliminación de nodo.
+```
+  effect: ```
+La caja pasa a las cerradas y puede recuperarse con Restore closed; Start over reinicia la exploración o la traza conservando las capas visibles. Si se cierra la ruta activa `#/n/<ID>`, el hash vuelve al nodo anterior o a Explore.
+```
+  failure: ```
+Si la caja corresponde al inicio de la traza, la acción no la quita y tampoco borra `from`.
+```
+  input: ```
+Caja abierta que se quiere quitar; en Traceability el nodo de inicio no se cierra.
+```
+  title: "Cerrar caja"
+  trigger: "Clic derecho sobre la caja o botón × de la caja."
+  where: "Cajas de Explore y Traceability."
+}

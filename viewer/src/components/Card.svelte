@@ -1,10 +1,10 @@
 <script lang="ts">
   // The frame every open card shares, whatever it is about.
   import { setContext, type Snippet } from "svelte";
-  import type { Element } from "../lib/elements";
+  import type { Element } from "../lib/model/world";
   import CopyButton from "./CopyButton.svelte";
   import KindTag from "./KindTag.svelte";
-  import { pathId } from "../lib/elements";
+  import { pathId } from "../lib/model/ids";
   import RefLink from "./RefLink.svelte";
 
   let {

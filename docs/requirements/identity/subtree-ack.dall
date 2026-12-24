@@ -1,0 +1,87 @@
+selfdoc::requirements::requirement id-anti-rot {
+  _nid: n_030c6e3f01f398a93802f6a58b68b20d
+  _hash: h1_b57b53dfd4936ba782995199533ff147
+  _ack: h2_c98794ac9f9d43f49025cfee0182f27b
+  category: constraint
+  derives_from: @inline-anti-rot
+  derives_from: @verifiable-gates
+  description: ```
+El motor deriva para cada nodo un hash de subárbol `h2_` (32 hex minúsculas) sobre la preimagen versionada `documentall:subtree:v1`: su `_hash` local, los hijos ordenados con su `_nid` y `h2_`, y las referencias tipadas salientes ordenadas por campo y ocurrencia con campo, rol y `_nid` destino. `h2_` nunca se escribe en `.dall` y se expone como `subtree_hash`. Los nodos con hijos o con referencias tipadas entrantes guardan en `_ack` el último `h2_` leído y aceptado; `check` reporta `W-ACK-MISSING` y `W-REF-STALE` y `--strict` los promueve a error, sin lockfile externo.
+```
+  priority: must
+  status: approved
+  title: "Anti-rot inline con hash de subárbol h2_ y _ack"
+  verification: test
+
+  selfdoc::requirements::ac id-anti-rot-1 {
+    _nid: n_3261dc97e58818d7b256bba5afa315de
+    _hash: h1_b2aa05057a4eb0c585a5f7f014c9105f
+    description: ```
+Cambiar contenido, agregar, quitar o reordenar hijos propaga el cambio de `h2_` al nodo y a todos sus ancestros.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-2 {
+    _nid: n_d857614c81fb8a463d132f8faab46bb6
+    _hash: h1_68049878af4db6ea383ebf9e0ed9ba9a
+    description: ```
+Cambiar el destino o el rol de una referencia saliente cambia el `h2_` del origen, mientras que renombrar el destino no lo cambia porque la preimagen usa `_nid`.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-3 {
+    _nid: n_55ace364d2f5c5729cde29e79df9c880
+    _hash: h1_072b0be123df5ae65331d154c50193be
+    description: ```
+`h2_` se calcula en demanda, no se materializa en el archivo y usa un placeholder determinista cuando falta un `_nid` o un destino para no fallar con pánico.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-4 {
+    _nid: n_27ea3b0e54249544a9643c90374c5e01
+    _hash: h1_aca4424cb9db7c31c4641bfe558c2ab6
+    description: ```
+`_ack` solo es obligatorio en nodos con hijos o con referencias tipadas entrantes; las hojas sin referencias entrantes pueden omitirlo y los nodos de perfil lo rechazan con E-ACK-PROFILE.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-5 {
+    _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
+    _hash: h1_127acea0df414e82971281abdeca9d18
+    description: ```
+`ack <ID> --at <h2_>` y la forma en lote escriben únicamente `_ack` si el hash coincide, son idempotentes y fallan sin escribir ante E-ACK-HASH-MISMATCH, E-ACK-LIMIT o proyecto inválido.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-6 {
+    _nid: n_708f3a2ec47c86d4938fbc0791247077
+    _hash: h1_0cc50cc1742036bd5d523e52f4df2af4
+    description: ```
+El límite efectivo de acknowledgements es `ack_limit` del TOML o `--limit N`, con default 30; pedir más nodos que el límite falla con E-ACK-LIMIT.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-7 {
+    _nid: n_1d0200e54cb492ca32d9ca6dc0115059
+    _hash: h1_cf3540e47544b24a2f711a44423c2205
+    description: ```
+`create` y `apply` nunca escriben `_ack`; `apply` informa `stale_acks` y `ack_needed` con el `subtree_hash` vigente y con `--strict` falla sin escribir si quedan pendientes.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac id-anti-rot-8 {
+    _nid: n_d63de19c77c7b54c74487b1681ade731
+    _hash: h1_09d687f311f2e37224980161d084c27b
+    description: ```
+El flujo de lectura-aceptación se completa con `context`/`get`, `ack --at` y `check --strict`, y la marca `_flag` queda fuera de `h1_` y `h2_` sin invalidar acknowledgements.
+```
+    status: approved
+  }
+}

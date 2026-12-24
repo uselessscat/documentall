@@ -1,0 +1,65 @@
+selfdoc::ideation::tool ecore-emf {
+  _nid: n_de6fe57831295634013cfdee545c1e14
+  _hash: h1_3ea509066dfc1f23ac7e2c31398c84ef
+  _ack: h2_bf6dbbfcc32a587c140102ebc1f70db0
+  adopt: ```
+## Qué robar
+- **Contención vs referencia no contenida**: el núcleo del modelo de documentall (hijos ordenados que pertenecen al padre; `＠ID` que no mueve ni duplica).
+- **Referencias opuestas (`eOpposite`)**: mantener el rol inverso derivado del schema sin duplicar datos (como `REVERSE_ROLE` de StrictDoc, pero a nivel de metamodelo).
+- **Cardinalidad y flags por feature** (`ordered`, `unique`, `derived`, `changeable`): el schema de documentall debería declarar cardinalidad, orden y si un campo es derivado/read-only.
+- **API reflexiva**: `specs get`/`schema`/`apply` operando genéricamente sobre tipos definidos por el usuario, sin código por tipo.
+- **Diagnósticos ligados a elemento y feature** (EValidator/OCL): mismo contrato que `node` + `field` de documentall.
+- **Contención con un solo padre y borrado en cascada**: semántica clara para hijos.
+```
+  avoid: ```
+## Qué evitar
+- **XMI como formato fuente**: XML con namespaces, IDs posicionales, ilegible y malo para diffs.
+- **Peso Java/Eclipse**: framework enorme, generación de código, dependencias; documentall es un binario Rust.
+- **OCL como lenguaje de constraints**: potente pero otro lenguaje que implementar; documentall arranca con reglas en Rust.
+- **Xtext**: la sintaxis textual es un artefacto separado que puede divergir del metamodelo; documentall prueba adaptadores sintácticos contra un mismo modelo.
+- **Round-trip frágil**: serialización/deserialización con containments y proxies tiene casos borde conocidos; documentall debe garantizar parse→print→parse byte a byte.
+- **Sin documento ni render**: EMF modela el grafo, no la prosa ni la publicación.
+
+## Evidencia y críticas (historia)
+- **MDE/MDA no despegó como fuente de verdad:** un estudio empírico en cuatro casos industriales encontró poca evidencia de aceptación ([EMSE 2014](https://link.springer.com/article/10.1007/s10664-012-9196-x)); el éxito depende más de factores organizacionales que técnicos ([Whittle et al.](http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf)). Ver @mda-mdd.
+- **Round-trip irresoluble:** el comportamiento no tiene equivalente directo en el metamodelo; tras dos o tres iteraciones modelo y código divergen ([LieberLieber](https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work); @uml-sysml-bpmn).
+- **Efecto plataforma interna:** un DSL que crece hacia condicionales, bucles y plugins termina siendo "una pobre réplica de la plataforma sobre la que está construido" ([The Art of Machinery](https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html)); documentall no debe crecer por features del parser.
+- **El modelo no es la prosa:** Ecore modela el grafo, no la publicación ni la intención; la historia lo confirma como referencia de metamodelo, no como arquitectura (@architecture-models).
+```
+  description: ```
+Metamodelo y framework de modelado de Eclipse. Ecore define clases (`EClass`), atributos (`EAttribute`), referencias (`EReference`), tipos de datos, paquetes y operaciones. EMF genera código Java, provee una API reflexiva, serialización XMI, validación (`EValidator`, OCL) y editores. Es la referencia clásica para **contención vs referencia**.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: la API reflexiva es ideal para herramientas, pero el ecosistema es Java/XMI. |
+| Git-diff-first | Baja: XMI. |
+| Trazabilidad dura | Media: validación estructural y OCL; sin fingerprints ni cobertura. |
+| Cercanía | Alta como **modelo conceptual** de containment/reference/opuestos/cardinalidad; baja como stack. |
+
+**Conclusión:** documentall es, en el fondo, un Ecore mínimo en Rust con sintaxis textual estricta, más trazabilidad y anti-pudrición. Robar containment/reference/opuestos/reflexión; descartar XMI/Java/OCL.
+```
+  mechanics: ```
+## Mecánica
+- **EClass**: tipo con `EStructuralFeature`s: `EAttribute` (valores) y `EReference` (a otras instancias).
+- **EReference**:
+  - `containment = true|false`: una referencia de contención implica propiedad. Un objeto tiene **un solo contenedor**; agregarlo a otro contenedor lo quita del anterior; borrar el contenedor borra en cascada el contenido.
+  - `eOpposite`: referencia inversa mantenida automáticamente.
+  - `lowerBound`/`upperBound` (cardinalidad), `ordered`, `unique`, `changeable`, `derived`, `transient`, `volatile`.
+  - Referencias no contenidas = referencias cruzadas entre objetos, sin ownership.
+- **Listas**: `EList` ordenadas para features multi-valor; implementaciones especializadas según containment/opuesto/unique.
+- **API reflexiva**: todo `EObject` responde `eGet`, `eSet`, `eIsSet`, `eUnset`, `eContents`, `eAllContents`, `eCrossReference`, `eContainer`, `eContainmentFeature`; permite herramientas genéricas sobre cualquier metamodelo.
+- **Validación**: `EValidator` por paquete; constraints OCL (invariantes, derivaciones, pre/postcondiciones) evaluadas sobre instancias EMF; diagnóstico con elemento/feature.
+- **Serialización**: XMI 2.0 por defecto; referencias por ID si el atributo es `id`, si no por posición (frágil ante reordenamientos).
+- **Ecosistema**: Xtext (sintaxis textual separada), EMF Transaction (transacciones), Sirius (diagramas), EMF Cloud.
+```
+  sources: "https://link.springer.com/article/10.1007/s10664-012-9196-x"
+  sources: "http://www.cs.toronto.edu/~chechik/courses18/csc2125/paper3.pdf"
+  sources: "https://blog.lieberlieber.com/2015/09/05/why-round-trip-engineering-does-not-work"
+  sources: "https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html"
+  sources: "https://eclipse.dev/emf/markdown?file=FAQ.md"
+  sources: "https://eclipse.dev/epsilon/doc/articles/epsilon-emf"
+  sources: "https://help.eclipse.org/latest/topic/org.eclipse.emf.ecoretools.doc/doc/EcoreTools%20User%20Manual.html"
+  sources: "https://help.eclipse.org/latest/topic/org.eclipse.ocl.doc/help/Validators.html"
+  title: "Ecore / EMF (Eclipse Modeling Framework)"
+}

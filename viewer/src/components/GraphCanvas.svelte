@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Model } from "../lib/app.svelte";
-  import { edgeColor, FADE } from "../lib/colors";
-  import { FILE, layerOf } from "../lib/elements";
-  import { edgeLabel } from "../lib/graph";
-  import { arrange, extend } from "../lib/arrange";
+  import { edgeColor } from "../lib/presentation/colors";
+  import { FADE } from "../lib/exploration/fade";
+  import { FILE, layerOf } from "../lib/model/ids";
+  import { edgeLabel } from "../lib/model/graph";
+  import { arrange, extend } from "../lib/canvas/arrange";
   import { renames } from "../lib/session/model";
-  import type { GraphView } from "../lib/workspace";
+  import type { GraphView } from "../lib/exploration/workspace";
   import Canvas, { type Edge, type Item, type Point } from "./Canvas.svelte";
   import GraphEdge from "./GraphEdge.svelte";
   import GraphNode from "./GraphNode.svelte";

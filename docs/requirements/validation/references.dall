@@ -1,0 +1,60 @@
+selfdoc::requirements::requirement val-refs {
+  _nid: n_a73f096362d86d9e075dc6e503762770
+  _hash: h1_10489f11fcd84df8572eda6c97dfb882
+  _ack: h2_e3e6482fa507f0f1580c57d107192c13
+  category: functional
+  derives_from: @typed-documentation
+  derives_from: @verifiable-gates
+  description: ```
+Toda referencia interna se valida en cada carga del modelo, en `check` y en `apply`: el destino debe existir, pertenecer a un tipo permitido, cumplir el rol y la cardinalidad declarados y no ser un alias ambiguo o retirado. Cualquier referencia rota, con rol inválido o de tipo incorrecto bloquea la operación con diagnóstico. Las menciones libres con arroba y un ID dentro de prosa no son aristas tipadas, se registran para impacto y consulta y se diagnostican si no resuelven.
+```
+  priority: must
+  status: approved
+  title: "Validación permanente de enlaces internos"
+  verification: test
+
+  selfdoc::requirements::ac val-refs-1 {
+    _nid: n_41457764a4b876413af4d6bfa31f0572
+    _hash: h1_e1b28826d51eb2a67b80e97b7a1d63c5
+    description: ```
+Una referencia a un ID inexistente falla con E-REF-NOT-FOUND, un tipo destino no permitido con E-REF-TYPE y un rol ausente o no declarado con E-ROLE o E-ROLE-NOT-ALLOWED.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-refs-2 {
+    _nid: n_26a5ae581c5f35a149bb07c540982dcf
+    _hash: h1_69efe9373a50e73bd3c28a71cf1c4c4c
+    description: ```
+Ninguna operación de lectura o escritura devuelve un grafo con referencias tipadas rotas; `apply` valida el proyecto candidato completo después de todas las operaciones del lote.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-refs-3 {
+    _nid: n_54f9ba292c08bf7a7b776a8dcca6730d
+    _hash: h1_9456f4ccce2feba4617b69b02757c654
+    description: ```
+Las menciones libres en prosa resuelven por ID sin convertirse en aristas tipadas y las no resueltas generan W-MENTION-UNRESOLVED, promovido a error con `--strict`.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-refs-4 {
+    _nid: n_a9d7c173d75b9381c3754b3b04c2b6fe
+    _hash: h1_6648d93660fb120eb6f2adab8ef5a8a2
+    description: ```
+`rename` actualiza las referencias tipadas al nodo renombrado dentro del mismo lote y rechaza colisiones de ID.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-refs-5 {
+    _nid: n_84404522567dad4c16b5060af2c72033
+    _hash: h1_c29979bd306f9036e99561584f11ff86
+    description: ```
+Los campos declarados `acyclic` rechazan ciclos de referencias con E-CYCLE indicando el recorrido.
+```
+    status: approved
+  }
+}

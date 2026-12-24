@@ -1,0 +1,39 @@
+selfdoc::ideation::history research {
+  _nid: n_18223c424d2cce57efb4ba80b919c0b4
+  _hash: h1_bf62bef86210558f061ef13a7e8d2b5c
+  context: ```
+La recolección inicial fue del 2026-12-20 y la revisión técnica del 2026-12-22. Las decisiones del plan se derivan de esta evidencia: MVP acotado, tests de aceptación independientes y defectos sembrados, IDs y fingerprints, gate de CI, JUnit con marcadores y revisión humana, escala sintética reproducible, sintaxis estricta y canónica, contexto acotado por ID, diff semántico y publicación derivada del export. La revisión técnica local comprobó publicación multiarchivo con Git, preservación de bytes en TOML, frontera de Git, export legado de StrictDoc e inspección RST con Pandoc.
+```
+  decade: 2020s
+  practice: ```
+La evidencia recopilada muestra que construir software con agentes es mucho más barato que antes, pero la confiabilidad y la verificación son el cuello de botella: los benchmarks de largo horizonte quedan lejos, el RCT de METR y DORA muestran que el tiempo ahorrado se regasta revisando, y SDD con Markdown se pudre por detalle de implementación y chequeos tardíos. La trazabilidad dura exige integridad de links, cobertura como gate y propagación de cambios; el prior art (DITA, S1000D, SpecIF, Ecore, CUE, Pkl, SHACL, TypeQL, Typst, Logseq, SiYuan, Glance/GT, herramientas SDD) aporta piezas pero ninguna resuelve la anti-pudrición por sí sola.
+```
+  sources: "https://metr.org/blog/2026-11-20-q4-2026-capability-update/"
+  sources: "https://metr.org/blog/2026-05-19-frontier-risk-report"
+  sources: "https://developers.openai.com/blog/run-long-horizon-tasks-with-codex"
+  sources: "https://arxiv.org/html/2605.15846v2"
+  sources: "https://proceedings.mlr.press/v306/ding26j.html"
+  sources: "https://aclanthology.org/2026.findings-acl.1497.pdf"
+  sources: "https://arxiv.org/html/2610.14146"
+  sources: "https://www.researchsquare.com/article/rs-11447587/v1"
+  sources: "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+  sources: "https://metr.org/blog/2026-02-24-uplift-update/"
+  sources: "https://services.google.com/fh/files/misc/2025_state_of_ai_assisted_software_development.pdf"
+  sources: "http://dora.dev/insights/balancing-ai-tensions"
+  sources: "https://arxiv.org/html/2608.25202v5"
+  sources: "https://git-scm.com/docs/git-update-ref"
+  sources: "https://git-scm.com/docs/git-worktree"
+  sources: "https://sqlite.org/atomiccommit.html"
+  sources: "https://git-scm.com/docs/gitattributes"
+  sources: "https://toml.io/en/v1.0.0"
+  sources: "https://kdl.dev/spec/"
+  sources: "https://docs.rs/crate/kdl/latest"
+  sources: "https://docs.rs/toml_edit/latest/toml_edit/"
+  sources: "https://strictdoc.readthedocs.io/en/stable/stable/docs/strictdoc_01_user_guide.sdoc-TABLE.html"
+  sources: "https://pandoc.org/MANUAL.html#description"
+  sources: "https://www.ctrf.io/docs/api-reference"
+  sources: "https://slsa.dev/spec/v1.2/build-provenance"
+  sources: "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+  sources: "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  title: "Evidencia e investigación del diseño"
+}

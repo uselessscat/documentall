@@ -1,0 +1,17 @@
+selfdoc::internal::parser parser {
+  _nid: n_34f2e5285feba420d4693e215d3ed071
+  _hash: h1_26ee7f8586d9da80e7aa3b98c441bc08
+  description: ```
+El parser vive en domain/syntax.rs (lexer logos con token :: y parser estricto con CST lossless de rowan). Convierte un archivo .dall en agregados y campos con spans exactos sobre el fuente original y no interpreta el perfil: distingue bloque, campo, referencia y prosa; el perfil valida después tipos, campos, roles, destinos, cardinalidad y cobertura. Ante el primer error de sintaxis devuelve un diagnóstico con ubicación y ningún modelo parcial.
+```
+  errors: ```
+Al primer error de sintaxis, el diagnóstico incluye código, severidad, archivo, span, línea y columna, y la carga falla sin modelo parcial. Los errores de sintaxis, codificación o BOM (E-SYNTAX, E-BOM, E-ENCODING) impiden construir el modelo, y los nombres reservados inválidos se reportan como E-RESERVED-NAME. Los imports se resuelven al cargar el perfil: E-IMPORT-REQUIRED cuando falta el use de un tipo _std, E-IMPORT-UNKNOWN para una ruta desconocida, y E-IMPORT-AMBIGUOUS o E-IMPORT-ALIAS-CONFLICT para colisiones. El parser no interpreta el perfil: la validación de tipos, campos, roles, destinos, cardinalidad y cobertura ocurre en las capas posteriores de carga y validación.
+```
+  grammar: ```
+Un archivo .dall es UTF-8 sin BOM y contiene cero o más imports use locales al archivo seguidos de uno o más agregados raíz kind ID { ... }, separados por líneas en blanco en forma canónica. Un mismo archivo no mezcla definiciones de perfil (_type/_coverage) con nodos de documento, aunque puede contener varios agregados raíz del mismo tipo. No hay comentarios (# solo es literal en cadenas y prosa raw). Cada campo ocupa una línea clave: valor; las claves de usuario siguen [a-z][a-z0-9_]* y no empiezan con _. Los valores pueden ser: cadena entre comillas en una línea con solo los escapes de comilla doble y barra invertida; escalar desnudo ([A-Za-z0-9_.+-]+ unido por ::, para enums, números, fechas, booleanos y nombres canónicos de tipo); referencia con prefijo @ seguida del ID o de ID as rol (IDs y roles globales, sin :: ni _ inicial); o prosa raw entre una valla de backticks de longitud >= 3 que abre en la línea del campo, tiene contenido literal y cierra en columna 0 con longitud >= la apertura. Las colecciones se expresan repitiendo la línea del campo en orden de archivo, sin corchetes ni comas. Se aceptan cuerpos inline; la forma canónica es un ítem por línea. Nombres reservados: solo _type, _field, _coverage, el namespace _std y las claves de documento _nid, _hash, _ack y _flag; cualquier otro nombre _... es E-RESERVED-NAME.
+```
+  mechanics: ```
+El parser acepta LF o CRLF y el modelo normaliza a LF. Los nombres canónicos de tipo usan segmentos separados por :: (token propio del lexer, sin espacios alrededor); los IDs de instancia y las referencias con prefijo @ son globales y sin calificar. Los imports use (use <tipo> [as <alias>], use <namespace>) son locales al archivo, se resuelven a nombres canónicos y no cambian el kind guardado, el hash ni schema --json. El parser construye un CST lossless con rowan para conservar spans exactos del fuente original; la escritura usa el serializador canónico único de domain::format, que normaliza UTF-8 sin BOM, LF, un salto final e indentación de dos espacios. El parser no hace recuperación de errores ni produce AST parcial; cualquier error de sintaxis detiene la carga.
+```
+  title: "Parser de documentall v2"
+}

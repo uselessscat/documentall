@@ -2,8 +2,8 @@
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
   import { fade } from "svelte/transition";
   import { app } from "../lib/app.svelte";
-  import type { ElementBox } from "../lib/boxes";
-  import type { BoxActions } from "../lib/workspace";
+  import type { ElementBox } from "../lib/exploration/boxes";
+  import type { BoxActions } from "../lib/exploration/workspace";
   import KindTag from "./KindTag.svelte";
   import NodeCard from "./NodeCard.svelte";
   import ResizeHandle from "./ResizeHandle.svelte";

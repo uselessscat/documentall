@@ -1,0 +1,18 @@
+selfdoc::user::web::navigation trace-open-target {
+  _nid: n_e8ce8a651e3d8f1c7f2715b52a628d7a
+  _hash: h1_6b43efc05d6915ea6eacf2f976c4ccf9
+  description: ```
+En Traceability, abrir una caja o un enlace dentro de lo alcanzado muestra el camino desde el inicio hasta ese nodo y lo marca como objetivo; el camino se resalta en el grafo y en la cadena superior, y las cajas fuera del camino se atenúan según la distancia. Si el enlace lleva a algo fuera de alcance, la traza continúa desde el destino como nuevo inicio.
+```
+  fallback: @traceability
+  from: @traceability
+  path: "Traceability"
+  path: "Caja o enlace alcanzado"
+  title: "Abrir un nodo alcanzado y mostrar su camino"
+  to: @traceability
+  trigger: "Clic en una caja de la traza o en una referencia dentro de su tarjeta."
+  url_behavior: ```
+Agrega `to=<ID>` al hash de Traceability cuando el nodo está alcanzado; para un destino fuera de alcance reemplaza `from` por ese ID y quita `to`. Clear path elimina `to`.
+```
+  via: @open
+}

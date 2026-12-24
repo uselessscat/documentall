@@ -2,10 +2,12 @@
   // The card of a type, a folder or a file.
   import type { Snippet } from "svelte";
   import type { Model } from "../lib/app.svelte";
-  import { shortKind, typeText } from "../lib/bundle";
-  import { FILE, FOLDER, kindOf, layerOf, pathOf, typeId, type Element } from "../lib/elements";
-  import { edgeLabel } from "../lib/graph";
-  import type { FieldDef } from "../lib/types";
+  import { shortKind } from "../lib/model/kinds";
+  import { typeText } from "../lib/presentation/markdown";
+  import { kindOf, layerOf, pathOf, typeId } from "../lib/model/ids";
+  import type { Element } from "../lib/model/world";
+  import { contentGroups, kindCounts, rulesAbout, typeLinks } from "../lib/presentation/structure";
+  import type { FieldDef } from "../lib/model/types";
   import Card from "./Card.svelte";
   import RefLink from "./RefLink.svelte";
 
@@ -16,50 +18,11 @@
   const isType = $derived(element.layer === "types");
   const name = $derived(isType ? kindOf(element.id) : pathOf(element.id));
   const type = $derived(isType ? model.profile.types[name] : undefined);
-  const rules = $derived(
-    isType
-      ? model.profile.coverage.filter((rule) =>
-          [rule.source_type, rule.target_type, rule.child_type, ...rule.from_types].includes(name),
-        )
-      : [],
-  );
+  const rules = $derived(isType ? rulesAbout(model.profile, name) : []);
   const holders = $derived((world.holders.get(element.id) ?? []).filter((id) => layerOf(id) === element.layer));
-  const own = $derived(world.contents.get(element.id) ?? []);
-  const kindOfElement = (id: string) => world.elements.get(id)?.kind;
-  /** What it holds, except the instances of a type: those are its boxes. */
-  const groups = $derived.by((): [string, string[]][] => {
-    if (isType) return [["Subtypes", own.filter((id) => layerOf(id) === "types")]];
-    if (element.kind === FILE) {
-      return [
-        ["Types defined here", own.filter((id) => layerOf(id) === "types")],
-        ["Nodes defined here", own.filter((id) => layerOf(id) === "nodes")],
-      ];
-    }
-    return [
-      ["Folders", own.filter((id) => kindOfElement(id) === FOLDER)],
-      ["Files", own.filter((id) => kindOfElement(id) === FILE)],
-    ];
-  });
-
-  /** Other types it is linked to, by the name of the link. */
-  const links = $derived.by(() => {
-    const groups = new Map<string, Set<string>>();
-    if (!isType) return groups;
-    world.graph.forEachEdge(element.id, (_key, attributes, source, target) => {
-      if (attributes.type === "contains") return;
-      const label = source === element.id ? `${edgeLabel(attributes)} →` : `← ${edgeLabel(attributes)}`;
-      groups.set(label, (groups.get(label) ?? new Set()).add(source === element.id ? target : source));
-    });
-    return new Map([...groups].sort(([a], [b]) => a.localeCompare(b)));
-  });
-  const byKind = $derived.by(() => {
-    if (isType) return [];
-    const counts = new Map<string, number>();
-    for (const node of model.nodes) {
-      if (node.file === name || node.file.startsWith(`${name}/`)) counts.set(node.kind, (counts.get(node.kind) ?? 0) + 1);
-    }
-    return [...counts].sort((a, b) => b[1] - a[1]);
-  });
+  const groups = $derived(contentGroups(world, element));
+  const links = $derived(isType ? typeLinks(world, element.id) : new Map<string, Set<string>>());
+  const byKind = $derived(isType ? [] : kindCounts(model, name));
   const nodes = $derived(isType ? (element.count ?? 0) : byKind.reduce((sum, [, count]) => sum + count, 0));
   const types = $derived(isType ? 0 : (element.count ?? 0) - nodes);
   const markdown = $derived(isType ? typeText(model.profile, name) : `# ${name}\n`);

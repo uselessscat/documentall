@@ -1,0 +1,39 @@
+selfdoc::user::web::screen matrix {
+  _nid: n_ec9ba9629a8f511974445ee2f284a51b
+  _hash: h1_c79de2797246ea2b05c32ca1344afa34
+  _ack: h2_b757429c61df4c5437dab9baa1cc0ead
+  access: ```
+Disponible en lectura en todos los modos; no tiene controles de edición propios.
+```
+  accessibility: ```
+Cada celda es un botón con etiqueta `origen a destino: vinculados de total` y estado `aria-pressed`; los encabezados iluminan la fila y columna elegidas. El panel de detalle tiene encabezado jerárquico y botón de cierre enfocable.
+```
+  actions: @select-matrix-cell
+  actions: @open
+  actions: @reload
+  actions: @switch-view
+  actions: @search
+  actions: @copy
+  elements: @provenance-bar
+  elements: @matrix-grid
+  elements: @detail-panel
+  elements: @split-divider
+  elements: @search-palette
+  elements: @hover-card
+  layout: ```
+Título Matrix, explicación breve de la métrica y grilla de tipos. Sin celda seleccionada ocupa todo el ancho; con detalle abierto usa un espacio dividido con la grilla a la izquierda y el panel de vínculos a la derecha, con enlaces clicables a nodos.
+```
+  primary_action: @select-matrix-cell
+  purpose: ```
+Cruza tipos contra tipos: cada celda indica qué proporción de nodos del tipo de la fila enlaza con al menos un nodo del tipo de la columna. Al seleccionar una celda se abre el detalle con los vínculos existentes y los nodos que quedan fuera.
+```
+  responsive: ```
+La grilla se desplaza horizontalmente si hay muchos tipos y el espacio dividido apila la matriz y el detalle por debajo de 760 px.
+```
+  route: "#/view/matrix?from=<tipo>&to=<tipo>"
+  states: @empty-model
+  states: @invalid-model
+  states: @loading-model
+  states: @edit-unavailable
+  title: "Matrix: vínculos entre tipos"
+}

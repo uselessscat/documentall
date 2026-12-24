@@ -1,0 +1,16 @@
+selfdoc::user::web::state proposal-gone {
+  _nid: n_e92c5ceb3d58c2eb4bd3f3979c506518
+  _hash: h1_ef6c55d4ecd36ae71926c9c8de2504ef
+  _ack: h2_e76e327c64b6a7f8252931d599ee9178
+  description: ```
+Estado de error cuando un `proposal_id` ya no existe en la memoria del servidor: pasaron más de 30 minutos, se superó el máximo de 32 propuestas o el servidor se reinició. El código de dominio es `E-PROPOSAL-GONE` con HTTP 410.
+```
+  kind: error
+  recovery: ```
+Cerrar el diálogo, mirar el estado actual del modelo y pedir una nueva previsualización. Un proposal desconocido no debe reutilizarse.
+```
+  title: "Propuesta vencida o desconocida"
+  trigger: ```
+Confirmar un cambio cuya previsualización expiró o pertenece a otra ejecución del servidor.
+```
+}

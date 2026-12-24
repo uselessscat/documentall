@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { exploreBoxes } from "../lib/boxes";
-  import { fadeStep } from "../lib/colors";
-  import { narrow, shownGraph, topIds } from "../lib/explorer";
-  import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/filters";
-  import type { GraphView } from "../lib/workspace";
+  import { exploreBoxes } from "../lib/exploration/boxes";
+  import { fadeStep } from "../lib/exploration/fade";
+  import { narrow, topIds } from "../lib/exploration/explorer";
+  import { shownGraph } from "../lib/exploration/surroundings";
+  import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
+  import type { GraphView } from "../lib/exploration/workspace";
   import CreateNode from "../components/CreateNode.svelte";
   import Workspace from "../components/Workspace.svelte";
 
@@ -14,29 +15,29 @@
   const CAP = 150;
   let creating = $state(false);
 
-  const filters = $derived(filtersFromParams(app.route.params));
+  const filters = $derived(filtersFromParams(app.navigator.route.params));
   const matches = $derived(applyFilters(model, model.search, filters));
   const filtering = $derived(isFiltering(filters));
   const asked = $derived(JSON.stringify(filters));
   // The first column is what the filters ask for, else where everything starts.
   const roots = $derived(
     filtering
-      ? matchingIds(model.world, filters, matches, app.explorer.layers)
-      : topIds(model.world, app.explorer.layers),
+      ? matchingIds(model.world, filters, matches, app.explorer.state.layers)
+      : topIds(model.world, app.explorer.state.layers),
   );
   // What was open before filtering waits; an address with both shows both.
-  let arriving = app.route.name === "node";
+  let arriving = app.navigator.route.name === "node";
   const since = $derived.by(() => {
     void asked;
-    const visits = untrack(() => app.explorer.visits);
+    const visits = untrack(() => app.explorer.state.visits);
     const from = arriving ? visits - 1 : visits;
     arriving = false;
     return from;
   });
-  const explorer = $derived(filtering ? narrow(app.explorer, roots, since) : app.explorer);
+  const explorer = $derived(filtering ? narrow(app.explorer.state, roots, since) : app.explorer.state);
   const boxes = $derived(exploreBoxes(model.world, explorer, roots));
   const missing = $derived(
-    app.route.name === "node" && !model.world.elements.has(app.route.id) ? app.route.id : null,
+    app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id) ? app.navigator.route.id : null,
   );
   const shown = $derived(shownGraph(model.world, explorer, boxes, CAP));
   const current = $derived(boxes.find((box) => box.type === "element" && box.current));
@@ -57,7 +58,7 @@
   {model}
   title="Explore"
   count={matches.length}
-  bind:exploration={app.explorer}
+  bind:exploration={app.explorer.state}
   {boxes}
   {view}
   reveal={current?.key ?? null}
@@ -67,13 +68,13 @@
   onrestart={() => app.restart()}
 >
   {#snippet tools()}
-    {#if app.canEdit}
+    {#if app.source.canEdit}
       <button aria-pressed={creating} onclick={() => (creating = !creating)}>New document</button>
     {/if}
     {#if shown.truncated}<span class="muted">Graph limited to {CAP} nodes</span>{/if}
   {/snippet}
   {#snippet notice()}
-    {#if creating && app.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
+    {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
     {#if missing}
       <p class="banner" role="alert">{missing} is not in this model. It may have been renamed or deleted.</p>
     {/if}

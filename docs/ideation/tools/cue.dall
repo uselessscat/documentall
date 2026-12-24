@@ -1,0 +1,51 @@
+selfdoc::ideation::tool cue {
+  _nid: n_634b2df5cc9987ed21584fb6e4a56c2e
+  _hash: h1_b5d0c1456888c232c8e6b4450738d3ce
+  _ack: h2_3e68632f91190ea31ebb5899f365f52c
+  adopt: ```
+## Qué robar
+- **Schema y constraints en un mismo lenguaje declarativo**: tipos cerrados, disyunciones, regex, rangos; el schema de documentall puede inspirarse en esto (aunque v0 use reglas en Rust + JSON Schema export).
+- **Cerradura estricta por defecto en tipos**: campo desconocido = error (a diferencia de structs abiertos por defecto).
+- **`fmt` canónico** y errores con posición (archivo/línea/columna) y explicación de conflictos ("conflicting values X and Y at file:line").
+- **Validación de datos externos contra schema** (`cue vet`): documentall podría aceptar JSON de agentes validado contra `specs schema --json`.
+- **Idempotencia/conmutatividad** como propiedad formal: útil para composición de restricciones, no para documentos ordenados.
+```
+  avoid: ```
+## Qué evitar
+- **Sin identidad ni referencias persistentes**: no hay "instancia con ID" ni punteros; las referencias son copias re-ligadas.
+- **El orden no importa**: incompatible con contención ordenada y con "un campo por línea en orden canónico" como parte del modelo (en CUE el AST preserva orden para `fmt`, pero el valor no).
+- **Valores inmutables**: no hay edición de instancias; un documento es un valor evaluado, no un store.
+- **Evaluación vs sintaxis**: si trabajás sobre valores evaluados, perdés comentarios y orden; habría que editar el AST, con toda la complejidad que eso implica.
+- **Sin modelo de prosa/contenido ni render**: no es un formato documental.
+- **Ciclos y patrones**: potentes pero pueden volverse difíciles de depurar; documentall no los necesita en v0.
+```
+  description: ```
+Lenguaje de configuración, validación y generación de datos basado en un retículo (lattice) de valores: tipos y valores son lo mismo, y se combinan por unificación. Los structs son cerrados por definición (`#Def`), las referencias son expresiones, y la evaluación es conmutativa, asociativa e idempotente: el orden no importa.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: sintaxis limpia y errores precisos, pero sin CLI de instancias ni operaciones estructuradas. |
+| Git-diff-first | Media: `cue fmt` canónico, pero un struct no tiene orden semántico y la edición de instancias no es natural. |
+| Trazabilidad dura | Media: validación de constraints; sin links, identidad ni cobertura. |
+| Cercanía | Baja-media: buena referencia para el **lenguaje de constraints** futuro, no para el almacén ni el formato documental. |
+
+**Conclusión:** no usar CUE como formato fuente. Robar la cerradura estricta, el `fmt` canónico, los errores con span y la idea de un lenguaje de constraints declarativo para una fase posterior.
+```
+  mechanics: ```
+## Mecánica
+- **Unificación**: `a & b` = mayor cota inferior; `string & "hola"` = `"hola"`. Restricciones (`>= 0`, `=~"regex"`, disyunciones `"a" | "b"`) se combinan con datos.
+- **Structs**: mapas de etiquetas a valores; **el orden de los campos no importa**; dos structs son iguales si tienen las mismas etiquetas y valores, sin importar orden ni cerradura. No hay orden significativo nativo (las listas sí son ordenadas).
+- **Definiciones `#X`**: structs cerrados recursivamente; un campo no declarado en la definición es error al unificar.
+- **Referencias**: un identificador referencia un campo; su valor es una **copia** de la expresión con las referencias re-ligadas a la copia (`b: a & {place: "x"}`). No son punteros a instancias mutables.
+- **Inmutabilidad**: los valores no se cambian; declarar dos valores conflictivos es error. No hay "actualizar este objeto".
+- **Ciclos**: permitidos como constraints (`a: b`, `b: a`); se resuelven si son finitos.
+- **Herramientas**: `cue vet` (valida datos externos JSON/YAML), `cue export` (JSON/YAML/TOML/texto), `cue fmt` (canónico), `cue import`, paquetes/módulos, `cue cmd`.
+- **Comprehensions y patrones**: generación de campos dinámicos (`for k, v in ...`), restricciones de patrón `[_]: ...`.
+```
+  sources: "https://cuelang.org/docs/reference/spec/"
+  sources: "https://cuelang.org/docs/concept/the-logic-of-cue/"
+  sources: "https://cuetorials.com/overview/foundations/"
+  sources: "https://cuelang.org/docs/concept/configuration-use-case/"
+  title: "CUE"
+}

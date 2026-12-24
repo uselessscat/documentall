@@ -1,0 +1,14 @@
+selfdoc::user::web::element graph-canvas {
+  _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
+  _hash: h1_5ea70045fbd9d7bf74e9ee225cb735f0
+  _ack: h2_7ebf09c120861848428db0f74be4fb0c
+  description: ```
+Grafo semántico de la vista: distingue contención de referencia y usa aristas tipadas por campo y rol. En Explore muestra relaciones locales alrededor de lo abierto; en Traceability muestra el alcance de la traza con nodos más tenues a cada paso y las aristas del camino resaltadas.
+```
+  interaction: ```
+Clic en un nodo lo abre, clic derecho lo quita y clic en una arista muestra su detalle con campo, rol, origen, destino e inversa. Arrastrar mueve, la rueda o los botones hacen zoom y Rearrange reorganiza. El grafo se limita a 150 nodos visibles y 600 aristas en trazas extensas.
+```
+  kind: graph
+  location: "Segunda columna del espacio dividido en Explore y Traceability."
+  title: "Lienzo de grafo"
+}

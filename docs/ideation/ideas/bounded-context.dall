@@ -1,0 +1,13 @@
+selfdoc::ideation::idea bounded-context {
+  _nid: n_5c4a6f2ec2ab2e3e982bb10ca061ff31
+  _hash: h1_6f75e6160e0dfc584f913b43a9abdf19
+  _ack: h2_d1939ea558230c02345754d3e8bb2c7c
+  description: ```
+Las consultas deterministas `get`, `refs`, `impact`, `context`, `trace` y `sources` devuelven el cierre mínimo de un nodo con presupuesto de bytes y omisiones explícitas. El contrato `--json` y el export versionado son la superficie para agentes y herramientas.
+```
+  rationale: ```
+El rendimiento de los modelos se degrada con contexto largo y distractores. Entregar el nodo, sus ACs, decisiones y referencias relevantes en orden estable es mejor que entregar el corpus completo.
+```
+  status: accepted
+  title: "Contexto acotado por ID para agentes"
+}

@@ -1,0 +1,52 @@
+selfdoc::ideation::tool requiem {
+  _nid: n_2ab92caddc2d2f19c35d589aae686479
+  _hash: h1_c6aeec8d56fbbecb71e48319426cabdd
+  _ack: h2_14edad78dacca09e4fb50c3a247168b2
+  adopt: ```
+## Qué robar
+- **Rust + MCP + CLI**: el mismo stack y la misma separación CLI/MCP que documentall; confirma que es un camino viable.
+- **UUID oculto + HRID visible**: resuelve el problema de renombrar IDs sin romper referencias y aporta un contraste para la clave estable y alias visibles de documentall.
+- **Fingerprint en el link + `sync` de drift**: `W-LINK-SUSPECT` y reparación de HRID/paths.
+- **Templates por tipo**: creación de nodos con defaults; útil para agentes que crean nodos.
+- **Validación de ciclos y refs rotas** como comandos separados.
+```
+  avoid: ```
+## Qué evitar
+- **Markdown + YAML frontmatter**: el cuerpo Markdown no es estricto y el frontmatter YAML tiene ambigüedades; documentall busca formato propio.
+- **Un archivo por requisito con prosa**: no modela procesos con hijos ordenados ni contenido estructurado; un proceso con muchos hijos se dispersaría en varios archivos.
+- **Etapa temprana**: sin cobertura, sin reportes, sin ecosistema; no es una base para extender, es una referencia.
+- **Sin schema fuerte**: los campos son los del frontmatter/template; no hay tipos ni constraints declarativos.
+- **Sin índice/búsqueda**: no hay SQLite/FTS; `list` recorre archivos.
+
+## Evidencia y críticas (historia)
+- **Identidad:** documentall conserva una clave estable y un alias del identificador anterior tras el renombre, según el plan. El `req sync` de Requiem para reparar HRID/paths es el antecedente de la reparación de drift de nombres.
+- **Markdown en prosa se pudre:** el estudio SDD motiva medir vigencia y detalle efímero. El banco de sintaxis evalúa el efecto del formato por separado (@agentic-era, @sdd-tools).
+- **Faltan cobertura y estados:** Requiem valida ciclos y refs rotas, pero sin cobertura por tipo ni máquina de estados; ver @compliance y @adr.
+```
+  description: ```
+Herramienta de gestión de requisitos en texto plano, escrita en Rust, sucesora espiritual de Doorstop. Un requisito por archivo Markdown con frontmatter YAML; UUID inmutable + HRID legible; fingerprints de padres para detectar links sospechosos; CLI `req` y servidor MCP `req-mcp`. Etapa temprana ("not ready for production").
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Alta: Rust, CLI JSON, MCP, rápido. |
+| Git-diff-first | Alta: un ítem por archivo, frontmatter localizado. |
+| Trazabilidad dura | Media: fingerprints y validación; falta cobertura. |
+| Cercanía | Alta: es el proyecto más parecido a lo que documentall quiere ser; sirve para validar decisiones (UUID+HRID, MCP) y para diferenciarse (formato estricto, procesos, cobertura). |
+
+**Conclusión:** estudiar en profundidad su modelo UUID+HRID y su MCP; documentall se diferencia por formato estricto no-Markdown, modelo de procesos/ADR/legal, cobertura y gates.
+```
+  mechanics: ```
+## Mecánica
+- **Formato**: Markdown con frontmatter YAML (`_version`, `uuid`, `created`, `tags`, `parents: [{uuid, fingerprint, hrid}]`); el HRID es el primer token del título (`# USR-001 Authentication Service`); secciones `## Statement`, etc.
+- **Identidad**: UUID inmutable para links internos + HRID legible en el título. `req sync` sincroniza HRID y path drift; `req sync --apply` aplica.
+- **Fingerprints**: `xxh3-128` del contenido del padre en cada link; detecta links sospechosos.
+- **Templates**: plantillas en `.req/templates/` por kind/namespace.
+- **Comandos**: `req list`, `req show`, `req validate` (ciclos, estructura, refs rotas), `req sync`, `req new`; filtros y salida machine-readable.
+- **MCP**: `req-mcp` con discovery, lineage y edición.
+- **Sin coverage/reportes todavía** (roadmap).
+```
+  sources: "https://github.com/danieleades/requiem"
+  sources: "https://reqmd.dev/compare/"
+  title: "Requiem"
+}

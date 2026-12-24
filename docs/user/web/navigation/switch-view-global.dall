@@ -1,0 +1,19 @@
+selfdoc::user::web::navigation switch-view-global {
+  _nid: n_8e73eb2cdd903f1b5fe391d69bfe5901
+  _hash: h1_a0715294c4083b7101ba218265fdee55
+  description: ```
+La barra de vistas está disponible en todo el visor y permite pasar entre Explore, Table, Traceability, Matrix y Coverage con un clic.
+```
+  fallback: @table
+  from: @table
+  path: "Cualquier pantalla"
+  path: "Barra de vistas"
+  path: "Vista de destino"
+  title: "Cambiar de vista desde la barra de navegación"
+  to: @matrix
+  trigger: "Clic en el enlace de la vista."
+  url_behavior: ```
+El hash pasa a `#/view/<vista>` con la query vacía salvo los parámetros que correspondan a la vista; el estado de exploración y la traza se conservan en memoria mientras el modelo siga cargado.
+```
+  via: @switch-view
+}

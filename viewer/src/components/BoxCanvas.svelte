@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Box } from "../lib/boxes";
-  import type { BoxActions } from "../lib/workspace";
-  import { BOX_WIDTH, GAP_X, treeLayout } from "../lib/layout";
+  import type { Box } from "../lib/exploration/boxes";
+  import type { BoxActions } from "../lib/exploration/workspace";
+  import { BOX_WIDTH, GAP_X, treeLayout } from "../lib/exploration/tree-layout";
   import BranchEdge from "./BranchEdge.svelte";
   import Canvas, { type Edge, type Item, type Size } from "./Canvas.svelte";
   import MoreBox from "./MoreBox.svelte";

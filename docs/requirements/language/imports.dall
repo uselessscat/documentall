@@ -1,0 +1,50 @@
+selfdoc::requirements::requirement lang-imports {
+  _nid: n_17acf9150864dd93488054c93985d879
+  _hash: h1_40e438dd07b47d03c4238f22e32eba46
+  _ack: h2_fd5e573880d578eedc11991ed797a08b
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+Los tipos tienen nombre canónico global con separador `::` (`Tipo` o `ns::...::Tipo`); el namespace forma parte del kind y del hash del nodo. Los IDs de instancia y las referencias internas son globales y sin calificar. Cada archivo importa con `use` los tipos o namespaces que necesita, incluyendo los tipos `_std` embebidos; los imports son locales al archivo y nunca alteran el nombre canónico almacenado.
+```
+  priority: must
+  status: approved
+  title: "Namespaces canónicos e imports locales"
+  verification: test
+
+  selfdoc::requirements::ac lang-imports-1 {
+    _nid: n_f0e48bf5731d2e79c7838834c5fc3521
+    _hash: h1_7140bca583045e870781448f90cb4692
+    description: ```
+`use <tipo>`, `use <tipo> as <alias>` y `use <namespace>` resuelven nombres directos o alias locales sin cambiar el kind canónico ni el `_hash`.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-imports-2 {
+    _nid: n_22ccf201f641e7f0504888ea3a263364
+    _hash: h1_8e1be99b16a0979c027abcee70cd47d9
+    description: ```
+Mencionar un tipo `_std::...` sin un import que lo cubra falla con E-IMPORT-REQUIRED; imports desconocidos, ambiguos o con alias en conflicto fallan con sus códigos propios.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-imports-3 {
+    _nid: n_5115a18ea718d3eba5268a90e386f4cb
+    _hash: h1_1eb70543594cf862e3989184bae82cde
+    description: ```
+El namespace `_std` está reservado para la biblioteca estándar embebida, que no puede ser redeclarada por el proyecto y se importa manualmente en cada archivo.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-imports-4 {
+    _nid: n_7c1618e5e33040017d152d057c8aa7bb
+    _hash: h1_a039951c76b4abeea0f72321f2428a93
+    description: ```
+Una referencia con namespace como `ns::id` o un nombre de tipo sin `::` canónico válido es rechazado por el parser.
+```
+    status: approved
+  }
+}

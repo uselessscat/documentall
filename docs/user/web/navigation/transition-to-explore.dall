@@ -1,0 +1,19 @@
+selfdoc::user::web::navigation transition-to-explore {
+  _nid: n_332dfcab5175a6c51ee542ac70ed1451
+  _hash: h1_00d619d8751df8a038f7b9cc626e22f5
+  description: ```
+La vista Explore retoma su exploración de cajas y grafo con las capas y el historial que conservó, sin conservar la traza de Traceability.
+```
+  fallback: @traceability
+  from: @traceability
+  path: "Traceability"
+  path: "Barra de vistas"
+  path: "Explore"
+  title: "Volver de Traceability a Explore"
+  to: @explore
+  trigger: "Clic en el enlace Explore de la navegación."
+  url_behavior: ```
+El hash pasa a `#/view/explore`; los filtros actuales permanecen en la query si estaban activos.
+```
+  via: @switch-view
+}

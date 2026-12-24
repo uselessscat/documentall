@@ -1,0 +1,21 @@
+selfdoc::ideation::history architecture-models {
+  _nid: n_b513561b823a4244bf1be053c14e51f8
+  _hash: h1_eaf3f88c849e490991da7fd69b1d052e
+  context: ```
+Los modelos de nodos con contención ordenada y referencias tipadas vienen de UML/Ecore, pero deben mantenerse chicos. Los diagramas se derivan de un modelo consultable o se conservan como assets con digest; documentall no es MDA y no promete round-trip ni un lenguaje de programación documental.
+```
+  practice: ```
+UML, SysML/MBSE, BPMN, 4+1, C4, arc42, Views and Beyond, ATAM, diagram-as-code y MDA/MDD hicieron promesas de capturar la estructura y el comportamiento del sistema. Sobrevive lo textual, versionado y verificable por máquina; las vistas estáticas y los generadores totales se pudren por economía, complejidad y falta de round-trip.
+```
+  sources: "https://buttondown.com/hillelwayne/archive/why-uml-really-died"
+  sources: "https://martinfowler.com/bliki/UmlMode.html"
+  sources: "https://c4model.com/abstractions/faq"
+  sources: "https://theartofmachinery.com/2017/06/25/compression_complexity_and_software.html"
+  title: "Arquitectura, diagramas y modelos generativos"
+  tools: @uml-sysml-bpmn
+  tools: @architecture-frameworks
+  tools: @diagram-as-code
+  tools: @mda-mdd
+  tools: @ecore-emf
+  tools: @specif
+}

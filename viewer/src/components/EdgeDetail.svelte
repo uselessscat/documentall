@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { edgesBetween } from "../lib/graph";
+  import { edgesBetween } from "../lib/model/graph";
   import RefLink from "./RefLink.svelte";
 
   let { model, edge, onclose }: { model: Model; edge: string; onclose: () => void } = $props();

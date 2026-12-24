@@ -1,0 +1,54 @@
+selfdoc::user::web::task rename-node {
+  _nid: n_2385600ffab15d4d6516ce6286a5397f
+  _hash: h1_ca48d7c814a0293d6d5082221442156a
+  _ack: h2_338d7a011484e63ee6b01bc5a4dc6214
+  goal: ```
+Cambiar el ID visible de un nodo y actualizar en el mismo cambio todas las referencias tipadas que lo apuntan.
+```
+  prerequisites: ```
+Estar en `dall view --edit` con token y tener claro el nuevo ID, que debe ser único y válido.
+```
+  related: @edit-node-fields
+  related: @delete-node
+  result: ```
+El nodo tiene el nuevo ID, las referencias tipadas apuntan a él, su `_nid` se conserva y la vista lo abre en el nuevo hash; las menciones libres en prosa no se reescriben.
+```
+  start: @explore
+  title: "Renombrar un nodo"
+  troubleshooting: ```
+Un ID vacío, igual al actual o ya usado mantiene deshabilitada la vista previa. Si el diff muestra referencias inesperadas, revisar el impacto antes de confirmar. Las cadenas de texto que mencionan el ID viejo deben revisarse a mano.
+```
+
+  selfdoc::user::web::step rename-open-panel {
+    _nid: n_a6875c56881ae1d918a1dcf70d50c359
+    _hash: h1_1140dfa8e6028bd8a49d99aeb49aadf7
+    action: @rename
+    expected: ```
+Se muestra el campo New ID con una nota de que las referencias tipadas se re-apuntan y las menciones en prosa no.
+```
+    instruction: "Abrí la tarjeta del nodo y pulsá Rename."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step rename-type-id {
+    _nid: n_04e185ba966b1d468c43b6443d16bea5
+    _hash: h1_aa7d5a70cab30444b5a20fbb4e3bd6a5
+    action: @rename
+    expected: ```
+El diálogo muestra el diff con el cambio de ID y las referencias reescritas más el impacto de los nodos dependientes.
+```
+    instruction: "Escribí el nuevo ID y pulsá Preview rename."
+    screen: @explore
+  }
+
+  selfdoc::user::web::step rename-confirm {
+    _nid: n_8cf058c9cbac4b2e59f3c9dd67467753
+    _hash: h1_ff9d53a81132461c5a5abc0c4e0d052d
+    action: @confirm-change
+    expected: ```
+El modelo se recarga, la ruta pasa a `#/n/<nuevo-id>` y el nodo conserva su identidad y ack si no cambió el contenido.
+```
+    instruction: "Confirmá con Write to working tree."
+    screen: @explore
+  }
+}

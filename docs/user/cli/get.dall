@@ -1,0 +1,20 @@
+selfdoc::user::cli get {
+  _nid: n_de1babb2d64c0732e8f7c3e39a43cd11
+  _hash: h1_5aee621cf6076c34eb48dfc2280c7492
+  arguments: "ID: identificador global del nodo que se quiere leer."
+  command: "get"
+  description: ```
+Devuelve el nodo solicitado con identidad completa: `id`, `kind` canónico, `nid`, `hash`, `local_hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack` y `flag`; además `file`, `span`, `parent`, `children` ordenados, `fields` (los campos reservados no se listan) y `sources` con el estado derivado de las fuentes referenciadas. Códigos de salida: 0 éxito; 1 nodo inexistente o grafo con errores estructurales; 2 uso o E/S. Los errores de fuentes y cobertura no impiden leer el nodo.
+```
+  examples: ````
+Leer un nodo y obtener su hash de subárbol para acusar después:
+
+```bash
+dall --root docs-dall get project --json
+```
+````
+  options: "--as-of YYYY-MM-DD: fecha de referencia para evaluar fuentes enlazadas."
+  options: "--json: emite el sobre JSON uniforme."
+  title: "Comando get"
+  usage: "dall get <ID> [--as-of DATE]"
+}

@@ -1,0 +1,20 @@
+selfdoc::user::web::action filter {
+  _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
+  _hash: h1_c52cc54800a7a84bf80ba617a0c37194
+  _ack: h2_45a1e48d3570fadb48e24bea89a3b7e1
+  description: ```
+Filtra por texto y por las facetas del lenguaje y la navegación —tipo, carpeta y qué requiere atención—, que son las mismas para todo modelo y no dependen de los campos de un perfil concreto.
+```
+  effect: ```
+Actualiza los parámetros `q`, `kind`, `folder` y `attention` del hash. En Explore deja en la primera columna lo que pide el filtro y aparta lo abierto antes, que vuelve al limpiar; en Traceability elige entre lo alcanzado sin cortar el camino que lleva a cada resultado. Table y Coverage también respetan el estado del filtro cuando corresponde.
+```
+  failure: ```
+Si ningún nodo cumple, se muestra el estado sin resultados y el contador `0 of N nodes`; borrar el texto o limpiar filtros restaura la vista sin recargar.
+```
+  input: ```
+Texto libre por ID, título o prosa; valores repetidos de tipo (`kind`), carpeta (`folder`) o motivo de atención (`attention`). Los valores de una misma faceta se combinan como alternativa y facetas distintas se exigen todas a la vez.
+```
+  title: "Filtrar modelo"
+  trigger: "Escribir en el campo de filtro o marcar opciones de una faceta."
+  where: "Barra de filtros de Explore, Table y Traceability."
+}

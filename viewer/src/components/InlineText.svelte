@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Inline } from "../lib/prose";
+  import type { Inline } from "../lib/presentation/prose";
   import RefLink from "./RefLink.svelte";
 
   let { inline }: { inline: Inline[] } = $props();

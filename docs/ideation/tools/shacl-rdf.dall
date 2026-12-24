@@ -1,0 +1,62 @@
+selfdoc::ideation::tool shacl-rdf {
+  _nid: n_3c9a83747e9ce619c7b0e02662319095
+  _hash: h1_876c7c57c159a83794b67516e5eb5bcf
+  adopt: ```
+## Qué robar
+- **Datos separados de shapes**: las reglas de validación son un artefacto versionado aparte; documentall ya lo hace con `types/`.
+- **Estructura del reporte de validación**: foco, path, valor, shape de origen, componente, mensaje, severidad. Es un buen contrato para `diagnostics` de documentall (que además agrega archivo/línea/columna).
+- **`sh:closed` como cerradura explícita**: campos desconocidos = violación; documentall lo hace por defecto.
+- **Constraints SPARQL como válvula de escape**: cuando la regla es compleja, un lenguaje de consulta la expresa sin tocar el core. Antecedente para el futuro lenguaje de reglas de documentall (CEL, CUE o un subconjunto propio).
+- **Separar validación de datos**: `validate` no modifica el modelo.
+```
+  avoid: ```
+## Qué evitar
+- **Sin orden nativo**: `rdf:first/rest` es horrible para documentos ordenados, listas de pasos y contenido; `sh:order` no es orden real.
+- **IRIs y blank nodes**: identidad verbosa, ilegible para humanos y para grep; blank nodes complican diff/merge.
+- **Sin edición estructurada ni transacciones**: SHACL valida; no hay API de operaciones, ni formato textual, ni Git-friendly.
+- **SPARQL como lenguaje principal**: potente pero pesado; otro lenguaje que implementar.
+- **Recursión y semántica sutil**: shapes recursivos, negación y validación con resultados indefinidos.
+- **Ecosistema RDF**: triple stores, razonadores, vocabularios; sobredimensionado para documentall.
+
+## Evidencia y críticas (historia)
+- **El ecosistema RDF/Semantic Web carga con las críticas clásicas:** Metacrap (Doctorow 2001) y Ontology is Overrated (Shirky 2005) cuestionan la utopía de metadatos y la categorización global (@synthesis, @semantic-web-ontologies).
+- **Knowledge graphs empresariales:** fallan por mantenimiento (drift de ontología, resolución de entidades, falta de dueño); "menos del 15 % supera el piloto" es cifra de vendor no verificada ([Atlan](https://atlan.com/know/ai-agent/knowledge-graph/enterprise-knowledge-graph-pitfalls)); GraphRAG hereda errores de extracción y costo ([Arize](https://arize.com/glossary/graphrag)).
+- **Lo que envejece bien:** validación separada de datos, `sh:closed`, y la forma del reporte (foco, path, valor, shape, severidad); la promesa de una ontología abierta mantenida por nadie no (@synthesis).
+```
+  description: ```
+RDF es un modelo de datos en tripletas (sujeto-predicado-objeto) con IRIs, blank nodes y literales. SHACL (Shapes Constraint Language, W3C) es un lenguaje para validar grafos RDF contra *shapes*: restricciones de cardinalidad, tipo, valores, cierre de propiedades, lógica booleana y constraints SPARQL. SHACL-AF agrega reglas.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: JSON/Turtle y validadores, pero sin CLI de edición ni texto legible. |
+| Git-diff-first | Baja: tripletas/JSON-LD, orden ausente. |
+| Trazabilidad dura | Alta en validación; baja en propagación de cambios y cobertura de proceso. |
+| Cercanía | Baja-media: referencia para **validación separada** y **reportes**; no para el modelo documental. |
+
+**Conclusión:** robar la separación datos/shapes y la forma del reporte de validación; descartar RDF por la falta de orden y su identidad IRI/blank node.
+```
+  mechanics: ```
+## Mecánica
+- **RDF**: grafo de tripletas; cada nodo tiene un IRI (o blank node); no hay orden nativo: una lista ordenada se representa con `rdf:first`/`rdf:rest` (listas enlazadas), incómodo de editar y validar.
+- **SHACL**:
+  - `sh:NodeShape`/`sh:PropertyShape` con `sh:targetClass`, `sh:targetNode`, `sh:targetSubjectsOf`, etc.
+  - `sh:path`, `sh:datatype`, `sh:class`, `sh:nodeKind`, `sh:minCount`/`sh:maxCount`, `sh:in`, `sh:pattern`, `sh:minLength`, etc.
+  - Lógica: `sh:and`, `sh:or`, `sh:not`, `sh:xone`; `sh:node`, `sh:property`.
+  - **`sh:closed`** + `sh:ignoredProperties`: rechaza propiedades no declaradas (cerradura explícita).
+  - **`sh:sparql`** y constraint components custom con SPARQL.
+  - `sh:order` es una sugerencia de UI, **no** afecta la validación ni da orden semántico.
+  - **Reporte de validación**: `sh:focusNode`, `sh:resultPath`, `sh:value`, `sh:sourceShape`, `sh:sourceConstraintComponent`, `sh:resultMessage`, severidad (`sh:Violation`, `sh:Warning`, `sh:Info`).
+- **SHACL-AF**: reglas (`sh:TripleRule`, `sh:SPARQLRule`) para inferir tripletas.
+- **Semántica**: SHACL es closed-world con `sh:closed` (y por defecto las propiedades no declaradas no se chequean); RDF es open-world. La recursión de shapes no está bien definida en la spec y puede ser NP-hard.
+- **Intercambio**: Turtle/JSON-LD; validadores en Java/Python/JS; TopBraid EDG, Stardog, etc.
+```
+  sources: "https://atlan.com/know/ai-agent/knowledge-graph/enterprise-knowledge-graph-pitfalls"
+  sources: "https://arize.com/glossary/graphrag"
+  sources: "https://www.w3.org/TR/shacl-core"
+  sources: "https://www.w3.org/TR/shacl12-sparql"
+  sources: "https://www.w3.org/TR/shacl-af"
+  sources: "https://w3c.github.io/data-shapes/data-shapes-ucr"
+  sources: "https://doi.org/10.1007/978-3-030-00671-6_19"
+  title: "RDF + SHACL"
+}

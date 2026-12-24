@@ -1,8 +1,9 @@
-import { confirmChange, previewChange, type Change } from "../api";
-import { draftOf, reconcile, sameValues, type Draft } from "../edit";
+import type { ModelNode } from "../model/types";
+import { failureOf, type Failure } from "../session/failure";
 import type { LiveSession } from "../session/live.svelte";
-import { failureOf, type Failure, type Model } from "../session/model";
-import type { Envelope, ModelNode, WriteResult } from "../types";
+import type { Model } from "../session/model";
+import type { Change, ChangeWriter, Envelope, WriteResult } from "./change";
+import { draftOf, reconcile, sameValues, type Draft } from "./draft";
 
 export type Panel = "edit" | "child" | "move" | "rename" | "delete";
 
@@ -122,6 +123,7 @@ export class Editor {
   constructor(
     private readonly live: LiveSession,
     private readonly token: () => string | null,
+    private readonly writer: ChangeWriter,
   ) {}
 
   /** The model is no longer the one that was previewed. */
@@ -185,7 +187,7 @@ export class Editor {
     const proposal: Proposal = { ...request, build, revision, preview: null, failure: null, writing: false };
     this.proposal = proposal;
     try {
-      const preview = await previewChange(request.change, { token, revision });
+      const preview = await this.writer.preview(request.change, { token, revision });
       if (this.proposal === proposal) this.proposal = { ...proposal, preview };
     } catch (error) {
       if (this.proposal === proposal) this.proposal = { ...proposal, failure: failureOf(error) };
@@ -217,7 +219,7 @@ export class Editor {
     const abandoned = () => this.proposal !== writing;
     let written: WriteResult | null;
     try {
-      written = (await confirmChange(id, token)).data;
+      written = (await this.writer.confirm(id, token)).data;
     } catch (error) {
       if (abandoned()) return;
       const failure = failureOf(error);
@@ -239,4 +241,3 @@ export class Editor {
     if (proposal.next) location.hash = proposal.next;
   }
 }
-

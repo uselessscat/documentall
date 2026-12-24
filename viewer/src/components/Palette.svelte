@@ -1,8 +1,8 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { findStructures } from "../lib/elements";
-  import { nodeHref, viewHref } from "../lib/router";
-  import { NAVIGATION } from "../lib/navigation";
+  import { findStructures } from "../lib/model/world";
+  import { nodeHref, viewHref } from "../lib/navigation/router";
+  import { NAVIGATION } from "../lib/navigation/menu";
   import KindTag from "./KindTag.svelte";
 
   let { model }: { model: Model } = $props();

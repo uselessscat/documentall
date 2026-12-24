@@ -1,0 +1,16 @@
+selfdoc::user::web::state needs-attention {
+  _nid: n_2a7aab6f3b2e501fb1c805c774b26318
+  _hash: h1_1e5045246bb38fbc18b3ab542c22d09a
+  _ack: h2_eb358d92d0b462314981397d892f1888
+  description: ```
+Estado de nodos y cajas que destaca los motivos de revisión: `flagged`, `outdated ack`, `never acknowledged`, `source`, `coverage gap` y `diagnostic`. Es un estado transversal, no una pantalla independiente: se marca en cada caja y se filtra con la faceta Needs attention.
+```
+  kind: other
+  recovery: ```
+Abrir el nodo, revisar qué motivo figura y resolverlo: reconocer con Acknowledge as read, quitar la marca, corregir el nodo o actualizar la fuente y volver a validar. El filtro por motivo permite aislar cada caso.
+```
+  title: "Requiere atención"
+  trigger: ```
+Un nodo tiene flag suspicious, ack obsoleto o ausente, fuente externa no vigente, un hueco de cobertura o un diagnóstico propio. Los diagnósticos sin nodo y los archivos no canónicos cuentan aparte en Coverage.
+```
+}

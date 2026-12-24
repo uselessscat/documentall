@@ -1,0 +1,23 @@
+selfdoc::user::web::navigation palette-jump {
+  _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
+  _hash: h1_567dfaa1530a3bc03dac54f065871bb6
+  description: ```
+Desde cualquier pantalla del servidor, abrir la paleta permite ir a un nodo o a una vista escribiendo su ID, título o nombre de vista y confirmando con Enter. Es el atajo de navegación global.
+```
+  failure: ```
+Si no hay resultados se muestra `Nothing matches` y Enter no cambia de sitio; Escape cierra la paleta.
+```
+  fallback: @explore
+  from: @explore
+  path: "Barra superior"
+  path: "Go to node or view"
+  path: "Escribir destino"
+  path: "Enter"
+  title: "Saltar con la paleta"
+  to: @explore
+  trigger: "Clic en el botón de la paleta o atajo de teclado."
+  url_behavior: ```
+El hash pasa al destino exacto: `#/n/<ID>` para un nodo o `#/view/<vista>` para una vista. Los destinos recientes se conservan solo en memoria.
+```
+  via: @search
+}

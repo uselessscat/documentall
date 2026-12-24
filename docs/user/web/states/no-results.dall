@@ -1,0 +1,16 @@
+selfdoc::user::web::state no-results {
+  _nid: n_e1f9165fa7e8300189113fdfea923f09
+  _hash: h1_3c91f26ec51b5775ae2c80fd9906975b
+  _ack: h2_1c134c50af4009080bed419440f14280
+  description: ```
+Estado cuando los filtros activos no dejan ningún nodo visible. Explore muestra `Nothing to show with these filters`, Table `No node matches these filters` y la paleta `Nothing matches`.
+```
+  kind: no_results
+  recovery: ```
+Borrar el texto, desmarcar facetas o pulsar Clear; los filtros son reversibles y en Explore restauran lo que estaba apartado.
+```
+  title: "Sin resultados para el filtro"
+  trigger: ```
+Texto de búsqueda o combinación de facetas sin coincidencias. En Traceability ocurre cuando el filtro no elige ningún nodo dentro de lo alcanzado.
+```
+}

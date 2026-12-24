@@ -1,0 +1,31 @@
+selfdoc::requirements::requirement scope-nogo {
+  _nid: n_4bd65d594b4a61b1333d0dee00617b1c
+  _hash: h1_22903a61323f9330f84531f93a364470
+  _ack: h2_7c0c4e4bad3659a3817dc4ffe76d97c2
+  category: constraint
+  description: ```
+Ciertas direcciones son no-go y no vuelven al alcance del núcleo: lenguaje de programación documental, reglas programables o plugins, queries o plantillas embebidas, recuperación de parser con errores independientes múltiples, comentarios en documentos y preservación de estilos, renderer o preview de diagramas dentro del núcleo, merge semántico, CRDT, embeddings, UI como fuente de verdad o centro del flujo, estándares de intercambio sin consumidor real, PKI o Sigstore en Tier 0, perfiles declarados en TOML y lockfile de grafo. Los diagramas siguen siendo modelo consultable y dibujar es un consumidor externo futuro; el visor es un consumidor opcional que edita solo mediante operaciones semánticas del motor.
+```
+  priority: must
+  status: approved
+  title: "Exclusiones no-go del núcleo"
+  verification: inspection
+
+  selfdoc::requirements::ac scope-nogo-1 {
+    _nid: n_5e485bc6ed815a01ab3212a9708630f0
+    _hash: h1_10a88777ced2c402d7be0de5dc694b13
+    description: ```
+El núcleo no incorpora lenguaje documental programable, plugins, queries o plantillas embebidas, comentarios, recuperación de parser, renderer de diagramas, merge semántico, CRDT, embeddings, PKI o Sigstore en Tier 0, perfiles en TOML ni lockfile de grafo.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac scope-nogo-2 {
+    _nid: n_dd8b44fcc483f31064b1a6819f600ce1
+    _hash: h1_cdb5e216d340817aefc5f39ecbd04b19
+    description: ```
+La UI y el visor siguen siendo un consumidor opcional derivado que edita solo por operaciones semánticas, nunca fuente de verdad ni centro del flujo; los estándares de intercambio se adoptan solo con un consumidor real y los diagramas se consultan como modelo sin renderizarse en el núcleo.
+```
+    status: approved
+  }
+}

@@ -1,0 +1,25 @@
+selfdoc::ideation::history requirements-traceability {
+  _nid: n_a495b2e51e0d48c169acb4d315a46634
+  _hash: h1_0c1f159c24e16a97a939817f77b776c7
+  context: ```
+SWEBOK v4 reparte documentación entre 18 áreas. La adopción de 29148 es baja y personal; Ruiz et al. documentan trazabilidad mayormente manual; los gates continuos separan trazabilidad útil de teatro. La lección para documentall es convertir requisitos y cobertura en campos tipados, reglas declarativas y un gate de CI.
+```
+  practice: ```
+Los estándares (IEEE 830, ISO/IEC/IEEE 29148, ISO/IEC/IEEE 42010, ISO/IEC 25010, ISO/IEC/IEEE 12207) definen el deber ser de requisitos, arquitectura, calidad y ciclo de vida, pero no quién mantiene los documentos ni cómo detectar que mienten. La trazabilidad es obligatoria en dominios regulados y rara fuera; las matrices en planilla son snapshots manuales y el costo es el principal inhibidor.
+```
+  sources: "https://arxiv.org/abs/2105.13961"
+  sources: "https://link.springer.com/article/10.1007/s00766-023-00408-9"
+  sources: "https://dl.acm.org/doi/pdf/10.1145/2593882.2593891"
+  sources: "https://link.springer.com/article/10.1007/s10664-014-9314-z"
+  title: "Estándares de requisitos, trazabilidad y teatro de cumplimiento"
+  tools: @strictdoc
+  tools: @doorstop
+  tools: @openfasttrace
+  tools: @sphinx-needs
+  tools: @reqmd
+  tools: @requiem
+  tools: @treqs
+  tools: @standards-req-arch
+  tools: @compliance
+  tools: @swebok
+}

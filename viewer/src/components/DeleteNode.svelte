@@ -1,27 +1,15 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { viewHref } from "../lib/router";
+  import { viewHref } from "../lib/navigation/router";
   import type { NodeForm } from "../lib/editing/editor.svelte";
-  import type { ModelNode } from "../lib/types";
+  import { descendants } from "../lib/model/nodes";
   import RefLink from "./RefLink.svelte";
 
   let { model, form, onclose }: { model: Model; form: NodeForm; onclose: () => void } = $props();
 
   const node = $derived(form.node);
 
-  const removed = $derived.by(() => {
-    const out: ModelNode[] = [];
-    const pending = [...node.children];
-    while (pending.length > 0) {
-      const id = pending.shift();
-      if (!id) continue;
-      const child = model.byId.get(id);
-      if (!child) continue;
-      out.push(child);
-      pending.unshift(...child.children);
-    }
-    return out;
-  });
+  const removed = $derived(descendants(model, node));
 
   const build = () => {
     if (form.lost) return null;

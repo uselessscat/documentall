@@ -1,0 +1,21 @@
+selfdoc::user::web::action open {
+  _nid: n_d6be75b4138847fe9be55588090076ac
+  _hash: h1_84782deac15b26730f20e24feef26fed
+  _ack: h2_0061ead14e94976cc71e878c79c41dd4
+  description: ```
+Abre una caja, un nodo del grafo, una referencia, un enlace de tabla, un resultado de la paleta o un nodo de la matriz y muestra su tarjeta única en el espacio de trabajo. Si el destino ya está abierto, va a su tarjeta en lugar de duplicarla.
+```
+  effect: ```
+Abre la tarjeta en su lugar o enfoca la existente; los elementos ya abiertos se atenúan lentamente y lo vinculado permanece visible. En Explore actualiza el hash a `#/n/<ID>` conservando los filtros; en Traceability agrega `to=<ID>` cuando el destino está alcanzado.
+```
+  failure: ```
+Si el ID del hash no existe en el modelo se muestra el aviso de que puede haber sido renombrado o eliminado, sin abandonar Explore. Un destino fuera de alcance en Traceability reinicia la traza desde ese nodo.
+```
+  input: ```
+Identificador del nodo o de la estructura que se quiere abrir. En Traceability un enlace fuera del alcance continúa la traza desde el destino.
+```
+  shortcuts: "Enter"
+  title: "Abrir tarjeta o destino"
+  trigger: "Clic izquierdo en una caja, nodo del grafo, enlace o resultado; Enter sobre el elemento enfocado."
+  where: "Cajas, grafo, referencias y backlinks, tabla, detalle de matriz, cobertura y paleta."
+}

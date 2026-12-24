@@ -1,0 +1,22 @@
+selfdoc::user::web::navigation filter-traceability {
+  _nid: n_e89fbf6107aa97ef964897e4c9b04e08
+  _hash: h1_fdac8f3fc506c17bf7ce3e4839ed84c9
+  description: ```
+El filtro de Traceability elige entre los nodos que la traza ya alcanzó y conserva el camino desde el inicio hasta cada resultado filtrado, en lugar de buscar en todo el modelo.
+```
+  failure: ```
+Si ningún alcanzado cumple el filtro se muestra el estado sin resultados y el conteo de alcanzados refleja lo filtrado.
+```
+  fallback: @traceability
+  from: @traceability
+  path: "Traceability"
+  path: "Barra de filtros"
+  path: "Texto o faceta"
+  title: "Filtrar lo alcanzado en Traceability"
+  to: @traceability
+  trigger: "Escribir en el campo o marcar una faceta."
+  url_behavior: ```
+Escribe `q`, `kind`, `folder` y `attention` en el hash de Traceability sin perder `from`, `direction` ni `depth`.
+```
+  via: @filter
+}

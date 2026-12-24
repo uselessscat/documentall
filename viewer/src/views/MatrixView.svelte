@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { kindLabel } from "../lib/bundle";
-  import { connections, type Connection } from "../lib/connections";
+  import { kindLabel } from "../lib/model/kinds";
+  import { connections, type Connection } from "../lib/model/connections";
   import KindTag from "../components/KindTag.svelte";
   import RefLink from "../components/RefLink.svelte";
   import Split from "../components/Split.svelte";
@@ -23,9 +23,9 @@
     return `${share > 99 && share < 100 ? 99 : share < 1 ? "<1" : Math.round(share)}%`;
   }
 
-  const chosen = $derived(cells.get(`${app.route.params.get("from")} ${app.route.params.get("to")}`));
+  const chosen = $derived(cells.get(`${app.navigator.route.params.get("from")} ${app.navigator.route.params.get("to")}`));
   const choose = (item: Connection) =>
-    app.setParams(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to });
+    app.navigator.setParams(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to });
 </script>
 
 {#snippet loners(ids: string[], kind: string)}

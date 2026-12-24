@@ -1,0 +1,54 @@
+selfdoc::ideation::tool siyuan {
+  _nid: n_ab3defc02f93e6b4dc23cc4dbc0e188d
+  _hash: h1_31c0328d06892c51fcd62b7602ed092e
+  adopt: ```
+## Qué robar
+- **IDs de bloque + referencias + backlinks**: identidad estable en todas partes y navegación bidireccional derivada.
+- **SQL como interfaz de consulta estándar**: además de la CLI propia, permitir SQL sobre el índice (documentall ya lo da con SQLite; `sqlite3 .specs/index.sqlite`).
+- **Vistas separadas de los datos** (attribute views): tabla/lista/kanban son proyecciones; el plan prueba vistas derivadas con consumidores del export.
+- **Campos `relation`/`rollup` con tipo**: ideas para el schema (referencias y campos derivados).
+- **API HTTP + MCP + CLI**: confirma que exponer el mismo motor por varias interfaces es lo que usan los agentes.
+- **Plantillas**: crear nodos a partir de plantillas por tipo.
+```
+  avoid: ```
+## Qué evitar
+- **`.sy` JSON como formato fuente**: ilegible para humanos, diffs ruidosos, malo para Git.
+- **Atributos string map**: los `custom-*` son strings sin tipo ni constraints fuertes.
+- **Kernel/app acoplado**: el estado y el índice viven en el kernel; documentall debe poder reconstruir todo desde archivos con un comando.
+- **SQL acoplado al esquema interno**: las queries dependen de tablas internas que cambian; documentall debe documentar el esquema del índice como estable/versionado.
+- **Consultas embebidas en el documento**: mismo problema de reproducibilidad/snapshot; no van en v0.
+- **Sin reglas de dominio**: no valida cobertura, inmutabilidad ni links tipados.
+
+## Evidencia y críticas (historia)
+- **PKM sin verificación:** la historia advierte que capturar y enlazar es barato pero procesar y mantener es caro, que PARA/"second brain"/graph view no verifican nada y que sin dueño ni uso toda colección se vuelve museo (@synthesis, @pkm-tools).
+- **La API/MCP no compensa el formato:** SiYuan es un buen ejemplo de superficie para agentes (SQL, MCP, API HTTP), pero el `.sy` JSON y el kernel como estado confirman la lección "texto versionado sobrevive; UI/DB no" (@synthesis).
+- **Lo que se lleva documentall:** SQL estándar sobre el índice y vistas separadas de los datos; no el formato ni el motor.
+```
+  description: ```
+Aplicación open source de notas/knowledge base local con bloques identificados, referencias bidireccionales, atributos custom, consultas SQL embebidas, "attribute views" (bases de datos con vistas), plantillas y una API/MCP para agentes. El formato nativo `.sy` es un AST JSON por documento, con un kernel que mantiene un índice SQLite.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Alta: API/MCP/CLI completos, SQL, IDs por todas partes. |
+| Git-diff-first | Baja: `.sy` JSON y estado en DB. |
+| Trazabilidad dura | Media: refs y atributos; sin reglas. |
+| Cercanía | Media: referencia de **API para agentes** y **vistas/consultas**; no de formato. |
+
+**Conclusión:** robar la superficie de API/MCP y la idea de SQL estándar sobre el índice; descartar el formato JSON y el kernel como fuente.
+```
+  mechanics: ```
+## Mecánica
+- **Bloques con ID**: cada bloque tiene un ID de 22 caracteres (fecha + sufijo); referencias y transclusión por ID; atributos IAL (`custom-*`, `name`, `alias`, `bookmark`, …).
+- **SQL embebido**: `{{select ... from blocks ...}}` y plantillas con `queryBlocks`/`querySpans`; tablas `blocks`, `spans`, `attributes`, `refs`, etc.; vista de resultados renderizada en el documento.
+- **Attribute views (bases de datos)**: campos con tipos (`text`, `number`, `date`, `select`, `mSelect`, `relation`, `rollup`, `template`, `checkbox`, …), múltiples vistas (`table`, `list`, `gallery`, `kanban`) por base; los datos viven en un `.json` aparte.
+- **Formato `.sy`**: árbol JSON tipado (`Type`, `ID`, `Properties`, `Children`), no texto canónico; el kernel reconstruye el índice.
+- **API HTTP + CLI + MCP**: `/api/block/*`, `/api/attr/*`, `/api/sql`, `/api/filetree/*`, `/api/av/*`, `/api/export/*`; herramientas MCP (SQL, block, attr, ref, export…).
+- **Plantillas, snippets JS/CSS, historial/snapshots, sync**.
+```
+  sources: "https://github.com/siyuan-note/siyuan/blob/master/docs/API.md"
+  sources: "https://github.com/siyuan-community/siyuan/blob/master/docs/SY-FORMAT.md"
+  sources: "https://github.com/siyuan-note/siyuan"
+  sources: "https://github.com/siyuan-note/siyuan/blob/master/kernel/mcp/tools/sql_schema.go"
+  title: "SiYuan"
+}

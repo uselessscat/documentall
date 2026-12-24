@@ -1,0 +1,30 @@
+selfdoc::user::cli view {
+  _nid: n_65b4fa5746c29eb59281224d8ff06bc0
+  _hash: h1_d30a788fec0158589cdf033f5a11f732
+  arguments: "Sin argumentos posicionales."
+  command: "view"
+  description: ```
+Sirve el visor embebido escuchando solo en `127.0.0.1`. Es de solo lectura salvo con `--edit`; en ese caso la URL incluye el token de escritura, que debe tratarse como contraseña mientras el servidor esté activo. El visor envía las mismas operaciones que `apply`/`ack`, previsualiza diff, diagnósticos y acuses pendientes, y escribe solo tras confirmación; nunca hace commit ni acusa por su cuenta. Rutas principales: `GET /api/session`, `GET /api/export`, `GET /api/model`, `GET /asset/<path>`, `POST /api/ops`, `POST /api/ack` y `POST /api/changes/<id>/confirm`. Códigos de salida: 0 operación normal o servidor iniciado correctamente; 1 error de dominio en rutas de escritura o grafo inválido; 2 uso o E/S.
+```
+  examples: ````
+Abrir el visor de solo lectura en un puerto fijo y sin navegador:
+
+```bash
+dall --root docs-dall view --port 8787 --no-open --json
+```
+````
+  examples: ````
+Iniciar el modo de edición:
+
+```bash
+dall --root docs-dall view --edit --no-open
+```
+````
+  options: "--edit: habilita la edición desde el visor y añade el token de escritura a la URL."
+  options: "--port N: puerto local; por defecto se elige uno efímero."
+  options: "--no-open: imprime la URL sin abrir el navegador."
+  options: "--as-of YYYY-MM-DD: fecha de referencia usada por el visor."
+  options: "--json: emite la URL, puerto, modo de edición y token en `data`."
+  title: "Comando view"
+  usage: "dall view [--edit] [--port N] [--no-open] [--as-of DATE]"
+}

@@ -1,0 +1,19 @@
+selfdoc::user::cli schema {
+  _nid: n_5cf6b7c93082f4fa647ef14ac8d31766
+  _hash: h1_44e2f0160f27b656e3ef6a14dcb90a50
+  arguments: "Sin argumentos posicionales."
+  command: "schema"
+  description: ```
+Devuelve el perfil efectivo: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces` y los `types` indexados por nombre canónico con `label`, `components`, `fields` (cada uno con `origin`), `children`, `local_types`, `owner` y `file` (`null` para la biblioteca estándar), además de las reglas `coverage`. Los imports no aparecen porque se resuelven al nombre canónico. Es la consulta de descubrimiento de tipos, roles y reglas de hijos. Códigos de salida: 0 éxito; 1 error de perfil; 2 uso o E/S.
+```
+  examples: ````
+Inspeccionar los tipos disponibles y sus campos:
+
+```bash
+dall --root docs-dall schema --json
+```
+````
+  options: "--json: emite el perfil efectivo dentro del sobre JSON uniforme."
+  title: "Comando schema"
+  usage: "dall schema [--json]"
+}

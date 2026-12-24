@@ -1,0 +1,17 @@
+selfdoc::user::web::action delete {
+  _nid: n_e8cb843683585a6b6361841916f719df
+  _hash: h1_2ddceff4b6e492b9d58ed60bd141ee92
+  _ack: h2_ce656caa041b01ead00a9875919f10ef
+  description: ```
+Elimina un nodo y todos sus descendientes en cascada; si es un nodo raíz, elimina también su archivo `.dall`.
+```
+  effect: ```
+La previsualización enumera el subárbol y el archivo que se quitarían; al confirmar la operación `delete` se aplica atómicamente y la vista vuelve al padre o a Explore. El borrador de un nodo eliminado permanece visible hasta descartarlo.
+```
+  failure: ```
+El motor rechaza la eliminación si quedarían referencias entrantes rotas; hay que quitar o eliminar los referentes en el mismo cambio. La eliminación de perfiles también se rechaza.
+```
+  title: "Eliminar nodo"
+  trigger: "Clic en Delete en la barra de acciones de la tarjeta."
+  where: "Panel de eliminación."
+}

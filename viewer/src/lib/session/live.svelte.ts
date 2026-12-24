@@ -1,7 +1,13 @@
-import { fetchModel } from "../api";
-import { failureOf, readModel, type Failure, type Model } from "./model";
+import { failureOf, type Failure } from "./failure";
+import { readModel, type Model } from "./model";
 
 const INTERVAL = 2000;
+
+/** Port to where the model is read from; `null` when it is still the one tagged `etag`. */
+export type ReadModel = (
+  etag: string | null,
+  signal?: AbortSignal,
+) => Promise<{ text: string; etag: string | null } | null>;
 
 interface Events {
   /** Another model is on screen; `previous` is the one it replaces. */
@@ -27,7 +33,7 @@ export class LiveSession {
 
   constructor(
     private readonly events: Events,
-    private readonly read = fetchModel,
+    private readonly read: ReadModel,
   ) {}
 
   /** Read now and keep reading while the tab is visible. */

@@ -1,0 +1,38 @@
+selfdoc::user::web::screen coverage {
+  _nid: n_1c1372c9d94763c3160ca3f80af86977
+  _hash: h1_fbbc907d8e9683ac7f5923f5b0acc07e
+  _ack: h2_9fc0c9ba8daab73af97c25d04f3cee6c
+  access: ```
+Disponible en lectura en todos los modos; los enlaces a nodos abren su tarjeta en Explore.
+```
+  accessibility: ```
+Los chips de estado combinan color y texto; cada hueco y diagnóstico se presenta como texto enlazable. El contador de la navegación tiene etiqueta textual y los encabezados ordenan la página jerárquicamente.
+```
+  actions: @open
+  actions: @reload
+  actions: @switch-view
+  actions: @search
+  actions: @copy
+  elements: @provenance-bar
+  elements: @coverage-rules
+  elements: @search-palette
+  elements: @hover-card
+  elements: @attention-badge
+  layout: ```
+Título Coverage; sección Rules of the profile con una tarjeta por regla que incluye descripción, chip `met` o cantidad de huecos, nombre interno y lista de huecos con nodo origen, falta y archivo. Debajo, si existen, Findings outside any node y Files not in canonical format con sugerencia `dall fmt --write`.
+```
+  primary_action: @open
+  purpose: ```
+Muestra las reglas de cobertura declaradas por el perfil, cuáles se cumplen y cuántos huecos tiene cada una, además de los diagnósticos que no pertenecen a ningún nodo y los archivos que no están en formato canónico. La navegación muestra un contador de huecos cuando existen.
+```
+  responsive: ```
+Las tarjetas y listas se colocan en una sola columna y los nombres de archivo largos se parten o desplazan sin ocultar los enlaces.
+```
+  route: "#/view/coverage"
+  states: @needs-attention
+  states: @empty-model
+  states: @invalid-model
+  states: @loading-model
+  states: @edit-unavailable
+  title: "Coverage: reglas, huecos y hallazgos"
+}

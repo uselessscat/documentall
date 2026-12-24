@@ -1,0 +1,17 @@
+selfdoc::user::web::action select-matrix-cell {
+  _nid: n_6eb4f016df531f1f95415eb3e1644104
+  _hash: h1_8c8e1e5de3c4b94bed20a969c9a5b857
+  _ack: h2_cef3ffdcafb2ce5e8a312f130287d5b8
+  description: ```
+Abre el detalle de una celda origen-destino con la proporción de nodos del tipo origen que enlazan al tipo destino y la lista de los que sí y los que no tienen ese vínculo.
+```
+  effect: ```
+Escribe `from` y `to` en el hash y muestra el panel de detalle a la derecha con enlaces clicables. Volver a pulsar la misma celda o el botón × cierra el detalle y quita ambos parámetros.
+```
+  failure: ```
+Sin error de dominio; una celda vacía no tiene nada que seleccionar.
+```
+  title: "Seleccionar celda de matriz"
+  trigger: "Clic en una celda numérica de la matriz."
+  where: "Pantalla Matrix."
+}

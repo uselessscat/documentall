@@ -1,0 +1,14 @@
+selfdoc::user::web::element layers-selector {
+  _nid: n_0fc46ea3d5624fedc978379e0e6ae07e
+  _hash: h1_228c9f299337b362c5fbe9120f2db3d2
+  _ack: h2_a95f4d1377c27406fa8534e087941f0c
+  description: ```
+Grupo segmentado con los botones Types, Nodes y Folders que decide qué clases de elementos muestran cajas y grafo. Refleja el estado con `aria-pressed`.
+```
+  interaction: ```
+Un clic activa o desactiva la capa, salvo que sea la última activa. Los cambios de capas actualizan ambas columnas y pueden resolver un nodo oculto mostrando su tipo o archivo.
+```
+  kind: toggle
+  location: "Barra de herramientas de Explore y Traceability."
+  title: "Selector de capas"
+}

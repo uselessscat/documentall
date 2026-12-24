@@ -1,0 +1,48 @@
+selfdoc::ideation::tool native-ui {
+  _nid: n_2fddade44f1d5ec7488f7fe08034d4cf
+  _hash: h1_a19e46c37379fc27f3dd482579caaf02
+  adopt: ```
+## Qué robar
+- **Tauri** si en el futuro se necesita una app de escritorio con integración directa al filesystem, bandeja o ventanas nativas; el backend Rust podría reutilizar `operations` y `app`.
+- **egui/iced** para una herramienta interna de depuración/inspección visual del modelo, no como producto principal.
+- La idea de **un solo binario Rust** con UI dentro, que ya cubrimos mejor con un SPA embebido servido por loopback.
+```
+  avoid: ```
+## Qué evitar
+- **Perder el HTML estático portable**: una app nativa no se comparte como archivo, no se abre con doble clic, no se publica en Pages y depende de display/GPU.
+- **CI y revisión**: tests E2E y screenshots nativos requieren display/GPU; en headless son más frágiles que Playwright.
+- **Duplicar un servidor/visor web dentro de Tauri**: si ya hay SPA embebido + `tiny_http`, Tauri suma webview, empaquetado y superficie de seguridad sin resolver un problema actual.
+- **Tipografía/densidad de tablas y accesibilidad web**: el visor de tarjetas/tablas densas se logra mejor con HTML/CSS y navegación por teclado estándar.
+- **egui/iced para grafos grandes tipados**: faltan paneles, filtros, tablas y layout WebGL maduros; el costo de UI es alto.
+```
+  description: ```
+Alternativas de interfaz de escritorio:
+
+- **egui** (MIT/Apache): UI inmediata en Rust sobre eframe/glow/wgpu; rápida de prototipar, widgets y canvas.
+- **iced** (MIT): framework retenido con arquitectura estilo Elm sobre wgpu; widgets nativos multiplataforma.
+- **Tauri** (MIT/Apache): backend Rust + frontend web en el webview del sistema; empaqueta app de escritorio.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: la GUI nativa no es operable por agentes ni sustituye CLI/JSON/MCP. |
+| Git-diff-first | No aplica: UI de lectura/edición local; el valor está en Git igual. |
+| Trazabilidad dura | No aplica. |
+| Cercanía | Media-baja: alternativa de empaquetado/escritorio; no recomendada para el visor. |
+
+**Conclusión:** no adoptar egui/iced/Tauri para el visor. El SPA estático embebido en Rust + servidor loopback da portabilidad, pruebas y HTML offline con menos superficie; Tauri solo tendría sentido si más adelante se pide una app de escritorio con integraciones nativas.
+```
+  mechanics: ```
+## Mecánica
+- egui/iced compilan un binario nativo que abre una ventana y usa GPU/windowing del sistema; no producen HTML portable.
+- Tauri envuelve un frontend web (HTML/JS) y expone comandos Rust; depende del webview de cada OS (WebView2/WebKitGTK/WKWebView) y de empaquetado por plataforma.
+- Tauri tiene IPC y permisos/capabilities; el estado y los comandos viven en el proceso Rust.
+- egui/iced tienen widgets de grafo inmaduros o de terceros (p. ej. nodos conectables) pero no un ecosistema de visualización tipada comparable a Sigma/Cytoscape.
+```
+  sources: "https://github.com/emilk/egui"
+  sources: "https://iced.rs/"
+  sources: "https://tauri.app/"
+  sources: "https://github.com/tuco86/iced_nodegraph"
+  sources: "https://github.com/nannou-org/egui_graph"
+  title: "egui, iced y Tauri (UI nativa para el visor)"
+}

@@ -1,0 +1,38 @@
+selfdoc::user::syntax identity-anti-rot {
+  _nid: n_f5eb28f5f689b27e6ac1b0834f6b7fb0
+  _hash: h1_3a491a9af7452e0d06638652e3d8de45
+  description: ```
+Cada nodo de documento tiene identidad explícita y hash local, y el motor deriva on demand un hash de subárbol para detectar cuándo una dependencia cambió. No hay lockfile: la aceptación de lectura se guarda en el propio nodo con `_ack`. El flag `_flag` es una anotación de revisión que queda fuera de los hashes.
+```
+  examples: ````
+Nodo con identidad materializada y acuse válido:
+
+```text
+_std::docs::fr FR-1 {
+  _nid: n_0123456789abcdef0123456789abcdef
+  _hash: h1_0123456789abcdef0123456789abcdef
+  _ack: h2_0123456789abcdef0123456789abcdef
+  status: draft
+  title: "Requisito con acuse"
+}
+```
+````
+  examples: ````
+Flujo típico para leer y aceptar un nodo:
+
+```bash
+dall --root docs get FR-1 --json
+dall --root docs context FR-1 --max-bytes 4000 --json
+dall --root docs ack FR-1 --at h2_0123456789abcdef0123456789abcdef --json
+dall --root docs check --strict --json
+```
+````
+  grammar: ```
+- `_nid`: `n_` + 32 hex minúsculas, 128 bits del CSPRNG, único global e inmutable aunque el nodo se mueva o renombre. Errores: `E-NID-MISSING`, `E-NID-INVALID`, `E-NID-DUPLICATE`, `E-NID-IMMUTABLE`.
+- `_hash`: `h1_` + 32 hex minúsculas, primeros 128 bits de SHA-256 sobre el kind canónico, el ID y los campos no reservados y no referencia, en orden; excluye `_nid`, `_hash`, `_ack`, `_flag`, referencias e hijos. La prosa se normaliza de CRLF a LF y con espacios colapsados. Errores: `E-HASH-MISSING`, `E-HASH-INVALID`, `E-HASH-MISMATCH`.
+- `h2_`: `h2_` + 32 hex minúsculas, derivado y nunca escrito en `.dall`. Cubre el `h1_` del nodo, sus hijos ordenados (con `_nid` y su `h2_`) y sus referencias salientes ordenadas por campo y ocurrencia (campo, rol y `_nid` destino). Un rename no cambia `h2_` porque conserva `_nid`; cambiar contenido, hijos, orden, destino o rol sí lo propaga.
+- `_ack`: `h2_...` del último estado leído y aceptado. Obligatorio en nodos con hijos o con referencias tipadas entrantes de otro nodo; opcional en hojas sin referencias entrantes. Un formato inválido es `E-ACK-INVALID`; en nodos de perfil es `E-ACK-PROFILE`. `check` reporta `W-ACK-MISSING` y `W-REF-STALE`; `--strict` los convierte en error. `ack` exige el `h2_` actual (`E-ACK-HASH-MISMATCH`) y respeta `ack_limit` (`E-ACK-LIMIT`).
+- `_flag`: solo acepta el bare `suspicious` (`E-FLAG-INVALID`), se escribe únicamente con la operación `flag` de `apply` y no altera `h1_` ni `h2_`.
+```
+  title: "Identidad, hashes y anti-rot"
+}

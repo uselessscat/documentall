@@ -1,0 +1,17 @@
+selfdoc::user::web::action reload {
+  _nid: n_09f553ac20e3b6ae2de1db5f44745d49
+  _hash: h1_27015e353840f7e09c5adf1472dae12c
+  _ack: h2_d5307bc97a1c2e436b22807fd602fa0a
+  description: ```
+Vuelve a leer el export desde el servidor local sin mover lo que está abierto ni descartar borradores. La pestaña visible también sondea las fuentes cada dos segundos.
+```
+  effect: ```
+Solicita `GET /api/model` con ETag; si la revisión cambió actualiza tarjetas, tabla, matriz, cobertura y potestad de edición conservando borradores, cajas abiertas y filtros. La revisión, la fecha `as_of`, la versión del export y el modo se muestran siempre en la barra de procedencia.
+```
+  failure: ```
+Si los archivos dejan de ser válidos conserva el último modelo válido en pantalla y muestra los diagnósticos en un cartel; si nunca se pudo cargar, muestra `The model cannot be shown`. Un cambio hecho por otra pestaña, la CLI o un editor aparece solo cuando Git y el disco lo reflejan en este checkout.
+```
+  title: "Recargar modelo"
+  trigger: "Clic en Reload de la barra superior o sondeo automático mientras la pestaña está visible."
+  where: "Barra superior y ciclo de lectura del servidor local."
+}

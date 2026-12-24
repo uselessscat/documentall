@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { backlinks, fieldGroups, references } from "../../../src/lib/presentation/node";
+import { typeOf } from "../support/fixtures";
+import { bundle, node } from "../support/library";
+
+describe("card of a node", () => {
+  it("groups relations from both sides", () => {
+    expect(references(bundle, "FR-07")).toEqual([
+      { label: "constrained_by", hint: "relates", ids: ["ADR-CARD-2"] },
+      { label: "derives_from", hint: "", ids: ["BOOK-LOAN"] },
+    ]);
+    expect(backlinks(bundle, "OBL-07")).toMatchObject([{ label: "satisfied_by", ids: ["ADR-CARD-2"] }]);
+  });
+
+  it("leaves title and references out of the fields", () => {
+    const keys = fieldGroups(node("FR-07"), typeOf(bundle, "FR-07")).map(([key]) => key);
+    expect(keys).not.toContain("title");
+    expect(keys).not.toContain("derives_from");
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});

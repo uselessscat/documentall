@@ -2,7 +2,7 @@
   // Lives inside the flow to reach its viewport; also holds its controls.
   import { Background, ControlButton, Controls, getViewportForBounds, useSvelteFlow, type Rect } from "@xyflow/svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
-  import type { Size } from "../lib/layout";
+  import type { Size } from "../lib/canvas/geometry";
 
   let { onrearrange }: { onrearrange: () => void } = $props();
 

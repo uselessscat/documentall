@@ -1,0 +1,57 @@
+selfdoc::ideation::tool standards-req-arch {
+  _nid: n_78885842ccb0e7040a9af074a9a98999
+  _hash: h1_4a2bfd3c0c70a9247f7c3ef6fb6365f8
+  _ack: h2_378c961c9c5cdf88da5159bca712bf8d
+  adopt: ```
+## Qué robar
+- **Atributos de requisito como campos tipados:** origen, prioridad, estado y método de verificación (`verification: test|analysis|inspection|demo`). Es exactamente schema de `documentall`.
+- **"Requisito verificable" como regla:** no solo campo; cada FR/NFR verificado debe tener test/AC/evidencia (`trace`/`verify`).
+- **42010 — *concern* y *viewpoint* como validaciones:** "todo servicio debe tener dueño y contrato", "todo FR debe derivar de un proceso", "toda vista corresponde a un viewpoint". Una vista es una consulta derivada del modelo, no un archivo más.
+- **Verification/validation:** ya mapeado a `verify` (JUnit/tests) vs `review` humano.
+- **25010 — 9 características como enums/campos de NFR/KPI** con métricas y umbrales, no prosa genérica.
+- **12207 — modelo de procesos:** útil como vocabulario para los nodos de proceso del perfil, no como proceso obligatorio.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Burocracia y sesgo documental:** un SRS de 50 páginas se escribía una vez y quedaba obsoleto; nadie actualiza un Word que no se compila.
+- **Adopción baja:** ~47 % de los encuestados que hacen requisitos no conocía ISO/IEC/IEEE 29148; la mayoría lo usaba por decisión propia, no por mandato ([Franch et al. 2021](https://arxiv.org/abs/2105.13961), citado en @requirements-traceability).
+- **No resuelve la ambigüedad semántica:** cumplir la plantilla no impide que "responder rápido" se interprete de diez formas; hace falta sintaxis cerrada + ejemplos ejecutables + tests.
+- **1016:** casi nadie escribe un documento llamado "SDD" en 2026; la industria usa design docs informales, ADRs y diagramas (brecha observacional).
+- **42010:** no prescribe viewpoints ni herramientas (el equipo termina en C4, arc42 o nada); el cumplimiento formal es raro; no dice cómo sincronizar vistas con código; asume documentos, no agentes que consultan por ID.
+- **25010:** abstracto, genérico, sin ejemplos de aplicación; en 2011 faltaban escalabilidad, desplegabilidad y eficiencia energética. INNOQ 2023: "la más seria desventaja es la completa falta de ejemplos concretos de cómo aplicar el modelo a sistemas reales" ([INNOQ](https://www.innoq.com/en/blog/2023/02/iso-25010-shortcomings); [arc42](https://quality.arc42.org/articles/quality-models)).
+- **12207 / V-model:** asumen organizaciones con procesos, revisiones y líneas base; en equipos chicos o iterativos son ceremonia. El V-model se critica por *big design up front* (sin evidencia empírica dura de más fallas por seguirlo).
+- **Ninguno dice quién mantiene ni cómo se detecta que un documento miente:** el enforcement queda fuera del estándar.
+```
+  description: ```
+Familia de estándares IEEE / ISO/IEC/IEEE que definen el "deber ser" documental de un sistema: calidad del SRS, descripción de diseño, descripción de arquitectura, calidad del producto y procesos del ciclo de vida. Son el marco normativo que la industria cita y que la práctica mayormente ignora o adapta.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica como herramienta; como fuente de campos, alta. |
+| Git-diff-first | No aplica. |
+| Trazabilidad dura | Baja por sí mismos (atributos y criterios); sin gate no hay propagación. |
+| Cercanía | Alta como **fuente de atributos y criterios**; baja como proceso/plantilla. |
+
+**Conclusión:** robar attributes de 29148, la separación verification/validation de 12207, vocabulario 42010 y las 9 características de 25010 como tipos; descartar plantillas, procesos y PDFs adjuntos. La validación va en el schema y en CI, no en un checklist de etapa.
+```
+  mechanics: ```
+## Qué prescribe
+- **IEEE 830-1998 → ISO/IEC/IEEE 29148:2018.** 830 definía estructura y características de un buen SRS: correcto, sin ambigüedad, completo, consistente, clasificado, verificable, modificable y trazable. 29148 reemplaza 830, 1233 y 1362 y lo integra al ciclo de vida: atributos (origen, prioridad, estado, método de verificación), procesos iterativos, información producida, aplicación en 15288 y 12207.
+- **IEEE 1016-2009 (Software Design Descriptions).** El diseño se describe con *viewpoints* seleccionados y lenguajes de diseño.
+- **ISO/IEC/IEEE 42010 (2011; 2022), heredero de IEEE 1471-2000.** Toda descripción identifica *stakeholders*, sus *concerns* y *viewpoints* que enmarcan *views*, con reglas de correspondencia. La versión 2022 amplía "sistemas" a "entidades".
+- **ISO/IEC 25010.** 2011: 8 características de calidad de producto; 2023: 9 (functional suitability, performance efficiency, compatibility, interaction capability, reliability, security, maintainability, flexibility, safety).
+- **ISO/IEC/IEEE 12207:2017.** Procesos, actividades y tareas de adquisición, suministro, desarrollo, operación y mantenimiento; marco de procesos, no de etapas.
+- **V-model.** *Verification* pregunta "¿construimos bien el producto?"; *validation*, "¿construimos el producto correcto?".
+```
+  sources: "https://arxiv.org/abs/2105.13961"
+  sources: "https://www.innoq.com/en/blog/2023/02/iso-25010-shortcomings"
+  sources: "https://quality.arc42.org/articles/quality-models"
+  sources: "https://ieeexplore.ieee.org/document/8559686"
+  sources: "https://www.iso.org/ru/standard/72089.html"
+  sources: "https://ieeexplore.ieee.org/document/5167255"
+  sources: "https://ieeexplore.ieee.org/document/9938446"
+  sources: "https://www.iso.org/standard/78176.html"
+  sources: "https://ieeexplore.ieee.org/document/8100771"
+  title: "Estándares de requisitos y arquitectura (IEEE 830 → 29148, 1016, 42010, 25010, 12207)"
+}

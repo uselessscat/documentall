@@ -1,0 +1,54 @@
+selfdoc::ideation::tool compliance {
+  _nid: n_15e8340e03147dc74f5bd4ff38479b3c
+  _hash: h1_ac1e43d0a17f92f902705520e22c3759
+  _ack: h2_19b68bd23dc20a8fc6362f573f003606
+  adopt: ```
+## Qué robar
+- **Evidencia como consecuencia del trabajo normal:** marcadores en tests, links en la spec, JUnit en CI; no una matriz paralela que se completa a último momento.
+- **Atributos tipo ALCOA+ en metadatos:** autor, fecha, versión, revisión, integridad del contenido; ya está en el plan (provenance, fingerprint, revisión).
+- **Cobertura bidireccional exigida por tipo:** FR→test, test→FR, legal→FR/ADR, proceso→actividad/KPI; `trace --gaps` como gate.
+- **Líneas base (baseline) y control de cambios:** el plan no tiene un comando `baseline` explícito; Git + revisiones + fingerprints cubren parte, conviene nombrarlo.
+- **Paquete de evidencia exportable:** el plan exige reconstruir una matriz a partir de una línea base y sus artefactos. Una adopción regulada debe probar los requisitos de su consumidor y su política.
+- **SBOM como analogía:** un inventario derivado (no escrito a mano) con hashes y procedencia es el mismo patrón que un `export` de evidencia.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Matriz como snapshot:** queda desactualizada a las dos semanas si un requisito cambia y nada la propaga ([Axis Design Tools](https://axisdesigntools.com/blog/do-178c-requirements-traceability), vendor; mismo patrón en blogs de ALM).
+- **"Teatro de trazabilidad":** (inferencia + opinión de la historia) la trazabilidad se vuelve teatro cuando se genera para una auditoría y no para decidir: links que solo consulta el auditor, matrices exportadas a último momento, tests "trazados" que no asertan nada, campos con "N/A". **No hay paper que mida teatro con ese nombre**, pero sí evidencia de que la trazabilidad manual se vuelve obsoleta y se percibe como costo sin retorno (@requirements-traceability).
+- **Empírica:** Cleland-Huang et al. (FOSE 2014): la trazabilidad recibe más atención en dominios regulados/safety-critical y menos fuera. Ruiz et al. (2023), 55 encuestados y 14 entrevistas: se hace mayormente a mano, el costo inhibe prácticas maduras, la automatización no reemplaza al humano; "traceability benefit problem" (Arkley & Riddle 2005). Mäder & Egyed (2015), >50 sujetos: un navegador de trazabilidad simple mejora desempeño, calidad y flujo **cuando está en el flujo** (@requirements-traceability).
+- **Herramientas caras y acopladas:** servidores propietarios con licencias caras; intercambio débil: de los 25 tools más comunes, 20 % tenía alguna capacidad OSLC y solo 16 % conector soportado por la empresa (Jama, con interés comercial); ReqIF transporta XHTML que "no funciona como se propuso en la beta 2" ([OMG ReqIF](http://www.omg.org/issues/reqif-rtf.html)).
+- **Costos de referencia:** las cifras de "decenas de millones de dólares y 18–36 meses" para DO-178C nivel A vienen de blogs y vendedores ([Afuzion](https://afuzion.com/do-178c-costs-versus-benefits); [SpeyTech](https://speytech.com/insights/do178c-certification)): son orden de magnitud, no dato auditado.
+```
+  description: ```
+El dominio donde la trazabilidad bidireccional es obligatoria y auditable, las herramientas **ALM** que la gestionan y la evidencia empírica sobre cómo se hace en la práctica. Incluye estándares de seguridad funcional (aviación, automotriz, médico), registros electrónicos (FDA) y la cadena de suministro de software (SBOM/SLSA).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media-alta: texto + JSON + CI encaja con agentes; ALM tradicional es GUI/servidor. |
+| Git-diff-first | Alta: specs, tests y revisión en Git; ALM clásico no. |
+| Trazabilidad dura | Alta para cobertura/integridad/revisión; falta bundle de evidencia y baseline explícito. |
+| Cercanía | Alta como **modelo de exigencia y evidencia**; no como ALM completo. |
+
+**Conclusión:** la trazabilidad regulada es la que más justifica el gate continuo: si la evidencia se genera como subproducto del trabajo normal, deja de ser teatro. `documentall` cubre integridad, cobertura y propagación; para reemplazar a un ALM en dominio regulado el alcance de interoperabilidad se verifica con la línea base y los requisitos del consumidor. Robar de ALM/ECM la auditoría y los atributos; evitar servidores propietarios, intercambio frágil y planillas paralelas.
+```
+  mechanics: ```
+## Qué prescribe
+- **DO-178C (aviación):** trazabilidad bidireccional entre requisitos de alto nivel, requisitos de bajo nivel, código fuente y evidencia de verificación; niveles de criticidad A–D con distinto rigor.
+- **IEC 61508 (seguridad funcional), ISO 26262 (automotriz, ASIL A–D), IEC 62304 (dispositivos médicos, clases A–C), ISO 13485/FDA:** trazabilidad y gestión de cambios durante todo el ciclo de vida.
+- **FDA 21 CFR Part 11:** registros electrónicos íntegros y firmas electrónicas; atributos **ALCOA+**: atribuible, legible, contemporáneo, original, exacto, completo, consistente, duradero, disponible.
+- **SBOM / SLSA** (no tratado en `@synthesis`; referencia estándar): inventario de componentes y dependencias (SPDX, CycloneDX) y niveles de procedencia/verificación de builds; es el caso de "evidencia generada, atribuible y verificable por hash".
+- **ALM:** DOORS/DOORS Next, Jama, Polarion, codebeamer; matrices, líneas base, flujos de aprobación, auditoría, intercambio ReqIF/OSLC.
+```
+  sources: "https://axisdesigntools.com/blog/do-178c-requirements-traceability"
+  sources: "http://www.omg.org/issues/reqif-rtf.html"
+  sources: "https://afuzion.com/do-178c-costs-versus-benefits"
+  sources: "https://speytech.com/insights/do178c-certification"
+  sources: "https://link.springer.com/article/10.1007/s00766-023-00408-9"
+  sources: "https://dl.acm.org/doi/pdf/10.1145/2593882.2593891"
+  sources: "https://link.springer.com/article/10.1007/s10664-014-9314-z"
+  sources: "https://www.jamasoftware.com?p=65071"
+  sources: "https://www.author-it.com/resources/fda-21-cfr-part-11-documentation-control"
+  sources: "https://sjmedtech.com/glossary/iec-62304-2"
+  title: "Compliance, trazabilidad regulada y ALM (DO-178C, IEC 61508, ISO 26262, IEC 62304, FDA 21 CFR Part 11, ALCOA+, SBOM/SLSA, DOORS/Jama/Polarion/codebeamer)"
+}

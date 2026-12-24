@@ -1,0 +1,52 @@
+selfdoc::ideation::tool logseq-db {
+  _nid: n_b06ddff7f75c768cda78a64825dbb1ca
+  _hash: h1_1a825c1b9a129a1ea0fbdcf4d0455672
+  adopt: ```
+## Qué robar
+- **Tags como clases con schema de propiedades y herencia**: un modelo simple y probado de "tipo = clase, instancia = bloque/página, campo = propiedad tipada con cardinalidad".
+- **API estructurada de edición** (`upsertProperty`, `addBlockTag`, `upsertBlockProperty`): operaciones por ID en vez de editar texto; es el mismo espíritu que `specs apply`.
+- **Cardinalidad `one`/`many` y tipo `node` (referencia)**: lo mínimo que necesita el schema de documentall.
+- **Orden de bloques como propiedad** (`:block/order`): el orden es dato, no posición implícita.
+- **SQLite como almacén local**: mismo motor de índice que documentall.
+```
+  avoid: ```
+## Qué evitar
+- **App propietaria y DB como fuente**: sin texto, sin Git, sin diffs revisables; documentall es text-first.
+- **Sin formato canónico ni diff**: los cambios no se revisan como texto; no hay `git diff` significativo.
+- **Schema global y acoplado a la app**: tipos/campos viven en la DB de la app, no en archivos versionados.
+- **Sintaxis de queries interna**: DataScript depende del esquema interno; documentall expone CLI/SQLite estándar.
+- **Sin validación de reglas de dominio**: el schema es de propiedades; no hay inmutabilidad, cobertura ni fingerprints.
+
+## Evidencia y críticas (historia)
+- **PKM captura barato, procesar/mantener es caro:** la historia documenta la asimetría entre capturar y mantener, la "falacia del coleccionista" (Tietze 2014: coleccionar no es entender) y que un grafo lindo no dice si una nota es cierta (@synthesis, @pkm-tools).
+- **Wikis y bases de conocimiento sin dueño ni verificación se vuelven cementerio:** opinión consistente, sin estudio de tasa; el contenido "se acumula sin mecanismo incorporado para marcar lo obsoleto" ([Pravodha](https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams); @wikis-ecm).
+- **Logseq DB como app:** confirma la crítica de "lo que depende de UI/DB muere"; su valor para documentall es el modelo de tags/clases/propiedades y la API, no el almacén (@synthesis).
+```
+  description: ```
+La versión "DB graph" de Logseq: una base de conocimiento local con bloques y páginas identificados por UUID, **tags que actúan como clases**, propiedades con schema (tipo, cardinalidad), herencia de clases, queries sobre una base SQLite/DataScript, y una API estructurada para plugins.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: API estructurada, pero requiere la app/DB. |
+| Git-diff-first | Baja: sin texto versionado. |
+| Trazabilidad dura | Media: schema de propiedades; sin reglas ni cobertura. |
+| Cercanía | Media como **modelo de datos y API**; baja como arquitectura. |
+
+**Conclusión:** usar como referencia de UX de tipos/propiedades/API; documentall mantiene texto+Git como fuente y SQLite solo como índice.
+```
+  mechanics: ```
+## Mecánica
+- **Entidades**: `BlockEntity` y `PageEntity` (también para tags/clases y propiedades); identidad por UUID (`:block/uuid`) o entity ID.
+- **Tags como clases**: `createTag(name, {tagProperties})`; `addTagExtends`; `addBlockTag`; las propiedades se definen globalmente con `upsertProperty(name, {type, cardinality})`; tipos `default`, `number`, `node` (ref), `date`, `checkbox`, `url`; cardinalidad `one`/`many`.
+- **Valores**: `upsertBlockProperty`, `getBlockProperty(s)`, `removeBlockProperty`; en modo DB las propiedades se guardan estructuradamente, no como texto `key:: value`.
+- **Queries**: DataScript/Datalog sobre la DB (`:block/title`, `:block/refs`, `:block/tags`, `:block/order`, etc.).
+- **Vistas**: la UI muestra tablas/listas; el modelo separa datos de vista.
+- **API**: SDK de plugins con operaciones tipadas; la DB es SQLite.
+```
+  sources: "https://pravodha.com/blogs/confluence-alternative-why-it-fails-mid-size-teams"
+  sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_properties_guide.md"
+  sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_properties_references.md"
+  sources: "https://github.com/logseq/logseq/blob/master/libs/guides/db_query_guide.md"
+  title: "Logseq DB (modo base de datos)"
+}

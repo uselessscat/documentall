@@ -1,0 +1,47 @@
+selfdoc::ideation::tool typst {
+  _nid: n_6b8ed0581ce5181bee688a7d2ef1e263
+  _hash: h1_b04d9e2b2ba94eb12d9386fc6d340f21
+  adopt: ```
+## Qué robar
+- **Contenido como valor y `show` rules por tipo**: inspiración para el futuro render de documentall (un tipo → una vista), cuando exista.
+- **`target()`**: el render puede consultar el formato de salida y adaptarse; mismo problema que resuelve el fallback de renderers.
+- **Modelo de plugins puros y sandbox**: si algún día hay plugins, WASM con función pura + dependencias declaradas (versión, entradas) es el modelo a seguir.
+- **`typst query`**: la idea de consultar el documento compilado como estructura; documentall ya lo tiene en el índice.
+- **Separación contenido/estilo**: el contenido no sabe cómo se imprime.
+```
+  avoid: ```
+## Qué evitar
+- **No es un repositorio**: sin IDs persistentes, sin referencias entre instancias, sin validación, sin diff semántico, sin historial.
+- **Layout, no modelo**: el documento es un programa que se evalúa a páginas; el estado vive en el código, no en datos tipados.
+- **HTML inmaduro**: experimental, un archivo, sin CSS; no sirve como render principal hoy.
+- **Pureza solo por contrato**: los plugins pueden ser impuros sin que Typst lo detecte; la reproducibilidad real depende de fijar toolchain, fuentes y versión.
+- **Sintaxis de programación**: potente pero no es un formato de especificación que un agente deba editar para cambiar un campo.
+```
+  description: ```
+Sistema de composición tipográfica programable: markup + modo código en un mismo lenguaje, con contenido como valor de primera clase, reglas `show`/`set` para personalizar la impresión de elementos, y plugins WebAssembly. Compila a PDF, PNG, SVG y HTML (experimental).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: es un lenguaje de programación documental; los agentes lo usan para render, no para almacenar. |
+| Git-diff-first | Media: texto, pero el formato no es canónico ni orientado a datos. |
+| Trazabilidad dura | Baja: no valida ni correlaciona. |
+| Cercanía | Media como referencia de un renderizador externo que consume un export. |
+
+**Conclusión:** no usar Typst como base. Guardar la idea de `show` rules por tipo, plugins WASM puros y `target()` para la fase de render.
+```
+  mechanics: ```
+## Mecánica
+- **Contenido como valor**: elementos (`heading`, `paragraph`, `list`, `table`, …) son valores; funciones reciben y devuelven contenido; `show` rules redefinen cómo se imprime un elemento (`#show heading: it => ...`); `set` rules cambian parámetros por defecto.
+- **Show rules por tipo**: exactamente el modelo "renderizador por tipo" sin tocar el contenido.
+- **Plugins WASM**: `plugin("file.wasm")`; funciones puras (mismo input → mismo output), aisladas del sistema (sin archivos, red, reloj); `plugin.transition` para inicialización con estado; **la pureza no se verifica**, es contrato ([docs](https://typst.app/docs/reference/foundations/plugin/)).
+- **HTML export**: experimental, detrás de `--features html`; un solo archivo HTML; no emite CSS; `html.elem`/`html.frame`/`target()` para contenido dependiente del target ([docs](https://typst.app/docs/reference/html/)).
+- **Paquetes** (`＠preview/...`), `typst compile/watch`, `typst query` (extrae valores del documento).
+- **Modelo**: árbol de contenido + layout; no hay identidad persistente, referencias entre archivos (solo `include`/`import` de código), validación semántica ni repositorio.
+```
+  sources: "https://typst.app/docs/reference/foundations/plugin/"
+  sources: "https://typst.app/docs/reference/html/"
+  sources: "https://typst.app/blog/2025/typst-0.13/"
+  sources: "https://typst.app/docs/reference/styling/"
+  title: "Typst"
+}

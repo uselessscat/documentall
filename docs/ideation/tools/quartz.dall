@@ -1,0 +1,48 @@
+selfdoc::ideation::tool quartz {
+  _nid: n_6cbcd5ca716fbf88f6f00452305ab320
+  _hash: h1_3bddbdc85f7a404fcc48767a003fd134
+  adopt: ```
+## Qué robar
+- **Grafo local por defecto + global a un clic**, con profundidad configurable: evita el hairball como vista inicial.
+- **Backlinks y previews al hover** como navegación cotidiana, no como pantalla aparte.
+- **Búsqueda con atajo global y ranking**, integrada con la navegación.
+- **Índice derivado**: `contentIndex.json` se calcula al publicar y consumo múltiple (grafo, búsqueda, backlinks) sin escribir copias en la fuente.
+- **Arquitectura de plugins por etapa** (parsear/transformar/emitir) como referencia para separar export, vistas y consumidores.
+```
+  avoid: ```
+## Qué evitar
+- **Markdown como fuente de verdad**: sin esquema cerrado, hashes, `_ack`, roles tipados ni cobertura. El grafo es de links sin tipo.
+- **Pipeline Node**: añade toolchain y dependencias ajenas al núcleo Rust; no queremos que el visor dependa de Node en runtime.
+- **Modelo de plugin como base del producto**: si cada vista o regla es un plugin de JS, se pierde la validación del motor.
+- **Grafo global sin filtros**: Quartz lo permite; en un corpus de miles de nodos debe quedar acotado.
+- **Acoplamiento a vaults Obsidian**: wikilinks, frontmatter y convenciones de Markdown no son el contrato de `documentall`.
+```
+  description: ```
+Generador de sitios estáticos para vaults de Obsidian y Markdown (Quartz 5.6.0, diciembre 2026; licencia MIT). Transforma contenido Markdown en un sitio HTML/JS/CSS con búsqueda, backlinks, vista de grafo, popovers y routing SPA. Corre sobre Node ≥ 22 y publica archivos estáticos; no requiere servidor en producción.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja-media: sitio estático y CLI de build, sin consulta estructurada del modelo. |
+| Git-diff-first | Media: contenido Markdown en Git, pero formato libre y salida derivada con toolchain Node. |
+| Trazabilidad dura | Baja: links y backlinks sin tipos, roles, cobertura ni fingerprints. |
+| Cercanía | Alta como **referente de UX**; baja como motor o modelo de datos. |
+
+**Conclusión:** usar Quartz como antecedente de navegación (grafo local/global, backlinks, búsqueda, popovers, índice derivado), no como implementación. El visor de `documentall` cubre la misma experiencia consumiendo `documentall.export/v1` con aristas tipadas y señales anti-rot.
+```
+  mechanics: ```
+## Mecánica
+- Pipeline de parseo, transformación, filtrado y emisión; plugins de transformación, filtros, emitters, page types y vistas tipo Bases.
+- `contentIndex.json` es un artefacto derivado que alimenta búsqueda, backlinks, explorador y grafo.
+- Grafo: plugin comunitario `＠quartz-community/graph` con grafo local (profundidad 1 por defecto) y global (profundidad −1), layout de fuerzas (D3) y render PixiJS.
+- Búsqueda full-text con FlexSearch según la documentación de Quartz; el panel de backlinks muestra enlaces entrantes con previews.
+- Navegación: explorador lateral, búsqueda con `⌘K`/`Ctrl+K`, routing SPA, modo lector y temas.
+```
+  sources: "https://quartz.jzhao.xyz/"
+  sources: "https://quartz.jzhao.xyz/features/graph-view"
+  sources: "https://four.quartz.jzhao.xyz/advanced/architecture"
+  sources: "https://github.com/jackyzha0/quartz"
+  sources: "https://github.com/quartz-community/graph"
+  sources: "https://github.com/quartz-community/backlinks"
+  title: "Quartz"
+}

@@ -1,0 +1,11 @@
+selfdoc::ideation::history criteria {
+  _nid: n_1d57065b4af828c9ba9f4efa37ace510
+  _hash: h1_feca6188dc2b76c45210f686f7b3a4e8
+  context: ```
+Se organiza en prioridades P1 (uso agéntico), P2 (revisión humana) y T (base habilitante), con un protocolo de evaluación reproducible por dataset, revisión, entorno y procedimiento.
+```
+  practice: ```
+Primera formulación de criterios P1/P2/T para uso agéntico, edición, verificación, cobertura, conflictos, costo, lint y anti-pudrición. Conserva el debate original sobre preservación de texto, recuperación de parser, comentarios y lockfile; varias de esas ideas fueron reemplazadas por las decisiones v2.
+```
+  title: "Criterios de aceptación históricos de documentall"
+}

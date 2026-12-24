@@ -1,8 +1,8 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { ancestors } from "../lib/bundle";
+  import { canHold, moveOp } from "../lib/editing/placement";
   import type { NodeForm } from "../lib/editing/editor.svelte";
-  import type { ModelNode, Op } from "../lib/types";
+  import type { ModelNode } from "../lib/model/types";
   import RefPicker from "./RefPicker.svelte";
 
   let { model, form, onclose }: { model: Model; form: NodeForm; onclose: () => void } = $props();
@@ -12,23 +12,13 @@
   const siblings = $derived(
     (model.byId.get(parent)?.children ?? []).filter((child) => child !== node.id),
   );
-  const accepts = (candidate: ModelNode) => {
-    const children = model.profile.types[candidate.kind]?.children ?? [];
-    return (
-      candidate.id !== node.id &&
-      (children.includes("*") || children.includes(node.kind)) &&
-      !ancestors(model, candidate).some(({ id }) => id === node.id)
-    );
-  };
+  const accepts = (candidate: ModelNode) => canHold(model, candidate, node);
   const target = $derived(model.byId.get(parent));
   const valid = $derived(!form.lost && target !== undefined && accepts(target));
 
   const build = () => {
     if (!valid) return null;
-    const { place } = form;
-    const where: Partial<Op> =
-      place === "start" || place === "end" ? { position: place } : { after: place.slice("after:".length) };
-    const op = { op: "move", id: node.id, parent, ...where } as Op;
+    const op = moveOp(node.id, parent, form.place);
     return { title: `Move ${node.id}`, change: { type: "ops" as const, ops: [op] }, onwritten: onclose };
   };
 </script>

@@ -1,0 +1,14 @@
+selfdoc::user::web::element detail-panel {
+  _nid: n_3720d4a1765a559daf88ad43339e0d06
+  _hash: h1_c7c3a1fcd9378c6712abaa5b5be33940
+  _ack: h2_4290bf474eb2298ad7c36275ba76a564
+  description: ```
+Panel secundario de la pantalla Matrix que lista, para la celda elegida, los nodos origen sin el vínculo, los nodos destino no referenciados y los pares vinculados, con límite de 100 entradas y enlaces clicables.
+```
+  interaction: ```
+Muestra el rol o nombre de los vínculos de la celda; el botón × cierra el detalle. Los enlaces abren el nodo en Explore.
+```
+  kind: panel
+  location: "Derecha de la matriz o debajo en pantallas angostas."
+  title: "Panel de detalle"
+}

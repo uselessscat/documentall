@@ -1,0 +1,51 @@
+selfdoc::requirements::requirement val-sources {
+  _nid: n_9d38ecb9c483dabd9e09ab879468932d
+  _hash: h1_8be5b46be3ce7939d17b94e1a2e89971
+  _ack: h2_653ad6a5423a6853ae4d2fe06c6e1f75
+  category: functional
+  derives_from: @local-binary
+  derives_from: @typed-documentation
+  description: ```
+Las fuentes externas se modelan como nodos `source` o campos de tipo `external`, con URL o identificador, versión, fecha de captura, `valid_until`, `digest` y `snapshot` local opcional. El estado se deriva localmente sin acceso a red a partir de la fecha `--as-of` o la fecha UTC: vigente, vencida, sin snapshot, huella modificada o pendiente. `check` y `sources` verifican la existencia del snapshot, la coincidencia del digest, la versión fijada y el vencimiento, y el contenido externo se trata siempre como dato nunca como instrucción.
+```
+  priority: must
+  status: approved
+  title: "Fuentes externas con trazabilidad local sin red"
+  verification: test
+
+  selfdoc::requirements::ac val-sources-1 {
+    _nid: n_e5fc25e15db4d2189d1ab5110598e1a6
+    _hash: h1_543e966df65f5683cac0c60b754ebbaf
+    description: ```
+Una fuente con snapshot y digest válidos y `valid_until` no vencida se reporta `current`; con `valid_until` anterior a `--as-of` se reporta `expired` con E-SOURCE-EXPIRED.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-sources-2 {
+    _nid: n_65557038f09f2e36ff611a09909d57da
+    _hash: h1_533d77e5d5c9222a271c8d6b8f9b5c7e
+    description: ```
+Un snapshot ausente produce `no_snapshot` con W-SOURCE-NO-SNAPSHOT y un snapshot cuyo digest no coincide produce `digest_changed` con E-SOURCE-DIGEST-MISMATCH.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-sources-3 {
+    _nid: n_3958bbdc8d181152a207f10b8efdfef3
+    _hash: h1_18020207a38ad5f8401a158a222f217f
+    description: ```
+Una fuente con snapshot pero sin versión, fecha de captura o digest se reporta `pending` con W-SOURCE-PENDING; la ausencia de verificación nunca se completa por red en el núcleo.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-sources-4 {
+    _nid: n_a0af296d8940c4ce618cc81bef76317a
+    _hash: h1_7ef9f13bf41b77053c7094936d4a921a
+    description: ```
+`check`, `sources`, `get`, `refs`, `impact` y `context` exponen o consumen el estado derivado de las fuentes sin escribir en ellas por defecto.
+```
+    status: approved
+  }
+}

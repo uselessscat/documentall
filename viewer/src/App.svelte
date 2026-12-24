@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "./lib/app.svelte";
-  import { NAVIGATION } from "./lib/navigation";
-  import { viewHref } from "./lib/router";
+  import { NAVIGATION } from "./lib/navigation/menu";
+  import { viewHref } from "./lib/navigation/router";
   import ChangeDialog from "./components/ChangeDialog.svelte";
   import DiagnosticList from "./components/DiagnosticList.svelte";
   import HoverCard from "./components/HoverCard.svelte";
@@ -14,7 +14,7 @@
   import TraceView from "./views/TraceView.svelte";
 
   const model = $derived(app.model);
-  const route = $derived(app.route);
+  const route = $derived(app.navigator.route);
   const { live, editor } = app;
   const lost = $derived(editor.forms.filter((form) => form.lost));
   const sync = $derived(
@@ -32,8 +32,7 @@
     const file = event.dataTransfer?.files[0];
     if (!file) return;
     event.preventDefault();
-    app.assetUrls = {};
-    app.openText(await file.text());
+    app.openExport(await file.text());
   }
 </script>
 
@@ -54,12 +53,12 @@
       <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
       <div><dt>As of</dt><dd>{manifest.as_of}</dd></div>
       <div><dt>Export</dt><dd>v{manifest.export_version}</dd></div>
-      {#if app.source === "server"}
+      {#if app.source.kind === "server"}
         <div><dt>Sync</dt><dd class={{ "bad-text": live.failure !== null }} data-testid="sync">{sync}</dd></div>
       {/if}
-      <div><dt>Mode</dt><dd>{app.canEdit ? "edit" : app.source === "file" ? "static file" : "read-only"}</dd></div>
+      <div><dt>Mode</dt><dd>{app.source.canEdit ? "edit" : app.source.kind === "file" ? "static file" : "read-only"}</dd></div>
     </dl>
-    {#if app.source === "server"}
+    {#if app.source.kind === "server"}
       <button disabled={live.loading} onclick={() => live.reload()}>{live.loading ? "Loading…" : "Reload"}</button>
     {/if}
   </header>
@@ -90,7 +89,7 @@
           {/if}
         </div>
       {/if}
-      {#if app.source === "server" && app.editable && !app.token}
+      {#if app.source.kind === "server" && app.source.editable && !app.source.token}
         <p class="banner">Editing is on, but this tab has no session token. Open the URL printed by <code>dall view --edit</code>.</p>
       {/if}
       {#if editor.notice}
@@ -132,7 +131,7 @@
     {:else}
       <p>{live.failure.message}</p>
     {/if}
-    {#if app.source === "server"}<button onclick={() => live.reload()}>Reload</button>{/if}
+    {#if app.source.kind === "server"}<button onclick={() => live.reload()}>Reload</button>{/if}
   </main>
 {:else}
   <p class="fatal" role="status">Loading the model…</p>

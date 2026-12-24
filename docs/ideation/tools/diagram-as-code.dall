@@ -1,0 +1,50 @@
+selfdoc::ideation::tool diagram-as-code {
+  _nid: n_d3be2f27b9e9e0d46a241c3ffad20f1b
+  _hash: h1_a4bb7c103bc906e8de47b6dbd1e3ee30
+  _ack: h2_16a0df41bdbdf7d0ebf13067f55b1269
+  adopt: ```
+## Qué robar
+- **Texto versionado, diffeable y revisable en PR:** la ventaja real sobre XMI/binarios; el diagrama cambia en el mismo commit que el código cuando se mantiene.
+- **Structurizr — modelo separado de vistas:** las vistas se derivan del modelo, no se dibujan una por una. Es la mejor idea para `documentall`: un modelo de componentes/relaciones y vistas como consultas.
+- **Generación desde código para lo estructural:** si el diagrama solo describe estructura (módulos, dependencias, endpoints), derivarlo y no escribirlo a mano.
+- **Assets controlados:** en v0 un diagrama es `asset` por ruta + hash, con validación de existencia y cambio (`E-ASSET-MISSING`, `W-ASSET-CHANGED`); nada de render embebido en el core.
+- **Layouts simples y código chico:** preferir diagramas chicos y generados a mega-diagramas que nadie actualiza.
+```
+  avoid: ```
+## Críticas y fracasos
+- **No está conectado al código:** el diagrama no falla cuando el código cambia; no hay test que detecte que el texto ya no corresponde ([SupportPages](https://supportpages.io/blog/the-case-against-docs-as-code); [ArchitectureDiagram.ai](https://architecturediagram.ai/blog/architecture-diagram-drift), opinión/vendor).
+- **Layouts limitados:** el layout automático complica diagramas grandes; PlantUML/Mermaid se vuelven difíciles de leer y de diffear cuando crecen.
+- **Generar desde código cubre estructura, no decisiones:** el diagrama derivado no explica el porqué ni trade-offs; la intención vive en ADR/spec.
+- **"Diagram rot":** el "68 % de diagramas con más de seis meses" que citan blogs de vendedores **no tiene fuente verificable: no es dato**; la crítica cualitativa es plausible pero no medida (@synthesis).
+- **Sin enforcement, texto no salva:** estar en Git no impide que el diagrama quede viejo; el gate o la derivación sí.
+- **Mermaid embebido en Markdown** reintroduce Markdown como formato fuente y no valida semántica.
+```
+  description: ```
+Herramientas que representan diagramas como texto versionado y los renderizan automáticamente: **PlantUML**, **Mermaid**, **Structurizr** (DSL de modelo C4 + vistas), **D2** y **Graphviz**. Se revisan en PR y se integran a Markdown/docs; el diagrama deja de ser binario.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto generable y editable; render por fuera. |
+| Git-diff-first | Alta: texto plano y cambios localizados. |
+| Trazabilidad dura | Baja: no verifica correspondencia con código ni decisiones. |
+| Cercanía | Baja-media: referencia para **assets derivados** y modelo/vista (Structurizr), no para el core. |
+
+**Conclusión:** publicar diagramas con un consumidor del export o registrarlos como assets con ruta, digest y revisión. Robar de Structurizr la separación modelo/vistas; de PlantUML/Mermaid/D2, el texto versionado como formato de asset, nada más.
+```
+  mechanics: ```
+## Mecánica
+- **Texto → layout → SVG/PNG:** sintaxis textual en archivos del repo, diffeable y revisable; render en CI, IDE o servidor.
+- **PlantUML:** sintaxis textual para UML y diagramas de arquitectura; requiere Java/Graphviz; layout automático con limitaciones.
+- **Mermaid:** embebido en Markdown/GitHub/GitLab y wikis; popular para flujos y secuencia; no pensado para arquitectura grande.
+- **Structurizr:** separa **modelo** (workspace: personas, software systems, containers, components) de **vistas** (system context, container, component, deployment); las vistas se derivan del modelo y se exportan a Mermaid/PlantUML/D2.
+- **D2:** DSL con layouts y estilos; orientado a diagramas de arquitectura y flujos.
+```
+  sources: "https://supportpages.io/blog/the-case-against-docs-as-code"
+  sources: "https://architecturediagram.ai/blog/architecture-diagram-drift"
+  sources: "https://structurizr.com/"
+  sources: "https://plantuml.com/"
+  sources: "https://mermaid.js.org/"
+  sources: "https://d2lang.com/"
+  title: "Diagram-as-code (PlantUML, Mermaid, Structurizr, D2) y diagram rot"
+}

@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { nextLimit, traceBoxes, type ElementBox } from "../../../src/lib/exploration/boxes";
+import { EMPTY, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
+import { trace } from "../../../src/lib/model/trace";
+import { boxesOf, graph, keys, world } from "../support/library";
+
+const all = { accepts: () => true };
+
+describe("boxes", () => {
+  it("hangs each traced node from the one that led to it", () => {
+    const steps = trace(graph, "OBL-07", { ...all, depth: 3, direction: "both" });
+    const path = new Set(["OBL-07", "ADR-CARD-2", "FR-07"]);
+    const boxes = traceBoxes(steps, visit(EMPTY, world, "FR-07"), { path, via: (step) => step.id });
+    expect(boxes).toHaveLength(steps.size);
+    expect(boxes.find((box) => box.type === "element" && box.id === "FR-07")).toMatchObject({
+      key: "n:OBL-07/n:ADR-CARD-2/n:FR-07",
+      open: true,
+      current: true,
+      lit: true,
+      fade: 0,
+    });
+    // Without a path, what is further away is fainter.
+    const plain = traceBoxes(steps, EMPTY, { path: new Set(), via: () => "" });
+    for (const box of plain) if (box.type === "element") expect(box.fade).toBe(steps.get(box.id)?.depth);
+    // A filter leaves what it asks for next to the start.
+    const only = traceBoxes(steps, EMPTY, { path: new Set(), via: () => "", only: new Set(["FR-07"]) });
+    expect(only.map((box) => box.key)).toEqual(["n:OBL-07", "n:FR-07"]);
+  });
+
+  it("lists more after the last one, in the same order", () => {
+    const ids = [...world.elements.keys()].filter((id) => !/^[tf]:/.test(id));
+    const many = [...ids, ...topIds(world, new Set(["types", "folders"]))];
+    const more = (state: Exploration) => boxesOf(state, many).find((box) => box.type === "more");
+    const first = boxesOf(EMPTY, many).filter((box): box is ElementBox => box.type === "element");
+    expect(first).toHaveLength(20);
+    expect(more(EMPTY)).toMatchObject({ last: first.at(-1)?.key, left: many.length - 20 });
+    const next = nextLimit(EMPTY, "", 20);
+    expect(keys(next, many).slice(0, 20)).toEqual(first.map((box) => box.key));
+    expect(more(next)).toBeUndefined();
+  });
+});

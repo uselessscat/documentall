@@ -1,0 +1,56 @@
+selfdoc::user::syntax profile {
+  _nid: n_06715e90964a791dcd5f7de7d4fd156a
+  _hash: h1_dd7675256090f79a9d7381c8bad3be5b
+  description: ```
+El perfil se escribe en archivos `.dall` con nodos `_type` y `_coverage`; el motor escanea todos los `.dall` bajo la raíz y clasifica por kind raíz, sin carpeta reservada. Los namespaces son solo para tipos, los imports `use` son locales al archivo y la biblioteca estándar `_std` se importa manualmente. Los tipos de usuario pueden escribirse siempre con su nombre canónico.
+```
+  examples: ````
+Tipo compuesto con campo enum, hijo permitido y tipo local:
+
+```text
+use _std::docs::fr
+
+_type library::fr + _std::docs::fr {
+  label: "Requisito funcional del banco"
+  child: _std::docs::ac
+
+  _field risk_class {
+    kind: enum
+    values: low
+    values: high
+  }
+
+  _type local_ac {
+    _field statement {
+      kind: prose
+    }
+  }
+}
+```
+````
+  examples: ````
+Regla de cobertura que exige un hijo para cierto estado:
+
+```text
+_coverage library::fr_approved_has_ac {
+  kind: requires_child
+  source_type: library::fr
+  when_field: status
+  when_value: approved
+  child_type: _std::docs::ac
+  severity: error
+  message: "Un requisito aprobado debe tener al menos un criterio de aceptación"
+}
+```
+````
+  grammar: ```
+- Nombres canónicos: `Tipo` o `ns::...::Tipo`, con `::` como separador. Los IDs de instancia y las referencias con `@` son globales y no se califican.
+- Imports: `use <tipo> as <alias>` fija un alias local; `use <tipo>` expone el nombre corto; `use <namespace>` expone los miembros directos del namespace. Los imports no cambian el nombre canónico del modelo ni el hash. Errores: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
+- Tipos: `_type <nombre> [ + <componente>... ] { ... }` compone por unión estricta de campos sin subtipado. Colisiones: `E-TYPE-COMPOSE-COLLISION`; componente repetido: `E-TYPE-COMPOSE-DUPLICATE`; ciclo: `E-TYPE-COMPOSE-CYCLE`. Un cuerpo vacío es un alias explícito.
+- Campos: se declaran con `_field <nombre> { kind, required, many, values, target, role, acyclic }`. `kind` puede ser `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref` o `external`.
+- Hijos y tipos locales: `child: <tipo>` es repetible y superficial; sin `child:` ni tipo local no se aceptan hijos. Un `_type X` anidado en `_type Y` crea el tipo local `Y::X`, permitido solo dentro de instancias de `Y` (`E-LOCAL-TYPE-OUTSIDE`).
+- Cobertura: `_coverage <nombre> { kind, source_type, target_type, when_field, when_value, child_type, field, from_type, severity, message }` con `kind` en `requires_child`, `requires_ref` o `requires_incoming`.
+- Las referencias de perfil no llevan `@` (`E-PROFILE-REF-NOT-ALLOWED`); los nodos de perfil no llevan campos reservados de documento.
+```
+  title: "Perfil declarativo"
+}

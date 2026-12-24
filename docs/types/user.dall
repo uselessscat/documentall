@@ -1,0 +1,91 @@
+_type selfdoc::user::config {
+  label: "Configuration reference"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field file {
+    kind: string
+  }
+
+  _field keys {
+    kind: string
+    many: true
+  }
+
+  _field example {
+    kind: prose
+  }
+}
+
+_type selfdoc::user::syntax {
+  label: "Syntax reference"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field grammar {
+    kind: prose
+  }
+
+  _field examples {
+    kind: prose
+    many: true
+  }
+}
+
+_type selfdoc::user::cli {
+  label: "User CLI reference"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field command {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field usage {
+    kind: string
+  }
+
+  _field arguments {
+    kind: string
+    many: true
+  }
+
+  _field options {
+    kind: string
+    many: true
+  }
+
+  _field examples {
+    kind: prose
+    many: true
+  }
+
+  _field exit_codes {
+    kind: prose
+  }
+}

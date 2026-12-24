@@ -1,7 +1,7 @@
 <script lang="ts">
   // Resizes the element it is in, inside a canvas that may be zoomed.
   import { useSvelteFlow } from "@xyflow/svelte";
-  import type { Size } from "../lib/layout";
+  import type { Size } from "../lib/canvas/geometry";
 
   let { onresize }: { onresize: (size: Size | null, done: boolean) => void } = $props();
 

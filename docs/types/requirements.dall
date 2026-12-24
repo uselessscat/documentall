@@ -1,0 +1,83 @@
+_type selfdoc::requirements::requirement {
+  child: selfdoc::requirements::ac
+  label: "Requirement"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field category {
+    kind: enum
+    values: functional
+    values: nonfunctional
+    values: constraint
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: draft
+    values: approved
+    values: rejected
+    values: deprecated
+  }
+
+  _field priority {
+    kind: enum
+    values: must
+    values: should
+    values: could
+  }
+
+  _field verification {
+    kind: enum
+    values: test
+    values: analysis
+    values: inspection
+    values: demo
+    values: property
+    values: formal
+  }
+
+  _field derives_from {
+    kind: ref
+    many: true
+    target: selfdoc::ideation::objective
+    target: selfdoc::ideation::idea
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    role: refines
+    role: depends_on
+    role: relates_to
+    target: selfdoc::requirements::requirement
+  }
+}
+
+_type selfdoc::requirements::ac {
+  label: "Acceptance criterion"
+
+  _field title {
+    kind: string
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: rejected
+  }
+}

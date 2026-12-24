@@ -18,7 +18,7 @@ jobs:
       - name: Package includes the viewer build
         run: |
           cargo package --list --offline > "$RUNNER_TEMP/files"
-          for file in index.html app.js app.css offline.html; do
+          for file in index.html app.js app.css; do
             grep -qx "viewer/dist/$file" "$RUNNER_TEMP/files"
           done
 
@@ -43,7 +43,7 @@ jobs:
           git diff --exit-code --stat -- dist
           test -z "$(git status --porcelain -- dist)"
       - name: Size budget
-        run: test "$(gzip -c dist/offline.html | wc -c)" -lt 300000
+        run: test "$(gzip -c dist/app.js | wc -c)" -lt 300000
       - run: cargo build --locked
         working-directory: .
       - run: npx playwright install --with-deps chromium-headless-shell

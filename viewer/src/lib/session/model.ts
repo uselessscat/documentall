@@ -1,12 +1,11 @@
-import { ApiError } from "../api";
-import { attention } from "../attention";
-import { parseExport } from "../bundle";
-import { edgeTypes, kindStyles } from "../colors";
-import { buildWorld } from "../elements";
-import { facets } from "../filters";
-import { buildGraph } from "../graph";
-import { createSearch } from "../search";
-import type { Diagnostic, ModelNode } from "../types";
+import { attention } from "../model/attention";
+import { parseExport } from "../model/bundle";
+import { buildGraph } from "../model/graph";
+import type { ModelNode } from "../model/types";
+import { buildWorld } from "../model/world";
+import { edgeTypes, kindStyles } from "../presentation/colors";
+import { facets } from "../search/filters";
+import { createSearch } from "../search/search";
 
 /** Everything derived once per export. */
 export function readModel(text: string) {
@@ -38,18 +37,4 @@ export function renames(
       return now !== undefined && now !== id ? [[id, now] as const] : [];
     }),
   );
-}
-
-export interface Failure {
-  message: string;
-  diagnostics: Diagnostic[];
-  /** HTTP status; 0 when there was no answer. */
-  status: number | null;
-}
-
-export function failureOf(error: unknown): Failure {
-  if (error instanceof ApiError) {
-    return { message: error.message, diagnostics: error.diagnostics, status: error.status };
-  }
-  return { message: error instanceof Error ? error.message : String(error), diagnostics: [], status: null };
 }

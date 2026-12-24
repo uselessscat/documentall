@@ -1,0 +1,57 @@
+selfdoc::ideation::tool reqmd {
+  _nid: n_88c63b5d903ecc352e6b4d78ef463c18
+  _hash: h1_473d062e5aa1f1344faa5eab01c9ae3c
+  _ack: h2_cd82678343e50a9b967677bdb490f07b
+  adopt: ```
+## Qué robar
+- **Binario único y velocidad**: el objetivo de arranque en milisegundos para que un agente lo llame cientos de veces.
+- **JSON Schema como schema de tipos**: estándar, con herramientas en todos los lenguajes; `specs schema --json` de documentall debería ser compatible.
+- **Exit codes 0/1/2** y separación entre error de validación y error de parseo.
+- **Version pin / staleness**: la idea de que un link puede quedar fijado a una versión y marcarse stale.
+- **Integración con CTRF** (resultados de tests) además de JUnit: documentall podría aceptar ambos.
+- **Lista explícita de graph checks** como inspiración para el catálogo de reglas (criterios).
+- **Enfoque agent-friendly**: un `cat` muestra la spec, el check es rápido, el schema es legible.
+```
+  avoid: ```
+## Qué evitar
+- **Markdown + YAML**: el bloque YAML dentro de Markdown no es estricto (indentación, escalares, anchors) y la prosa Markdown se pudre igual; documentall usa formato propio.
+- **Schema en YAML/JSON Schema como única fuente**: JSON Schema no expresa bien relaciones tipadas, roles, contención ordenada ni cobertura entre tipos; sirve como export, no como modelo completo.
+- **Proyecto joven**: poca comunidad y ecosistema; no es una dependencia, es una referencia.
+- **Sin MCP ni operaciones estructuradas** (hasta donde relevamos): la edición sigue siendo texto.
+- **Checks de grafo cerrados**: si las reglas no son configurables/extensibles, no cubre ADR inmutable o cobertura legal específica.
+
+## Evidencia y críticas (historia)
+- **Prosa Markdown sin gate se pudre:** el estudio SDD 2026 (266 repositorios, 36.890 archivos analizados) estimó un 77,6 % con detalle de implementación en la muestra juzgada y observó un 81,5 % de archivos con un solo commit registrado en la ruta actual ([Agarwal et al. 2026](https://arxiv.org/abs/2608.25202)). reqmd agrega checks, pero el formato fuente sigue siendo Markdown/YAML en prosa editable sin IDs por enunciado.
+- **Estándares verificables:** la lección de IEEE 830 → ISO/IEC/IEEE 29148 es que "verificable", "sin ambigüedad" y "trazable" como atributos tipados sirven; como plantilla no (@standards-req-arch).
+- **La cobertura como gate separa trazabilidad de teatro:** el enfoque de checks de reqmd va en la dirección correcta; la evidencia de Ruiz et al. (2023) sobre costo y trazabilidad manual refuerza que los checks tienen que ser automáticos y baratos (@compliance, @requirements-traceability).
+- **Verificación independiente:** un check que el mismo implementador corre sobre su propia spec no impide el contagio del malentendido; ver plan de evidencia (@vibe-coding).
+```
+  description: ```
+Herramienta CLI en Go, binario único, para escribir y validar requisitos en Markdown: cada requisito es un heading + un bloque YAML `reqmd` + prosa. Valida el bloque contra JSON Schema 2020-12 por directorio y chequea referencias cruzadas, cobertura, ciclos, versiones pinneadas y resultados de tests.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Alta: rápido, CLI clara, schema legible, texto plano. |
+| Git-diff-first | Alta: cambios en el bloque YAML son localizados. |
+| Trazabilidad dura | Media-alta: integridad y cobertura por checks; sin fingerprints de revisión. |
+| Cercanía | Media-alta: el competidor conceptual más cercano en ergonomía CLI; formato distinto. |
+
+**Conclusión:** robar ergonomía de CLI, exit codes, JSON Schema export y version pin; descartar Markdown/YAML como formato fuente.
+```
+  mechanics: ```
+## Mecánica
+- **Formato**: Markdown con un bloque YAML `reqmd` por requisito (tipo, id, status, links, versión pinneada `~N`, etc.) y prosa debajo.
+- **Schema**: JSON Schema 2020-12 en YAML por directorio; tipos custom se agregan editando `schema.yaml` (enums, campos).
+- **Checks**: `reqmd check` valida schema, links rotos, cobertura faltante, ciclos, version pins stale, veredictos fallidos; exit `0` válido, `1` errores, `2` error de parseo. ~13 graph checks.
+- **Resultados**: `check --results` lee CTRF y markdown de resultados manuales.
+- **Version pin**: `~N` y `--relaxed-versions` para detectar staleness.
+- **Rendimiento**: ~16 ms para 274 requisitos (16 cores); sin runtime Python.
+- **Salida**: export HTML estático y `reqmd serve` para preview; sin DB.
+```
+  sources: "https://arxiv.org/abs/2608.25202"
+  sources: "https://reqmd.dev/faq/"
+  sources: "https://reqmd.dev/compare/"
+  sources: "https://reqmd.dev/"
+  title: "reqmd"
+}

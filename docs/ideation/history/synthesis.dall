@@ -1,0 +1,20 @@
+selfdoc::ideation::history synthesis {
+  _nid: n_b2a5e52d6fb0df91e93ff24aa8c6281b
+  _hash: h1_1ac3272a3202f8835b9dc275f5d725d3
+  context: ```
+Sobrevive lo textual, versionado, con identidad estable y verificación automática: contratos con parser y validador, tests ejecutables, cobertura como gate, decisiones inmutables con supersede y contexto acotado por ID. No se puede capturar barato el detalle completo ni el estado operativo instantáneo.
+```
+  practice: ```
+La documentación es un modelo deliberadamente incompleto. Toda copia se pudre si nadie la confronta con el sistema; el costo de mantener crece con la distancia al lugar del cambio; la prosa no elimina la ambigüedad y lo que no se gatea no se mantiene.
+```
+  sources: "https://docs.pact.io/"
+  sources: "https://protobuf.dev/programming-guides/proto3/"
+  sources: "https://www.w3.org/Provider/Style/URI"
+  sources: "https://worrydream.com/refs/Brooks_1986_-_No_Silver_Bullet.pdf"
+  title: "Qué se pudre y qué sobrevive"
+  tools: @property-testing-dbc
+  tools: @formal-methods
+  tools: @pkl
+  tools: @cue
+  tools: @contracts
+}

@@ -1,0 +1,59 @@
+selfdoc::requirements::requirement query-read {
+  _nid: n_e77bb0cac3829785edda405bdc0e834a
+  _hash: h1_ed33457bc5a18bc5a905ab5a9b438668
+  _ack: h2_db6ba241038a3f8b678607bb460e4ccc
+  category: functional
+  derives_from: @bounded-context
+  description: ```
+Las consultas get, refs, impact, context, trace, sources y schema operan directamente sobre los archivos del repo sin base de datos ni red, con salida determinista: el mismo proyecto y la misma fecha producen el mismo orden y los mismos valores. get devuelve el nodo, su identidad nid, hash, local_hash, subtree_hash, ack, ack_status y needs_ack, campos sin reservados, hijos, padre, archivo, span y estado de fuentes. refs separa referencias tipadas salientes y entrantes, inversas derivadas, menciones libres y fuentes enlazadas. impact lista dependientes por referencias entrantes y menciones, con distancia, campo y rol. schema describe el perfil efectivo con tipos, componentes, orígenes de campos, hijos, tipos locales, reglas de cobertura, límites, reservados y namespace _std. El envelope --json incluye revision determinista y diagnósticos con código, severidad, archivo, línea, columna, nodo, campo y mensaje; stdout contiene solo el envelope y los logs van a stderr. Los códigos de salida son 0 éxito, 1 rechazo de dominio y 2 uso o IO.
+```
+  priority: must
+  status: approved
+  title: "Modelo de lectura determinista por CLI y JSON"
+  verification: test
+
+  selfdoc::requirements::ac query-read-1 {
+    _nid: n_282db98f687c4ac42a54ae49e8a9b1df
+    _hash: h1_2e646e7e42270e5297ccbf29e40c2f1e
+    description: ```
+get devuelve identidad y hashes, campos sin reservados, hijos, padre, archivo, span y estado de fuentes; la misma entrada produce la misma salida y ningún comando lee archivos fuera de la raíz.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac query-read-2 {
+    _nid: n_7c7a9f142a931169388d1ae1c33ba647
+    _hash: h1_569707a9e4daffb9cf6e689e38c15469
+    description: ```
+refs distingue referencias tipadas entrantes y salientes, inversas, menciones de prosa y fuentes enlazadas; impact devuelve dependientes con distancia, via_field y via_role; toda referencia interna rota o rol inválido bloquea la lectura.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac query-read-3 {
+    _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
+    _hash: h1_5a49eb6d2d9c95fa26bef63ba330c6a8
+    description: ```
+schema --json expone el perfil efectivo con componentes, campos y su origen, hijos, tipos locales, owner, cobertura, ack_limit, reserved_fields con _nid, _hash, _ack y _flag, reserved_kinds y reserved_namespaces; _std está siempre disponible, es reservado y cada archivo importa manualmente lo que usa.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac query-read-4 {
+    _nid: n_d9fdddd2142fc512c147d726896a398b
+    _hash: h1_a4395b6a5c723bb1652f2258adc10b22
+    description: ```
+sources deriva localmente los estados current, expired, no_snapshot, digest_changed y pending sin usar red, con --as-of como fecha de evaluación o la fecha UTC actual; trace --gaps nombra huecos de cobertura y diagnósticos; --strict promueve warnings a error con exit 1 en check, trace, sources, fmt y apply.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac query-read-5 {
+    _nid: n_b330596ee31974abf4df6fbd75fd40f5
+    _hash: h1_cbb80d984f05c97c5b91d28bbc7ea640
+    description: ```
+El envelope --json contiene ok, version, revision, data y diagnostics; --json funciona también con --help y --version; --as-of solo acepta fechas reales YYYY-MM-DD; los exit codes son 0 éxito, 1 rechazo de dominio y 2 uso o IO; no hay logs en stdout.
+```
+    status: approved
+  }
+}

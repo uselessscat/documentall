@@ -75,7 +75,7 @@ dall --root . get FR-1 --json
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
 | `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
-| `dall export --jsonl\|--html FILE` | Export the versioned read model, or a self-contained read-only HTML viewer. |
+| `dall export --jsonl\|--html DIR` | Export the versioned read model, or a read-only static viewer folder (`index.html`, `app.js`, `app.css`, `data.js`, assets). |
 
 Global flags: `--root DIR`, `--json`, `--strict`, and `--as-of YYYY-MM-DD`.
 
@@ -87,14 +87,7 @@ Full reference and architecture notes live in the repository under [`docs/`](htt
 
 ## Viewer development
 
-The viewer lives in `viewer/` (Svelte, TypeScript, Vite) and its build in `viewer/dist` is committed, so building or installing `dall` never needs Node. After changing it:
-
-```bash
-cd viewer
-npm ci
-npm run check && npm test && npm run build
-cargo build && npx playwright install chromium-headless-shell && npm run e2e
-```
+The viewer lives in `viewer/` and its build is committed, so building or installing `dall` never needs Node. To change it, see [`viewer/README.md`](https://github.com/uselessscat/documentall/blob/main/viewer/README.md).
 
 ## Status
 

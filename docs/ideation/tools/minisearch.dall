@@ -1,0 +1,46 @@
+selfdoc::ideation::tool minisearch {
+  _nid: n_36cc771d5901dd4d2d23bf5e76830480
+  _hash: h1_f73675fd2c639b6dc964010dffa6406c
+  adopt: ```
+## Qué robar
+- **Índice en cliente sobre el export**: ID, título, tipo, campos y prosa; sin servidor y sin base de datos.
+- **Ranking con boosts**: ID exacto/título por encima de menciones en prosa; prefijo y fuzzy para comandos.
+- **Índice serializable**: se puede construir al cargar el export (4.400 nodos es rápido) o precomputar en el build si hiciera falta.
+- **Búsqueda combinada con filtros estructurados**: tipo/estado/rol/scope se filtran en el store; MiniSearch resuelve el texto.
+- **Atajo global**: integrar con `⌘K`/`Ctrl+K` y navegación por teclado.
+```
+  avoid: ```
+## Qué evitar
+- **Usarlo como base de datos o validación**: es solo un índice de texto; la semántica y los diagnósticos vienen del motor.
+- **Indexar todo dos veces o por página**: una sola instancia en el store, resultados derivados.
+- **Fuse.js para corpus grandes**: escanea y no tiene índice invertido; sirve para títulos cortos, no para prosa completa.
+- **Pagefind para una SPA con JSON**: está diseñado para crawlear HTML construido y cargar fragmentos por HTTP; no encaja con `file://` ni con un único export.
+- **Prometer tolerancia semántica**: fuzzy es distancia de edición, no equivalencia de dominio.
+```
+  description: ```
+Motor de búsqueda full-text en JavaScript, MIT, sin dependencias, pensado para índices en memoria de datasets pequeños/medianos (recomendado para < ~5.000 registros en comparativas de 2026). Soporta prefijo, fuzzy por distancia de edición, boosts por campo, autosugerencia y serialización del índice a JSON. Bundle ~6 KiB gz.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica al núcleo: mejora la navegación humana; el agente sigue usando CLI/JSON/MCP. |
+| Git-diff-first | No aplica: índice efímero derivado del export. |
+| Trazabilidad dura | No aplica: no valida ni calcula cobertura. |
+| Cercanía | Alta como **búsqueda del visor** (`⌘K` y filtros de texto). |
+
+**Conclusión:** adoptar MiniSearch para la búsqueda del visor, con el índice construido desde `documentall.export/v1` y resultados combinados con filtros de tipos/roles/señales. Pagefind queda para un sitio HTML clásico, no para este visor.
+```
+  mechanics: ```
+## Mecánica
+- Indexa documentos con campos (`id`, `title`, `prose`, `kind`, etc.) y opciones de tokenización;
+- `search(query, { prefix, fuzzy, boost })` devuelve resultados con score y términos coincidentes;
+- `toJSON()` / `loadJSON()` permiten precalcular el índice o reconstruirlo en el cliente;
+- Corre en navegador, worker o Node; sin red; ideal para el `⌘K` del visor sobre el export.
+- Alternativas evaluadas: **Pagefind** (sitios HTML), **Orama** (~26 KiB, facetas/vectores), **FlexSearch** (~5–18 KiB, velocidad/IndexedDB), **Fuse.js** (~9 KiB, fuzzy de cadenas cortas sin índice invertido).
+```
+  sources: "https://github.com/lucaong/minisearch"
+  sources: "https://www.npmjs.com/package/minisearch"
+  sources: "http://www.devinthemtn.com/posts/static-site-report"
+  sources: "https://www.pistack.xyz/posts/2026-11-04-pagefind-vs-orama-vs-flexsearch-static-site-search"
+  title: "MiniSearch (y alternativas de búsqueda local)"
+}

@@ -1,0 +1,65 @@
+selfdoc::user::web::task inspect-table {
+  _nid: n_99139f4e5db561ef5d5c46166065f78f
+  _hash: h1_af2905231288c79bf28ea9d62622140e
+  _ack: h2_ec595c635f7648e6d2fa0faffef9f08c
+  goal: ```
+Ver todos los nodos filtrados como filas, ordenarlos por una columna del perfil o de estado y abrir desde allí el nodo que interese.
+```
+  prerequisites: ```
+Tener el visor abierto con un modelo que contenga al menos un nodo.
+```
+  related: @filter-model
+  related: @explore-node
+  result: ```
+La tabla queda filtrada y ordenada según la URL, con columnas del perfil cuando hay un solo tipo o columnas compartidas cuando hay varios; abrir una fila lleva a su tarjeta en Explore.
+```
+  start: @table
+  title: "Revisar nodos en la tabla"
+  troubleshooting: ```
+Si la tabla está vacía, limpiar los filtros o revisar el mensaje de estado; si hay más de 120 filas, pulsar Show more para cargar la página siguiente. Un solo tipo seleccionado en la faceta desbloquea sus columnas de perfil.
+```
+
+  selfdoc::user::web::step table-open-view {
+    _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
+    _hash: h1_46737a210fe93bac5546fa0166d136ce
+    action: @switch-view
+    expected: ```
+Se ve la tabla con las columnas ID y tipo, los campos relevantes y los estados de ack, fuente o atención cuando aportan datos.
+```
+    instruction: "Elegí Table en la barra de vistas."
+    screen: @table
+  }
+
+  selfdoc::user::web::step table-filter-kind {
+    _nid: n_7923b5cf08b85745bda5684a90fe3e1b
+    _hash: h1_157030344312b30900733f9320ba6f14
+    action: @filter
+    expected: ```
+Las columnas cambian a los campos definidos para ese tipo y el contador indica cuántos nodos coinciden.
+```
+    instruction: "Filtrá por un tipo en la faceta Type para que aparezcan las columnas de su perfil."
+    screen: @table
+  }
+
+  selfdoc::user::web::step table-sort {
+    _nid: n_a4baebef0e894eb6442ef5685ac8d4ac
+    _hash: h1_4046989dadfea951a21c6a2a2b8ab193
+    action: @sort-table
+    expected: ```
+La tabla ordena ascendente, luego descendente y luego vuelve al orden natural; `sort` y `dir` quedan en el hash.
+```
+    instruction: "Pulsá el encabezado de una columna para ordenar."
+    screen: @table
+  }
+
+  selfdoc::user::web::step table-open-row {
+    _nid: n_75a817c9c0cdc1a25260a1eea27f83ad
+    _hash: h1_f30a1b483f2229a52cdeab5e4e6895d4
+    action: @open
+    expected: ```
+El nodo se abre en Explore conservando los filtros y el orden en la consulta.
+```
+    instruction: "Hacé clic en el ID o en una referencia de una fila."
+    screen: @table
+  }
+}

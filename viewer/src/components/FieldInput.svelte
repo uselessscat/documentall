@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { acceptsTarget, emptyValue, type DraftValue } from "../lib/edit";
-  import type { FieldDef } from "../lib/types";
+  import { acceptsTarget, emptyValue, type DraftValue } from "../lib/editing/draft";
+  import type { FieldDef } from "../lib/model/types";
   import RefPicker from "./RefPicker.svelte";
 
   let {

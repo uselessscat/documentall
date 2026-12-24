@@ -1,0 +1,54 @@
+selfdoc::ideation::tool specif {
+  _nid: n_a247234b1e259b88319066dd6c20e3a2
+  _hash: h1_2e9bd5376f37d5cbe6b78d7005b40a1c
+  _ack: h2_a64b745b3abb562cb1046cf704a4e6d6
+  adopt: ```
+## Qué robar
+- **Clases de statement con clases de sujeto/objeto**: una relación declara qué tipos pueden ser origen y destino. Es el `target_types` de documentall llevado al metamodelo.
+- **Jerarquías como vistas separadas de los recursos**: contención ordenada ≠ identidad del recurso; un recurso puede estar en varias vistas. Inspira la separación entre nodos y páginas/colecciones futuras.
+- **`alternativeIds`**: alias para IDs legados/migrados; útil para renombres y migración desde StrictDoc.
+- **Propiedades tipadas con rango de valores** (`PropertyClass`): schema de campos por tipo.
+- **Metamodelo y datos en el mismo dataset**: el schema viaja con los datos, versionado.
+- **Separación modelo/vista**: los backlinks y vistas se derivan, no se escriben.
+```
+  avoid: ```
+## Qué evitar
+- **JSON con GUIDs como formato fuente**: ilegible para humanos, diffs ruidosos, malo para Git y para agentes que editan texto.
+- **Orientado a API/servidor**: el estándar asume un backend CRUD; documentall es local y text-first.
+- **Sin formato textual**: no hay sintaxis legible ni formateador.
+- **Sin render ni composición de contenido**: las jerarquías dan orden, pero no hay prosa/bloques ni salida.
+- **Complejidad del estándar**: documentos largos, herramientas escasas; documentall toma las ideas, no la especificación.
+```
+  description: ```
+Estándar abierto (GfSE) para representación e intercambio de datos de ingeniería de producto. Define un metamodelo de clases e instancias (recursos, statements, propiedades) y un formato JSON con esquema, API web y mapeo a ReqIF. Separa explícitamente **modelo** de **vistas** (jerarquías).
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja-media: JSON pesado, sin CLI de referencia. |
+| Git-diff-first | Baja: GUIDs y JSON. |
+| Trazabilidad dura | Media: modelo de clases y statements sólido; validación no es su foco. |
+| Cercanía | Media: es la mejor referencia conceptual de **metamodelo + vistas**; no de formato. |
+
+**Conclusión:** robar clases de statement con restricción de tipos, jerarquías como vistas y `alternativeIds`; descartar JSON/GUIDs como fuente.
+```
+  mechanics: ```
+## Mecánica
+- **Metamodelo** (definido con el propio estándar):
+  - `ResourceClass`: tipo de recurso (p. ej. Requirement, System component).
+  - `StatementClass`: tipo de relación sujeto-predicado-objeto, con `subjectClasses`/`objectClasses` que restringen qué tipos pueden participar.
+  - `PropertyClass`: tipo de propiedad con rango de valores y tipo de dato (Integer, String, Double, Boolean, DateTime, Enum, formatted text).
+  - `DataType`.
+- **Instancias**:
+  - `Resource`: `id` (GUID), `alternativeIds`, `class`, `properties`.
+  - `Statement`: `id`, `class`, `subject`, `object` (pueden ser recursos, statements o archivos → relaciones n-arias).
+  - `Node`: estructura jerárquica recursiva que **referencia** recursos (`resource` + `nodes` hijos). Los datos no están dentro del nodo: es una vista ordenada sobre recursos.
+- **Modelo vs vista**: un mismo recurso puede aparecer en varias jerarquías; las jerarquías dan el orden documental sin duplicar el recurso.
+- **Intercambio**: JSON Schema, ReqIF mapping, Web API para CRUD; el dataset incluye clases e instancias (metamodelo y modelo juntos).
+```
+  sources: "https://specif.de/Documentation/02_Concepts.html"
+  sources: "https://specif.de/Documentation/30_SpecIF_Metamodel.html"
+  sources: "https://specif.de/Documentation/31_SpecIF_JSON-Schema.html"
+  sources: "https://specif.de/"
+  title: "SpecIF (Specification Integration Facility)"
+}

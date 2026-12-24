@@ -1,0 +1,31 @@
+selfdoc::user::cli ack {
+  _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
+  _hash: h1_78e39f15350689097b6d94fe1e61084c
+  arguments: "ID: identificador del nodo a acusar en forma individual con `--at`."
+  arguments: "ID=h2_...: pares de nodo y hash de subárbol para la forma por lotes."
+  command: "ack"
+  description: ```
+Registra el campo reservado `_ack` con el `h2_` actual del nodo, sin modificar `_nid`, `_hash`, referencias ni otros archivos. El valor de `--at` o de cada par debe coincidir con el `subtree_hash` actual; si no, falla con `E-ACK-HASH-MISMATCH` sin escribir. Superar `ack_limit` o `--limit` produce `E-ACK-LIMIT`; `--limit 0` es error de uso. Aceptar un nodo ya actualizado es un no-op con `changed_files` vacío. La validación es determinista y no depende de la fecha, por lo que `--strict` y `--as-of` no aplican. Devuelve `acked`, `changed_files`, `diff`, `dry_run` y `limit`. Códigos de salida: 0 éxito; 1 hash incorrecto o límite excedido; 2 uso o E/S.
+```
+  examples: ````
+Acusar un nodo tras leer su contexto:
+
+```bash
+dall --root docs-dall context objective --json
+dall --root docs-dall ack objective --at h2_0123456789abcdef0123456789abcdef --json
+```
+````
+  examples: ````
+Acusar varios nodos en lote:
+
+```bash
+dall --root docs-dall ack A=h2_0123456789abcdef0123456789abcdef B=h2_fedcba9876543210fedcba9876543210 --json
+```
+````
+  options: "--at <h2_...>: hash de subárbol actual del nodo; obligatorio en la forma de un solo ID."
+  options: "--limit N: máximo de nodos acusados en esta invocación; sobrescribe `ack_limit` del TOML."
+  options: "--dry-run: muestra el diff canónico sin escribir."
+  options: "--json: emite el sobre JSON uniforme."
+  title: "Comando ack"
+  usage: "dall ack <ID> --at <h2_...> | dall ack <ID1>=<h2_...> <ID2>=<h2_...> ..."
+}

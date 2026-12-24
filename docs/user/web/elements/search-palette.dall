@@ -1,0 +1,20 @@
+selfdoc::user::web::element search-palette {
+  _nid: n_4be050e038d2efe2b0c4d66dc2a4063d
+  _hash: h1_4cf1659148ef9ff9e66a9ef350ddcff8
+  _ack: h2_9029d34ab5e8bd6fbc704aadd3ed3fc2
+  description: ```
+Diálogo modal Go to node or view con campo de búsqueda y lista de resultados. Busca estructuras, nodos y nombres de vistas; sin consulta muestra destinos recientes en memoria.
+```
+  interaction: ```
+Flechas cambian el resultado activo con `aria-activedescendant`, Enter abre el destino, Escape o clic fuera cierran. La lista usa `role=listbox` y cada resultado `role=option`.
+```
+  kind: dialog
+  location: "Superpuesto a la aplicación, abierto desde la barra superior o con atajo."
+  shortcuts: "⌘K"
+  shortcuts: "Ctrl+K"
+  shortcuts: "ArrowUp"
+  shortcuts: "ArrowDown"
+  shortcuts: "Enter"
+  shortcuts: "Escape"
+  title: "Paleta de navegación"
+}

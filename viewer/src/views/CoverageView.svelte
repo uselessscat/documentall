@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { kindLabel, shortKind } from "../lib/bundle";
-  import type { CoverageRule } from "../lib/types";
+  import { kindLabel, shortKind } from "../lib/model/kinds";
+  import type { CoverageRule } from "../lib/model/types";
   import DiagnosticList from "../components/DiagnosticList.svelte";
   import RefLink from "../components/RefLink.svelte";
 

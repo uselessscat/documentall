@@ -1,0 +1,50 @@
+selfdoc::requirements::requirement export-jsonl {
+  _nid: n_13385312a4ef47ed079be1bbefb43e93
+  _hash: h1_84392f2ac70bfff31c54d8b69d931ea9
+  _ack: h2_6f8a79f58350656d1a7c48d720da3ba4
+  category: functional
+  derives_from: @derived-viewer
+  description: ```
+dall export --jsonl produce el modelo de lectura versionado documentall.export/v1 como JSON Lines, una línea JSON por registro y en orden determinista. El mismo proyecto con el mismo as_of produce el mismo flujo byte a byte, sin generated_at variable; manifest declara export_version, profile_version, project, revision, as_of, generator y counts. Los registros son manifest, profile, node, relation, diagnostic y gap. node separa identidad y hashes, ack, flag, archivo, span, padre, hijos ordenados, campos ordenados con key, value_kind y valor editable, assets y estado de fuentes; relation transporta from, from_nid, field, role, to, to_nid, target_kind, inverse_role y occurrence. La contención vive en parent y children y las referencias en relation; el motor deriva las inversas y el visor no adivina semántica. diagnostic incluye warnings de check y gap refleja trace --gaps. Los cambios aditivos permanecen dentro de v1; cualquier ruptura exige una versión mayor que los consumidores rechazan con mensaje claro. --out escribe a archivo y --json devuelve los registros en el envelope.
+```
+  priority: must
+  status: approved
+  title: "Export JSONL versionado documentall.export/v1"
+  verification: test
+
+  selfdoc::requirements::ac export-jsonl-1 {
+    _nid: n_a11f114ba453200bd28401434885762c
+    _hash: h1_b0e9a1fa9062d61704e1412f4bbb05fc
+    description: ```
+Dos ejecuciones de dall export --jsonl sobre el mismo proyecto y el mismo as_of producen el mismo archivo byte a byte, con orden determinista, revision obligatoria, as_of obligatorio y sin marcas de tiempo variables.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac export-jsonl-2 {
+    _nid: n_33b037050930dba793295c2b7bcb2e89
+    _hash: h1_d0b95a438a513cba7acdcb6d2dca2d5f
+    description: ```
+El export emite los registros manifest, profile, node, relation, diagnostic y gap con sus campos obligatorios: node incluye identidad, hashes, ack, flag, archivo, span, padre, hijos ordenados, campos editables con value_kind, assets y fuentes; relation incluye campo, rol, origen, destino, target_kind, inverse_role y occurrence.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac export-jsonl-3 {
+    _nid: n_9d0138b9afc8486da147def34b33498b
+    _hash: h1_51a08c0c2ed2c41e380714a1512be57d
+    description: ```
+La contención y las referencias viajan separadas, las inversas las deriva el motor y los diagnósticos incluyen warnings y gaps. Los cambios aditivos caben en v1 y una ruptura incrementa export_version; un consumidor rechaza versiones mayores desconocidas con un mensaje claro.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac export-jsonl-4 {
+    _nid: n_1a4579379b1168a0af22614983a399b5
+    _hash: h1_42ce126a3bc200f37a3450628fe223a5
+    description: ```
+dall export --jsonl --out escribe el archivo pedido y --json expone los registros en el envelope; si el proyecto no carga por errores bloqueantes el comando falla como otras lecturas en lugar de exportar un modelo parcial.
+```
+    status: approved
+  }
+}

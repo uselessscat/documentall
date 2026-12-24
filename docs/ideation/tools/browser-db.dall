@@ -1,0 +1,55 @@
+selfdoc::ideation::tool browser-db {
+  _nid: n_dfcded45f9f0c22b136b18249bb8639f
+  _hash: h1_e346f82a847280eb714d53243c58b6b2
+  adopt: ```
+## Qué robar
+- **Camino de escala**: si el corpus crece a decenas de miles de nodos y las vistas requieren filtros/agregados complejos, SQLite WASM en solo lectura sobre un snapshot derivado es el reemplazo más simple del JSON en memoria.
+- **Índice FTS5** o DuckDB si se publicaran consultas analíticas sobre Parquet; siempre en worker y con datos derivados.
+- **Separación snapshot/consulta**: el snapshot se identifica con `revision`; las vistas reconstruidas deben dar el mismo resultado para la misma revisión.
+- **LadybugDB/GQLite** si en el futuro se necesitara un lenguaje de grafo; documentar que no es fuente de verdad.
+```
+  avoid: ```
+## Qué evitar
+- **Usarlos en la v1**: 4.400 nodos y 8.400 aristas caben de sobra en memoria en JS; sumar 300 KiB–8 MB de WASM, workers y consultas no aporta valor.
+- **Duplicar el motor**: el esquema, la validación y la semántica ya viven en Rust; una DB en el cliente es solo índice derivado y no debe convertirse en otra lógica de dominio.
+- **Hacer de la DB la fuente de verdad**: sin `.dall` + Git, se pierden canonicalidad, diff y anti-rot.
+- **Persistencia/OPFS innecesaria**: el visor es de solo lectura sobre el export; si se necesita estado de UI, `localStorage` alcanza.
+- **DuckDB para datos chicos**: MBs de WASM desproporcionados para el corpus.
+- **Lenguaje de consulta expuesto al usuario/plugin**: contradice el no-go de queries/plantillas embebidas.
+```
+  description: ```
+Motores de datos compilados a WebAssembly para consultar localmente desde el navegador:
+
+- **SQLite WASM** (oficial): SQLite completo en WASM (~335–406 KiB de WASM), SQL, FTS5, JSON; persistencia opcional con OPFS.
+- **DuckDB-WASM**: SQL analítico/columnar sobre Parquet/CSV/JSON; binarios de ~8–9 MB comprimidos.
+- **LadybugDB** (sucesor de Kuzu, ex-archivado): base de grafos embebida columnar con Cypher y paquete WASM.
+- **GQLite**: motor de grafos embebido sobre SQLite/redb con bindings WASM y vista de grafo.
+- **CozoDB**, **minigraf**: Datalog/grafo embebido con WASM; enfoques de nicho.
+- **Orama** (no es DB, es índice): búsqueda full-text/vectorial en ~26 KiB gz.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica: el agente consulta CLI/JSON/MCP; esto es solo cliente. |
+| Git-diff-first | No aplica: índice efímero derivado del export. |
+| Trazabilidad dura | No aplica: no calcula cobertura ni hashes. |
+| Cercanía | Baja-media: **solo camino de escala**, innecesario en v1. |
+
+**Conclusión:** no incorporar bases embebidas en el visor v1. Revisar SQLite WASM si el corpus supera ~50.000 nodos o si las vistas exigen agregados difíciles; aun así el contrato `documentall.export/v1` y el motor Rust siguen siendo la fuente.
+```
+  mechanics: ```
+## Mecánica
+- Se descarga un módulo `.wasm` + datos (o se empaquetan en el visor) y se ejecuta en un Web Worker.
+- Consultas SQL/Cypher/Datalog sobre el dataset; algunos motores escriben en OPFS/IndexedDB para persistencia.
+- Permiten filtros, agregados, joins, FTS y navegación de grafo sin servidor; el costo es tamaño de WASM, compilación inicial y otro lenguaje de consulta.
+- LadybugDB/Kuzu exigen modelo de grafo y consultas Cypher; SQLite FTS5 sirve para texto; DuckDB apunta a analítica de archivos.
+```
+  sources: "https://sqlite.org/wasm/doc/trunk/index.md"
+  sources: "https://duckdb.org/docs/stable/clients/wasm/overview"
+  sources: "https://github.com/LadybugDB/ladybug"
+  sources: "https://gqlite.org/"
+  sources: "https://github.com/cozo-org/cozo"
+  sources: "http://www.devinthemtn.com/posts/static-site-report"
+  sources: "https://zenn.dev/toyb0x/articles/d9288185baecdc?locale=en"
+  title: "SQLite WASM, DuckDB-WASM, LadybugDB y GQLite (bases embebidas en el navegador)"
+}

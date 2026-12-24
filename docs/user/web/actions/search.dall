@@ -1,0 +1,26 @@
+selfdoc::user::web::action search {
+  _nid: n_3da5df11adf04289e33c6e6773d8bea0
+  _hash: h1_5764f75a6f4e78ed37e9c22a38cace1b
+  _ack: h2_17a00304c4a9e0fbfa5f0095c12f49c1
+  description: ```
+Abre la paleta Go to node or view para buscar por ID, título, texto, tipo, carpeta, archivo o nombre de vista y saltar con el teclado.
+```
+  effect: ```
+Flechas arriba y abajo cambian la selección y Enter navega al resultado elegido y cierra la paleta. Los resultados de nodo llevan a `#/n/<ID>`; los de vista a `#/view/<vista>`.
+```
+  failure: ```
+Si no hay coincidencias muestra `Nothing matches`; Escape o un clic fuera cierran el diálogo sin cambiar de sitio.
+```
+  input: ```
+Consulta de texto; sin consulta se muestran los destinos recientes en memoria. La lista incluye estructuras, nodos coincidentes y vistas.
+```
+  shortcuts: "⌘K"
+  shortcuts: "Ctrl+K"
+  shortcuts: "ArrowUp"
+  shortcuts: "ArrowDown"
+  shortcuts: "Enter"
+  shortcuts: "Escape"
+  title: "Buscar y saltar con la paleta"
+  trigger: "Clic en Go to node or view o atajo de teclado."
+  where: "Barra superior y diálogo modal de la paleta."
+}

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { edgeColor } from "../lib/colors";
-  import { edgeLabel } from "../lib/graph";
-  import type { GraphView } from "../lib/workspace";
+  import { edgeColor } from "../lib/presentation/colors";
+  import { edgeLabel } from "../lib/model/graph";
+  import type { GraphView } from "../lib/exploration/workspace";
   import KindTag from "./KindTag.svelte";
 
   let { model, view }: { model: Model; view: GraphView } = $props();

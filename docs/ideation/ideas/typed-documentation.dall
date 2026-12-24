@@ -1,0 +1,13 @@
+selfdoc::ideation::idea typed-documentation {
+  _nid: n_fbea311e1e4aec23076035985a3e89ac
+  _hash: h1_4b7650b26d6befab116b963bfa061b1b
+  _ack: h2_5be95cc7ff2495984aed50d5ba21be05
+  description: ```
+La intención, los requisitos, las decisiones, los procesos, los diagramas y las fuentes se modelan como nodos y relaciones tipadas con identidad estable, perfil declarativo en `.dall` y referencias internas validadas. La potencia está en el sistema de tipos del perfil, no en sintaxis especiales por dominio.
+```
+  rationale: ```
+La prosa libre no elimina la ambigüedad ni permite consultas confiables. Un esquema cerrado y relaciones con rol, destino y cardinalidad hacen que el grafo sea navegable y verificable por máquinas.
+```
+  status: accepted
+  title: "Documentación como datos tipados y consultables"
+}

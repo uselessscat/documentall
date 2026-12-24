@@ -1,0 +1,17 @@
+selfdoc::user::web::action acknowledge {
+  _nid: n_78f7bb4c79395cc74aa355c620522b44
+  _hash: h1_44950e24cf8a0800a8dc1e8c4257588f
+  _ack: h2_1e5993dc5b95e2877a0a24ec5d3961b7
+  description: ```
+Registra un `_ack` explícito con el `subtree_hash` actual del nodo después de revisar su contenido y dependencias.
+```
+  effect: ```
+Previsualiza la operación `ack` con el hash leído; al confirmar escribe el ack solo si ese hash coincide con el actual. El visor nunca ackea automáticamente después de editar ni hace commits.
+```
+  failure: ```
+Si el nodo cambió después de la lectura, el motor responde con desajuste de hash y hay que releer antes de reconocer; el diálogo permite cargar la versión actual y reintentar.
+```
+  title: "Reconocer nodo leído"
+  trigger: "Clic en Acknowledge as read en la tarjeta de un nodo con ack ausente u obsoleto."
+  where: "Barra de acciones de la tarjeta en modo edición."
+}

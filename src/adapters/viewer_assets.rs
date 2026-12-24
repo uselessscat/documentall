@@ -1,16 +1,35 @@
 //! Viewer build embedded in the binary.
 //!
 //! `viewer/dist` is committed, so neither `cargo build` nor the runtime needs
-//! Node. `offline.html` is the single-file variant used by `export --html`.
+//! Node. `export --html` writes a folder with the same HTML, JS and CSS as
+//! `dall view`, plus a `data.js` file and the declared assets.
 
 pub const INDEX_HTML: &str = include_str!("../../viewer/dist/index.html");
 pub const APP_JS: &str = include_str!("../../viewer/dist/app.js");
 pub const APP_CSS: &str = include_str!("../../viewer/dist/app.css");
-pub const OFFLINE_HTML: &str = include_str!("../../viewer/dist/offline.html");
 
-/// Slots of `offline.html` replaced with inline data.
-pub const EXPORT_SLOT: &str = "__DALL_EXPORT__";
-pub const ASSETS_SLOT: &str = "__DALL_ASSETS__";
+/// HTML entry point of a static export. Scripts are classic (not modules) so
+/// the folder opens directly from `file://`, where module scripts are blocked.
+pub const EXPORT_HTML: &str = r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' data: file:; worker-src blob:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./app.css" />
+    <title>documentall</title>
+    <script defer src="./data.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
+"#;
 
 /// Served viewer files as `(path, media type, content)`.
 pub fn served_file(path: &str) -> Option<(&'static str, &'static str)> {
@@ -20,10 +39,4 @@ pub fn served_file(path: &str) -> Option<(&'static str, &'static str)> {
         "/app.css" => Some(("text/css; charset=utf-8", APP_CSS)),
         _ => None,
     }
-}
-
-/// Escape JSON for a non-executable inline `<script>`: `<` only occurs inside
-/// JSON strings, where `\u003c` is equivalent and cannot close the element.
-pub fn escape_inline_json(json: &str) -> String {
-    json.replace('<', "\\u003c")
 }

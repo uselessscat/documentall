@@ -1,0 +1,45 @@
+selfdoc::ideation::tool nuclino {
+  _nid: n_7c2ba35307ca5a0fb8b10e51d9ac311d
+  _hash: h1_abc01d2df26ffd13b03eb5fdd2cc4504
+  adopt: ```
+## Qué robar
+- **Una colección, muchas vistas**: lista, tabla, tablero y grafo sobre el mismo conjunto; en `documentall` son proyecciones del export.
+- **El grafo como una vista más**, no como la única interfaz ni como pantalla inicial obligatoria.
+- **Colecciones anidadas** para agrupar por ámbito sin duplicar ítems; el equivalente son las vistas filtradas por scope/tipo.
+- **Tarjeta de ítem** como unidad de lectura con campos visibles y enlaces.
+- **Tabla con columnas según propiedades**: encaja con el esquema del perfil y la tabla derivada.
+```
+  avoid: ```
+## Qué evitar
+- **SaaS y base de datos propietaria**: sin `.dall` en Git, sin diff revisable y sin operaciones semánticas controladas por Rust.
+- **Colaboración en tiempo real**: no se necesita CRDT ni presencia; Git y la revisión por diff cubren el flujo.
+- **Enlaces sin tipo**: el grafo de Nuclino no expone campo, rol ni inversa validada.
+- **Permisos y flujos de la app**: el control de acceso local es el sistema de archivos/Git, no un ACL de servicio.
+- **Dependencia de red**: contradice el requisito offline-first del visor.
+```
+  description: ```
+Wiki y base de conocimiento colaborativa SaaS. Organiza el contenido en **workspaces**, **collections** (anidables) e **items** (documentos), y ofrece varias vistas sobre la misma colección: lista, tablero, tabla y grafo. Es un producto cerrado con colaboración en tiempo real, permisos y búsqueda.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: interfaz SaaS sin CLI estructurada ni acceso al modelo. |
+| Git-diff-first | Baja: almacén propietario; no hay texto fuente versionado revisable. |
+| Trazabilidad dura | Baja: relaciones sin validación de tipos/roles ni cobertura. |
+| Cercanía | Media como **referente de UX**: vistas múltiples y grafo como vista. |
+
+**Conclusión:** usar Nuclino como referencia de “misma colección, vistas distintas” (lista/tabla/tablero/grafo) y de la tarjeta de ítem. No adoptar el SaaS ni el modelo de enlaces; `documentall` deriva esas vistas del export y mantiene Git como fuente.
+```
+  mechanics: ```
+## Mecánica
+- Espacios de trabajo → colecciones anidadas → ítems con contenido enriquecido y propiedades.
+- La misma colección se ve como **lista**, **tablero** (kanban), **tabla** (filas = ítems, columnas = campos) o **grafo** (relaciones entre ítems/temas).
+- Edición colaborativa, comentarios, tareas, adjuntos y permisos por workspace.
+- El grafo muestra relaciones entre ítems; las vistas son proyecciones de la colección, no copias.
+```
+  sources: "https://www.nuclino.com/product"
+  sources: "https://help.nuclino.com/d81c3c05-getting-started"
+  sources: "https://help.nuclino.com/2fbd8fa9-what-are-views"
+  sources: "https://help.nuclino.com/6517de6b-use-the-board-view"
+  title: "Nuclino"
+}

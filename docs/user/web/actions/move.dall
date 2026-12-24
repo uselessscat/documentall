@@ -1,0 +1,20 @@
+selfdoc::user::web::action move {
+  _nid: n_e134601f158919350e19795715f4d60c
+  _hash: h1_b3b4f9faa0e092f72b5c060cf9bb9c98
+  _ack: h2_9a03967e7c23281fa2307158141845ec
+  description: ```
+Cambia el padre o la posición de un nodo hijo conservando su identidad y su `_nid`.
+```
+  effect: ```
+Envía la operación `move` al motor; la vista previa muestra el nuevo orden y la confirmación aplica el cambio atómicamente.
+```
+  failure: ```
+Se rechazan padres que no aceptan el tipo, movimientos dentro de un descendiente o destinos que formarían ciclos; el botón de previsualización permanece deshabilitado mientras el destino no sea válido.
+```
+  input: ```
+Nuevo padre que acepte el tipo del nodo y posición First, Last o después de un hermano concreto.
+```
+  title: "Mover nodo hijo"
+  trigger: "Clic en Move en la barra de acciones de la tarjeta."
+  where: "Panel de movimiento de la tarjeta."
+}

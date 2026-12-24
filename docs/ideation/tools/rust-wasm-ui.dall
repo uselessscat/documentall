@@ -1,0 +1,45 @@
+selfdoc::ideation::tool rust-wasm-ui {
+  _nid: n_5ef6322f90e0b29f364835a1be4344cc
+  _hash: h1_2c880711d25b3ec389840c50f384939e
+  adopt: ```
+## Qué robar
+- **Tipos compartidos en Rust** entre export y UI si se quiere una sola definición de structs (aunque el contrato JSONL ya es la interfaz).
+- **Leptos** como opción más liviana si existiera un requisito duro de “cero JS/TS”.
+- **Build a un asset estático** embebible en el binario, igual que el SPA JS.
+```
+  avoid: ```
+## Qué evitar
+- **Añadir target WASM y toolchain extra** por un visor opcional: compilación más lenta y más superficie de build.
+- **Pagar el costo de WASM sin eliminar JS**: el grafo tipado igual necesita Sigma/Cytoscape o un renderer propio; el DOM y las tablas accesibles también son más trabajo.
+- **Duplicar lógica de dominio en el cliente**: validaciones y reglas viven en Rust nativo; el visor solo consume el export.
+- **Ecosistema más chico** para componentes de tabla/grafo/formularios y pruebas visuales.
+- **Depender de WASM para `file://`**: requiere inline del wasm/glue y cuidado con CSP; no simplifica el HTML offline.
+```
+  description: ```
+Frameworks de UI escritos en Rust que compilan a **WebAssembly** y se montan en el navegador: **Leptos** (reactividad fina, SSR/CSR), **Dioxus** (DOM virtual + signals, multiplataforma web/desktop/mobile), **Yew** (DOM virtual, estilo React) y **Sycamore** (reactividad fina). Alternativa “todo Rust” para el visor.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | No aplica: el visor no cambia CLI/JSON/MCP. |
+| Git-diff-first | No aplica: artefacto derivado. |
+| Trazabilidad dura | No aplica: capa de presentación. |
+| Cercanía | Media como **alternativa de implementación**; baja como stack recomendado. |
+
+**Conclusión:** no usar como stack por defecto. Svelte + TS + Vite entrega menos bytes, mejor ecosistema de grafo/formularios y un build más simple sin target WASM; el núcleo ya está en Rust y el visor es un consumidor opcional. Leptos queda como plan B si se exige que toda la UI sea Rust.
+```
+  mechanics: ```
+## Mecánica
+- Componentes Rust → WASM + glue JS (wasm-bindgen); build con `trunk`/`dx` y toolchain `wasm32-unknown-unknown`.
+- Render CSR (hidratar/crear DOM en el cliente) o SSR con hidratación; primer pintado limitado por descargar y compilar WASM.
+- Tamaños de 2026 según harness: aplicaciones mínimas rondan ~79 KiB gz (Leptos), ~194 KiB gz (Dioxus) y ~78–400 KiB (Yew), con variaciones por fuente y features; el runtime base ronda decenas a cientos de KiB.
+- Para dibujar el grafo siguen haciendo falta librerías JS (Sigma/Cytoscape) vía interop, o renderer GPU propio (wgpu/egui web) mucho más costoso.
+```
+  sources: "https://leptos.dev/"
+  sources: "https://dioxuslabs.com/"
+  sources: "https://yew.rs/"
+  sources: "https://sycamore.dev/"
+  sources: "https://www.webassembly-wasm.com/production-wasm-workloads-and-deployment/full-stack-frameworks-with-wasm/comparing-yew-leptos-and-dioxus"
+  sources: "https://github.com/olevatorr/Hozu/blob/main/docs/benchmarks/0001-frameworks.md"
+  title: "Leptos, Dioxus, Yew y Sycamore (UI en Rust/WASM)"
+}

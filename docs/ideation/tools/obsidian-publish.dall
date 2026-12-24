@@ -1,0 +1,46 @@
+selfdoc::ideation::tool obsidian-publish {
+  _nid: n_19c30b80919c5d43cc4c62f2716ea9de
+  _hash: h1_ed03392bbed685ecc7547991f30b42d3
+  adopt: ```
+## Qué robar
+- **Paneles apilados**: abrir referencias en columnas apiladas mantiene el contexto de lectura; encaja con tarjetas y backlinks.
+- **Previews al hover** de nodos referenciados y backlinks por página.
+- **Grafo local/global** como complemento de la navegación, no como pantalla principal.
+- **JSON Canvas como formato de tabla**: idea de una vista de disposición separada del modelo; útil si en el futuro se quieren tableros derivados, sin convertirlos en fuente de verdad.
+- **Atajo de comandos y búsqueda rápida** en una app densa de conocimiento.
+```
+  avoid: ```
+## Qué evitar
+- **App/DB como fuente**: edición y publicación dependen de una app propietaria y de un servicio pago; no hay contrato de export versionado del grafo.
+- **Markdown libre sin esquema canónico**: sin tipos, campos obligatorios, cardinalidad, cobertura ni anti-rot.
+- **Canvas como verdad**: un tablero manual no se revalida con el modelo; si se usa, debe ser una vista derivada o un asset identificado.
+- **Grafo de enlaces sin semántica**: no distingue contención de referencia ni roles.
+- **Dependencia de plugins**: el visor de `documentall` no debe necesitar un ecosistema externo para operar offline.
+```
+  description: ```
+Obsidian es una app local de notas en Markdown con backlinks, vista de grafo y Canvas. Obsidian Publish es su servicio pago de publicación web: previews al hover, grafo, páginas apiladas y backlinks. La app es cerrada; Publish es un servicio alojado, no un export estático autocontenido.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Baja: sin CLI estructurada del modelo; Publish es web y de terceros. |
+| Git-diff-first | Media-baja: Markdown local en Git es posible, pero Publish no publica el modelo tipado. |
+| Trazabilidad dura | Baja: enlaces y backlinks sin roles, cobertura ni hashes. |
+| Cercanía | Media como **referente de UX** (paneles apilados, previews, grafo local). |
+
+**Conclusión:** tomar la ergonomía de navegación de Obsidian/Publish (previews, backlinks, paneles apilados, grafo) y la idea de Canvas como vista separada; no la app, el formato ni el servicio. `documentall` mantiene `.dall` + Git como fuente y un visor derivado offline.
+```
+  mechanics: ```
+## Mecánica
+- Vault de archivos Markdown con enlaces `[[...]]`; backlinks y vista de grafo se derivan de los enlaces.
+- **Canvas**: tablero visual guardado como archivo `.canvas` con el formato abierto JSON Canvas; tarjetas y aristas editables separadas de las notas.
+- **Publish**: sincroniza el vault a un sitio alojado con previews popover, vista de grafo, backlinks y paneles apilados horizontalmente.
+- Plugins y temas amplían búsqueda, grafo y publicación, pero dependen de la app y su ecosistema.
+```
+  sources: "https://publish.obsidian.md"
+  sources: "https://obsidian.md/"
+  sources: "https://jsoncanvas.org/"
+  sources: "https://www.howtogeek.com/obsidian-canvas-is-the-most-powerful-thinking-tool-that-youre-probably-not-using"
+  sources: "https://novairo.jp/obsidian-graph-canvas"
+  title: "Obsidian Publish (Obsidian y Canvas)"
+}

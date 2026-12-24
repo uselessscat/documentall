@@ -1,0 +1,49 @@
+selfdoc::ideation::tool operations-runbooks {
+  _nid: n_44a21ac033525f2dd77ebac6d4bc19b5
+  _hash: h1_3b5f80de9db444ba7327d329901ffc77
+  _ack: h2_a78607aee435a816ebb094eb64a9761e
+  adopt: ```
+## Qué robar
+- **Operación como datos verificables:** nodos con dueño, estado, fecha de última verificación y, si aplica, fingerprint; un runbook ensayado (game day) o derivado de IaC.
+- **Postmortem con acciones con dueño y revisión:** el análogo operativo del AC con test: sin acción revisada, no está cerrado.
+- **Policy as code es el mismo patrón de `documentall`:** reglas como dato + ejecución automática + bloqueo; confirma que "reglas en el repo y gate en CI" es la arquitectura ganadora en múltiples dominios.
+- **Derivar de IaC:** topología, endpoints y permisos se derivan del código de infraestructura; no se escriben a mano.
+- **Estado efímero marcado:** un runbook con URLs/hosts/credenciales debe llevar fecha y última verificación; si no, es peligroso (ver críticas).
+- **Runbook trazable:** un perfil puede declarar dueño, precondiciones, entorno, caducidad y evidencia de ensayo.
+```
+  avoid: ```
+## Críticas y fracasos
+- **Runbooks dependen de estado efímero:** URLs, hosts, credenciales; un runbook viejo es peor que nada ([Doc Holiday](https://doc.holiday/blog/keep-runbooks-up-to-date-after-incident)).
+- **Postmortems sin acciones:** acciones sin dueño, sin plazo o sin seguimiento; "teatro corporativo" (opinión sin respaldo empírico hallado en la historia).
+- **Operación sin ensayo:** procedimientos escritos que nunca se probaron fallan en el incidente; el game day/chaoS prueba el runbook.
+- **IaC drift:** si se edita a mano la infraestructura, el código tampoco es verdad; el estado real es el proveedor. La documentación operativa tiene un componente que no vive en Git.
+- **Policy as code como burocracia:** reglas que nadie entiende ni mide se vuelven checkboxes; el valor está en el enforcement automático y en reglas chicas.
+- **Caducidad operativa:** el criterio de revisión exige procedencia y una comprobación vigente del procedimiento.
+```
+  description: ```
+Documentación del estado operativo y de cómo actuar cuando algo cambia: **runbooks** (procedimientos de operación, diagnóstico y recuperación), **postmortems** / incident reviews, **infraestructura como código** (Terraform, Pulumi, CloudFormation, manifiestos Kubernetes) y **policy as code** (OPA/Rego, Sentinel, Kyverno). El plan incluye guías y runbooks como vistas o nodos de un perfil.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: texto y reglas; el agente puede consultar procedimiento por ID. |
+| Git-diff-first | Alta: runbooks, postmortems y policies son texto versionado. |
+| Trazabilidad dura | Media: links a servicios/incidentes si se modelan; el estado real está fuera de Git. |
+| Cercanía | Alta para guías verificables y observaciones con procedencia. |
+
+**Conclusión:** modelar runbooks y postmortems como nodos con dueño, fecha de verificación y vínculo a servicios/assets, y derivar de IaC lo derivable. La lección transversal es la misma: sin ensayo o gate, la documentación operativa se pudre más rápido que cualquier otra porque el estado cambia todos los días.
+```
+  mechanics: ```
+## Mecánica
+- **Runbook:** pasos para operar, diagnosticar y recuperar un servicio: comandos, dashboards, hosts, URLs, escalado, rollback; a veces embebido en alertas o en la herramienta de on-call.
+- **Postmortem / incident review:** timeline, impacto, causa raíz, acciones correctivas con dueño y plazo; revisión obligatoria ("un postmortem no revisado es como si nunca hubiera existido", [SRE workbook](https://sre.google/workbook/postmortem-culture/)), cultura blameless.
+- **IaC:** la infraestructura se describe en código versionado y aplicable; el estado real es lo que existe en el proveedor. Docs derivadas (topología, endpoints) vs descripción manual.
+- **Policy as code:** reglas versionadas y ejecutadas automáticamente en CI (Terraform plan) o admission control (Kubernetes); violación = build/deploy bloqueado.
+- **Incident reviews y acciones:** seguimiento de acciones hasta cierre; sin dueño ni fecha, no cuenta.
+```
+  sources: "https://sre.google/workbook/postmortem-culture/"
+  sources: "https://doc.holiday/blog/keep-runbooks-up-to-date-after-incident"
+  sources: "https://www.openpolicyagent.org/docs/latest/"
+  sources: "https://kyverno.io/docs/"
+  title: "Operación: runbooks, postmortems, IaC y policy as code"
+}

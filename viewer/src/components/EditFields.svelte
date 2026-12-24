@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { fieldOps, missingRequired, type DraftValue } from "../lib/edit";
+  import { fieldOps, missingRequired, type DraftValue } from "../lib/editing/draft";
   import type { NodeForm as Form } from "../lib/editing/editor.svelte";
   import NodeForm from "./NodeForm.svelte";
 

@@ -1,0 +1,20 @@
+selfdoc::user::web::action create {
+  _nid: n_c75cd9772811c2193fd9248f7b5cbde0
+  _hash: h1_0df76c21a175283f1b3965857bdca8d2
+  _ack: h2_3062c37befcaaa37b5dc403b181a95c7
+  description: ```
+Crea un documento raíz o un hijo permitido con tipo, ID y campos iniciales; el motor genera `_nid` y `_hash` y nunca materializa `_ack` por su cuenta.
+```
+  effect: ```
+La previsualización muestra el alta y su diff; al confirmar se crea el nodo y su archivo si corresponde, se refresca el modelo y la vista navega al nuevo nodo.
+```
+  failure: ```
+ID inválido o duplicado, campos obligatorios vacíos, tipo no permitido o archivo inválido impiden previsualizar; el motor valida además el proyecto completo y rechaza la operación si algo no cuadra.
+```
+  input: ```
+Tipo permitido por el perfil (raíz sin tipo propietario o hijo aceptado por el padre), ID único, archivo relativo para un documento raíz o posición para un hijo, y campos obligatorios y opcionales.
+```
+  title: "Crear nodo"
+  trigger: "Clic en New document en Explore o Table, o Add child en la tarjeta."
+  where: "Formulario de creación en modo edición."
+}

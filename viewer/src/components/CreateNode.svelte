@@ -1,9 +1,10 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { kindLabel } from "../lib/bundle";
-  import { createOps, emptyValue, missingRequired } from "../lib/edit";
+  import { kindLabel } from "../lib/model/kinds";
+  import { createOps, emptyValue, missingRequired } from "../lib/editing/draft";
+  import { creatableKinds, idProblem } from "../lib/editing/placement";
   import { Creation } from "../lib/editing/editor.svelte";
-  import type { ModelNode } from "../lib/types";
+  import type { ModelNode } from "../lib/model/types";
   import NodeForm from "./NodeForm.svelte";
 
   /** With `parent` it creates a child; without it, a new document file. */
@@ -23,27 +24,14 @@
     onclose: () => void;
   } = $props();
 
-  const kinds = $derived.by(() => {
-    const types = model.profile.types;
-    if (!parent) return Object.keys(types).filter((kind) => !types[kind]?.owner);
-    const allowed = types[parent.kind]?.children ?? [];
-    return allowed.includes("*") ? Object.keys(types) : allowed;
-  });
+  const kinds = $derived(creatableKinds(model.profile, parent));
   $effect(() => {
     if (!kinds.includes(creation.kind)) creation.kind = kinds[0] ?? "";
   });
 
   const type = $derived(model.profile.types[creation.kind]);
   const id = $derived(creation.id);
-  const idError = $derived(
-    id === ""
-      ? "An ID is required"
-      : !/^[A-Za-z0-9.-][A-Za-z0-9_.-]*$/.test(id)
-        ? "Use letters, digits, dots, dashes and underscores"
-        : model.byId.has(id)
-          ? `${id} already exists`
-          : "",
-  );
+  const idError = $derived(idProblem(model, id));
   const missing = $derived(type ? missingRequired(type, creation.draft) : []);
   const ready = $derived(type && !idError && missing.length === 0 && (parent ? !lost : creation.file));
 

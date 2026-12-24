@@ -1,0 +1,65 @@
+selfdoc::ideation::tool doorstop {
+  _nid: n_ac4caa0c45b3cd85b3305064e0267fe4
+  _hash: h1_e3e2a8badeddd789fda1f1b55d1c18bd
+  _ack: h2_b01a0f00c4a5458f9cab74e65db679cc
+  adopt: ```
+## Qué robar
+- **Un ítem por archivo, nombrado por ID**: base del layout de documentall y de los diffs limpios.
+- **Fingerprint del destino en el link + `reviewed` del ítem**: la idea exacta para `W-LINK-SUSPECT` y `specs review`. Sin esto no hay anti-pudrición.
+- **`review` / `clear` separados**: revisar el ítem y limpiar links sospechosos son actos explícitos y distintos.
+- **`--error-all` como gate**: el mismo comando valida para humanos (warnings) y para CI (errores). Documentall lo replica con `--strict` y exit code.
+- **`references` a archivos de evidencia**: link desde el AC/requisito al test o archivo que lo verifica; base para `W-EVIDENCE-SUSPECT` (hash del archivo referenciado).
+- **Validación de ciclos y huérfanos** en el grafo de links.
+- **Hooks de validación** para reglas de proyecto sin tocar el core.
+```
+  avoid: ```
+## Qué evitar
+- **Solo árbol de documentos**: el modelo de links es padre-hijo por documentos; no hay relaciones arbitrarias tipadas con rol ni cardinalidad.
+- **Sin schema fuerte**: atributos extendidos sin tipos ni constraints; la validación contra plantillas queda en manos de terceros.
+- **Review que escribe al validar**: correr `doorstop` sin `--no-reformat` puede sellar fingerprints y "revisar" ítems sin que nadie los mirara. En documentall `validate` nunca escribe; `review` es un comando aparte.
+- **Render pobre**: `publish` HTML es básico; no hay matriz ni búsqueda comparables. Documentall directamente no renderiza en v0.
+- **Policy embebida**: RTEMS reportó que la herramienta "contiene demasiada policy" y no está pensada como librería; documentall debería exponer el core como librería Rust además del binario.
+- **YAML/Markdown**: YAML tiene ambigüedades (indentación, escalares) y Markdown no es estricto; documentall usa formato propio.
+- **Referencias a archivos con dot-dirs**: limitación arbitraria que conviene no heredar.
+
+## Evidencia y críticas (historia)
+- **El costo inhibe la trazabilidad madura:** Ruiz et al. (2023) (55 encuestados, 14 entrevistas) muestran que la trazabilidad se hace principalmente de forma manual, que el costo la inhibe aunque se crea que los beneficios superan los costos, y que la automatización no reemplaza al humano ([Req. Eng.](https://link.springer.com/article/10.1007/s00766-023-00408-9)).
+- **Navegable sirve; planilla no:** Mäder & Egyed (2015), con >50 sujetos en mantenimiento, midieron efecto positivo de un navegador de trazabilidad simple en desempeño, calidad y flujo ([EMSE](https://link.springer.com/article/10.1007/s10664-014-9314-z)). El modelo de links por ID de Doorstop es ese caso; la matriz exportada no.
+- **"Traceability benefit problem"** (Arkley & Riddle 2005, citado en Ruiz): sin beneficio tangible la trazabilidad se percibe como overhead. El gate `--error-all` es el beneficio operativo que falta en la mayoría de las adopciones.
+- **"Teatro de trazabilidad":** la trazabilidad se vuelve teatro cuando se genera para una auditoría y no para decidir (links que solo consulta el auditor, tests "trazados" que no asertan nada). Sin un `trace --gaps` en CI, los fingerprints de Doorstop dependen de que alguien corra `review` (@compliance, @requirements-traceability).
+- **Falta cobertura y estados:** Doorstop no modela cobertura exigida por tipo ni máquina de estados; ver @compliance y @adr.
+```
+  description: ```
+Herramienta Python de gestión de requisitos git-native. Cada ítem es un archivo YAML (o Markdown) nombrado por su UID; los ítems se agrupan en documentos con prefijo y forman un árbol (DAG) de links padre-hijo. Su rasgo distintivo son los **fingerprints** de contenido y los **suspect links**.
+
+## Evaluación para documentall
+| Eje | Nota |
+|---|---|
+| Agent-first | Media: CLI simple, archivos por ID, JSON/YAML legibles; sin MCP ni salida JSON rica. |
+| Git-diff-first | Alta: un ítem por archivo, cambios localizados. |
+| Trazabilidad dura | Alta en propagación de cambios; media en integridad; sin cobertura por tipo. |
+| Cercanía | Alta: es la mayor fuente de ideas para fingerprints, revisión y gates. |
+
+**Conclusión:** es el modelo a copiar para **identidad por archivo + fingerprints + revisión**, no para el formato ni para el render.
+```
+  mechanics: ```
+## Mecánica
+- **Ítems**: archivo `UID.yml` (o `.md`) con atributos estándar `active`, `derived`, `header`, `level`, `normative`, `ref`, `references`, `reviewed`, `text`, `links`, más atributos extendidos.
+- **Documentos**: `.doorstop.yml` con prefijo, padre, configuración de ítems (`itemformat: yaml|markdown`), defaults y qué atributos extendidos entran en el fingerprint (`reviewed`).
+- **Links**: lista `links: [REQ001, REQ002]` o `links: [{REQ001: <fingerprint base64>}]`. El fingerprint del padre es SHA-256 (URL-safe base64) de UID + `text` + `ref` + UIDs de `links` (+ atributos configurados).
+- **`reviewed`**: fingerprint del ítem cuando se revisó por última vez. Si el contenido actual no coincide → "unreviewed changes".
+- **Suspect link**: si el fingerprint actual del padre no coincide con el guardado en el link → warning "suspect link".
+- **Comandos**: `doorstop add`, `doorstop link`, `doorstop review`, `doorstop clear`, `doorstop --error-all` (promueve warnings a errores), `doorstop --strict-child-check`, `doorstop --no-reformat`, `doorstop publish` (HTML básico).
+- **Validaciones**: UID inválido/duplicado, link a UID inexistente, link a ítem inactivo, texto vacío, ciclos, huérfanos, ítem normativo sin links, unreviewed, suspect, referencia externa inexistente. `references` apunta a archivos del repo (no resuelve paths con componentes que empiezan con punto).
+- **API de scripting**: hooks de validación custom en Python; `tree.indexed_child_lookup()` para eficiencia.
+```
+  sources: "https://link.springer.com/article/10.1007/s00766-023-00408-9"
+  sources: "https://link.springer.com/article/10.1007/s10664-014-9314-z"
+  sources: "https://doorstop.readthedocs.io/en/latest/cli/validation.html"
+  sources: "https://doorstop.readthedocs.io/en/latest/reference/item.html"
+  sources: "https://doorstop.readthedocs.io/en/latest/reference/document.html"
+  sources: "https://doorstop.readthedocs.io/en/latest/api/scripting.html"
+  sources: "https://docs.rtems.org/docs/6.3/eng/req/tooling.html"
+  sources: "https://github.com/WisewareOrg/WiseKiosk/blob/main/docs/decisions/0002-requirements-management-doorstop.md"
+  title: "Doorstop"
+}
