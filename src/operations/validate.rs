@@ -1,16 +1,17 @@
 //! Project loading and model validation.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::adapters::clock::validate_date_literal;
 use crate::adapters::workspace::{asset_exists_under_root, read_under_root, resolve_under_root};
+use crate::domain::evidence::{parse_link, EvidenceStatus, StrategyKind};
 use crate::domain::identity::{
     is_reserved_field, is_valid_flag, is_valid_hash, is_valid_nid, is_valid_subtree_hash,
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
-    RESERVED_NID,
+    RESERVED_NID, RESERVED_TEST,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType, STD_SOURCE_TYPE};
@@ -286,6 +287,19 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
         }
     }
 
+    if let Some(start) = project.config.start.as_deref() {
+        if !first_by_id.contains_key(start) {
+            diagnostics.push(Diagnostic::error(
+                "E-PROFILE-INVALID",
+                format!(
+                    "{} declares 'start' document '{start}', which does not exist",
+                    project.config_path
+                ),
+                project.config_path.as_str(),
+            ));
+        }
+    }
+
     let mut seen_nids: HashMap<String, String> = HashMap::new();
 
     scan_unresolved_mentions(&nodes, &first_by_id, &file_texts, &mut diagnostics);
@@ -522,8 +536,106 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
         }
     }
 
+    check_tests(project, &nodes, &file_texts, &mut diagnostics);
+
     sort_diagnostics(&mut diagnostics);
     diagnostics
+}
+
+/// Every test needs a document that links it, and every `_test` its evidence.
+/// A malformed link is an error; the state of the evidence is a warning, like
+/// acknowledgements: code changes and runs never prevent reading or editing
+/// the documents, and `--strict` is the gate.
+fn check_tests(
+    project: &LoadedProject,
+    nodes: &[&Node],
+    file_texts: &HashMap<String, &str>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let mut linked: BTreeSet<(String, String)> = BTreeSet::new();
+    for node in nodes {
+        let mut push = |field: &Field, code: &str, severity: Severity, message: String| {
+            diagnostics.push(
+                make_diag(file_texts, &node.file, value_span(field), code, severity, message)
+                    .on_node(node.id.clone())
+                    .on_field(RESERVED_TEST),
+            );
+        };
+        let declared = project.profile.types.get(&node.kind).map_or(&[][..], |def| &def.tests);
+        let mut fields: BTreeMap<(&str, &str), &Field> = BTreeMap::new();
+        for field in node.fields.iter().filter(|field| field.key == RESERVED_TEST) {
+            let link = match &field.value {
+                Value::String { value } => parse_link(value, declared),
+                _ => Err("expected a quoted string".to_string()),
+            };
+            match link {
+                Err(reason) => push(
+                    field,
+                    "E-TEST-INVALID",
+                    Severity::Error,
+                    format!("Invalid '_test' in '{}': {reason}", node.id),
+                ),
+                Ok(link) if fields.contains_key(&link) => push(
+                    field,
+                    "E-FIELD-DUPLICATE",
+                    Severity::Error,
+                    format!("Node '{}' repeats '_test' {}:{}", node.id, link.0, link.1),
+                ),
+                Ok(link) => {
+                    let url = project.tests.get(link.0).is_some_and(|known| known.config.kind == StrategyKind::Url);
+                    if url && !link.1.starts_with("https://") && !link.1.starts_with("http://") {
+                        push(
+                            field,
+                            "E-TEST-INVALID",
+                            Severity::Error,
+                            format!("Invalid '_test' in '{}': '{}' is not a URL", node.id, link.1),
+                        );
+                    }
+                    fields.insert(link, field);
+                }
+            }
+        }
+        for found in project.evidence(node) {
+            if found.kind == StrategyKind::Code {
+                linked.insert((found.strategy.clone(), found.target.clone()));
+            }
+            let code = match found.status {
+                EvidenceStatus::Found
+                | EvidenceStatus::Passed
+                | EvidenceStatus::Covered
+                | EvidenceStatus::Unchecked => continue,
+                EvidenceStatus::NotFound => "W-TEST-NOT-FOUND",
+                EvidenceStatus::Failed => "W-TEST-FAILED",
+                EvidenceStatus::NoResult => "W-TEST-NO-RESULT",
+                EvidenceStatus::LowCoverage => "W-TEST-COVERAGE",
+            };
+            if let Some(field) = fields.get(&(found.strategy.as_str(), found.target.as_str())) {
+                let state = found.status.label();
+                let link = format!("{}:{}", found.strategy, found.target);
+                let message = format!("'{link}' of '{}': {state} ({})", node.id, found.detail);
+                push(field, code, Severity::Warning, message);
+            }
+        }
+    }
+    let warning = |code: &str, message: String, file: &str| Diagnostic {
+        severity: Severity::Warning,
+        ..Diagnostic::error(code, message, file)
+    };
+    for (name, strategy) in &project.tests {
+        for (path, reason) in &strategy.broken {
+            let message = format!("[tests.{name}] cannot read this report: {reason}");
+            diagnostics.push(warning("W-TEST-REPORT", message, path));
+        }
+        for (id, case) in &strategy.code.cases {
+            if linked.contains(&(name.clone(), id.clone())) {
+                continue;
+            }
+            let message = format!(
+                "No document links the test '{id}': read the one that describes this behavior, or create it, and add it to its _test (strategy {name})"
+            );
+            diagnostics.push(warning("W-TEST-UNLINKED", message, &case.file).at_line_col(case.line, 1));
+        }
+    }
 }
 
 fn scalar_reserved_text(field: &Field) -> Option<&str> {
@@ -549,7 +661,7 @@ fn validate_node_identity(
                     "E-RESERVED-NAME",
                     Severity::Error,
                     format!(
-                        "Reserved field name '{}' is invalid (only _nid, _hash, _ack and _flag are reserved)",
+                        "Reserved field name '{}' is invalid (only _nid, _hash, _ack, _flag and _test are reserved)",
                         field.key
                     ),
                 )
@@ -839,6 +951,7 @@ fn check_acknowledgements(
             AckStatus::Ok => {}
             AckStatus::Missing => {
                 let reason = match (entry.children, entry.incoming.len()) {
+                    (0, 0) => "it links tests".to_string(),
                     (0, count) => format!("it is the target of {count} incoming reference(s)"),
                     (children, 0) => format!("it has {children} child(ren)"),
                     (children, count) => {

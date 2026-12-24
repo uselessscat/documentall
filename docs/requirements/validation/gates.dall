@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-gates {
   _nid: n_f036ebea0b679f1e0719e11203c54148
   _hash: h1_a401f614cffd4d3164ca59d3dc33aaad
-  _ack: h2_8b9b6a90bfbbff24d737659e0af18a89
+  _ack: h2_4b531bcb5b41f8adef7987374a1a757f
   category: nonfunctional
   derives_from: @verifiable-gates
   derives_from: @local-binary
@@ -9,6 +9,7 @@ selfdoc::requirements::requirement val-gates {
 Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation, acknowledgement, and source warnings to errors in `check`, `trace`, `sources`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}` with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
 ```
   priority: must
+  relates: @id-anti-rot as relates_to
   status: approved
   title: "Verifiable gates and deterministic output"
   verification: test
@@ -16,6 +17,9 @@ Document verification is expressed in commands with stable exit codes: 0 success
   selfdoc::requirements::ac val-gates-1 {
     _nid: n_d7d5eab128520ef43093a3d5490ea98c
     _hash: h1_ed4a2077eea7e3441a365a0451d4b441
+    _test: "tests/cli/commands.rs::check_paths_scopes_summary_and_validates_paths"
+    _test: "tests/cli/commands.rs::load_errors_exit_with_usage_io_code"
+    _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
     description: ```
 Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O error, and operations respect those contracts.
 ```
@@ -25,6 +29,7 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
   selfdoc::requirements::ac val-gates-2 {
     _nid: n_fa947dba6ad3a4999e79634f239cb40f
     _hash: h1_94129876443a50af14edf06dc7f1799e
+    _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     description: ```
 `--strict` turns all validation, source, and acknowledgement warnings into errors in `check`, `trace`, `sources`, `fmt`, and `apply`.
 ```
@@ -34,6 +39,7 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
   selfdoc::requirements::ac val-gates-3 {
     _nid: n_6761fbff94678fd9d285e5aab642bb42
     _hash: h1_3fc3d66c148222844bcec0d59ffba0f0
+    _test: "tests/cli/commands.rs::json_commands_always_emit_parseable_envelope_on_errors"
     description: ```
 With `--json`, stdout contains only the documented envelope and diagnostics include code, severity, file, span, line, column, node, field, and message.
 ```
@@ -43,6 +49,8 @@ With `--json`, stdout contains only the documented envelope and diagnostics incl
   selfdoc::requirements::ac val-gates-4 {
     _nid: n_7c369c4a0b8968cf37145f534ff7279c
     _hash: h1_4f1fee7e6c7210bd0964cee4913d5c5a
+    _test: "tests/cli/apply.rs::revision_and_expect_revision_guard_apply"
+    _test: "tests/project/validation.rs::definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions"
     description: ```
 The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile.
 ```

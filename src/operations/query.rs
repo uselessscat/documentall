@@ -78,6 +78,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
             "ack_status": entry.map(|entry| entry.status.label()),
             "needs_ack": entry.map(|entry| entry.needs_ack).unwrap_or(false),
             "flag": explicit_flag(node),
+            "tests": project.evidence(node),
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
@@ -557,6 +558,19 @@ pub fn context_for_as_of(
             label: format!("child {}", child.id),
             text,
         });
+    }
+
+    // The evidence and its state: code and files are part of what an `_ack` accepts,
+    // also those of the descendants.
+    let mut subtree = Vec::new();
+    node.walk(&mut subtree);
+    for owner in subtree {
+        for found in project.evidence(owner) {
+            items.push(ContextItem {
+                label: format!("test {}", found.target),
+                text: format!("test {} {}:{}: {} ({})\n", owner.id, found.strategy, found.target, found.status.label(), found.detail),
+            });
+        }
     }
 
     // Outgoing typed references.

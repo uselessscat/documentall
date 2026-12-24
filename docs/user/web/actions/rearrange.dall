@@ -1,7 +1,12 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _hash: h1_47314daa9fd387d168b1e03466f8680b
-  _ack: h2_a0da9549c2f6f407da4a8e2bd59347e6
+  _ack: h2_127249b613dbafe95e32aef45d7f13b8
+  _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
+  _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > draws linked stars without crossings or overlaps, always the same"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > gives large nodes the space they need"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > untangles what can be drawn flat"
   description: ```
 Lays out the visible boxes or graph nodes again with a design that reduces crossings.
 ```

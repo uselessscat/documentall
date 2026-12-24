@@ -23,9 +23,17 @@ test("a row opens its card at the side of the table", async ({ page, library }) 
   await page.goBack();
   await expect(card(page, "FR-07")).toBeVisible();
 
-  // Its prose is read over the table too.
+  // Its prose is read over the panel, and the table stays at hand.
   await card(page, "FR-07").getByRole("button", { name: "Expand statement" }).click();
   const reader = page.getByRole("dialog", { name: "FR-07: statement" });
+  await expect(reader).toBeVisible();
+  const [panel, covered] = await Promise.all([page.getByRole("region", { name: "Card" }).boundingBox(), reader.boundingBox()]);
+  expect(covered).toEqual(panel);
+  await row("OBL-07").getByRole("cell").last().click();
+  await expect(reader).toHaveCount(0);
+  await expect(card(page, "OBL-07")).toBeVisible();
+  await page.goBack();
+  await card(page, "FR-07").getByRole("button", { name: "Expand statement" }).click();
   await expect(reader).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(reader).toHaveCount(0);

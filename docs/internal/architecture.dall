@@ -1,7 +1,7 @@
 selfdoc::internal::architecture architecture {
   _nid: n_2cb325eda903227393deec75bf475ffa
   _hash: h1_73e394e8e187460fcbcf884229c1ece8
-  _ack: h2_b53cf972ac38aee12ad0fcc83921ae52
+  _ack: h2_ddbf058a053235b8a68b6e2128e9e4eb
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json!; typed DTOs per command have not yet been extracted to contract and query::schema_json duplicates the json! of contract::profile_schema_json to avoid making operations depend on contract.
 - operations::validate retains source analysis logic (including digest calculation) even though file reads and confinement are in adapters::workspace.
@@ -31,39 +31,39 @@ The module dependency graph is acyclic and separation uses concrete modules and 
 
   selfdoc::internal::module domain {
     _nid: n_7879ebe1f3f8a5d899b509e87ca848c7
-    _hash: h1_9c05ce83e2d11c286b89717a38d4ef3b
-    _ack: h2_0efa447da692fa3104fed6e16223ec21
+    _hash: h1_a6a3735462d25a781ee3eb3113400079
+    _ack: h2_dd6334f5668125e1ee659ce44b404d3f
     layer: domain
     path: "src/domain/"
     responsibility: ```
-Pure core of documentall, without I/O or CLI. It contains model (Span, Severity, Diagnostic, Node, Field, Value), identity (_nid/_hash explicit, documentall:hash:v2 preimage, documentall:subtree:v1 derived h2_, _ack and _flag helpers, format validation, CSPRNG generation and materialization), format (single canonical serializer from the model), profile (Profile/TypeDef/FieldDef/CoverageRule, minimal TOML config, _type/_field/_coverage meta-schemas, import resolution, composition and embedded stdlib in domain/stdlib) and syntax (logos lexer with :: token, strict parser with lossless rowan CST and exact spans). It does not import external layers, std::fs or serde_json; getrandom is used only to generate _nid.
+Pure core of documentall, without I/O or CLI. It contains model (Span, Severity, Diagnostic, Node, Field, Value), identity (_nid/_hash explicit, documentall:hash:v2 preimage, documentall:subtree:v1 derived h2_, _ack and _flag helpers, format validation, CSPRNG generation and materialization), format (single canonical serializer from the model), profile (Profile/TypeDef/FieldDef/CoverageRule, TOML config with the strategies of the tests, _type/_field/_coverage meta-schemas, import resolution, composition and embedded stdlib in domain/stdlib), evidence (strategies of `_test`: reading of JUnit and lcov and state of each target), testcode (finds the tests in Rust and in JavaScript or TypeScript and takes their digest, without parsing the rest) and syntax (logos lexer with :: token, strict parser with lossless rowan CST and exact spans). It does not import external layers, std::fs or serde_json; getrandom is used only to generate _nid.
 ```
     title: "Module domain"
   }
 
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_d377adddf13acd31a2fa841e1177ae74
-    _ack: h2_faa8d88ec49d9fa9b1c0ecf8b52fbeca
+    _hash: h1_999557efec2bc8b5dd147ea73d09dee5
+    _ack: h2_d3143c859c2321a44ef338090010d9c4
     dependencies: @domain
     dependencies: @adapters
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, coverage and sources), query (get/refs/impact/context/trace/sources/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed), ack (index of h2_ acknowledgements per node, mandatory status, ok/stale/missing state and atomic writing of _ack with configurable limit), export (deterministic documentall.export/v1 and inverse role table from stdlib), change (PlannedChange with exact bytes of a prepared change, preconditions and persistence) and fmt (canonical format plan for documents and definitions, diff and writing). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, coverage, sources and links to tests), query (get/refs/impact/context/trace/sources/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed), ack (index of h2_ acknowledgements per node, mandatory status, ok/stale/missing state and atomic writing of _ack with configurable limit), export (deterministic documentall.export/v1 and inverse role table from stdlib), change (PlannedChange with exact bytes of a prepared change, preconditions and persistence) and fmt (canonical format plan for documents and definitions, diff and writing). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }
 
   selfdoc::internal::module adapters {
     _nid: n_9d70dabb102abaceb80d0eec7137d31c
-    _hash: h1_3d23bde4ba0784184df88b39bc4a9862
-    _ack: h2_7116e19c5d22508d870c9f3c080461d6
+    _hash: h1_c69364e904a1990e375ddb6e35beb569
+    _ack: h2_fb8490cfe299bcedfe4e7d4a974b5ca0
     dependencies: @domain
     layer: adapters
     path: "src/adapters/"
     responsibility: ```
-Concrete output infrastructure. workspace (scanning all .dall without reserved folder, LoadedFile/LoadedProject, load_project/load_profile, classification by root kind, resolution of kinds and imports, path confinement and project_revision over documentall.toml plus definitions and documents), fs_store (atomic multi-file writing, backups/rollback, permissions, safe_relative and confinement of --ops/stdin), clock (YYYY-MM-DD validation, today_utc, civil_from_days and effective --as-of), http (loopback HTTP server with tiny_http: Host, body limit, security headers and browser opening) and viewer_assets (embedded viewer build with include_str! from viewer/dist).
+Concrete output infrastructure. workspace (scanning all .dall without reserved folder, LoadedFile/LoadedProject, load_project/load_profile, classification by root kind, resolution of kinds and imports, reading of the code, reports and files of the strategies, path confinement and project_revision over documentall.toml plus definitions, documents and the digest of each test), runner (programs of the `command` strategies, without a shell and with a time limit), fs_store (atomic multi-file writing, backups/rollback, permissions, safe_relative and confinement of --ops/stdin), clock (YYYY-MM-DD validation, today_utc, civil_from_days and effective --as-of), http (loopback HTTP server with tiny_http: Host, body limit, security headers and browser opening) and viewer_assets (embedded viewer build with include_str! from viewer/dist).
 ```
     title: "Module adapters"
   }
@@ -114,6 +114,10 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
   selfdoc::internal::module viewer {
     _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
     _hash: h1_674fab212d8bc95d71b0a939a7e941d4
+    _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has a rule for every folder"
+    _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has no import cycles, not even of types"
+    _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > only depends in the allowed direction"
+    _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > only imports files of src/lib"
     dependencies: @operations
     layer: viewer
     path: "viewer/"

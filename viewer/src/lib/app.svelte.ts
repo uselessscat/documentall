@@ -5,7 +5,7 @@ import { Editor } from "./editing/editor.svelte";
 import type { BoxKey } from "./exploration/explorer";
 import { Opened, Tracing } from "./exploration/opened.svelte";
 import { Navigator } from "./navigation/navigator.svelte";
-import { nodeHref, viewHref } from "./navigation/router";
+import { isDefaultAddress, nodeHref, viewHref } from "./navigation/router";
 import { changeWriter, fetchModel, fetchSession } from "./server/api";
 import { embeddedExport, takeToken } from "./server/page";
 import { LiveSession } from "./session/live.svelte";
@@ -40,6 +40,13 @@ class App {
 
   get model(): Model | null {
     return this.live.model;
+  }
+
+  /** Document where reading begins, when configured and present in the model. */
+  get startDocument(): string | null {
+    const model = this.model;
+    const id = model?.profile.start;
+    return id && model?.world.elements.has(id) ? id : null;
   }
 
   async start(): Promise<void> {
@@ -81,6 +88,13 @@ class App {
       // which may be folded or out of sight.
       const known = previous?.world.elements.has(route.id) || [...names.values()].includes(route.id);
       if (!known) this.openNode(route.id);
+    } else if (previous === null && isDefaultAddress(location.hash)) {
+      // A project can name the document where reading starts; a deep link wins.
+      const start = this.startDocument;
+      if (start) {
+        this.navigator.replace(nodeHref(start));
+        this.openNode(start);
+      }
     }
     // A draft shows on the card of its node.
     for (const id of back) if (world.elements.has(id)) this.explorer.visit(world, id);
@@ -155,7 +169,13 @@ class App {
 
   restart(): void {
     this.explorer.restart();
-    this.navigator.go(viewHref("explore"));
+    const start = this.startDocument;
+    if (start) {
+      this.navigator.replace(nodeHref(start));
+      this.openNode(start);
+    } else {
+      this.navigator.go(viewHref("explore"));
+    }
   }
 }
 

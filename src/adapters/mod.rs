@@ -4,5 +4,6 @@
 pub mod clock;
 pub mod fs_store;
 pub mod http;
+pub mod runner;
 pub mod viewer_assets;
 pub mod workspace;

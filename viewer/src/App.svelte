@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "./lib/app.svelte";
   import { NAVIGATION } from "./lib/navigation/menu";
-  import { viewHref } from "./lib/navigation/router";
+  import { nodeHref, viewHref } from "./lib/navigation/router";
   import ChangeDialog from "./components/ChangeDialog.svelte";
   import DiagnosticList from "./components/DiagnosticList.svelte";
   import HoverCard from "./components/HoverCard.svelte";
@@ -46,6 +46,9 @@
   {const { manifest } = $derived(model)}
   <header class="topbar">
     <a class="brand" href={viewHref("explore")}>{manifest.project}</a>
+    {#if app.startDocument}
+      <a class="start-link" href={nodeHref(app.startDocument)}>Start here</a>
+    {/if}
     <button class="search-button" onclick={() => (app.paletteOpen = true)}>
       Go to node or view <kbd>{isMac ? "⌘" : "Ctrl"} K</kbd>
     </button>

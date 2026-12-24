@@ -14,8 +14,10 @@ use documentall::validate::{load_project, validate_project};
 
 fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
+        tests: Default::default(),
         name: name.to_string(),
         ack_limit: None,
+        start: None,
     }
 }
 
@@ -457,12 +459,17 @@ fn project_configuration_is_minimal_toml() {
     let with_ack = parse_config("documentall.toml", "name = \"p\"\nack_limit = 12\n").unwrap();
     assert_eq!(with_ack.ack_limit, Some(12));
 
+    let with_start =
+        parse_config("documentall.toml", "name = \"p\"\nstart = \"INDEX\"\n").unwrap();
+    assert_eq!(with_start.start.as_deref(), Some("INDEX"));
+
     for (source, label) in [
         ("ack_limit = 3\n", "missing name"),
         ("name = \"p\"\nschema = 2\n", "schema key is not accepted"),
         ("name = \"p\"\nuse_std = true\n", "unknown key"),
         ("name = \"\"\n", "empty name"),
         ("name = \"p\"\nack_limit = 0\n", "invalid ack_limit"),
+        ("name = \"p\"\nstart = \"\"\n", "empty start"),
         ("name = \n", "invalid toml"),
     ] {
         let errors = parse_config("documentall.toml", source).expect_err(label);

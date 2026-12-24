@@ -1,6 +1,6 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
-  _hash: h1_e1a824a068129f0ab27ad4c227b484ad
+  _hash: h1_b91f3f6929ec5dd0da401c7dafa8550c
   arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```
@@ -10,7 +10,7 @@ Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`
 Preview a change before writing it:
 
 ```bash
-dall --root docs-dall apply --dry-run --ops - --json <<'EOF'
+dall --root docs apply --dry-run --ops - --json <<'EOF'
 {"ops":[{"op":"set","id":"project","field":"title","value":{"kind":"string","value":"Configuration"}}]}
 EOF
 ```
@@ -19,8 +19,8 @@ EOF
 Apply a change and then review pending acknowledgements:
 
 ```bash
-dall --root docs-dall apply --write --ops ops.json --json
-dall --root docs-dall check --strict --json
+dall --root docs apply --write --ops ops.json --json
+dall --root docs check --strict --json
 ```
 ````
   options: "--dry-run: simulates the operations and shows the diff without writing or creating directories."

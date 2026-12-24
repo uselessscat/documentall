@@ -17,16 +17,19 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::domain::model::{Diagnostic, Import, Node, Span};
+use crate::domain::evidence::{parse_link, Evidence, Strategies, Strategy, StrategyConfig, StrategyKind};
+use crate::domain::identity::RESERVED_TEST;
+use crate::domain::model::{Diagnostic, Import, Node, Span, Value};
 use crate::domain::profile::{
     assemble_profile, build_file_imports, build_registry, load_stdlib_definitions, parse_config,
-    parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile, ProjectConfig,
-    Registry, ResolveError, CONFIG_FILE, USER_DIALECT,
+    parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile,
+    ProjectConfig, Registry, ResolveError, CONFIG_FILE, USER_DIALECT,
 };
 use crate::domain::syntax::{
     parse_file_bytes, starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_COVERAGE,
     PROFILE_KIND_FIELD, PROFILE_KIND_TYPE,
 };
+use crate::domain::testcode::language_of;
 
 const MAX_DIR_DEPTH: usize = 64;
 
@@ -59,9 +62,49 @@ pub struct LoadedProject {
     pub config_bytes: String,
     pub profile_files: Vec<LoadedFile>,
     pub files: Vec<LoadedFile>,
+    /// What `_test` can point to, by strategy.
+    pub tests: Strategies,
 }
 
 impl LoadedProject {
+    /// The same project with other documents.
+    pub fn with_files(&self, files: Vec<LoadedFile>) -> Self {
+        Self {
+            root_dir: self.root_dir.clone(),
+            profile: self.profile.clone(),
+            config: self.config.clone(),
+            config_path: self.config_path.clone(),
+            config_bytes: self.config_bytes.clone(),
+            profile_files: self.profile_files.clone(),
+            files,
+            tests: self.tests.clone(),
+        }
+    }
+
+    /// What the project declares or uses, for every output.
+    pub fn profile_in_use(&self) -> Profile {
+        self.profile
+            .in_use(self.all_nodes().into_iter().map(|node| node.kind.as_str()))
+    }
+
+    /// What every well-formed `_test` of a node points to.
+    pub fn evidence(&self, node: &Node) -> Vec<Evidence> {
+        let declared = self.profile.types.get(&node.kind).map_or(&[][..], |def| &def.tests);
+        node.fields
+            .iter()
+            .filter(|field| field.key == RESERVED_TEST)
+            .filter_map(|field| match &field.value {
+                Value::String { value } => {
+                    let (name, target) = parse_link(value, declared).ok()?;
+                    let strategy = self.tests.get(name)?;
+                    let base = self.root_dir.join(&strategy.config.root);
+                    Some(strategy.evidence(name, target, |path| file_digest(&base, path)))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     pub fn all_nodes(&self) -> Vec<&Node> {
         let mut out = Vec::new();
         for file in &self.files {
@@ -141,6 +184,78 @@ fn collect_dall_files(
         }
     }
     Ok(())
+}
+
+/// Digest of a file inside `base`, without following links out of it.
+fn file_digest(base: &Path, path: &str) -> Option<String> {
+    let base = base.canonicalize().ok()?;
+    let file = base.join(path).canonicalize().ok()?;
+    if !file.starts_with(&base) || !file.is_file() {
+        return None;
+    }
+    Some(hex::encode(&Sha256::digest(fs::read(file).ok()?)[..16]))
+}
+
+/// Files of `path`, sorted. Like documents, it skips hidden directories,
+/// `target`, `node_modules` and symbolic links.
+fn visit_files(
+    path: &Path,
+    name: &str,
+    depth: usize,
+    read: &mut dyn FnMut(&str, &Path) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let metadata = fs::symlink_metadata(path)?;
+    if metadata.is_dir() && depth < MAX_DIR_DEPTH {
+        let mut entries = fs::read_dir(path)?.collect::<Result<Vec<_>, _>>()?;
+        entries.sort_by_key(|entry| entry.file_name());
+        for entry in entries {
+            let child = entry.file_name().to_string_lossy().into_owned();
+            if !child.starts_with('.') && !matches!(child.as_str(), "target" | "node_modules") {
+                visit_files(&entry.path(), &format!("{name}/{child}"), depth + 1, read)?;
+            }
+        }
+    } else if metadata.is_file() {
+        read(name, path)?;
+    }
+    Ok(())
+}
+
+/// Read the code or the reports of a strategy.
+fn load_strategy(root: &Path, config: &StrategyConfig) -> Result<Strategy, String> {
+    let mut strategy = Strategy::new(config.clone());
+    // Paths inside others would only repeat their files.
+    let mut paths = config.paths.clone();
+    paths.sort();
+    paths.dedup();
+    let nested = |path: &String| {
+        config.paths.iter().any(|other| path.starts_with(&format!("{other}/")))
+    };
+    let base = root.join(&config.root);
+    let absolute = base.canonicalize().unwrap_or_else(|_| base.clone());
+    let absolute = absolute.to_string_lossy().replace('\\', "/");
+    for path in paths.iter().filter(|path| !nested(path)) {
+        // Code must be there; reports appear after a run.
+        if config.kind != StrategyKind::Code && !base.join(path).exists() {
+            continue;
+        }
+        visit_files(&base.join(path), path, 0, &mut |name, file| {
+            let text = || Ok::<_, std::io::Error>(String::from_utf8_lossy(&fs::read(file)?).into_owned());
+            let small = fs::metadata(file)?.len() <= MAX_FILE_BYTES as u64;
+            // A path to a file names a report whatever its extension.
+            let report = |extension: &str| name == path || name.ends_with(extension);
+            match config.kind {
+                StrategyKind::Code if small && language_of(name).is_some() => {
+                    strategy.code.add_file(name, &text()?);
+                }
+                StrategyKind::Junit if report(".xml") => strategy.add_junit(name, &text()?),
+                StrategyKind::Lcov if report(".info") => strategy.add_lcov(name, &text()?, &absolute),
+                _ => {}
+            }
+            Ok(())
+        })
+        .map_err(|err| format!("Could not read '{path}': {err}"))?;
+    }
+    Ok(strategy)
 }
 
 fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
@@ -417,6 +532,18 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         }
     };
 
+    let mut tests = Strategies::new();
+    for (name, strategy) in &config.tests {
+        match load_strategy(root, strategy) {
+            Ok(strategy) => drop(tests.insert(name.clone(), strategy)),
+            Err(message) => diagnostics.push(Diagnostic::error(
+                "E-IO",
+                format!("[tests.{name}]: {message}"),
+                CONFIG_FILE,
+            )),
+        }
+    }
+
     // Resolve document kinds and validate file-local imports.
     let mut files: Vec<LoadedFile> = Vec::new();
     {
@@ -484,6 +611,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         config_bytes,
         profile_files,
         files,
+        tests,
     })
 }
 
@@ -647,7 +775,8 @@ pub fn file_size_under_root(root: &Path, raw: &str) -> Option<u64> {
 
 /// Deterministic project revision over a path-ordered manifest of files:
 /// for each file, `path` + NUL + exact bytes + NUL. The manifest covers
-/// `documentall.toml`, every profile definition file and every document.
+/// `documentall.toml`, every profile definition file and every document; and,
+/// with `[tests]`, the ID and digest of every test.
 pub fn project_revision(project: &LoadedProject) -> String {
     let mut manifest: Vec<(&str, &str)> = Vec::new();
     manifest.push((project.config_path.as_str(), project.config_bytes.as_str()));
@@ -664,6 +793,26 @@ pub fn project_revision(project: &LoadedProject) -> String {
         hasher.update(b"\0");
         hasher.update(bytes.as_bytes());
         hasher.update(b"\0");
+    }
+    // Tests without a document are findings too, so all of them count.
+    for (name, strategy) in &project.tests {
+        for (id, case) in &strategy.code.cases {
+            hasher.update(format!("test:{name}:{id}\0{}\0", case.digest));
+        }
+        for (path, reason) in &strategy.broken {
+            hasher.update(format!("broken:{name}:{path}\0{reason}\0"));
+        }
+    }
+    for node in project.all_nodes() {
+        for found in project.evidence(node) {
+            // Code is above; running a program does not change the project.
+            if matches!(found.kind, StrategyKind::Code | StrategyKind::Command) {
+                continue;
+            }
+            let digest = found.digest.as_deref().unwrap_or_default();
+            hasher.update(format!("evidence:{}:{}\0", found.strategy, found.target));
+            hasher.update(format!("{digest}\0{}\0{}\0", found.status.label(), found.detail));
+        }
     }
     format!("sha256:{}", hex::encode(hasher.finalize()))
 }

@@ -21,6 +21,7 @@ dall --version
 - **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and coverage rules without a separate schema language; several definitions may share one `.dall` file.
 - **Explicit identity and hashes:** every document node carries `_nid` (128-bit random identity) and `_hash` (128-bit local semantic hash).
 - **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and outgoing references; `_ack` records the hash a reader accepted, with no lockfile.
+- **Tests tied to documents:** the reserved word `_test` points to the tests, results, coverage, linters or files that support a document. A test without a document is a finding, and changing a test makes its document stale. No markers in the code.
 - **Typed internal references:** `@ID` links are validated on every load, query, and edit.
 - **Traceable external sources:** snapshots, digests, and validity dates are checked locally.
 - **Canonical format and semantic edits:** a single canonical serializer (`fmt`) and ID-based operations (`apply`).
@@ -34,7 +35,7 @@ Create `documentall.toml`:
 name = "my-docs"
 ```
 
-Create a `.dall` document using the embedded standard library:
+Define your own types, or import common ones from the embedded standard library, which is only a set of definitions ready to use. A `.dall` document looks like this:
 
 ```text
 use _std::docs::fr
@@ -50,7 +51,7 @@ The system exports a report as CSV.
 }
 ```
 
-`_nid` and `_hash` are explicit in the source. Structure your project, then validate and format it:
+`_nid` and `_hash` are explicit in the source and written by the tool: create documents with `dall apply`, not by hand. Then validate and format:
 
 ```bash
 dall --root . check
@@ -59,18 +60,49 @@ dall --root . fmt --check
 dall --root . get FR-1 --json
 ```
 
+To tie documents to their evidence, declare strategies in `documentall.toml`:
+
+```toml
+[tests.unit]
+kind = "code"        # also: file, url, command, junit, lcov
+root = ".."
+paths = ["src", "tests"]
+
+[tests.lint]
+kind = "command"     # any program: exit code 0 accepts the target
+command = ["./lint.sh", "{target}"]
+```
+
+A type says which ones its documents use, and a document says what to look at:
+
+```text
+_type requirement {
+  _test: unit
+  _test: lint
+}
+```
+
+```text
+requirement R-1 {
+  _test: "unit:src/math.rs::adds"
+  _test: "lint:src/math.rs"
+}
+```
+
+`dall check` then reports every test that no document links; with `--strict` in CI, a new test needs its document. Rust and JavaScript or TypeScript tests are recognized. Programs only run with `dall check --run`.
+
 ## Core commands
 
 | Command | Purpose |
 |---|---|
-| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, and coverage. |
+| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, coverage, and `_test`; `--run` also executes the programs of the project that check it. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, mentions, and linked sources. |
 | `dall impact <ID>` | Find dependents of a node. |
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
 | `dall trace --gaps` | Report coverage gaps required by the profile. |
 | `dall sources` | Report derived status of external sources. |
-| `dall schema --json` | Inspect the effective profile. |
+| `dall schema --json` | Inspect the effective profile, without the standard types that nothing uses. |
 | `dall fmt --check\|--write` | Check or rewrite canonical `.dall` files. |
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
 | `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |

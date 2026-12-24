@@ -76,7 +76,7 @@ value     := string | bare | reference | raw-prose
 
 ## Profile definitions
 
-Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file. They use the same syntax, cannot carry reserved document fields, and reject `@` references. A file cannot mix profile definitions with document nodes.
+Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file. They use the same syntax, cannot carry reserved document fields except `_test: <strategy>` in `_type`, and reject `@` references. A file cannot mix profile definitions with document nodes.
 
 ### Type declarations
 
@@ -95,6 +95,35 @@ Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file
   - `role`: repeatable; ref only; declared roles become mandatory for references to that field.
   - `acyclic`: optional bare boolean; ref only; forbids reference cycles.
 
+### Configuration
+
+`documentall.toml` has a mandatory `name` and, optionally, `ack_limit`, `start` (the ID of the document where reading begins) and:
+
+```toml
+[tests.unit]
+kind = "code"
+root = ".."                # relative to the project; default "."
+paths = ["src", "tests"]   # files or folders under root, without ".."
+
+[tests.lint]
+kind = "command"
+command = ["./lint.sh", "{target}"]
+timeout = 60               # seconds; default 60
+```
+
+| `kind` | Keys | Target of `_test` | Checked |
+|---|---|---|---|
+| `code` | `paths` | `path::name` | The test exists. Its code is part of `h2_`. |
+| `file` | — | `path` | The file exists. Its bytes are part of `h2_`. |
+| `url` | — | `https://...` | Only its form; there is no network. |
+| `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
+| `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. |
+| `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder or `*` | Executed lines reach `min`. |
+
+All of them accept `root`. A type opts in with `_test: <name>`, repeatable and inherited by composition; its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.
+
+For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript are found. Scripts add their groups, `path::outer > inner > title`, and a repeated name gets `#2`. Comments and layout are not changes. Results of `command`, `junit` and `lcov` never change a hash.
+
 ### Coverage rules
 
 `_coverage <canonical-name> { ... }` declares a rule that requires children, references, or incoming references under conditions. Attributes:
@@ -104,7 +133,7 @@ Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file
 - `target_type`: node type for incoming-reference rules.
 - `when_field` / `when_value`: optional condition narrowing the rule to nodes whose field matches the value.
 - `child_type`: required child type for `requires_child`.
-- `field`: reference field to check for `requires_ref`.
+- `field`: field that must have a value for `requires_ref`; it can be a reference, a field of another kind or `_test`.
 - `from_type`: repeatable source types allowed for `requires_incoming`.
 - `severity`: `error` or `warning`.
 - `message`: diagnostic text.

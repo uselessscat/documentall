@@ -1,6 +1,6 @@
 selfdoc::user::cli sources {
   _nid: n_64980d78d10799a39f690562a8afbdac
-  _hash: h1_5f6de743249d2447e92189dd732b8822
+  _hash: h1_6eb91737188abdf1d66fe2bd7757149f
   arguments: "No positional arguments."
   command: "sources"
   description: ```
@@ -10,7 +10,7 @@ Lists external sources with `id`, `kind`, `nid`, `file`, `title`, `url`, `versio
 Review the state of sources at a given date:
 
 ```bash
-dall --root docs-dall sources --as-of 2026-12-24 --json
+dall --root docs sources --as-of 2026-12-24 --json
 ```
 ````
   options: "--as-of YYYY-MM-DD: date used to evaluate each source's validity."

@@ -1,7 +1,9 @@
 selfdoc::user::web::action rename {
   _nid: n_3bafac9870f22c6844f55647b818c415
   _hash: h1_81c7cb80bb17f2dce67d87f7bd504edb
-  _ack: h2_6bf8ffe7f3b51beffe8ec7e665ffc63b
+  _ack: h2_bfe09e6cdefb46a7b5964ea83439dcc6
+  _test: "viewer/tests/unit/editing/placement.test.ts::placement > tells why an ID cannot be used"
+  _test: "viewer/tests/unit/navigation/router.test.ts::routes > follows renamed nodes, keeping the other parameters"
   description: ```
 Changes a node's visible ID while preserving its `_nid` and repointing all typed references.
 ```

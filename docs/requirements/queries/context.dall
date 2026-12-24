@@ -1,22 +1,25 @@
 selfdoc::requirements::requirement query-context {
   _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
-  _hash: h1_e4ac9bd4423a2b28a12698f292de11ad
-  _ack: h2_10935b92afbc1bd5149cf316a4ecf9b9
+  _hash: h1_b2f6bd0ff43014e0410d8c7db4a0a55e
+  _ack: h2_79df0cc7b38fcf42e9b323d9a12d03fc
   category: functional
   derives_from: @bounded-context
   description: ```
-context ID delivers the minimal deterministic closure of a node for agents: the node, its parent, ACs, constraints, diagrams, external sources, and coverage gaps in stable order, together with the identity block including subtree_hash, ack, and ack_status. The output respects --max-bytes; if the content does not fit, it marks incomplete and explicitly lists what was omitted in omitted instead of silently truncating. Source or coverage errors are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
+context ID delivers the minimal deterministic closure of a node for agents: the node with its fields, its parent, a summary of its children, what its `_test` point to, the IDs of its incoming and outgoing references, external sources, and diagnostics in stable order, together with the identity block including subtree_hash, ack, and ack_status. The output respects --max-bytes; if the content does not fit, it marks incomplete and explicitly lists what was omitted in omitted instead of silently truncating. Source or coverage errors are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
 ```
   priority: must
+  relates: @query-read as refines
+  relates: @edit-ack as relates_to
   status: approved
   title: "Minimal per-node context with byte budget"
   verification: test
 
   selfdoc::requirements::ac query-context-1 {
     _nid: n_783e04640b61bb5b48d933c8b7559ca6
-    _hash: h1_a5de192487bcb57306a4aba945ddd227
+    _hash: h1_c8b5ff42a524a6d795ddc88645d6f44a
+    _test: "tests/cli/ack.rs::get_context_and_refs_expose_subtree_hash_and_ack_state"
     description: ```
-Given an existing ID, context returns a minimal deterministic closure in stable order with the node, parent, ACs, constraints, diagrams, sources, and gaps, and the identity block with subtree_hash, ack, and ack_status.
+Given an existing ID, context returns a minimal deterministic closure in stable order with the node, its parent, children, `_test`, references, sources, and diagnostics, and the identity block with subtree_hash, ack, and ack_status.
 ```
     status: approved
   }
@@ -24,6 +27,7 @@ Given an existing ID, context returns a minimal deterministic closure in stable 
   selfdoc::requirements::ac query-context-2 {
     _nid: n_bb4d65000d70422f9ab15b0e519f0e99
     _hash: h1_cb77e202facbc7c0cfb61f7fa3519cb2
+    _test: "tests/cli/commands.rs::context_respects_max_bytes_and_reports_omissions"
     description: ```
 context respects --max-bytes; when the content exceeds the budget it marks incomplete and lists in omitted what was left out, with no silent truncation. With the same project and budget the output is identical.
 ```
@@ -33,6 +37,7 @@ context respects --max-bytes; when the content exceeds the budget it marks incom
   selfdoc::requirements::ac query-context-3 {
     _nid: n_79be90c4df4acadabcd57f20220bfcb0
     _hash: h1_c996cbe7ef371e489d24415df97cd3c1
+    _test: "tests/cli/commands.rs::read_commands_ignore_source_and_coverage_errors_but_block_broken_graph"
     description: ```
 Source or coverage issues appear as a diagnostic or state without preventing reading the node, and the flow context, reading subtree_hash, ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
 ```

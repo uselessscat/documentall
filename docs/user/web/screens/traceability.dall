@@ -1,7 +1,11 @@
 selfdoc::user::web::screen traceability {
   _nid: n_e326374802b30474af1d88312a64c8fa
   _hash: h1_146bcc5e85881f07630b06a3f753a379
-  _ack: h2_cb48d552bc95e61d842024f9b638e875
+  _ack: h2_9063b9be83767ad10bdcbd265d8d8b74
+  _test: "viewer/tests/e2e/trace.spec.ts::a trace fades with distance, shows structure and keeps its links"
+  _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > hangs each traced node from the one that led to it"
+  _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > says when the cap leaves something out, and skips what was closed"
+  _test: "viewer/tests/unit/model/trace.test.ts::trace > climbs structure from a node without falling into its siblings"
   access: ```
 Available for reading in all modes. Node editing is done from the card when `dall view --edit` is active with a token.
 ```
@@ -45,6 +49,7 @@ The path chain is a sequence of navigable links; the depth and direction control
   elements: @provenance-bar
   elements: @change-dialog
   elements: @draft-panel
+  elements: @reader
   layout: ```
 Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. The split space shows boxes and graph; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
 ```

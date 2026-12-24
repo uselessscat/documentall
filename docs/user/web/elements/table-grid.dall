@@ -1,12 +1,12 @@
 selfdoc::user::web::element table-grid {
   _nid: n_f6b07e9cf30275e4ca7bb80adde23e82
-  _hash: h1_c51f7d2defca5a9e8d80d22a97d48587
-  _ack: h2_c6362464cbd0c59bbb749aa2a1384d14
+  _hash: h1_cc6f018f03c56ac9c9c587ad2a2e2b83
+  _ack: h2_12cb4a93865188e27feabd7951908d3f
   description: ```
-Table of all nodes that pass the filters, paginated in pages of 120. With a single type selected the columns are the profile's fields; with several it uses shared columns and adds ack, source, and attention state when they provide information.
+Table of all nodes that pass the filters, in pages of 120. The columns are ID, type, file and ack, plus source status and needs attention when some listed node has something to say in them. The fields declared by the profile are not columns.
 ```
   interaction: ```
-Headers sort ascending, descending, and then stop sorting; IDs and references open the node. Show more adds the next page.
+Headers sort ascending, descending, and then stop sorting. A click anywhere on a row, or its ID link, opens the card of the node at the side and marks the row. Show more adds the next page.
 ```
   kind: list
   location: "Body of the Table view."

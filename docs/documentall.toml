@@ -1,1 +1,7 @@
 name = "documentall-docs"
+start = "objective"
+
+[tests.code]
+kind = "code"
+root = ".."
+paths = ["src", "tests", "viewer/tests"]

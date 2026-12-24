@@ -1,7 +1,12 @@
 selfdoc::user::web::action confirm-change {
   _nid: n_9fa88f7a28977540a7d4e4a64577e0bb
   _hash: h1_854e58ed6dc868053a4f83447d948efe
-  _ack: h2_1d0c5561e061034d17512ffcbc165b99
+  _ack: h2_262741989d327fcf1e73be7af59d22f7
+  _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
+  _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
+  _test: "tests/cli/view_server.rs::repeating_a_confirmation_never_writes_again"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > confirms the proposal it previewed, once"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > does not confirm over a model that was not previewed"
   description: ```
 Writes to the working tree exactly the bytes produced by the preview, without editing `.dall` from JavaScript.
 ```

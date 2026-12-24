@@ -63,6 +63,7 @@ _type selfdoc::requirements::requirement {
 }
 
 _type selfdoc::requirements::ac {
+  _test: code
   label: "Acceptance criterion"
 
   _field title {

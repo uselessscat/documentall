@@ -53,8 +53,8 @@ pub fn run() -> i32 {
     };
 
     match command {
-        Command::Check { paths, as_of } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, as_of.as_deref(), strict);
+        Command::Check { paths, run, as_of } => {
+            let outcome = app::check(&base_root, root_explicit, &paths, as_of.as_deref(), strict, run);
             finish(json_mode, View::Check, outcome)
         }
         Command::Get { id, as_of } => {

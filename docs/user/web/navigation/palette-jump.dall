@@ -1,6 +1,8 @@
 selfdoc::user::web::navigation palette-jump {
   _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
-  _hash: h1_0e4d5d5f2bb9d8418e5f98380e59352a
+  _hash: h1_d981dc0e355f784a45285a072e5f246f
+  _ack: h2_d15364b4c331520954ae14e6f6572a31
+  _test: "viewer/tests/unit/navigation/router.test.ts::routes > round-trips IDs and parameters"
   description: ```
 From any screen of the server, opening the palette lets you go to a node or a view by typing its ID, title, or view name and confirming with Enter. It is the global navigation shortcut.
 ```
@@ -17,7 +19,7 @@ If there are no results it shows `Nothing matches` and Enter does not change loc
   to: @explore
   trigger: "Click the palette button or use a keyboard shortcut."
   url_behavior: ```
-The hash changes to the exact destination: `#/n/<ID>` for a node or `#/view/<vista>` for a view. Recent destinations are kept only in memory.
+The hash changes to the exact destination: `#/n/<ID>` for a node or `#/view/<view>` for a view. Recent destinations are kept only in memory.
 ```
   via: @search
 }

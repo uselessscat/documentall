@@ -1,22 +1,26 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
-  _hash: h1_4f519e61866e6ac6e1a6db614dc637c8
-  _ack: h2_e5089551eb4453adb55ded0c3380f415
+  _hash: h1_d3e3568cd9bd4b49b7cb372f3b554195
+  _ack: h2_27e3247647b6d61ce45401c660309e28
   category: functional
   derives_from: @typed-documentation
   description: ```
-The project profile is declared with `_type`, `_field`, and `_coverage` nodes written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`; it never declares types, fields, or coverage. Profile definitions carry no reserved document fields.
+The project profile is declared with `_type`, `_field`, and `_coverage` nodes written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`, the `start` document and the strategies of `_test` (@val-tests); it never declares types, fields, or coverage. Profile definitions carry no reserved document fields, except `_test` in a type.
 ```
   priority: must
+  relates: @lang-syntax as depends_on
   status: approved
   title: "Declarative profile in .dall"
   verification: test
 
   selfdoc::requirements::ac lang-profile-1 {
     _nid: n_6db8abf96bfb7732d978d655d275f8d5
-    _hash: h1_f92c08816f427ab37133cbf306392139
+    _hash: h1_6b781255c662945007d688fd97c8d7bd
+    _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
+    _test: "tests/project/validation.rs::load_project_missing_profile_and_empty_project"
+    _test: "tests/project/validation.rs::missing_or_broken_profile_is_diagnosed"
     description: ```
-`documentall.toml` requires a non-empty `name` and accepts a positive integer `ack_limit`; unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
+`documentall.toml` requires a non-empty `name` and accepts a positive integer `ack_limit`, a `start` document and `[tests.<name>]` tables; unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
 ```
     status: approved
   }
@@ -24,6 +28,10 @@ The project profile is declared with `_type`, `_field`, and `_coverage` nodes wr
   selfdoc::requirements::ac lang-profile-2 {
     _nid: n_b9ed851c0a56226d9e2007bef3819f07
     _hash: h1_82ea3dc9d78c623b0e3608ab511f660d
+    _test: "tests/language/types.rs::definitions_are_discovered_without_a_reserved_folder"
+    _test: "tests/language/types.rs::reserved_profile_kinds_inside_documents_are_rejected"
+    _test: "tests/project/validation.rs::accepts_several_types_and_coverage_in_one_definition_file"
+    _test: "tests/project/validation.rs::profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collide"
     description: ```
 A file does not mix profile definitions with document nodes and does not require a reserved folder to locate types or coverage.
 ```
@@ -32,9 +40,11 @@ A file does not mix profile definitions with document nodes and does not require
 
   selfdoc::requirements::ac lang-profile-3 {
     _nid: n_6599bf43ba9b7188d414cd74380eb9a0
-    _hash: h1_0cedb291f7ae4f1f60d8cc89dce31cc7
+    _hash: h1_16776ac7de3723812d90097dd3d7921d
+    _test: "tests/project/validation.rs::parses_custom_dall_profile_without_stdlib"
+    _test: "tests/project/validation.rs::profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes"
     description: ```
-Types declare `label`, repeatable `child:`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
+Types declare `label`, repeatable `child:` and `_test:`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
 ```
     status: approved
   }
@@ -42,6 +52,8 @@ Types declare `label`, repeatable `child:`, and fields via `_field` with mandato
   selfdoc::requirements::ac lang-profile-4 {
     _nid: n_16d8441b4dabf7f74e7bd29c42e9de14
     _hash: h1_57acce444d72610f7e3c14b11d443ddb
+    _test: "tests/project/invalid.rs::schema_negative_fixture_reports_each_schema_error"
+    _test: "tests/project/validation.rs::validates_value_kinds_and_ranges"
     description: ```
 The available field types include string, prose, scalar, enum, date, number, bool, asset, ref, and external, and each value is validated against the declared type.
 ```
@@ -51,8 +63,22 @@ The available field types include string, prose, scalar, enum, date, number, boo
   selfdoc::requirements::ac lang-profile-5 {
     _nid: n_f4ddf437dfedcd19cfaf566a27342f56
     _hash: h1_208b6d7fafd2464f8bb67fa2cbca00df
+    _test: "tests/project/invalid.rs::prose_format_defaults_to_markdown_and_reaches_composed_types"
+    _test: "tests/project/invalid.rs::prose_format_rejects_unknown_repeated_and_misplaced_values"
+    _test: "viewer/tests/unit/presentation/formats.test.ts::registry > reads Markdown by default and shows unknown formats as text"
+    _test: "viewer/tests/unit/presentation/formats.test.ts::registry > takes new strategies without other changes, once per name"
     description: ```
 A prose field can declare `format` with a registered format (`markdown` by default, `text`, or `code`); an unknown or repeated format, or one on another field type, fails with the profile error. The format does not alter stored text or hashes: each output associates it with its own presentation strategy.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac lang-profile-6 {
+    _nid: n_1ba8e0f9eb838b8d61c00019481bc6d4
+    _hash: h1_656fc83549972ba79668f13bd2cf9ebc
+    _test: "tests/cli/commands.rs::start_document_is_validated_and_exposed_in_schema_and_export"
+    description: ```
+`start` in `documentall.toml` names the document where reading begins; `schema` and the export expose it. An ID that does not exist fails with E-PROFILE-INVALID.
 ```
     status: approved
   }

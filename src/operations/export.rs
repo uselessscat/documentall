@@ -15,13 +15,14 @@ use std::collections::{BTreeMap, HashMap};
 use serde::Serialize;
 
 use crate::adapters::workspace::{file_size_under_root, project_revision, LoadedProject};
+use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, FLAG_VALUES,
     RESERVED_FIELDS,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{
-    CoverageKind, CoverageRule, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT, STD_SOURCE_TYPE,
+    CoverageKind, CoverageRule, FieldDef, FieldType, Profile, TypeDef, DEFAULT_ACK_LIMIT, STD_SOURCE_TYPE,
 };
 use crate::operations::ack::AckIndex;
 use crate::operations::fmt::plan_format;
@@ -69,6 +70,9 @@ pub struct ProfileRecord {
     /// Files with definitions, whatever they declare.
     pub files: Vec<String>,
     pub ack_limit: u64,
+    /// Document where reading starts, when configured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
     pub reserved_fields: &'static [&'static str],
     pub flag_values: &'static [&'static str],
     pub types: BTreeMap<String, TypeDef>,
@@ -118,6 +122,9 @@ pub struct NodeRecord {
     pub ack_status: &'static str,
     pub needs_ack: bool,
     pub flag: Option<String>,
+    /// What its `_test` point to, and its state.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tests: Vec<Evidence>,
     pub file: String,
     pub span: Span,
     pub parent: Option<String>,
@@ -213,6 +220,24 @@ fn inverse_role(def: Option<&FieldDef>, field: &str, role: Option<&str>) -> Opti
         .iter()
         .find(|(candidate, _)| *candidate == name)
         .map(|(_, inverse)| *inverse)
+}
+
+/// The part of the vocabulary that belongs to the types in use.
+fn inverse_roles(profile: &Profile) -> BTreeMap<&'static str, &'static str> {
+    let fields = || {
+        profile
+            .types
+            .values()
+            .flat_map(|def| &def.fields)
+            .filter(|(_, def)| def.field_type == FieldType::Ref && def.origin.starts_with("_std::"))
+    };
+    INVERSE_ROLES
+        .iter()
+        .copied()
+        .filter(|(name, _)| {
+            fields().any(|(field, def)| field == name || def.roles.iter().any(|role| role == name))
+        })
+        .collect()
 }
 
 /// Conservative media type by extension. Active content (HTML, scripts) is
@@ -413,6 +438,7 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
             ack_status: ack.status.label(),
             needs_ack: ack.needs_ack,
             flag: explicit_flag(node).map(str::to_string),
+            tests: project.evidence(node),
             file: node.file.clone(),
             span: node.span,
             parent: parents.get(node.id.as_str()).map(|id| id.to_string()),
@@ -458,6 +484,7 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
         },
         noncanonical_files,
     }));
+    let profile = project.profile_in_use();
     records.push(Record::Profile(ProfileRecord {
         files: project
             .profile_files
@@ -465,11 +492,12 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
             .map(|file| file.path.clone())
             .collect(),
         ack_limit: project.profile.ack_limit.unwrap_or(DEFAULT_ACK_LIMIT),
+        start: project.config.start.clone(),
         reserved_fields: RESERVED_FIELDS,
         flag_values: FLAG_VALUES,
-        types: project.profile.types.clone(),
-        coverage: project.profile.coverage.clone(),
-        inverse_roles: INVERSE_ROLES.iter().copied().collect(),
+        inverse_roles: inverse_roles(&profile),
+        types: profile.types,
+        coverage: profile.coverage,
     }));
     records.extend(node_records.into_iter().map(Record::Node));
     records.extend(relations.into_iter().map(Record::Relation));

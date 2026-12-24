@@ -1,7 +1,9 @@
 selfdoc::user::web::action toggle-layer {
   _nid: n_ac631387ef28a2a2a72de743d62c2058
   _hash: h1_e0882323783044c7f73ba6d6d6552d8a
-  _ack: h2_cdf5892a9b09fc880d4cb8b51e7ed2bb
+  _ack: h2_7b833ae45e60158d4bc13ffa05aeb0ca
+  _test: "viewer/tests/e2e/explore.spec.ts::types, nodes and folders can be shown apart, and all open alike"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hides layers without forgetting what was open in them"
   description: ```
 Enables or disables the Types, Nodes, and Folders layers to decide what boxes and the graph show.
 ```

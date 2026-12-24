@@ -1,7 +1,8 @@
 selfdoc::user::web::state needs-attention {
   _nid: n_2a7aab6f3b2e501fb1c805c774b26318
   _hash: h1_ccae1c38fa504a76fde03d62f4aad009
-  _ack: h2_fab20bf37059cef243ca7c4c94bcb6f9
+  _ack: h2_fd3f46792bc3d2002ee7b0c09bdfdd12
+  _test: "viewer/tests/unit/model/attention.test.ts::attention > derives what needs attention and filters by it"
   description: ```
 State of nodes and boxes that highlights review reasons: `flagged`, `outdated ack`, `never acknowledged`, `source`, `coverage gap`, and `diagnostic`. It is a cross-cutting state, not a separate screen: it is marked on each box and filtered with the Needs attention facet.
 ```

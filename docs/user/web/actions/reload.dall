@@ -1,7 +1,14 @@
 selfdoc::user::web::action reload {
   _nid: n_09f553ac20e3b6ae2de1db5f44745d49
   _hash: h1_7d9d92ec190197c52ef50af832b288c3
-  _ack: h2_c586dd6deabcc84d54d26250b2721ee5
+  _ack: h2_ef29b9b131feb628217b6f5c25f9b293
+  _test: "tests/cli/view_server.rs::the_model_is_read_from_disk_and_revalidated"
+  _test: "viewer/tests/e2e/sync.spec.ts::two tabs follow the files, in the state each one is in"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > follows a renamed node wherever it is mentioned"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > forgets elements that no longer exist"
+  _test: "viewer/tests/unit/session/live.test.ts::live session > drops answers to reads that no longer matter"
+  _test: "viewer/tests/unit/session/live.test.ts::live session > keeps the same model when nothing changed"
+  _test: "viewer/tests/unit/session/model.test.ts::renames > tells renamed nodes by their nid"
   description: ```
 Re-reads the export from the local server without moving what is open or discarding drafts. The visible tab also polls the sources every two seconds.
 ```

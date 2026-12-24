@@ -1,12 +1,15 @@
 selfdoc::requirements::requirement scope-nogo {
   _nid: n_4bd65d594b4a61b1333d0dee00617b1c
-  _hash: h1_7e9fe6de7ff49592cb6ffc662cd30eb1
-  _ack: h2_f270e6975514c26d074b8de40e623886
+  _hash: h1_be679693ff71d5129221af38afbc9f97
+  _ack: h2_1c9ce01e26637e40a85c73a5ed67531c
   category: constraint
+  derives_from: @local-binary
+  derives_from: @derived-viewer
   description: ```
-Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins, embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore in Tier 0, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
+Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins inside the engine (@val-tests only asks external programs for an exit code, on request), embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore in Tier 0, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
 ```
   priority: must
+  relates: @scope-tiers as relates_to
   status: approved
   title: "Core no-go exclusions"
   verification: inspection

@@ -1,6 +1,6 @@
 selfdoc::user::cli impact {
   _nid: n_e1b06d573a722296fdf86bb5d2c52624
-  _hash: h1_ea82d866a6d24d1f3b7883f0c9493b15
+  _hash: h1_99cef59109f81fc6a37149759c167f4d
   arguments: "ID: global identifier of the node whose impact is evaluated."
   command: "impact"
   description: ```
@@ -10,7 +10,7 @@ Computes the dependents reachable from the node through incoming typed reference
 See the impact of changing a node before renaming it:
 
 ```bash
-dall --root docs-dall impact project --json
+dall --root docs impact project --json
 ```
 ````
   options: "--as-of YYYY-MM-DD: reference date for linked sources."

@@ -1,7 +1,10 @@
 selfdoc::user::web::element box-panel {
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
   _hash: h1_0e10a7ceccf165b8da352aa270f00a05
-  _ack: h2_a9760393cbfbb4d2c7706359fb087f54
+  _ack: h2_8f1e95016c23fbaff5da5cb5ab0de665
+  _test: "viewer/tests/e2e/canvas.spec.ts::cards can be resized and dragging has momentum"
+  _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists more after the last one, in the same order"
+  _test: "viewer/tests/unit/exploration/tree-layout.test.ts::tree layout > never overlaps boxes, whatever their size"
   description: ```
 First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other.
 ```

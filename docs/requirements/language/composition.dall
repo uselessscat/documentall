@@ -1,13 +1,14 @@
 selfdoc::requirements::requirement lang-composition {
   _nid: n_53a0d8535970ab9915f73d89d76503c3
   _hash: h1_097b851307f807053fb6e63ca897baa2
-  _ack: h2_52c4062f74e2072502566cd48a84396f
+  _ack: h2_99e723e169bdb89a311e46adb358e38f
   category: functional
   derives_from: @typed-documentation
   description: ```
 A type can be composed as `_type <name> + <components>... { ... }`, generating a new type with the union of its components' fields and its own fields under strict disjointness. Allowed children are declared explicitly with `child: <type>` (non-transitive), and `_type` nodes nested inside another type define local types `Parent::Child` usable only in the parent's context.
 ```
   priority: must
+  relates: @lang-profile as depends_on
   status: approved
   title: "Type composition, children, and local types"
   verification: test
@@ -15,6 +16,8 @@ A type can be composed as `_type <name> + <components>... { ... }`, generating a
   selfdoc::requirements::ac lang-composition-1 {
     _nid: n_81067c8c050ed103f1a0d16a9fc3c888
     _hash: h1_2b405542d86ee6f8a0438564ce0f1132
+    _test: "tests/language/types.rs::composition_rejects_collisions_duplicates_and_cycles"
+    _test: "tests/language/types.rs::composition_unions_fields_children_and_tracks_origin"
     description: ```
 Type composition collides fields with E-TYPE-COMPOSE-COLLISION, repeated components with E-TYPE-COMPOSE-DUPLICATE, and cycles with E-TYPE-COMPOSE-CYCLE indicating the path.
 ```
@@ -24,6 +27,7 @@ Type composition collides fields with E-TYPE-COMPOSE-COLLISION, repeated compone
   selfdoc::requirements::ac lang-composition-2 {
     _nid: n_e2c6af6d40ffb3abea9ad345fbed966c
     _hash: h1_99b2675d361fc48a23c2a1303e4c18ea
+    _test: "tests/project/validation.rs::validates_ids_types_children_and_fields"
     description: ```
 A type with no `child:` or local types does not accept children; types that declare `child:` only accept those types, and `child:` cycles are allowed.
 ```
@@ -33,6 +37,8 @@ A type with no `child:` or local types does not accept children; types that decl
   selfdoc::requirements::ac lang-composition-3 {
     _nid: n_2a9b2c99d7ce44e6001f2f6ffdea7806
     _hash: h1_9f326b1af7b30eac5c6de30b18facb66
+    _test: "tests/language/types.rs::documents_use_canonical_names_and_local_types_stay_inside_their_owner"
+    _test: "tests/language/types.rs::local_types_are_scoped_to_their_owner"
     description: ```
 A local type `Parent::Child` is automatically added as an allowed child of `Parent` and cannot be used as a root or outside its owner, failing with E-LOCAL-TYPE-OUTSIDE.
 ```
@@ -42,6 +48,8 @@ A local type `Parent::Child` is automatically added as an allowed child of `Pare
   selfdoc::requirements::ac lang-composition-4 {
     _nid: n_492fa4c9da20c64c1595e7b3ef46ddff
     _hash: h1_f976f76a4a716480f6d234420095eb2b
+    _test: "tests/language/syntax.rs::parses_type_composition_headers_and_rejects_malformed_ones"
+    _test: "tests/language/types.rs::node_components_are_preserved_by_the_parser_and_serializer"
     description: ```
 Components are serialized in canonical lexicographic order, empty bodies work as explicit aliases, and coverage rules are not inherited through composition.
 ```

@@ -175,6 +175,18 @@ button.quiet {
   color: var(--text);
   text-decoration: none;
 }
+.start-link {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.start-link:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
 .search-button {
   color: var(--muted);
 }
@@ -1170,17 +1182,6 @@ td.wrap {
 }
 
 /* The table, with the card of its open row at its side. */
-.listing {
-  position: relative;
-}
-.listing > .under {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-.listing .split {
-  min-width: 0;
-}
 .listing .table-scroll {
   max-height: 100%;
 }
@@ -1193,14 +1194,18 @@ td.wrap {
 .listing tbody tr[aria-current] {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
 }
-.listing > .reader {
+.side > .reader {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 .side {
+  position: relative;
   min-height: 0;
 }
-.side > .card.full {
+.side > .under {
+  height: 100%;
+}
+.side .card.full {
   max-height: 100%;
   overflow: auto;
   padding: 0;

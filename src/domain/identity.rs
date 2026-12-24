@@ -50,6 +50,10 @@
 //! b"refs:" decimal(ref_count) b"\0"
 //! for each outgoing typed reference, ordered by (field key, occurrence):
 //!     b"r:" field_key b"\0" role_or_empty b"\0" target_nid b"\0"
+//! # only when the node has `_test`:
+//! b"tests:" decimal(test_count) b"\0"
+//! for each `_test` in document order:
+//!     b"t:" strategy b"\0" target b"\0" digest b"\0"  # digest of code or file, else empty
 //! ```
 //!
 //! Properties that follow from the preimage:
@@ -65,6 +69,8 @@
 //! - Reference entries are ordered by field key and then by occurrence inside
 //!   that key, so `fmt` (which sorts keys and keeps repeated values grouped)
 //!   never changes a `h2_`.
+//! - `_test` contributes the digest of the code or file it names: changing it makes
+//!   stale the acknowledgement of the node that links it and of its ancestors.
 //! - `_ack` is excluded from both `h1_` and `h2_`: acknowledging a node never
 //!   changes any hash.
 //! - `_flag` is excluded from both as well: flagging a node for review is not a
@@ -80,6 +86,7 @@ use std::collections::BTreeMap;
 
 use sha2::{Digest, Sha256};
 
+use crate::domain::evidence::Evidence;
 use crate::domain::model::{Field, Node, Span, Value};
 
 enum HashedValue<'a> {
@@ -96,7 +103,11 @@ pub const RESERVED_ACK: &str = "_ack";
 /// Reserved review annotation (e.g. `suspicious`). It is review state, not
 /// content: no hash covers it and only the `flag` operation writes it.
 pub const RESERVED_FLAG: &str = "_flag";
-pub const RESERVED_FIELDS: &[&str] = &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK, RESERVED_FLAG];
+/// Reserved, repeatable link to the evidence of a node: see [`super::evidence`].
+/// Unlike the others it is content, written by whoever writes the document.
+pub const RESERVED_TEST: &str = "_test";
+pub const RESERVED_FIELDS: &[&str] =
+    &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK, RESERVED_FLAG, RESERVED_TEST];
 
 /// Closed set of accepted `_flag` values.
 pub const FLAG_VALUES: &[&str] = &["suspicious"];
@@ -285,9 +296,10 @@ fn nid_or_marker(node: &Node) -> &str {
 }
 
 /// Hash one node against the already computed subtree hashes of its children.
-fn hash_subtree<'a, F>(node: &Node, child_hashes: &[String], nid_of: &F) -> String
+fn hash_subtree<'a, F, T>(node: &Node, child_hashes: &[String], nid_of: &F, tests_of: &T) -> String
 where
     F: Fn(&str) -> Option<&'a str>,
+    T: Fn(&Node) -> Vec<Evidence>,
 {
     let mut hasher = Sha256::new();
     hasher.update(SUBTREE_VERSION_TAG);
@@ -320,6 +332,21 @@ where
         hasher.update(nid_of(target).unwrap_or(UNRESOLVED_MARKER).as_bytes());
         hasher.update(b"\0");
     }
+    let tests = tests_of(node);
+    if !tests.is_empty() {
+        hasher.update(b"tests:");
+        hasher.update(tests.len().to_string().as_bytes());
+        hasher.update(b"\0");
+        for test in tests {
+            hasher.update(b"t:");
+            hasher.update(test.strategy.as_bytes());
+            hasher.update(b"\0");
+            hasher.update(test.target.as_bytes());
+            hasher.update(b"\0");
+            hasher.update(test.digest.as_deref().unwrap_or(UNRESOLVED_MARKER).as_bytes());
+            hasher.update(b"\0");
+        }
+    }
     let digest = hasher.finalize();
     format!("{SUBTREE_PREFIX}{}", hex::encode(&digest[..16]))
 }
@@ -343,6 +370,15 @@ struct SubtreeFrame<'n> {
 pub fn subtree_hashes<'a, F>(root: &Node, nid_of: &F) -> Vec<String>
 where
     F: Fn(&str) -> Option<&'a str>,
+{
+    subtree_hashes_with_tests(root, nid_of, &|_| Vec::new())
+}
+
+/// [`subtree_hashes`] with the evidence of each node.
+pub fn subtree_hashes_with_tests<'a, F, T>(root: &Node, nid_of: &F, tests_of: &T) -> Vec<String>
+where
+    F: Fn(&str) -> Option<&'a str>,
+    T: Fn(&Node) -> Vec<Evidence>,
 {
     let mut out: Vec<String> = vec![String::new()];
     let mut next_index = 1usize;
@@ -372,7 +408,7 @@ where
             let Some(frame) = stack.pop() else {
                 break;
             };
-            let hash = hash_subtree(frame.node, &frame.child_hashes, nid_of);
+            let hash = hash_subtree(frame.node, &frame.child_hashes, nid_of, tests_of);
             out[frame.index] = hash.clone();
             if let Some(parent) = stack.last_mut() {
                 parent.child_hashes.push(hash);

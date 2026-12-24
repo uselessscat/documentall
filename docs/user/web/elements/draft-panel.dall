@@ -1,7 +1,18 @@
 selfdoc::user::web::element draft-panel {
   _nid: n_407bf69716b0e05b9abd1cde704cad0b
   _hash: h1_93428ab255302a4bf4fbb276a71718c4
-  _ack: h2_07688e71dba90bb60243966226902629
+  _ack: h2_2d016987d109c96c4745563092ab37ca
+  _test: "viewer/tests/e2e/sync.spec.ts::a draft follows other fields while typing"
+  _test: "viewer/tests/e2e/sync.spec.ts::a draft outlives the name and even the node it belongs to"
+  _test: "viewer/tests/e2e/sync.spec.ts::two changes of one field need a decision"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > asks when both changed, and keeps asking against the original"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > does not take away an empty row that was just added"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > follows the disk where nothing was typed and keeps what was"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > follows the order on disk of a repeated field nobody touched"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > takes the same change on both sides as done"
+  _test: "viewer/tests/unit/editing/draft.test.ts::reconcile > treats a repeated field as one unit, whatever its order"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > does not give a draft to another node that took the ID"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > keeps drafts of nodes that were renamed or deleted"
   description: ```
 Edit panel inside the card for fields, child creation, moving, renaming, or deletion. In field editing it shows a form derived from the profile and highlights fields that need resolution or are empty.
 ```

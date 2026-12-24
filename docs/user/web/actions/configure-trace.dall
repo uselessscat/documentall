@@ -1,7 +1,11 @@
 selfdoc::user::web::action configure-trace {
   _nid: n_94a7a9673e15346a0a9029d9364fede0
   _hash: h1_9932830edfe648563122031a4ae0d3af
-  _ack: h2_b767797ec7687eb6182116a7167b9c74
+  _ack: h2_0b9060d43c7a5ace6c3fdfd0bdcaa9d4
+  _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > forgets what was open only when it starts somewhere else"
+  _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > is still the same trace when its start is renamed"
+  _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > starts where something is visible"
+  _test: "viewer/tests/unit/model/trace.test.ts::trace > traces the shortest path and honors direction and depth"
   description: ```
 Choose the start node, direction, and maximum traceability depth. Changing any of these values resets the trace with the new scope.
 ```

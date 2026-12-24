@@ -1,14 +1,17 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
-  _hash: h1_9d0488fb869453186771870d1da8bf40
-  _ack: h2_a2a1542c14558c6d630125cf88b237d2
+  _hash: h1_c3433d818c1bf8378d61a35510bf6f7a
+  _ack: h2_c2f2b87621e756f3439d52ad69be03b4
+  _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
+  _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > leaves title and references out of the fields"
+  _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
   description: ```
-Main reading unit for a node. Shows a header with type, ID, copy button, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack.
+Main reading unit for a node. Shows a header with type, ID, copy button, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, what its `_test` point to with their state, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack.
 ```
   interaction: ```
 It is resized from the edges, moved from the header, and text can be selected. Reference, backlink, and breadcrumb links open their destination. In edit mode it shows the node's action bar.
 ```
   kind: card
-  location: "Boxes and graph of Explore and Traceability; card opened by link or palette."
+  location: "Boxes and graph of Explore and Traceability; side of Table; card opened by link or palette."
   title: "Node card"
 }

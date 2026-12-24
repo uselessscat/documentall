@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::adapters::runner;
 use crate::adapters::workspace::{self, load_project};
 use crate::domain::model::{Diagnostic, Severity};
 use crate::operations::{query, validate};
@@ -20,6 +21,7 @@ pub fn check(
     paths: &[String],
     raw_as_of: Option<&str>,
     strict: bool,
+    run: bool,
 ) -> Outcome {
     let mut root = base_root.to_path_buf();
     let mut paths: Vec<String> = paths.to_vec();
@@ -53,10 +55,13 @@ pub fn check(
         }
     };
 
-    let project = match load_project(&root, Some(&as_of)) {
+    let mut project = match load_project(&root, Some(&as_of)) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
+    if run {
+        runner::run_commands(&mut project);
+    }
     let revision = query::project_revision(&project);
     let all_diagnostics = validate::validate_project(&project, Some(&as_of));
     let diagnostics: Vec<Diagnostic> = match scopes.as_deref() {

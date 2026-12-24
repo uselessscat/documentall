@@ -1,14 +1,15 @@
 selfdoc::requirements::requirement val-refs {
   _nid: n_a73f096362d86d9e075dc6e503762770
-  _hash: h1_703ac248d5b0befbbf3badc1defaea07
-  _ack: h2_c21e4eee39ce9b3572b6f81915b28f82
+  _hash: h1_c64f66cece2e66f9defded45ba47df4b
+  _ack: h2_2aa54395771571ce86e0a3fd4b28af41
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
   description: ```
-Every internal reference is validated on each model load, in `check`, and in `apply`: the target must exist, belong to an allowed type, satisfy the declared role and cardinality, and not be an ambiguous or retired alias. Any broken reference, or one with an invalid role or incorrect type, blocks the operation with a diagnostic. Free mentions with an at sign and an ID inside prose are not typed edges; they are recorded for impact and query and are diagnosed if they do not resolve.
+Every internal reference is validated on each model load, in `check`, and in `apply`: the target must exist, belong to an allowed type, and satisfy the declared role and cardinality. Any broken reference, or one with an invalid role or incorrect type, blocks the operation with a diagnostic. Free mentions with an at sign and an ID inside prose are not typed edges; they are recorded for impact and query and are diagnosed if they do not resolve.
 ```
   priority: must
+  relates: @lang-profile as depends_on
   status: approved
   title: "Permanent validation of internal links"
   verification: test
@@ -16,6 +17,9 @@ Every internal reference is validated on each model load, in `check`, and in `ap
   selfdoc::requirements::ac val-refs-1 {
     _nid: n_41457764a4b876413af4d6bfa31f0572
     _hash: h1_80ee671f80cc95c45017c1d1eba14d17
+    _test: "tests/project/invalid.rs::diagram_negative_fixture_reports_refs_and_missing_fields"
+    _test: "tests/project/invalid.rs::reference_negative_fixture_reports_each_reference_error"
+    _test: "tests/project/validation.rs::validates_refs_targets_and_roles"
     description: ```
 A reference to a nonexistent ID fails with E-REF-NOT-FOUND, a disallowed target type with E-REF-TYPE, and a missing or undeclared role with E-ROLE or E-ROLE-NOT-ALLOWED.
 ```
@@ -25,6 +29,7 @@ A reference to a nonexistent ID fails with E-REF-NOT-FOUND, a disallowed target 
   selfdoc::requirements::ac val-refs-2 {
     _nid: n_26a5ae581c5f35a149bb07c540982dcf
     _hash: h1_1b0642cc4671b95eeda81e8a458e6144
+    _test: "tests/project/invalid.rs::broken_internal_links_block_graph_read_commands_with_json_envelope"
     description: ```
 No read or write operation returns a graph with broken typed references; `apply` validates the entire candidate project after all operations in the batch.
 ```
@@ -34,6 +39,8 @@ No read or write operation returns a graph with broken typed references; `apply`
   selfdoc::requirements::ac val-refs-3 {
     _nid: n_54f9ba292c08bf7a7b776a8dcca6730d
     _hash: h1_9eb76abc4faa1519f21c8f27850f15d2
+    _test: "tests/cli/commands.rs::refs_filters_mentions_and_trims_trailing_punctuation"
+    _test: "tests/project/validation.rs::unresolved_mentions_warn_and_resolved_mentions_do_not"
     description: ```
 Free mentions in prose resolve by ID without becoming typed edges and unresolved ones generate W-MENTION-UNRESOLVED, promoted to an error with `--strict`.
 ```
@@ -43,6 +50,7 @@ Free mentions in prose resolve by ID without becoming typed edges and unresolved
   selfdoc::requirements::ac val-refs-4 {
     _nid: n_a9d7c173d75b9381c3754b3b04c2b6fe
     _hash: h1_acff35689cf7ce24f7de8ef2d2fbba84
+    _test: "tests/cli/apply.rs::apply_semantic_ops_set_add_remove_create_move_rename"
     description: ```
 `rename` updates typed references to the renamed node within the same batch and rejects ID collisions.
 ```
@@ -52,6 +60,9 @@ Free mentions in prose resolve by ID without becoming typed edges and unresolved
   selfdoc::requirements::ac val-refs-5 {
     _nid: n_84404522567dad4c16b5060af2c72033
     _hash: h1_651e5c9596404f604ce96450c21f0d30
+    _test: "tests/project/validation.rs::custom_acyclic_field_detects_cycles"
+    _test: "tests/project/validation.rs::detects_supersedes_cycles"
+    _test: "tests/project/validation.rs::long_supersedes_chain_validates_iteratively"
     description: ```
 Fields declared `acyclic` reject reference cycles with E-CYCLE indicating the path.
 ```

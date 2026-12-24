@@ -43,6 +43,12 @@ function query(params: Params | undefined): string {
   return text ? `?${text}` : "";
 }
 
+/** Whether the address names no destination of its own (the landing page). */
+export function isDefaultAddress(hash: string): boolean {
+  const [path = "", query = ""] = hash.replace(/^#/, "").split("?", 2);
+  return (path === "" || path === "/") && query === "";
+}
+
 export function nodeHref(id: string, params?: Params): string {
   return `#/n/${encodeURIComponent(id)}${query(params)}`;
 }

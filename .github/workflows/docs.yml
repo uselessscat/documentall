@@ -6,6 +6,8 @@ on:
     paths:
       - "docs/**"
       - "src/**"
+      - "tests/**"
+      - "viewer/tests/**"
       - "viewer/dist/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -33,7 +35,7 @@ jobs:
         run: cargo build --locked --release
 
       - name: validate docs
-        run: ./target/release/dall --root docs check
+        run: ./target/release/dall --root docs check --strict
 
       - name: export HTML
         run: |

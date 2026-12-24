@@ -22,6 +22,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::evidence::{is_strategy_name, StrategyConfig, StrategyKind};
+use crate::domain::identity::RESERVED_TEST;
 use crate::domain::model::{
     line_col, Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value,
 };
@@ -90,6 +92,9 @@ pub struct TypeDef {
     /// Allowed child types (canonical, sorted, deduplicated). Empty means the
     /// type accepts no children.
     pub children: Vec<String>,
+    /// Strategies that the `_test` of its documents can use, sorted.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tests: Vec<String>,
     /// Canonical names of the local types nested inside this type.
     pub local_types: Vec<String>,
     /// Owning type of a local type (`None` for global types).
@@ -117,15 +122,85 @@ pub struct CoverageRule {
 pub struct Profile {
     pub project: String,
     pub ack_limit: Option<u64>,
+    /// Document where reading starts ("where to begin").
+    pub start: Option<String>,
     pub types: BTreeMap<String, TypeDef>,
     pub coverage: Vec<CoverageRule>,
 }
 
+impl Profile {
+    /// The profile without the standard-library definitions the project does
+    /// not use. The library only saves writing common types: what nobody uses
+    /// is not part of the project and no output shows it.
+    pub fn in_use<'a>(&self, node_kinds: impl IntoIterator<Item = &'a str>) -> Profile {
+        let is_std = |name: &str| name.starts_with("_std::");
+        let mut used: BTreeSet<&str> = BTreeSet::new();
+        let mut pending: Vec<&str> = Vec::new();
+        for kind in node_kinds {
+            pending.extend(self.types.get_key_value(kind).map(|(name, _)| name.as_str()));
+        }
+        for (name, def) in self.types.iter().filter(|(name, _)| !is_std(name)) {
+            pending.push(name);
+            let targets = def
+                .fields
+                .values()
+                .filter(|field| !is_std(&field.origin))
+                .flat_map(|field| &field.targets);
+            pending.extend(targets.map(String::as_str));
+        }
+        for rule in self.coverage.iter().filter(|rule| !is_std(&rule.name)) {
+            let named = [&rule.source_type, &rule.target_type, &rule.child_type];
+            pending.extend(named.into_iter().flatten().map(String::as_str));
+            pending.extend(rule.from_types.iter().map(String::as_str));
+        }
+        while let Some(name) = pending.pop() {
+            if !used.insert(name) {
+                continue;
+            }
+            let Some(def) = self.types.get(name) else {
+                continue;
+            };
+            pending.extend(def.children.iter().chain(&def.owner).map(String::as_str));
+        }
+        let applies = |rule: &CoverageRule| {
+            let subject = rule.source_type.as_deref().or(rule.target_type.as_deref());
+            !is_std(&rule.name) || subject.is_some_and(|kind| used.contains(kind))
+        };
+        let coverage = self.coverage.iter().filter(|rule| applies(rule)).cloned().collect();
+        // Components give labels and origins, but nobody writes them as such.
+        let mut shown = used.clone();
+        let mut pending: Vec<&str> = used.into_iter().collect();
+        while let Some(def) = pending.pop().and_then(|name| self.types.get(name)) {
+            for component in &def.components {
+                if shown.insert(component) {
+                    pending.push(component);
+                }
+            }
+        }
+        Profile {
+            project: self.project.clone(),
+            ack_limit: self.ack_limit,
+            start: self.start.clone(),
+            types: self
+                .types
+                .iter()
+                .filter(|(name, _)| shown.contains(name.as_str()))
+                .map(|(name, def)| (name.clone(), def.clone()))
+                .collect(),
+            coverage,
+        }
+    }
+}
+
 /// Project configuration parsed from `documentall.toml`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ProjectConfig {
     pub name: String,
     pub ack_limit: Option<u64>,
+    /// Node ID of the document where reading starts.
+    pub start: Option<String>,
+    /// Strategies of `_test`, by name.
+    pub tests: BTreeMap<String, StrategyConfig>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -157,6 +232,79 @@ struct RawConfig {
     name: Option<String>,
     #[serde(default)]
     ack_limit: Option<i64>,
+    #[serde(default)]
+    start: Option<String>,
+    #[serde(default)]
+    tests: BTreeMap<String, RawStrategy>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawStrategy {
+    kind: String,
+    #[serde(default)]
+    root: Option<String>,
+    #[serde(default)]
+    paths: Vec<String>,
+    #[serde(default)]
+    min: Option<f64>,
+    #[serde(default)]
+    command: Vec<String>,
+    #[serde(default)]
+    timeout: Option<u64>,
+}
+
+/// Seconds that a program may take when its strategy does not say it.
+const DEFAULT_TIMEOUT: u64 = 60;
+
+/// Check `[tests.<name>]`.
+fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String> {
+    if !is_strategy_name(name) {
+        return Err("its name must be a lowercase word".to_string());
+    }
+    let Some(kind) = StrategyKind::parse(&raw.kind) else {
+        return Err(format!(
+            "unknown kind '{}', expected code, file, url, command, junit or lcov",
+            raw.kind
+        ));
+    };
+    let root = raw.root.unwrap_or_else(|| ".".to_string());
+    if !is_plain_path(&root, true) || !raw.paths.iter().all(|path| is_plain_path(path, false)) {
+        return Err("'root' and 'paths' must be relative, and only 'root' may contain '..'".to_string());
+    }
+    if raw.paths.is_empty() == kind.has_paths() {
+        return Err("kinds code, junit and lcov, and no other, need 'paths'".to_string());
+    }
+    let is_command = kind == StrategyKind::Command;
+    let runnable = raw.command.first().is_some_and(|program| !program.trim().is_empty());
+    if is_command != runnable || (!is_command && (!raw.command.is_empty() || raw.timeout.is_some())) {
+        return Err("kind command, and no other, needs 'command' with a program and its arguments, and may have 'timeout'".to_string());
+    }
+    if raw.timeout == Some(0) {
+        return Err("'timeout' must be at least one second".to_string());
+    }
+    if raw.min.is_some() != (kind == StrategyKind::Lcov)
+        || raw.min.is_some_and(|min| !(0.0..=100.0).contains(&min))
+    {
+        return Err("kind lcov, and no other, needs a 'min' between 0 and 100".to_string());
+    }
+    Ok(StrategyConfig {
+        kind,
+        root,
+        paths: raw.paths,
+        command: raw.command,
+        timeout: raw.timeout.unwrap_or(DEFAULT_TIMEOUT),
+        min: raw.min.unwrap_or_default(),
+    })
+}
+
+/// Relative path written with `/`; only `root` may climb with `..`.
+fn is_plain_path(path: &str, climbs: bool) -> bool {
+    !path.is_empty()
+        && !path.contains(['\\', ':'])
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && (climbs || !matches!(part, "." | "..")))
 }
 
 /// Parse and validate `documentall.toml`.
@@ -206,8 +354,33 @@ pub fn parse_config(path: &str, source: &str) -> Result<ProjectConfig, Vec<Diagn
         None => None,
     };
 
+    let start = match raw.start {
+        Some(start) if !start.trim().is_empty() => Some(start),
+        Some(_) => {
+            diagnostics.push(Diagnostic::error(
+                "E-PROFILE-INVALID",
+                format!("{CONFIG_FILE} declares an empty 'start'"),
+                path,
+            ));
+            None
+        }
+        None => None,
+    };
+
+    let mut tests = BTreeMap::new();
+    for (name, strategy) in raw.tests {
+        match parse_strategy(&name, strategy) {
+            Ok(strategy) => drop(tests.insert(name, strategy)),
+            Err(reason) => diagnostics.push(Diagnostic::error(
+                "E-PROFILE-INVALID",
+                format!("{CONFIG_FILE} declares an invalid [tests.{name}]: {reason}"),
+                path,
+            )),
+        }
+    }
+
     if diagnostics.is_empty() {
-        Ok(ProjectConfig { name, ack_limit })
+        Ok(ProjectConfig { name, ack_limit, start, tests })
     } else {
         Err(diagnostics)
     }
@@ -267,6 +440,7 @@ pub struct RawTypeDef {
     pub components: Vec<(String, Span)>,
     pub children: Vec<(String, Span)>,
     pub fields: BTreeMap<String, RawFieldDef>,
+    pub tests: Vec<(String, Span)>,
     pub local_types: Vec<String>,
 }
 
@@ -518,6 +692,7 @@ fn parse_type_node(
     let mut label: Option<String> = None;
     let mut seen_label = false;
     let mut children: Vec<(String, Span)> = Vec::new();
+    let mut tests: Vec<(String, Span)> = Vec::new();
     let owner_label = format!("type '{canonical}'");
 
     for field in &node.fields {
@@ -552,6 +727,18 @@ fn parse_type_node(
                     children.push(reference);
                 }
             }
+            RESERVED_TEST => match &field.value {
+                Value::Bare { value } if is_strategy_name(value) => {
+                    tests.push((value.clone(), field.span));
+                }
+                _ => diagnostics.push(profile_error(
+                    path,
+                    source,
+                    field.span,
+                    dialect.invalid_code,
+                    format!("'_test' in {owner_label} must be the name of a strategy, as in _test: unit"),
+                )),
+            },
             other => diagnostics.push(profile_error(
                 path,
                 source,
@@ -628,6 +815,7 @@ fn parse_type_node(
             components,
             children,
             fields,
+            tests,
             local_types,
         });
     }
@@ -1481,6 +1669,7 @@ struct ResolvedType {
     components: Vec<String>,
     children: Vec<String>,
     fields: BTreeMap<String, FieldDef>,
+    tests: Vec<String>,
     local_types: Vec<String>,
 }
 
@@ -1609,6 +1798,18 @@ pub fn assemble_profile(
             );
         }
 
+        for (strategy, span) in &def.tests {
+            if !config.tests.contains_key(strategy) {
+                errors.push(profile_error(
+                    &def.file,
+                    sources.get(&def.file).map_or("", String::as_str),
+                    *span,
+                    "E-PROFILE-INVALID",
+                    format!("Type '{}' uses the strategy '{strategy}', which {CONFIG_FILE} does not declare as [tests.{strategy}]", def.name),
+                ));
+            }
+        }
+
         let had_errors = !errors.is_empty();
         diagnostics.append(&mut errors);
         if had_errors {
@@ -1626,6 +1827,7 @@ pub fn assemble_profile(
                 components,
                 children,
                 fields,
+                tests: def.tests.iter().map(|(name, _)| name.clone()).collect(),
                 local_types: def.local_types.clone(),
             },
         );
@@ -1767,6 +1969,7 @@ pub fn assemble_profile(
     let profile = Profile {
         project: config.name,
         ack_limit: config.ack_limit,
+        start: config.start,
         types: composed,
         coverage,
     };
@@ -1829,6 +2032,7 @@ fn compose_type(
 
     let mut fields: BTreeMap<String, FieldDef> = BTreeMap::new();
     let mut children: BTreeSet<String> = BTreeSet::new();
+    let mut tests: BTreeSet<String> = def.tests.iter().cloned().collect();
     let mut failed = false;
 
     for component in &components {
@@ -1857,6 +2061,7 @@ fn compose_type(
             failed = true;
             continue;
         };
+        tests.extend(component_def.tests.iter().cloned());
         for (field_name, field) in &component_def.fields {
             match fields.get(field_name) {
                 Some(existing) if existing.origin != field.origin => {
@@ -1933,6 +2138,7 @@ fn compose_type(
             components,
             fields,
             children: children.into_iter().collect(),
+            tests: tests.into_iter().collect(),
             local_types: def.local_types.clone(),
             owner: def.owner.clone(),
             file: (!def.file.starts_with("stdlib/")).then(|| def.file.clone()),
@@ -2077,7 +2283,9 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
                     rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
                     rule.field.as_deref().filter(|s| !s.trim().is_empty()),
                 ) {
+                    // `_test` is not a field of the profile.
                     if types.contains_key(source_type)
+                        && field != RESERVED_TEST
                         && !type_has_field(profile, source_type, field)
                     {
                         invalid_profile(

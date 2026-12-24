@@ -1,19 +1,21 @@
 selfdoc::user::web::navigation table-open-node {
   _nid: n_fac2c16d8dac2dad5d45b02852b7c92e
-  _hash: h1_0ec4c2b57af3720e2d8ec52af728ed70
+  _hash: h1_a9c5be47b1bb088e74b0fa1d1577c060
+  _ack: h2_3da4a808565d6f4d4abdd4963ea2e831
+  _test: "viewer/tests/e2e/table.spec.ts::a row opens its card at the side of the table"
   description: ```
-Following the ID link or a reference in a table row opens that node in the Explore view, keeping the current filter and sort in the query.
+A click on a row, or on its ID link, opens the card of that node at the side of the table without leaving it. Links in the card open other cards in the same place, and Open in Explore continues there.
 ```
   fallback: @table
   from: @table
   path: "Table"
   path: "Node row"
-  path: "ID link or reference"
-  title: "Open a node from Table"
-  to: @explore
-  trigger: "Click the row link or press Enter on it."
+  path: "Card at the side"
+  title: "Open the card of a row in Table"
+  to: @table
+  trigger: "Click a row, or press Enter on its ID link."
   url_behavior: ```
-The hash changes to `#/n/<ID>` while preserving the table parameters; the card opens in Explore.
+Adds `open=<ID>` to the hash of the table and keeps its filters and sort, so Back returns to the previous card. The × button removes it; Open in Explore goes to `#/n/<ID>`.
 ```
   via: @open
 }

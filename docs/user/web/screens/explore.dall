@@ -1,7 +1,12 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
-  _hash: h1_95e5adad88290e24cacfaecf197bb561
-  _ack: h2_d68c46b4b6fed38adced2592d772396d
+  _hash: h1_5515b659e1b5cb86c1a60cc0cd7e380d
+  _ack: h2_1c5004678aa5697908bdd2b772734e91
+  _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
+  _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hangs an element from its origin, else from an open neighbor, else alone"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > starts closed, with the elements nothing visible holds"
+  _test: "viewer/tests/unit/model/world.test.ts::world > holds types, nodes, folders and files in one graph"
   access: ```
 Always available in read-only `dall view` and in `dall view --edit`; in edit mode it adds New document and the actions of each card. Editing is enabled only with `--edit` and a session token.
 ```
@@ -44,6 +49,7 @@ Both canvases use controls with accessible labels, the divider is a focusable AR
   elements: @provenance-bar
   elements: @change-dialog
   elements: @draft-panel
+  elements: @reader
   layout: ```
 Top bar with project, palette, and provenance; view bar; a toolbar with layer selector, filters, editing actions, and Restore closed and Start over buttons when applicable. Below, a split space with boxes on the left and graph on the right, with a legend at the bottom. When a node is opened, its card takes the place of the box and shows fields, relationships, contents, and identity.
 ```
@@ -54,7 +60,7 @@ Main view for reading the model as connected cards. Shows boxes on one side and 
   responsive: ```
 The two-column space stacks below 760 px and the divider changes to horizontal orientation; cards can be resized and the graph looks for space for new nodes without moving what is already placed.
 ```
-  route: "#/view/explore y #/n/<ID>?q=..."
+  route: "#/view/explore or #/n/<ID>?q=..."
   states: @needs-attention
   states: @empty-model
   states: @no-results

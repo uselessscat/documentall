@@ -246,3 +246,21 @@ fn large_model_exports_within_budget() {
     assert!(elapsed < Duration::from_secs(20), "took {elapsed:?}");
     eprintln!("exported 4,400 nodes in {elapsed:?}");
 }
+
+#[test]
+fn unused_standard_definitions_are_never_shown() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"own\"\n");
+    project.write("types.dall", "_type note {\n  _field title {\n    kind: string\n  }\n}\n");
+    write_doc(&project, "N.dall", "note N {\n  title: \"T\"\n}\n");
+    let records = records(&export(project.path()));
+    let profile = records.iter().find(|record| record["record"] == "profile").unwrap();
+    let schema: Value =
+        serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+    for shown in [profile, &schema["data"]] {
+        let types: Vec<&String> = shown["types"].as_object().unwrap().keys().collect();
+        assert_eq!(types, ["note"]);
+        assert_eq!(shown["coverage"], serde_json::json!([]));
+    }
+    assert_eq!(profile["inverse_roles"], serde_json::json!({}));
+}

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::adapters::workspace::{load_profile, load_project};
+use crate::adapters::workspace::load_project;
 use crate::contract::profile_schema_json;
 use crate::operations::query;
 
@@ -13,13 +13,10 @@ pub fn schema(base_root: &Path) -> Outcome {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let profile = match load_profile(&root) {
-        Ok(profile) => profile,
+    let project = match load_project(&root, None) {
+        Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
-    let revision = load_project(&root, None)
-        .ok()
-        .map(|project| query::project_revision(&project));
-    let data = profile_schema_json(&profile);
-    Outcome::success(data, Vec::new(), revision)
+    let data = profile_schema_json(&project.profile_in_use());
+    Outcome::success(data, Vec::new(), Some(query::project_revision(&project)))
 }

@@ -1,12 +1,16 @@
 selfdoc::user::web::action open {
   _nid: n_d6be75b4138847fe9be55588090076ac
-  _hash: h1_93cd197455356c801c32a2cde5d03988
-  _ack: h2_46f176ce760640b7e304fcb72fa1a38a
+  _hash: h1_7ab40720dd64048888c119702f1a68da
+  _ack: h2_77975f92066deaf7c61f4844c548ea66
+  _test: "viewer/tests/e2e/explore.spec.ts::every node has one place, and any link or box leads to it"
+  _test: "viewer/tests/e2e/explore.spec.ts::selecting a faded card again brings it back to life"
+  _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > keeps one place per element and moves revisits to the front"
+  _test: "viewer/tests/unit/exploration/fade.test.ts::fading > fades slowly: five levels of three visits"
   description: ```
 Opens a box, a graph node, a reference, a table link, a palette result, or a matrix node and shows its single card in the workspace. If the destination is already open, it goes to its card instead of duplicating it.
 ```
   effect: ```
-Opens the card in place or focuses the existing one; already open elements fade slowly and linked elements remain visible. In Explore it updates the hash to `#/n/<ID>` while preserving filters; in Traceability it adds `to=<ID>` when the destination is reached.
+Opens the card in place or focuses the existing one; already open elements fade slowly and linked elements remain visible. In Explore it updates the hash to `#/n/<ID>` while preserving filters; in Traceability it adds `to=<ID>` when the destination is reached, and in Table it adds `open=<ID>` and shows the card beside the table.
 ```
   failure: ```
 If the hash ID does not exist in the model, a notice is shown that it may have been renamed or deleted, without leaving Explore. A destination out of scope in Traceability resets the trace from that node.

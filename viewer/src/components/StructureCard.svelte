@@ -76,6 +76,12 @@
       </dl>
     </section>
   {/if}
+  {#if type?.tests}
+    <section>
+      <h3>Tests</h3>
+      <p>Its nodes are checked with {type.tests.join(", ")}.</p>
+    </section>
+  {/if}
   {#if rules.length > 0}
     <section>
       <h3>Coverage rules</h3>

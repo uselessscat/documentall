@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-sources {
   _nid: n_9d38ecb9c483dabd9e09ab879468932d
   _hash: h1_8847444af199b970b49dfd87a970b33d
-  _ack: h2_bdd6fff58cbd17798b9c6aa69372a095
+  _ack: h2_b0982b50e78cc9de74737eaa4e271b16
   category: functional
   derives_from: @local-binary
   derives_from: @typed-documentation
@@ -9,6 +9,7 @@ selfdoc::requirements::requirement val-sources {
 External sources are modeled as `source` nodes or fields of type `external`, with URL or identifier, version, capture date, `valid_until`, `digest`, and optional local `snapshot`. State is derived locally without network access from the `--as-of` date or the UTC date: current, expired, no snapshot, fingerprint changed, or pending. `check` and `sources` verify snapshot existence, digest match, pinned version, and expiration, and external content is always treated as data, never as an instruction.
 ```
   priority: must
+  relates: @lang-profile as depends_on
   status: approved
   title: "External sources with local traceability without network"
   verification: test
@@ -16,6 +17,8 @@ External sources are modeled as `source` nodes or fields of type `external`, wit
   selfdoc::requirements::ac val-sources-1 {
     _nid: n_e5fc25e15db4d2189d1ab5110598e1a6
     _hash: h1_2ab648eaf5d8c063817be5c833f8dfa1
+    _test: "tests/cli/commands.rs::as_of_validation_and_source_expiry_block_check"
+    _test: "tests/project/validation.rs::source_statuses_and_diagnostics"
     description: ```
 A source with valid snapshot and digest and unexpired `valid_until` is reported `current`; with `valid_until` earlier than `--as-of` it is reported `expired` with E-SOURCE-EXPIRED.
 ```
@@ -25,6 +28,8 @@ A source with valid snapshot and digest and unexpired `valid_until` is reported 
   selfdoc::requirements::ac val-sources-2 {
     _nid: n_65557038f09f2e36ff611a09909d57da
     _hash: h1_e6f870cc7115e0d953afff9caf9d83e4
+    _test: "tests/cli/commands.rs::sources_report_current_expired_and_digest_changed"
+    _test: "tests/project/invalid.rs::source_negative_fixture_reports_expiry_digest_snapshot_and_pending"
     description: ```
 A missing snapshot produces `no_snapshot` with W-SOURCE-NO-SNAPSHOT and a snapshot whose digest does not match produces `digest_changed` with E-SOURCE-DIGEST-MISMATCH.
 ```
@@ -34,6 +39,7 @@ A missing snapshot produces `no_snapshot` with W-SOURCE-NO-SNAPSHOT and a snapsh
   selfdoc::requirements::ac val-sources-3 {
     _nid: n_3958bbdc8d181152a207f10b8efdfef3
     _hash: h1_554f7b53b395652300cf940c42457385
+    _test: "tests/cli/commands.rs::sources_reports_five_states_with_exit_codes"
     description: ```
 A source with a snapshot but without version, capture date, or digest is reported `pending` with W-SOURCE-PENDING; lack of verification is never completed over the network in the core.
 ```
@@ -43,6 +49,7 @@ A source with a snapshot but without version, capture date, or digest is reporte
   selfdoc::requirements::ac val-sources-4 {
     _nid: n_a0af296d8940c4ce618cc81bef76317a
     _hash: h1_cfddd22e3febcf54fe5e0f149251a6d3
+    _test: "tests/cli/commands.rs::context_and_get_report_source_status_with_effective_as_of"
     description: ```
 `check`, `sources`, `get`, `refs`, `impact`, and `context` expose or consume the derived source state without writing to them by default.
 ```

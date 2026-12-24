@@ -42,11 +42,22 @@ export interface FieldDef {
   origin: string;
 }
 
+/** What a `_test` of a node points to, and its state. */
+export interface Evidence {
+  strategy: string;
+  target: string;
+  kind: string;
+  status: string;
+  detail: string;
+}
+
 export interface TypeDef {
   label: string | null;
   components: string[];
   fields: Record<string, FieldDef>;
   children: string[];
+  /** Strategies that the `_test` of its nodes can use. */
+  tests?: string[];
   local_types: string[];
   owner: string | null;
   /** File that declares it; absent for the standard library. */
@@ -71,6 +82,8 @@ export interface Profile {
   /** Files with definitions. */
   files?: string[];
   ack_limit: number;
+  /** Document where reading starts ("where to begin"), when configured. */
+  start?: string | null;
   reserved_fields: string[];
   flag_values: string[];
   types: Record<string, TypeDef>;
@@ -120,6 +133,8 @@ export interface ModelNode {
   assets: Asset[];
   mentions: { field: string; target: string }[];
   source_status: SourceStatus | null;
+  /** Absent when the node has no `_test`. */
+  tests?: Evidence[];
 }
 
 export interface Relation {

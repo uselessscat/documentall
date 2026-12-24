@@ -1,6 +1,6 @@
 selfdoc::user::cli view {
   _nid: n_65b4fa5746c29eb59281224d8ff06bc0
-  _hash: h1_5c4dbc28f4c9f3ef4261aa0a23a77333
+  _hash: h1_ab42bd6e92f527c151cb73aa8dd738f8
   arguments: "No positional arguments."
   command: "view"
   description: ```
@@ -10,14 +10,14 @@ Serves the embedded viewer listening only on `127.0.0.1`. It is read-only unless
 Open the read-only viewer on a fixed port without a browser:
 
 ```bash
-dall --root docs-dall view --port 8787 --no-open --json
+dall --root docs view --port 8787 --no-open --json
 ```
 ````
   examples: ````
 Start edit mode:
 
 ```bash
-dall --root docs-dall view --edit --no-open
+dall --root docs view --edit --no-open
 ```
 ````
   options: "--edit: enables editing from the viewer and adds the write token to the URL."

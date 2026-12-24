@@ -1,6 +1,6 @@
 selfdoc::user::cli ack {
   _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
-  _hash: h1_e86f0581a32aabf76ba4e1d822957dee
+  _hash: h1_9b515df51aa383a2df0f377e32f01d5a
   arguments: "ID: identifier of the node to acknowledge individually with `--at`."
   arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "ack"
@@ -11,15 +11,15 @@ Records the reserved field `_ack` with the node's current `h2_`, without modifyi
 Acknowledge a node after reading its context:
 
 ```bash
-dall --root docs-dall context objective --json
-dall --root docs-dall ack objective --at h2_0123456789abcdef0123456789abcdef --json
+dall --root docs context objective --json
+dall --root docs ack objective --at h2_0123456789abcdef0123456789abcdef --json
 ```
 ````
   examples: ````
 Acknowledge several nodes in a batch:
 
 ```bash
-dall --root docs-dall ack A=h2_0123456789abcdef0123456789abcdef B=h2_fedcba9876543210fedcba9876543210 --json
+dall --root docs ack A=h2_0123456789abcdef0123456789abcdef B=h2_fedcba9876543210fedcba9876543210 --json
 ```
 ````
   options: "--at <h2_...>: current subtree hash of the node; mandatory in the single-ID form."

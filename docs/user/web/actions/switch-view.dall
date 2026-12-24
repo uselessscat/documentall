@@ -1,12 +1,14 @@
 selfdoc::user::web::action switch-view {
   _nid: n_2d9f3e796e089d9534aac95916a9e975
-  _hash: h1_a0bd86db5943fb59ba4291bab371c8f2
-  _ack: h2_661c73384ede8f1426dfd75924dd0792
+  _hash: h1_d01fd6925b59bd64cf94c585c68d69ab
+  _ack: h2_ff167382ac14026fcca19529973f4816
+  _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
+  _test: "viewer/tests/unit/navigation/router.test.ts::routes > falls back to the default view"
   description: ```
 Navigates between Explore, Table, Traceability, Matrix, and Coverage from the view bar.
 ```
   effect: ```
-Changes the hash to `#/view/<vista>`. Coverage shows a gap counter when gaps exist; Explore is also active when the route is `#/n/<ID>`.
+Changes the hash to `#/view/<view>`. Coverage shows a gap counter when gaps exist; Explore is also active when the route is `#/n/<ID>`.
 ```
   failure: ```
 No domain error; an unknown route falls back to Explore.

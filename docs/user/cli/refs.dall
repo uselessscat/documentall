@@ -1,6 +1,6 @@
 selfdoc::user::cli refs {
   _nid: n_1d0f5b255330be24b89c0f93a445c3ba
-  _hash: h1_9aa1e7266a9cd825aaf59d111acdc1d4
+  _hash: h1_7c0aeffbca1fac44c0b09fa4b02c0854
   arguments: "ID: global identifier of the queried node."
   command: "refs"
   description: ```
@@ -10,7 +10,7 @@ Shows the node's outgoing references (field, role, and target), incoming referen
 Query incoming and outgoing relations:
 
 ```bash
-dall --root docs-dall refs objective --json
+dall --root docs refs objective --json
 ```
 ````
   options: "--as-of YYYY-MM-DD: reference date for linked sources."

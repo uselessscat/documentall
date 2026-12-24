@@ -1,16 +1,16 @@
 selfdoc::user::cli context {
   _nid: n_1a596166f91aae10bdaba5f971aefca2
-  _hash: h1_3dd558162f369cf57fb9bd19b7a66c57
+  _hash: h1_1fa62bfc781731fffa984b70baf2cd71
   arguments: "ID: global identifier of the node to contextualize."
   command: "context"
   description: ```
-Builds a minimal, deterministic context with an identity block (`id`, `kind`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, `file`, `span`), fields, a summary of children, and outgoing and incoming references. If the text exceeds `--max-bytes`, the envelope reports `bytes`, `max_bytes`, `incomplete`, and `omitted`, and `text` preserves the truncated view. It is the recommended prior read before `ack`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O. Source and coverage issues are shown as a diagnostic or state without blocking the read.
+Builds a minimal, deterministic context with an identity block (`id`, `kind`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, `file`, `span`), fields, a summary of children, outgoing and incoming references, and what its `_test` point to with their state, also those of its children. If the text exceeds `--max-bytes`, the envelope reports `bytes`, `max_bytes`, `incomplete`, and `omitted`, and `text` preserves the truncated view. It is the recommended prior read before `ack`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O. Source and coverage issues are shown as a diagnostic or state without blocking the read.
 ```
   examples: ````
 Get scoped context for an agent:
 
 ```bash
-dall --root docs-dall context objective --max-bytes 4000 --json
+dall --root docs context objective --max-bytes 4000 --json
 ```
 ````
   options: "--max-bytes N: maximum byte budget of the generated text."

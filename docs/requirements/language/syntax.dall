@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax {
   _nid: n_8d764157c2169e6425bc62e29450994b
   _hash: h1_f0b1c536c567ed190c3ebae48a5af07e
-  _ack: h2_3e807c5b3880bb0a2effec084534360f
+  _ack: h2_96fa054fef846145d21c6e9c3642d277
   category: functional
   derives_from: @typed-documentation
   description: ```
@@ -15,6 +15,8 @@ A .dall file consists of optional `use` imports followed by one or more `kind ID
   selfdoc::requirements::ac lang-syntax-1 {
     _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
     _hash: h1_c258a2c6a11945ca886511b8f4f0c635
+    _test: "tests/language/syntax.rs::accepts_crlf_eof_without_newline_blank_lines_and_child_content"
+    _test: "tests/project/validation.rs::load_project_reports_invalid_utf8_and_bom"
     description: ```
 Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the model to LF.
 ```
@@ -24,6 +26,14 @@ Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the mod
   selfdoc::requirements::ac lang-syntax-2 {
     _nid: n_057522681ea4cf20cc154724a82f47c6
     _hash: h1_b8502c34008c1527eb7411a8106e24d1
+    _test: "tests/cli/commands.rs::syntax_error_fails_check_and_blocks_graph_queries"
+    _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
+    _test: "tests/language/syntax.rs::rejects_excessive_nesting_depth_without_overflow"
+    _test: "tests/language/syntax.rs::rejects_files_over_size_limit"
+    _test: "tests/language/syntax.rs::rejects_unclosed_and_extra_braces_and_returns_no_model"
+    _test: "tests/language/syntax.rs::rejects_unclosed_fence_and_string"
+    _test: "tests/project/invalid.rs::parser_negative_fixture_reports_syntax"
+    _test: "tests/project/validation.rs::load_project_rejects_oversized_dall_file"
     description: ```
 A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diagnostic with file, line, and column, and loading fails with no partial model.
 ```
@@ -33,6 +43,10 @@ A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diag
   selfdoc::requirements::ac lang-syntax-3 {
     _nid: n_e971988ce611b100a2f1764334c69176
     _hash: h1_e486e5d2636aa10c34dd4d6445667a67
+    _test: "tests/language/syntax.rs::prose_keeps_literal_markers_tabs_and_indentation"
+    _test: "tests/language/syntax.rs::prose_supports_longer_fence_and_empty_content"
+    _test: "tests/language/syntax.rs::strings_support_valid_escapes_and_reject_other_escapes"
+    _test: "tests/language/types.rs::bare_values_never_contain_a_single_colon"
     description: ```
 Values respect their lexical form: strings with only `\"` and `\\`, bare scalars without `:`, references without `::`, and prose with a closing fence at column 0 of sufficient length.
 ```
@@ -41,9 +55,12 @@ Values respect their lexical form: strings with only `\"` and `\\`, bare scalars
 
   selfdoc::requirements::ac lang-syntax-4 {
     _nid: n_420e8200cf3bd36fb314f6e316480279
-    _hash: h1_eaf30a66b62902a7851fc85e3a8d8734
+    _hash: h1_b5a40ba37a6eceed01c1f8d987684c30
+    _test: "tests/language/syntax.rs::accepts_only_reserved_underscore_names"
+    _test: "tests/language/types.rs::document_ids_and_roles_cannot_use_the_reserved_prefix"
+    _test: "tests/language/types.rs::reserved_names_are_rejected_in_profile_positions"
     description: ```
-Only known reserved names are accepted (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`); any other name with a `_` prefix fails with E-RESERVED-NAME.
+Only known reserved names are accepted (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`, `_test`); any other name with a `_` prefix fails with E-RESERVED-NAME.
 ```
     status: approved
   }

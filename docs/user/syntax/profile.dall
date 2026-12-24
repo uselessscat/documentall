@@ -1,8 +1,8 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
-  _hash: h1_9de3e767b63abcb8f637d39714fc1b65
+  _hash: h1_23ad8582b9544fa642296f44b9052cf8
   description: ```
-The profile is written in `.dall` files with `_type` and `_coverage` nodes; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library is imported manually. User types can always be written with their canonical name.
+The profile is written in `.dall` files with `_type` and `_coverage` nodes; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name.
 ```
   examples: ````
 Composite type with an enum field, an allowed child, and a local type:
@@ -48,10 +48,11 @@ _coverage library::fr_approved_has_ac {
 - Imports: `use <type> as <alias>` sets a local alias; `use <type>` exposes the short name; `use <namespace>` exposes the namespace's direct members. Imports do not change the model's canonical name or its hash. Errors: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
 - Types: `_type <name> [ + <component>... ] { ... }` composes by strict field union without subtyping. Collisions: `E-TYPE-COMPOSE-COLLISION`; repeated component: `E-TYPE-COMPOSE-DUPLICATE`; cycle: `E-TYPE-COMPOSE-CYCLE`. An empty body is an explicit alias.
 - Fields: declared with `_field <name> { kind, format, required, many, values, target, role, acyclic }`. `kind` can be `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, or `external`.
+- Evidence: `_test: <strategy>` in a type, repeatable, lets its documents write `_test: "<target>"`, or `"<strategy>:<target>"` when the type has several. The strategies are in `documentall.toml` (@project). Composition inherits them.
 - Prose format: `format` is optional and exclusive to `kind: prose`. `markdown` (default) interprets Markdown, `text` preserves the text as-is, and `code` shows it entirely as code. It only indicates how it is presented: it does not change the document syntax or its hashes.
 - Children and local types: `child: <type>` is repeatable and shallow; without `child:` or a local type, no children are accepted. A nested `_type X` in `_type Y` creates the local type `Y::X`, allowed only inside instances of `Y` (`E-LOCAL-TYPE-OUTSIDE`).
 - Coverage: `_coverage <name> { kind, source_type, target_type, when_field, when_value, child_type, field, from_type, severity, message }` with `kind` in `requires_child`, `requires_ref`, or `requires_incoming`.
-- Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields.
+- Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields, except `_test` in a type.
 ```
   title: "Declarative profile"
 }

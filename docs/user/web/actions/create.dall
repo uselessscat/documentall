@@ -1,7 +1,11 @@
 selfdoc::user::web::action create {
   _nid: n_c75cd9772811c2193fd9248f7b5cbde0
   _hash: h1_cda0afa5e7355f193f1b79f716e8a8bf
-  _ack: h2_7e57994288783c3bfd61e9c22b4efd1b
+  _ack: h2_fe6be1594c7496ccb28be3e7c55ffb3a
+  _test: "viewer/tests/e2e/edit.spec.ts::a created node keeps the identity that was previewed"
+  _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
+  _test: "viewer/tests/unit/editing/draft.test.ts::creates with one value per field and adds the rest"
+  _test: "viewer/tests/unit/editing/placement.test.ts::placement > offers the types the profile allows"
   description: ```
 Creates a root document or an allowed child with type, ID, and initial fields; the engine generates `_nid` and `_hash` and never materializes `_ack` on its own.
 ```

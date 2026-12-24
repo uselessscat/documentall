@@ -64,11 +64,13 @@ pub const RESERVED_DOC_FIELD_NID: &str = "_nid";
 pub const RESERVED_DOC_FIELD_HASH: &str = "_hash";
 pub const RESERVED_DOC_FIELD_ACK: &str = "_ack";
 pub const RESERVED_DOC_FIELD_FLAG: &str = "_flag";
+pub const RESERVED_DOC_FIELD_TEST: &str = "_test";
 pub const RESERVED_DOC_FIELDS: &[&str] = &[
     RESERVED_DOC_FIELD_NID,
     RESERVED_DOC_FIELD_HASH,
     RESERVED_DOC_FIELD_ACK,
     RESERVED_DOC_FIELD_FLAG,
+    RESERVED_DOC_FIELD_TEST,
 ];
 
 /// Syntax kinds for both tokens/trivia and CST nodes.

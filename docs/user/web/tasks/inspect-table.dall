@@ -1,9 +1,9 @@
 selfdoc::user::web::task inspect-table {
   _nid: n_99139f4e5db561ef5d5c46166065f78f
-  _hash: h1_2f0d9b62606c833785fa53f084179c91
-  _ack: h2_7853b99f4b2a19960a3d67711c4a3579
+  _hash: h1_e591927c826c1959a30e94053e6c966e
+  _ack: h2_79f87ca8e55ff928e5704c14232c7922
   goal: ```
-View all filtered nodes as rows, sort them by a profile or state column, and open the node of interest from there.
+View all filtered nodes as rows, sort them by a column, and read the card of the node of interest beside them.
 ```
   prerequisites: ```
 Have the viewer open with a model containing at least one node.
@@ -11,20 +11,20 @@ Have the viewer open with a model containing at least one node.
   related: @filter-model
   related: @explore-node
   result: ```
-The table is filtered and sorted according to the URL, with profile columns when there is a single type or shared columns when there are several; opening a row takes you to its card in Explore.
+The table is filtered and sorted according to the URL, and the card of the chosen node is at its side; Open in Explore continues from it.
 ```
   start: @table
   title: "Inspect nodes in the table"
   troubleshooting: ```
-If the table is empty, clear the filters or check the status message; if there are more than 120 rows, click Show more to load the next page. A single type selected in the facet unlocks its profile columns.
+If the table is empty, clear the filters or check the status message; if there are more than 120 rows, click Show more to load the next page. The fields of a type are not columns: they are in the card of each row.
 ```
 
   selfdoc::user::web::step table-open-view {
     _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
-    _hash: h1_17f4eb4483e4dec90cdeac5c4f92b562
+    _hash: h1_be756dd6d7fd273ca8da2557c5d62ff7
     action: @switch-view
     expected: ```
-The table is shown with ID and type columns, relevant fields, and ack, source, or attention states when they add information.
+The table is shown with ID, type, file and ack columns, and with source or attention states when they add information.
 ```
     instruction: "Choose Table in the view bar."
     screen: @table
@@ -32,12 +32,12 @@ The table is shown with ID and type columns, relevant fields, and ack, source, o
 
   selfdoc::user::web::step table-filter-kind {
     _nid: n_7923b5cf08b85745bda5684a90fe3e1b
-    _hash: h1_3fff17da03571d6a6fedbd97128f4c24
+    _hash: h1_c0b71f4f24eb7ad6191b5b91e9f78dd3
     action: @filter
     expected: ```
-The columns change to the fields defined for that type and the counter indicates how many nodes match.
+Only the nodes of that type remain and the counter indicates how many match.
 ```
-    instruction: "Filter by a type in the Type facet so its profile columns appear."
+    instruction: "Filter by a type in the Type facet."
     screen: @table
   }
 
@@ -54,12 +54,12 @@ The table sorts ascending, then descending, and then returns to natural order; `
 
   selfdoc::user::web::step table-open-row {
     _nid: n_75a817c9c0cdc1a25260a1eea27f83ad
-    _hash: h1_4436b303288ae5889100431c1ba8fe4c
+    _hash: h1_a22e4b6a931af79715d65ba5f6fb3e90
     action: @open
     expected: ```
-The node opens in Explore preserving the filters and sort order in the query.
+The card of the node opens at the side of the table, which keeps its filters and sort order.
 ```
-    instruction: "Click the ID or a reference in a row."
+    instruction: "Click a row or its ID."
     screen: @table
   }
 }

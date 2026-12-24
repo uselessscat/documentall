@@ -1,16 +1,16 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_429a92ea9ce84ad68e8f6d418d0a53c0
+  _hash: h1_333831bd7c9a9b7d1ca7c5d16c0a73f1
   arguments: "No positional arguments."
   command: "trace"
   description: ```
-Walks the profile's coverage rules and returns the violated rules in `data.gaps`, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 no gaps or errors; 1 with gaps or validation errors (including warnings under `--strict`); 2 usage or I/O, for example if `--gaps` is omitted.
+Walks the coverage rules of the profile and returns the violated rules in `data.gaps`, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 no gaps or errors; 1 with gaps or validation errors (including warnings under `--strict`); 2 usage or I/O, for example if `--gaps` is omitted.
 ```
   examples: ````
 List coverage gaps in strict mode:
 
 ```bash
-dall --root docs-dall trace --gaps --strict --json
+dall --root docs trace --gaps --strict --json
 ```
 ````
   options: "--gaps (mandatory): lists the coverage gaps required by the profile."

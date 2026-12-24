@@ -55,6 +55,9 @@ pub(super) enum Command {
     Check {
         #[arg(value_name = "PATHS")]
         paths: Vec<String>,
+        /// Run the programs that the project declares to check its `_test`
+        #[arg(long)]
+        run: bool,
         /// Evaluation date (defaults to today UTC)
         #[arg(long, value_name = "YYYY-MM-DD")]
         as_of: Option<String>,

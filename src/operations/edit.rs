@@ -13,7 +13,7 @@ use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
 use crate::domain::identity::{
     generate_nid, is_valid_flag, materialize_hash, set_flag, FLAG_VALUES, RESERVED_FLAG,
-    RESERVED_NID,
+    RESERVED_NID, RESERVED_TEST,
 };
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
@@ -291,7 +291,8 @@ fn reject_reserved_field(field: &str, path: &str, id: &str) -> Result<(), Diagno
             Some(field),
         ));
     }
-    if field.starts_with('_') {
+    // Evidence is content: it is added and removed like any repeatable field.
+    if field.starts_with('_') && field != RESERVED_TEST {
         return Err(apply_code(
             "E-RESERVED-FIELD",
             format!("Reserved field '{field}' cannot be modified by operations"),
@@ -524,16 +525,20 @@ fn apply_add(
                 Some(field),
             )
         })?;
-    let Some(def) = field_def(profile, &kind, field) else {
-        return Err(apply_error(
-            format!(
-                "Field '{}' does not exist in type '{}' of '{}'",
-                field, kind, id
-            ),
-            &path,
-            Some(id),
-            Some(field),
-        ));
+    let many = match field_def(profile, &kind, field) {
+        Some(def) => def.many,
+        None if field == RESERVED_TEST => true,
+        None => {
+            return Err(apply_error(
+                format!(
+                    "Field '{}' does not exist in type '{}' of '{}'",
+                    field, kind, id
+                ),
+                &path,
+                Some(id),
+                Some(field),
+            ));
+        }
     };
     let value = resolve_value(raw, &path, id, field)?;
     let node = find_node_mut(work, id).expect("node exists");
@@ -542,7 +547,7 @@ fn apply_add(
         .iter()
         .filter(|candidate| candidate.key == field)
         .count();
-    if !def.many && existing > 0 {
+    if !many && existing > 0 {
         return Err(apply_error(
             format!(
                 "Field '{}' in '{}' is not repeatable and already has a value; use set",
@@ -592,7 +597,7 @@ fn apply_remove(
                 Some(field),
             )
         })?;
-    if field_def(profile, &kind, field).is_none() {
+    if field != RESERVED_TEST && field_def(profile, &kind, field).is_none() {
         return Err(apply_error(
             format!(
                 "Field '{}' does not exist in type '{}' of '{}'",
@@ -1515,15 +1520,7 @@ pub fn prepare_ops(
             extra_roots: wf.extra_roots.clone(),
         })
         .collect();
-    let candidate = LoadedProject {
-        root_dir: project.root_dir.clone(),
-        profile: project.profile.clone(),
-        config: project.config.clone(),
-        config_path: project.config_path.clone(),
-        config_bytes: project.config_bytes.clone(),
-        profile_files: project.profile_files.clone(),
-        files: candidate_files,
-    };
+    let candidate = project.with_files(candidate_files);
     let mut diagnostics = validate_project(&candidate, as_of);
     if strict {
         for diagnostic in &mut diagnostics {

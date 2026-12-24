@@ -29,6 +29,7 @@ _type selfdoc::internal::architecture {
 }
 
 _type selfdoc::internal::module {
+  _test: code
   label: "Internal module"
 
   _field title {
@@ -88,6 +89,7 @@ _type selfdoc::internal::cli {
 }
 
 _type selfdoc::internal::parser {
+  _test: code
   label: "Parser"
 
   _field title {

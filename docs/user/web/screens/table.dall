@@ -1,12 +1,12 @@
 selfdoc::user::web::screen table {
   _nid: n_611b2a4995ad5f0d003273ee588f62ef
-  _hash: h1_dc5cf1181471ee5b5d3ea6d4c1d78e58
-  _ack: h2_f8061ba271493c9b5f8964903f2fce6a
+  _hash: h1_bc60e3a9a3b480d325acffea383dc40c
+  _ack: h2_c0f9ee90b24c480c0a5ca093c6132342
   access: ```
 Available for reading in all modes; with `--edit` it offers New document to create a root node.
 ```
   accessibility: ```
-The table uses row and column headers with `aria-sort` on each column; sort buttons are focusable and ID and reference links are keyboard-navigable. The filter bar has accessible labels.
+The table uses row and column headers with `aria-sort` on each column; sort buttons are focusable and ID links are keyboard-navigable and open the same card as a click on the row. The filter bar has accessible labels.
 ```
   actions: @open
   actions: @filter
@@ -26,17 +26,20 @@ The table uses row and column headers with `aria-sort` on each column; sort butt
   elements: @attention-badge
   elements: @ack-badge
   elements: @change-dialog
+  elements: @reader
+  elements: @node-card
+  elements: @split-divider
   layout: ```
-Header with title Table and New document button in edit mode; filter bar; table with ID, type, fields, and status columns, sortable from the headers; Show more button at the bottom when there are more than 120 rows.
+Header with title Table and New document button in edit mode; filter bar; table with ID, type, file and ack columns, sortable from the headers; Show more button at the bottom when there are more than 120 rows. When a node is open, its card takes the side of the table, with a divider between both, an Open in Explore link and a × button.
 ```
   primary_action: @open
   purpose: ```
-Tabular view of all nodes in the export with shared filters, column sorting, and pagination. With a single type selected it shows the columns defined by its profile; with several types it shares common columns and adds ack, source, and attention state.
+Tabular view of all nodes in the export with shared filters, column sorting, and pagination. Its columns are what every node has, whatever its type; the fields that a profile declares are read in the card that a row opens beside the table.
 ```
   responsive: ```
-The table scrolls horizontally inside its container to keep columns readable on narrow screens; filters wrap in the bar.
+The table scrolls horizontally inside its container to keep columns readable on narrow screens; filters wrap in the bar. Below 760 px the card stacks under the table.
 ```
-  route: "#/view/table?q=...&kind=...&folder=...&attention=...&sort=...&dir=asc|desc"
+  route: "#/view/table?q=...&kind=...&folder=...&attention=...&sort=...&dir=desc&open=<ID>"
   states: @needs-attention
   states: @empty-model
   states: @no-results

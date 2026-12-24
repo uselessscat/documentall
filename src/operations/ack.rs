@@ -12,7 +12,8 @@
 //! (a) it is the target of at least one typed incoming reference from another
 //! node, or (b) it has children (it is not a leaf). Leaf nodes without incoming
 //! references may omit `_ack`. Profile nodes (`_type`, `_field`, `_coverage`)
-//! never carry `_ack`.
+//! never carry `_ack`. A root that links tests requires it as well; in any
+//! other node that links them, the acknowledgement of its parent covers it.
 //!
 //! ## Status
 //!
@@ -21,14 +22,14 @@
 //! - `stale`: `_ack` is present but differs from the current `h2_`.
 //! - `missing`: the node requires `_ack` and does not declare it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use serde::Serialize;
 
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::serialize_file;
-use crate::domain::identity::{explicit_ack, explicit_nid, set_ack, subtree_hashes, RESERVED_ACK};
+use crate::domain::identity::{explicit_ack, explicit_nid, set_ack, subtree_hashes_with_tests, RESERVED_ACK};
 use crate::domain::model::{Diagnostic, Node, ParsedFile, Severity, Span, Value};
 use crate::operations::change::{revision_conflict, PlannedChange, PlannedFile};
 use crate::operations::query::project_revision;
@@ -164,10 +165,14 @@ impl AckIndex {
         let incoming = incoming_by_target(&nodes);
 
         let mut hashes: Vec<String> = Vec::with_capacity(nodes.len());
+        let mut roots: HashSet<usize> = HashSet::new();
         for file in &project.files {
             let resolve = |id: &str| nid_by_id.get(id).copied();
             for root in file.roots() {
-                hashes.extend(subtree_hashes(root, &resolve));
+                roots.insert(hashes.len());
+                hashes.extend(subtree_hashes_with_tests(root, &resolve, &|node| {
+                    project.evidence(node)
+                }));
             }
         }
 
@@ -176,7 +181,8 @@ impl AckIndex {
         for (position, node) in nodes.iter().enumerate() {
             let subtree_hash = hashes.get(position).cloned().unwrap_or_default();
             let incoming_refs = incoming.get(node.id.as_str()).cloned().unwrap_or_default();
-            let required = needs_ack(node, incoming_refs.len());
+            let links_tests = roots.contains(&position) && !project.evidence(node).is_empty();
+            let required = links_tests || needs_ack(node, incoming_refs.len());
             let ack = explicit_ack(node).map(str::to_string);
             let status = match &ack {
                 Some(value) if *value == subtree_hash => AckStatus::Ok,
@@ -460,15 +466,7 @@ pub fn prepare_ack(
             extra_roots: updated.extra_roots.clone(),
         })
         .collect();
-    let candidate = LoadedProject {
-        root_dir: project.root_dir.clone(),
-        profile: project.profile.clone(),
-        config: project.config.clone(),
-        config_path: project.config_path.clone(),
-        config_bytes: project.config_bytes.clone(),
-        profile_files: project.profile_files.clone(),
-        files: candidate_files,
-    };
+    let candidate = project.with_files(candidate_files);
     let diagnostics = validate_project(&candidate, None);
     if diagnostics
         .iter()

@@ -9,4 +9,5 @@ mod commands;
 mod export;
 mod flag;
 mod support;
+mod test_links;
 mod view_server;

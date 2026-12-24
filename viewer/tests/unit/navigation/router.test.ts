@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { nodeHref, parseHash, renamedHref, viewHref } from "../../../src/lib/navigation/router";
+import {
+  isDefaultAddress,
+  nodeHref,
+  parseHash,
+  renamedHref,
+  viewHref,
+} from "../../../src/lib/navigation/router";
 
 describe("routes", () => {
   it("round-trips IDs and parameters", () => {
@@ -12,6 +18,15 @@ describe("routes", () => {
   it("falls back to the default view", () => {
     for (const hash of ["", "#/view/nope", "#/view/sources", "#/n/%E0%A4%A", "#junk"]) {
       expect(parseHash(hash)).toMatchObject({ name: "view", view: "explore" });
+    }
+  });
+
+  it("recognizes the landing address", () => {
+    for (const hash of ["", "#", "#/"]) {
+      expect(isDefaultAddress(hash), hash).toBe(true);
+    }
+    for (const hash of ["#/n/FR-07", "#/view/table", "#/view/explore", "#/view/explore?q=x", "#junk"]) {
+      expect(isDefaultAddress(hash), hash).toBe(false);
     }
   });
 

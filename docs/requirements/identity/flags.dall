@@ -1,13 +1,14 @@
 selfdoc::requirements::requirement id-flag {
   _nid: n_1a7e31e6434694d25622de1b74cb5c90
   _hash: h1_7f6d07d38927ed935e63c1830641824a
-  _ack: h2_000b8ff3921ca911c4c38ab64065245a
+  _ack: h2_6a3ba34e1c676c294590ec3ba8b1a75f
   category: functional
   derives_from: @inline-anti-rot
   description: ```
 The optional reserved key `_flag` accepts the bare value `suspicious` to flag a node for review. It is modified only through the `flag` semantic operation (`suspicious` to flag it, `null` to clear it), is excluded from `_hash` and `h2_`, and therefore does not invalidate acknowledgements; reads and export expose it as `flag`.
 ```
   priority: must
+  relates: @id-anti-rot as relates_to
   status: approved
   title: "Review flag _flag"
   verification: test
@@ -15,6 +16,8 @@ The optional reserved key `_flag` accepts the bare value `suspicious` to flag a 
   selfdoc::requirements::ac id-flag-1 {
     _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
     _hash: h1_cbf111adee25afa79c6b974bd0a5b5d0
+    _test: "tests/cli/flag.rs::check_reports_malformed_and_repeated_flags"
+    _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
     description: ```
 `_flag` only accepts `suspicious`, rejects invalid values with E-FLAG-INVALID, repetitions with E-FIELD-DUPLICATE, and profile nodes with E-FLAG-PROFILE.
 ```
@@ -24,6 +27,7 @@ The optional reserved key `_flag` accepts the bare value `suspicious` to flag a 
   selfdoc::requirements::ac id-flag-2 {
     _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
     _hash: h1_76b5ad8ddcf081c24df486abaa6c531b
+    _test: "tests/cli/flag.rs::flagging_changes_neither_hashes_nor_acknowledgements"
     description: ```
 Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does not leave any `_ack` stale, but it does modify the project revision.
 ```
@@ -33,6 +37,9 @@ Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does no
   selfdoc::requirements::ac id-flag-3 {
     _nid: n_27347d85d3278a3216931dec02eaaa15
     _hash: h1_f5a1900560c54141f0bccba2c7da1e69
+    _test: "tests/cli/flag.rs::flag_survives_other_edits"
+    _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
+    _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
     description: ```
 `_flag` cannot be set via `set` (E-RESERVED-FIELD) and is reflected in `get --json` and in the export.
 ```

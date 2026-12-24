@@ -355,7 +355,7 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     assert_eq!(data["name"], "documentall-demo");
     assert_eq!(
         data["reserved_fields"],
-        json!(["_nid", "_hash", "_ack", "_flag"])
+        json!(["_nid", "_hash", "_ack", "_flag", "_test"])
     );
     assert_eq!(
         data["reserved_kinds"],
@@ -1035,6 +1035,45 @@ fn fmt_check_fails_on_noncanonical_and_write_fixes_it() {
         .iter()
         .any(|d| d["code"] == "E-HASH-MISMATCH"));
     assert_eq!(fs::read_to_string(&invalid_path).unwrap(), bad);
+}
+
+#[test]
+fn start_document_is_validated_and_exposed_in_schema_and_export() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    fs::write(
+        root.join("documentall.toml"),
+        "name = \"documentall-library\"\nstart = \"FR-07\"\n",
+    )
+    .unwrap();
+
+    let schema = parse_json(&run(root, &["schema", "--json"]));
+    assert_eq!(schema["data"]["start"], "FR-07");
+    let exported = crate::common::export(root);
+    let profile = crate::common::records(&exported)
+        .into_iter()
+        .find(|record| record["record"] == "profile")
+        .unwrap();
+    assert_eq!(profile["start"], "FR-07");
+
+    // A start document that does not exist is a configuration error.
+    fs::write(
+        root.join("documentall.toml"),
+        "name = \"documentall-library\"\nstart = \"MISSING\"\n",
+    )
+    .unwrap();
+    let output = run(root, &["check", "--json"]);
+    assert_eq!(exit_code(&output), 1);
+    let json = parse_json(&output);
+    assert!(
+        json["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "E-PROFILE-INVALID" && d["file"] == "documentall.toml"),
+        "{json}"
+    );
+    assert_eq!(exit_code(&run(root, &["get", "FR-07", "--json"])), 1);
 }
 
 #[test]

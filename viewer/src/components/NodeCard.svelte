@@ -114,6 +114,24 @@
 
   <Relations {node} {model} />
 
+  {#if node.tests}
+    <section>
+      <h3>Tests</h3>
+      <ul class="relation-group">
+        {#each node.tests as test, index (index)}
+          <li>
+            {#if test.kind === "url"}
+              <a href={test.target} target="_blank" rel="noreferrer">{test.target}</a>
+            {:else}
+              <code class="path">{test.target}</code>
+            {/if}
+            <span class="muted" title={test.detail}>{test.strategy}: {test.status.replaceAll("_", " ")}</span>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   {#if node.children.length > 0}
     <section>
       <h3>Contains</h3>

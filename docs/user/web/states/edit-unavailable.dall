@@ -1,7 +1,9 @@
 selfdoc::user::web::state edit-unavailable {
   _nid: n_f5ec510fffaa1910477b99232302de19
   _hash: h1_46a3fd4898dd1b1b1ac017b8bf2d92a6
-  _ack: h2_4c9d5ae665f4fae738082765e6dd5d21
+  _ack: h2_34a5fc326b87a51b3f50642bb9a0a9a3
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > leaves a static export alone when a confirmation ends %s after opening it"
+  _test: "viewer/tests/unit/session/live.test.ts::live session > never reads the server again once a static export is open"
   description: ```
 State in which editing controls are not shown or cannot be used: the server runs without `--edit`, the export is a static HTML file, or the tab in edit mode does not have the session token in `sessionStorage`. In the latter case a notice appears asking to open the URL printed by `dall view --edit` and a banner indicates `Editing is on, but this tab has no session token`.
 ```

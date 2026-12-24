@@ -142,20 +142,20 @@
 {#snippet side()}
   <section class="side" aria-label="Card">
     {#if opened}
-      {#key opened.id}
-        {#if node}
-          <NodeCard {model} {node} {controls} />
-        {:else}
-          <StructureCard {model} element={opened} {controls} />
-        {/if}
-      {/key}
+      <div class="under" inert={reading !== null}>
+        {#key opened.id}
+          {#if node}
+            <NodeCard {model} {node} {controls} />
+          {:else}
+            <StructureCard {model} element={opened} {controls} />
+          {/if}
+        {/key}
+      </div>
+      {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
     {/if}
   </section>
 {/snippet}
 
 <div class="workspace listing">
-  <div class="under" inert={reading !== null}>
-    <Split name="Resize table and card" first={list} second={opened ? side : undefined} />
-  </div>
-  {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
+  <Split name="Resize table and card" first={list} second={opened ? side : undefined} />
 </div>

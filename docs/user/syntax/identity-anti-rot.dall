@@ -1,8 +1,8 @@
 selfdoc::user::syntax identity-anti-rot {
   _nid: n_f5eb28f5f689b27e6ac1b0834f6b7fb0
-  _hash: h1_30e28ccc521d54c146c7aa42a090074e
+  _hash: h1_b0260b3188576cd8632e73ef97ee3dff
   description: ```
-Each document node has an explicit identity and local hash, and the engine derives on demand a subtree hash to detect when a dependency changed. There is no lockfile: acceptance of a read is stored on the node itself with `_ack`. The `_flag` flag is a review annotation that stays outside the hashes.
+Each document node has an explicit identity and local hash, and the engine derives on demand a subtree hash to detect when a dependency, or the code or file of a `_test`, changed. There is no lockfile: acceptance of a read is stored on the node itself with `_ack`. The `_flag` flag is a review annotation that stays outside the hashes.
 ```
   examples: ````
 Node with materialized identity and valid acknowledgement:
@@ -30,8 +30,8 @@ dall --root docs check --strict --json
   grammar: ```
 - `_nid`: `n_` + 32 lowercase hex digits, 128 bits from the CSPRNG, globally unique and immutable even if the node is moved or renamed. Errors: `E-NID-MISSING`, `E-NID-INVALID`, `E-NID-DUPLICATE`, `E-NID-IMMUTABLE`.
 - `_hash`: `h1_` + 32 lowercase hex digits, first 128 bits of SHA-256 over the canonical kind, the ID, and the non-reserved, non-reference fields, in order; excludes `_nid`, `_hash`, `_ack`, `_flag`, references, and children. Prose is normalized from CRLF to LF and with collapsed spaces. Errors: `E-HASH-MISSING`, `E-HASH-INVALID`, `E-HASH-MISMATCH`.
-- `h2_`: `h2_` + 32 lowercase hex digits, derived and never written to `.dall`. Covers the node's `h1_`, its ordered children (with `_nid` and their `h2_`), and its outgoing references sorted by field and occurrence (field, role, and target `_nid`). A rename does not change `h2_` because it preserves `_nid`; changing content, children, order, target, or role does propagate it.
-- `_ack`: `h2_...` of the last state read and accepted. Mandatory on nodes with children or with incoming typed references from another node; optional on leaves without incoming references. An invalid format is `E-ACK-INVALID`; on profile nodes it is `E-ACK-PROFILE`. `check` reports `W-ACK-MISSING` and `W-REF-STALE`; `--strict` turns them into errors. `ack` requires the current `h2_` (`E-ACK-HASH-MISMATCH`) and respects `ack_limit` (`E-ACK-LIMIT`).
+- `h2_`: `h2_` + 32 lowercase hex digits, derived and never written to `.dall`. Covers the node's `h1_`, its ordered children (with `_nid` and their `h2_`), and its outgoing references sorted by field and occurrence (field, role, and target `_nid`), and its `_test`, with the code or the bytes that they point to. Results of runs and coverage stay out. A rename does not change `h2_` because it preserves `_nid`; changing content, children, order, target, or role does propagate it.
+- `_ack`: `h2_...` of the last state read and accepted. Mandatory on nodes with children, with incoming typed references from another node, or without a parent and with `_test`; optional on the others. An invalid format is `E-ACK-INVALID`; on profile nodes it is `E-ACK-PROFILE`. `check` reports `W-ACK-MISSING` and `W-REF-STALE`; `--strict` turns them into errors. `ack` requires the current `h2_` (`E-ACK-HASH-MISMATCH`) and respects `ack_limit` (`E-ACK-LIMIT`).
 - `_flag`: only accepts the bare `suspicious` (`E-FLAG-INVALID`), is written only with the `flag` operation of `apply`, and does not alter `h1_` or `h2_`.
 ```
   title: "Identity, hashes, and anti-rot"

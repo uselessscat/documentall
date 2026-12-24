@@ -1,7 +1,7 @@
 selfdoc::user::web::screen matrix {
   _nid: n_ec9ba9629a8f511974445ee2f284a51b
-  _hash: h1_48d9a636580dd3c03f2db950cc210c45
-  _ack: h2_3336e791b57b0bd493c818ede841591b
+  _hash: h1_22e149483819b69646bec5816def3052
+  _ack: h2_e171d98c6beb8364a04384671fc4c891
   access: ```
 Available for reading in all modes; it has no editing controls of its own.
 ```
@@ -30,7 +30,7 @@ Crosses types against types: each cell indicates what proportion of nodes of the
   responsive: ```
 The grid scrolls horizontally if there are many types and the split space stacks the matrix and the detail below 760 px.
 ```
-  route: "#/view/matrix?from=<tipo>&to=<tipo>"
+  route: "#/view/matrix?from=<type>&to=<type>"
   states: @empty-model
   states: @invalid-model
   states: @loading-model

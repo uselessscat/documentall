@@ -122,7 +122,7 @@ fn ordered_fields<'a>(node: &'a Node) -> Vec<&'a Field> {
         groups.entry(field.key.as_str()).or_default().push(field);
     }
     let mut out = Vec::with_capacity(node.fields.len());
-    for key in ["_nid", "_hash", "_ack", "_flag"] {
+    for key in ["_nid", "_hash", "_ack", "_flag", "_test"] {
         if let Some(values) = groups.remove(key) {
             out.extend(values);
         }

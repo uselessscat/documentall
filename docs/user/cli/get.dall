@@ -1,6 +1,6 @@
 selfdoc::user::cli get {
   _nid: n_de1babb2d64c0732e8f7c3e39a43cd11
-  _hash: h1_6201449d560c169741a9f24e512c16d8
+  _hash: h1_531a836f59d9e5f29784fabd204689b1
   arguments: "ID: global identifier of the node to read."
   command: "get"
   description: ```
@@ -10,7 +10,7 @@ Returns the requested node with full identity: `id`, canonical `kind`, `nid`, `h
 Read a node and get its subtree hash to acknowledge afterward:
 
 ```bash
-dall --root docs-dall get project --json
+dall --root docs get project --json
 ```
 ````
   options: "--as-of YYYY-MM-DD: reference date for evaluating linked sources."

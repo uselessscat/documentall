@@ -1,22 +1,30 @@
 selfdoc::requirements::requirement export-html {
   _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
-  _hash: h1_11d10b6c3a061b363c37f01546110dce
-  _ack: h2_ec33be837abd93d852ba3cc5a04b90e7
+  _hash: h1_a30a14f29af11532eeff123dfa4b9856
+  _ack: h2_cf97760a4c09804a6a95b574cbc6c396
   category: functional
   derives_from: @derived-viewer
   description: ```
-dall export --html FILE generates a self-contained offline viewer in a single HTML file: JavaScript, CSS, and export data are inlined, routing is hash-based, and there is no fetch, external modules, CDN, or backend. The file opens directly via file:// and is read-only: it exposes no mutating routes and does not rewrite .dall from JavaScript. Assets are embedded when small or copied or linked relatively next to the HTML, with documented limits. The view shows the export's revision, as_of, and version. As a future extension it may offer a downloadable operations file to apply with dall apply, keeping Rust as the sole executor.
+`dall export --html [DIR]` generates the viewer as a static folder that opens offline: `index.html`, `app.js`, `app.css`, the export in `data.js` and the declared assets in `assets/`. Without `DIR` the folder takes the name of the project; a name ending in `.html` stands for the folder without that ending. `index.html` opens directly via `file://` or from any static server: there is no fetch, external module, CDN or backend, and routes are hash-based. It is read-only: it exposes no mutating routes and does not rewrite `.dall` from JavaScript. The view shows the export's revision, `as_of` and version. As a future extension it may offer a downloadable operations file to apply with `dall apply`, keeping Rust as the sole executor.
 ```
   priority: should
+  relates: @export-jsonl as depends_on
+  relates: @viewer-local as relates_to
   status: approved
-  title: "Self-contained read-only static HTML"
+  title: "Read-only static HTML folder"
   verification: test
 
   selfdoc::requirements::ac export-html-1 {
     _nid: n_63204b805174c2029a5abc3e6623bd03
-    _hash: h1_d18fe79e67ff7eba5a74819865661702
+    _hash: h1_c4a981f671313e288e78a7e545201898
+    _test: "src/app/export.rs::export_folder_uses_given_folder_or_html_stem"
+    _test: "src/app/export.rs::js_json_is_a_valid_string_literal"
+    _test: "src/app/export.rs::project_folder_is_one_safe_component"
+    _test: "tests/cli/export.rs::html_export_accepts_the_html_filename_shorthand"
+    _test: "tests/cli/export.rs::html_export_without_a_folder_uses_the_project_name"
+    _test: "viewer/tests/e2e/offline.spec.ts::the exported folder works from file:// without network"
     description: ```
-dall export --html writes a single HTML file with inline JS, CSS, and data that opens with a double-click via file://, works without network, external modules, or fetch, and uses hash-based routing.
+`dall export --html [DIR]` writes a folder with `index.html`, `app.js`, `app.css` and `data.js` that opens with a double-click via `file://`, works without network, external modules or fetch, and uses hash-based routing. Without `DIR` the folder is named after the project, which must be a single safe path component; `x.html` stands for the folder `x`.
 ```
     status: approved
   }
@@ -24,6 +32,7 @@ dall export --html writes a single HTML file with inline JS, CSS, and data that 
   selfdoc::requirements::ac export-html-2 {
     _nid: n_96181db4d1d956bf8ef957e1a5644a41
     _hash: h1_8b4e963a17ecc9d03fdfa613ffd2d15b
+    _test: "viewer/tests/e2e/offline.spec.ts::the exported folder works from file:// without network"
     description: ```
 The exported HTML is strictly read-only: it has no backend or mutating routes, does not rewrite .dall from JavaScript, and shows revision, as_of, and export version.
 ```
@@ -32,9 +41,10 @@ The exported HTML is strictly read-only: it has no backend or mutating routes, d
 
   selfdoc::requirements::ac export-html-3 {
     _nid: n_975632826c6a29657cf7a95da5b39f26
-    _hash: h1_b871ea4bcfba02b487e0a27d9339a15a
+    _hash: h1_4281ea25921b7fc654ad414d719d67ea
+    _test: "tests/cli/export.rs::html_export_is_a_folder_with_separate_assets_data_and_scripts"
     description: ```
-Assets are embedded when small or copied or linked with relative paths when large, and packaging limits are documented and covered by offline opening verification.
+Declared assets that exist are copied into `assets/` inside the folder and linked with relative paths. Assets whose path goes through `..` are not copied, and the command returns the list of the copied ones.
 ```
     status: approved
   }

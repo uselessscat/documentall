@@ -1,6 +1,6 @@
 selfdoc::user::cli fmt {
   _nid: n_5514033ed71a1db936b7dc2328fd4665
-  _hash: h1_b12f27751dfac84c81c8f4639c98025a
+  _hash: h1_3c6d966cc90dcc37b30cf5f63650b587
   arguments: "paths: files or directories relative to the root; if omitted, the whole project is processed."
   command: "fmt"
   description: ```
@@ -10,14 +10,14 @@ Requires exactly one of `--check` or `--write` (both or neither is a usage error
 Check the canonical format of the whole project:
 
 ```bash
-dall --root docs-dall fmt --check --json
+dall --root docs fmt --check --json
 ```
 ````
   examples: ````
 Rewrite only what is non-canonical:
 
 ```bash
-dall --root docs-dall fmt --write --json
+dall --root docs fmt --write --json
 ```
 ````
   options: "--check: verifies without writing and fails with `E-FMT-NONCANONICAL` if anything is non-canonical."

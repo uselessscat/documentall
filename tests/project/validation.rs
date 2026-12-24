@@ -77,8 +77,10 @@ fn node(kind: &str, id: &str, fields: Vec<Field>, children: Vec<Node>) -> Node {
 
 fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
+        tests: Default::default(),
         name: name.to_string(),
         ack_limit: None,
+        start: None,
     }
 }
 
@@ -132,6 +134,7 @@ fn stamp_tree(node: &mut Node, counter: &mut usize) {
 
 fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -> LoadedProject {
     LoadedProject {
+        tests: Default::default(),
         root_dir: root_dir.to_path_buf(),
         config: config(&profile.project),
         config_path: "documentall.toml".to_string(),
@@ -534,7 +537,7 @@ fn schema_json_describes_profile_and_reserved_names() {
     assert_eq!(schema["name"], "my-project");
     assert_eq!(
         schema["reserved_fields"],
-        serde_json::json!(["_nid", "_hash", "_ack", "_flag"])
+        serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test"])
     );
     assert_eq!(
         schema["reserved_kinds"],

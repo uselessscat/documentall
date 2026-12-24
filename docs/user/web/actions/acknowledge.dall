@@ -1,7 +1,8 @@
 selfdoc::user::web::action acknowledge {
   _nid: n_78f7bb4c79395cc74aa355c620522b44
   _hash: h1_09ce15aaf200b5e8922f62bf521b440c
-  _ack: h2_47f4ad6119bf5283acddef20f384b6a8
+  _ack: h2_9fe889858eff41c937435f1b2f7d8a73
+  _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
   description: ```
 Registers an explicit `_ack` with the node's current `subtree_hash` after reviewing its content and dependencies.
 ```

@@ -1,8 +1,8 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
-  _hash: h1_4cecad479b53817a112b453b26092902
+  _hash: h1_65e781fa70e11eb2f0e6d345dd1d9106
   description: ```
-`documentall.toml` is the project's only configuration and is located at the root. It only defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept. It does not declare types, fields, coverage rules, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, or an invalid `ack_limit` produces `E-PROFILE-INVALID`.
+`documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, coverage rules, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
 ```
   example: ````
 Minimal example at the project root:
@@ -10,12 +10,42 @@ Minimal example at the project root:
 ```toml
 name = "mi-proyecto"
 ack_limit = 30
+start = "objective"
+
+[tests.unit]
+kind = "code"
+root = ".."
+paths = ["src", "tests"]
+
+[tests.lint]
+kind = "command"
+command = ["./lint.sh", "{target}"]
 ```
 
 `name` is mandatory and non-empty. `ack_limit` is optional: if omitted, the effective value is 30; it must be a positive integer and is exposed in `dall schema --json` as `ack_limit`, along with `ack_limit_default`.
+
+`start` is optional: the ID of the document that the viewer opens first.
+
+`[tests.<name>]` is optional and repeatable: a strategy that types use with `_test: <name>`. All of them accept `root`, relative to the project, which is its default. The `kind` decides the rest:
+
+| `kind` | Keys | Target of `_test` | What is checked |
+|---|---|---|---|
+| `code` | `paths` | `path::name` | The test exists; its code is part of `h2_` |
+| `file` | | `path` | The file exists; its bytes are part of `h2_` |
+| `url` | | `https://...` | Only its form |
+| `command` | `command`, `timeout` | Any text | The program exits with 0, with `dall check --run` |
+| `junit` | `paths` | `classname::name` or `*` | The last run passed |
+| `lcov` | `paths`, `min` | File, folder or `*` | Executed lines reach `min` |
 ````
   file: "documentall.toml"
   keys: "name"
   keys: "ack_limit"
+  keys: "start"
+  keys: "tests.<name>.kind"
+  keys: "tests.<name>.root"
+  keys: "tests.<name>.paths"
+  keys: "tests.<name>.command"
+  keys: "tests.<name>.timeout"
+  keys: "tests.<name>.min"
   title: "Project configuration"
 }
