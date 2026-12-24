@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { app, type Proposal } from "../lib/app.svelte";
+  import { app } from "../lib/app.svelte";
+  import type { Proposal } from "../lib/editing/editor.svelte";
   import DiagnosticList from "./DiagnosticList.svelte";
   import RefLink from "./RefLink.svelte";
 
@@ -27,9 +28,13 @@
           : line.startsWith("-")
             ? "removed"
             : "";
-  const close = () => {
-    if (!proposal.writing) app.proposal = null;
-  };
+  const editor = app.editor;
+  const close = () => editor.dismiss();
+  const status = $derived(proposal.failure?.status);
+  /** The confirmation got no answer: only repeating it tells what happened. */
+  const unknown = $derived(status === 0 && proposal.preview !== null);
+  /** Another preview may work: the model changed or this one expired. */
+  const again = $derived(status === 409 || status === 410 || editor.outdated);
 </script>
 
 <dialog
@@ -43,7 +48,12 @@
 >
   <h2 id="change-title">{proposal.title}</h2>
   {#if proposal.failure}
-    {#if proposal.failure.conflict}
+    {#if unknown}
+      <p role="alert">
+        {proposal.failure.message} The change may or may not have been written. Trying again is safe: it is never
+        written twice.
+      </p>
+    {:else if status === 409}
       <p role="alert">
         The model changed since this page loaded it, so nothing was written. Load the current version and preview
         this change again.
@@ -57,6 +67,9 @@
       {/if}
     {/if}
   {:else if result}
+    {#if editor.outdated}
+      <p role="alert">The model changed after this preview. Preview the change again before writing it.</p>
+    {/if}
     {#if unchanged}
       <p>The model already looks like this. Nothing to write.</p>
     {:else}
@@ -86,10 +99,12 @@
     <p role="status">Checking the change…</p>
   {/if}
   <footer class="row">
-    {#if proposal.failure?.conflict}
-      <button class="primary" onclick={() => app.reloadAndRetry()}>Load current version and retry</button>
-    {:else if result && !unchanged}
-      <button class="primary" disabled={proposal.writing} onclick={() => app.confirm()}>
+    {#if again}
+      <button class="primary" onclick={() => editor.retry()}>Load current version and retry</button>
+    {:else if unknown}
+      <button class="primary" onclick={() => editor.confirm()}>Try again</button>
+    {:else if result && !unchanged && !proposal.failure}
+      <button class="primary" disabled={proposal.writing} onclick={() => editor.confirm()}>
         {proposal.writing ? "Writing…" : "Write to working tree"}
       </button>
     {/if}

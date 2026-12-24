@@ -1,0 +1,30 @@
+import type { BoxKey, MoreBoxData } from "./boxes";
+import type { Size } from "./layout";
+import type { Selection } from "./graph";
+
+/** What can be done from a box; the graph offers opening and closing too. */
+export interface BoxActions {
+  open: (id: string, key: BoxKey) => void;
+  close: (id: string) => void;
+  fold: (id: string) => void;
+  /** List more in the box a button hangs from, after what is already there. */
+  more: (button: MoreBoxData) => void;
+  /** `null` returns to the automatic size. `done` is false while dragging. */
+  resize: (id: string, size: Size | null, done: boolean) => void;
+}
+
+/** What the graph side shows. */
+export interface GraphView {
+  label: string;
+  selection: Selection;
+  /** Node drawn larger, usually the one being read. */
+  focus?: string | null;
+  /** Fading level of each node; without one it is seen in full. */
+  fade?: ReadonlyMap<string, number>;
+  /** When set, everything outside it is dimmed. */
+  highlight?: { nodes: ReadonlySet<string>; edges: ReadonlySet<string> } | null;
+  /** Nodes that keep their label however far the graph is seen from. */
+  named?: ReadonlySet<string>;
+  onopen: (id: string) => void;
+  onremove: (id: string) => void;
+}

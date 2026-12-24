@@ -1,214 +1,169 @@
-<script module lang="ts">
-  import { computeLayout, type LayoutInput, type Positions } from "../lib/layout";
-  import LayoutWorker from "../lib/layout.worker?worker&inline";
-
-  /** Lay out off the main thread; small graphs still work without workers. */
-  function layout(input: LayoutInput, signal: AbortSignal): Promise<Positions> {
-    return new Promise((resolve) => {
-      let worker: Worker;
-      try {
-        worker = new LayoutWorker();
-      } catch {
-        resolve(computeLayout(input));
-        return;
-      }
-      const finish = (positions: Positions) => {
-        worker.terminate();
-        resolve(positions);
-      };
-      worker.onmessage = (event: MessageEvent<Positions>) => finish(event.data);
-      worker.onerror = () => finish(computeLayout(input));
-      signal.addEventListener("abort", () => worker.terminate());
-      worker.postMessage(input);
-    });
-  }
-</script>
-
 <script lang="ts">
-  import { MultiDirectedGraph } from "graphology";
-  import Sigma from "sigma";
-  import {
-    extremityArrow,
-    layerDashed,
-    sdfCircle,
-    sdfDiamond,
-    sdfSquare,
-    sdfTriangle,
-  } from "sigma/rendering";
+  import { untrack } from "svelte";
   import type { Model } from "../lib/app.svelte";
-  import { edgeColor } from "../lib/colors";
-  import { edgeLabel, type Selection } from "../lib/graph";
+  import { edgeColor, FADE } from "../lib/colors";
+  import { FILE, layerOf } from "../lib/elements";
+  import { edgeLabel } from "../lib/graph";
+  import { arrange, extend } from "../lib/arrange";
+  import { renames } from "../lib/session/model";
+  import type { GraphView } from "../lib/workspace";
+  import Canvas, { type Edge, type Item, type Point } from "./Canvas.svelte";
+  import GraphEdge from "./GraphEdge.svelte";
+  import GraphNode from "./GraphNode.svelte";
 
   let {
     model,
-    selection,
-    focus = null,
-    highlight = null,
-    onnode,
+    view,
+    drawing,
     onedge,
-    label,
   }: {
     model: Model;
-    selection: Selection;
-    /** Node drawn larger, usually the one being read. */
-    focus?: string | null;
-    /** When set, everything outside it is dimmed. */
-    highlight?: { nodes: Set<string>; edges: Set<string> } | null;
-    onnode: (id: string) => void;
+    view: GraphView;
+    /** Another value is another drawing: everything is laid out again. */
+    drawing: string;
     onedge: (edge: string) => void;
-    label: string;
   } = $props();
 
-  let container: HTMLDivElement;
-  let phase = $state<"working" | "ready" | "unavailable">("working");
-  const TRANSPARENT = "rgba(0,0,0,0)";
-  const DIMMED = "rgba(140,146,158,0.18)";
+  const nodeTypes = { symbol: GraphNode };
+  const edgeTypes = { relation: GraphEdge };
+  const DIMMED = 0.15;
 
-  function build(positions: Positions, showEdgeLabels: boolean) {
-    const graph = new MultiDirectedGraph();
-    selection.nodes.forEach((id, index) => {
-      const kind = model.byId.get(id)?.kind ?? "";
-      const style = model.kindStyles.get(kind);
-      const lit = !highlight || highlight.nodes.has(id);
-      const [x, y] = positions[index] ?? [0, 0];
-      graph.addNode(id, {
-        x,
-        y,
-        label: lit ? id : "",
-        size: id === focus ? 11 : 7,
-        color: lit ? (style?.color ?? "gray") : DIMMED,
-        shape: style?.shape ?? "circle",
-      });
-    });
-    for (const key of selection.edges) {
-      const [source, target] = model.graph.extremities(key);
-      const attributes = model.graph.getEdgeAttributes(key);
-      const lit = !highlight || highlight.edges.has(key);
-      const color = lit ? edgeColor(model.edgeTypes, attributes) : DIMMED;
-      graph.addEdgeWithKey(key, source, target, {
-        color,
-        // Containment is solid: its gaps are painted like its dashes.
-        gapColor: attributes.type === "contains" ? color : TRANSPARENT,
-        size: highlight?.edges.has(key) ? 3 : 1.6,
-        label: showEdgeLabels && lit && attributes.type === "ref" ? edgeLabel(attributes) : "",
-      });
-    }
-    return graph;
+  const graph = $derived(model.world.graph);
+  const selection = $derived(view.selection);
+
+  // What is on screen stays where it is; only the button moves it all.
+  let known = new Map<string, Point>();
+  let fixed = new Set<string>();
+  /** Model whose IDs those places use. */
+  let placed = untrack(() => model);
+  let round = $state(0);
+  let arrangedRound = 0;
+  const subject = $derived(drawing);
+  let drawn = "";
+  /** Types and folders are larger, and their name is always there. */
+  const large = (id: string) => layerOf(id) !== "nodes" && graph.getNodeAttribute(id, "kind") !== FILE;
+  const room = (id: string) => (large(id) ? 2.4 : 1);
+  /** A node with another name is still in its place. */
+  function followNames() {
+    if (placed === model) return;
+    const names = renames(placed, model);
+    placed = model;
+    if (names.size === 0) return;
+    const now = (id: string) => names.get(id) ?? id;
+    known = new Map([...known].map(([id, point]) => [now(id), point]));
+    fixed = new Set([...fixed].map(now));
+  }
+  const layout = $derived.by(() => {
+    followNames();
+    const before = known;
+    const edges = selection.edges.map((key) => graph.extremities(key));
+    const again = round !== arrangedRound || subject !== drawn;
+    if (again) fixed.clear();
+    known = again
+      ? arrange(selection.nodes, edges, room)
+      : extend(before, selection.nodes, edges, { focus: view.focus ?? null, fixed, room });
+    arrangedRound = round;
+    drawn = subject;
+    return { places: known, before, edges };
+  });
+
+  const opacity = (id: string) => {
+    if (view.highlight && !view.highlight.nodes.has(id)) return DIMMED;
+    return FADE[view.fade?.get(id) ?? 0] ?? 1;
+  };
+  /** Types and folders grow with what they hold. */
+  function radius(id: string): number {
+    const own = 8 + 3 * Math.log10(Math.max(1, model.world.elements.get(id)?.count ?? 1));
+    return id === view.focus ? Math.max(13, own) : own;
+  }
+  function label(id: string): string {
+    const element = model.world.elements.get(id);
+    return element?.count === undefined ? id : `${element.name} (${element.count})`;
   }
 
-  function render(positions: Positions): Sigma {
-    const css = getComputedStyle(container);
-    const text = css.getPropertyValue("--text").trim();
-    const surface = css.getPropertyValue("--surface").trim();
-    const showEdgeLabels = selection.edges.length <= 40;
-    const renderer = new Sigma(build(positions, showEdgeLabels), container, {
-      primitives: {
-        nodes: { shapes: [sdfCircle(), sdfSquare(), sdfDiamond(), sdfTriangle()] },
-        edges: {
-          extremities: [extremityArrow()],
-          defaultHead: "arrow",
-          variables: { gapColor: { type: "color", default: TRANSPARENT } },
-          layers: [
-            layerDashed({
-              dashSize: { value: 6, mode: "pixels" },
-              gapSize: { value: 4, mode: "pixels" },
-              dashColor: { attribute: "color" },
-              gapColor: { attribute: "gapColor" },
-            }),
-          ],
-        },
-      },
-      styles: {
-        nodes: {
-          x: { attribute: "x" },
-          y: { attribute: "y" },
-          size: { attribute: "size" },
-          color: { attribute: "color" },
-          shape: { attribute: "shape" },
-          label: { attribute: "label" },
-          labelColor: text,
-          labelSize: 12,
-          labelVisibility: selection.nodes.length <= 40 ? "visible" : "auto",
-          cursor: "pointer",
-          backdropVisibility: { whenState: "isHovered", then: "visible", else: "hidden" },
-          backdropColor: surface,
-        },
-        edges: {
-          color: { attribute: "color" },
-          gapColor: { attribute: "gapColor" },
-          size: { attribute: "size" },
-          head: "arrow",
-          label: { attribute: "label" },
-          labelColor: text,
-          labelSize: 10,
-          cursor: "pointer",
-        },
-      },
-      settings: {
-        renderEdgeLabels: showEdgeLabels,
-        enableEdgeEvents: true,
-        edgePickingPadding: 4,
-        itemSizesReference: "screen",
-        enableCameraRotation: false,
-        gestureTarget: "shared",
-        stagePadding: 40,
-        autoRescaleContent: "labels",
-        allowInvalidContainer: true,
-      },
-    });
-    renderer.on("clickNode", ({ node }) => onnode(node));
-    renderer.on("clickEdge", ({ edge }) => onedge(edge));
-    return renderer;
-  }
-
-  // Positions depend only on the selection, so highlighting never moves nodes.
-  let placed = $state.raw<{ selection: Selection; positions: Positions } | null>(null);
-  $effect(() => {
-    const current = selection;
-    const index = new Map(current.nodes.map((id, position) => [id, position]));
-    const edges = current.edges.map((key): [number, number] => {
-      const [source, target] = model.graph.extremities(key);
-      return [index.get(source) ?? 0, index.get(target) ?? 0];
-    });
-    const abort = new AbortController();
-    phase = "working";
-    void layout({ nodes: current.nodes, edges }, abort.signal).then((positions) => {
-      if (!abort.signal.aborted) placed = { selection: current, positions };
-    });
-    return () => abort.abort();
-  });
-
-  let scheme = $state(0);
-  $effect(() => {
-    const query = matchMedia("(prefers-color-scheme: dark)");
-    const update = () => (scheme += 1);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  });
-
-  $effect(() => {
-    void scheme;
-    if (placed?.selection !== selection) return;
-    let renderer: Sigma;
-    try {
-      renderer = render(placed.positions);
-    } catch (error) {
-      console.error(error);
-      phase = "unavailable";
-      return;
+  const items = $derived.by(() => {
+    const { places, before, edges } = layout;
+    // A new node grows out of the one that brought it.
+    const origins = new Map<string, Point>();
+    for (const [a, b] of edges) {
+      for (const [id, other] of [[a, b], [b, a]] as const) {
+        const place = before.get(other);
+        if (place && !before.has(id) && !origins.has(id)) origins.set(id, place);
+      }
     }
-    phase = "ready";
-    return () => renderer.kill();
+    return selection.nodes.map((id): Item => ({
+      id,
+      type: "symbol",
+      origin: [0.5, 0.5],
+      position: places.get(id) ?? { x: 0, y: 0 },
+      from: origins.get(id),
+      initialWidth: 2 * radius(id),
+      initialHeight: 2 * radius(id),
+      data: {
+        kind: graph.getNodeAttribute(id, "kind"),
+        label: label(id),
+        radius: radius(id),
+        opacity: opacity(id),
+        focus: id === view.focus,
+        named: id === view.focus || large(id) || (view.named?.has(id) ?? false),
+      },
+    }));
   });
+
+  const edges = $derived.by(() => {
+    const named = selection.edges.length <= 40;
+    const parallel = new Map<string, number>();
+    return selection.edges.map((key): Edge => {
+      const [source, target] = graph.extremities(key);
+      const attributes = graph.getEdgeAttributes(key);
+      const pair = [source, target].sort().join("\n");
+      const index = parallel.get(pair) ?? 0;
+      parallel.set(pair, index + 1);
+      const lit = view.highlight?.edges.has(key) ?? false;
+      const dimmed = view.highlight ? !lit : false;
+      return {
+        id: key,
+        source,
+        target,
+        type: "relation",
+        markerEnd: { type: "arrowclosed", color: edgeColor(model.edgeTypes, attributes), width: 14, height: 14 },
+        data: {
+          color: edgeColor(model.edgeTypes, attributes),
+          dashed: attributes.type === "ref",
+          label: named && attributes.type === "ref" ? edgeLabel(attributes) : "",
+          opacity: dimmed ? DIMMED : Math.max(opacity(source), opacity(target)),
+          lit,
+          // Parallel relations bend apart: 0, 1, -1, 2...
+          bend: (index % 2 === 0 ? -1 : 1) * Math.ceil(index / 2) * 26 * (source < target ? 1 : -1),
+          from: radius(source),
+          to: radius(target),
+        },
+      };
+    });
+  });
+
+  function place(id: string, position: Point) {
+    known.set(id, position);
+    fixed.add(id);
+  }
+  function rearrange() {
+    round += 1;
+  }
 </script>
 
-<div class="graph" data-state={phase} data-nodes={selection.nodes.length} data-edges={selection.edges.length}>
-  <div class="graph-stage" bind:this={container} role="img" aria-label={label}></div>
-  {#if phase === "working"}
-    <p class="graph-message" role="status">Laying out…</p>
-  {:else if phase === "unavailable"}
-    <p class="graph-message" role="status">
-      This browser cannot draw the graph (WebGL 2 is required). The reference lists show the same relations.
-    </p>
-  {/if}
+<div class="graph" data-nodes={selection.nodes.length} data-edges={selection.edges.length}>
+  <Canvas
+    {items}
+    {edges}
+    {nodeTypes}
+    {edgeTypes}
+    label={view.label}
+    draggable
+    onopen={view.onopen}
+    onremove={view.onremove}
+    {onedge}
+    onplace={place}
+    onrearrange={rearrange}
+    visits={round}
+  />
 </div>

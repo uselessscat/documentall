@@ -1,0 +1,21 @@
+use _std::docs::activity
+use _std::docs::process
+
+_std::docs::process BOOK-RETURN {
+  _nid: n_194d4ad8ce890a06bbf2a403bfa90ba2
+  _hash: h1_cd5ac8aefb0298937c6dd8ccd520bdd1
+  _ack: h2_c7d3d5c606966721d29202d61529ac09
+  description: "Receives the lent book when it comes back."
+  owner: "Returns"
+  scope: lending
+  title: "Book return"
+
+  _std::docs::activity BOOK-RETURN.ACTIVITY-1 {
+    _nid: n_ebf9a683a2e5659fe1b0607df397288b
+    _hash: h1_e919068ccd12e9f1da50d6bc55b20301
+    follows: @BOOK-LOAN.ACTIVITY-2
+    owner: "Returns"
+    statement: "Take the book and close its loan."
+    title: "Receive the book"
+  }
+}

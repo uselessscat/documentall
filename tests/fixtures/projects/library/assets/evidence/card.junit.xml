@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="card" tests="2" failures="0" errors="0" skipped="1">
+  <testcase classname="card" name="rejects_missing_card"/>
+  <testcase classname="card" name="links_valid_card_to_loan">
+    <skipped message="Test environment unavailable"/>
+  </testcase>
+</testsuite>

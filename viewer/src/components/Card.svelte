@@ -1,0 +1,70 @@
+<script lang="ts">
+  // The frame every open card shares, whatever it is about.
+  import { setContext, type Snippet } from "svelte";
+  import type { Element } from "../lib/elements";
+  import CopyButton from "./CopyButton.svelte";
+  import KindTag from "./KindTag.svelte";
+  import { pathId } from "../lib/elements";
+  import RefLink from "./RefLink.svelte";
+
+  let {
+    element,
+    name,
+    title,
+    markdown,
+    path,
+    file = "",
+    via,
+    controls,
+    badges,
+    children,
+  }: {
+    element: Element;
+    /** What identifies it and is worth copying. */
+    name: string;
+    title: string | null;
+    markdown: string;
+    /** What holds it, outermost first. */
+    path: readonly string[];
+    file?: string;
+    /** How it is reached, in a trace. */
+    via?: string | undefined;
+    controls: Snippet;
+    badges: Snippet;
+    children: Snippet;
+  } = $props();
+
+  setContext("card", () => element.id);
+</script>
+
+<article class="card full nowheel" data-testid="node-card" data-id={element.id}>
+  <!-- The first line moves the canvas; everything below is for reading. -->
+  <header class="row spread bar">
+    <div class="row">
+      <KindTag kind={element.kind} />
+      <strong class="id nopan">{name}</strong>
+      <CopyButton text={name} label={`Copy ID ${name}`} />
+    </div>
+    <div class="row tools">
+      <CopyButton text={markdown} label="Copy card as Markdown" />
+      {@render controls()}
+    </div>
+  </header>
+  <div class="body nopan">
+    {#if via}<p class="muted small">{via}</p>{/if}
+    {#if path.length > 0 || file}
+      <nav class="breadcrumbs" aria-label="Containment">
+        {#each path as id, index (id)}
+          {#if index > 0}<span aria-hidden="true">›</span>{/if} <RefLink {id} />
+        {/each}
+        {#if file}{#if path.length > 0}<span aria-hidden="true">·</span>{/if} <span class="path"><RefLink id={pathId(file)} label={file} /></span>{/if}
+      </nav>
+    {/if}
+    <div class="heading">
+      <h2 class={{ "visually-hidden": !title }}>{title ?? name}</h2>
+      {#if title}<CopyButton text={title} label="Copy title" />{/if}
+      <div class="row">{@render badges()}</div>
+    </div>
+    {@render children()}
+  </div>
+</article>

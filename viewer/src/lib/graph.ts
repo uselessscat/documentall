@@ -1,9 +1,10 @@
 import { MultiDirectedGraph } from "graphology";
 import type { Bundle } from "./bundle";
+import { layerOf } from "./elements";
 import type { Relation } from "./types";
 
 export type EdgeAttributes =
-  | { type: "contains"; field: "contains"; role: null; inverse: "part_of" }
+  | { type: "contains"; field: "contains" | "instance" | "defines"; role: null; inverse: "part_of" | "type" | "defined_in" }
   | { type: "ref"; field: string; role: string | null; inverse: string | null };
 
 export type SemanticGraph = MultiDirectedGraph<{ kind: string }, EdgeAttributes>;
@@ -46,7 +47,7 @@ export function edgeLabel(edge: EdgeAttributes): string {
   return edgeType(edge).replaceAll("_", " ");
 }
 
-/** Name used by the edge-type filters: the role when there is one. */
+/** Name of a relation: the role when there is one. */
 export function edgeType(edge: EdgeAttributes): string {
   return edge.role ?? edge.field;
 }
@@ -58,83 +59,6 @@ export interface Selection {
   truncated: boolean;
 }
 
-export interface Caps {
-  nodes: number;
-  edges: number;
-}
-
-function edgesAmong(graph: SemanticGraph, nodes: Set<string>, types: Set<string> | null): string[] {
-  const edges: string[] = [];
-  for (const node of nodes) {
-    graph.forEachOutEdge(node, (key, attributes, _source, target) => {
-      if (nodes.has(target) && (!types || types.has(edgeType(attributes)))) edges.push(key);
-    });
-  }
-  return edges;
-}
-
-/** Nodes within `hops` of `start` in either direction, nearest first. */
-export function neighborhood(
-  graph: SemanticGraph,
-  start: string,
-  hops: number,
-  caps: Caps,
-): Selection {
-  if (!graph.hasNode(start)) return { nodes: [], edges: [], truncated: false };
-  const seen = new Set([start]);
-  let frontier = [start];
-  let truncated = false;
-  for (let hop = 0; hop < hops; hop += 1) {
-    const next: string[] = [];
-    for (const node of frontier) {
-      for (const neighbor of graph.neighbors(node)) {
-        if (seen.has(neighbor)) continue;
-        if (seen.size >= caps.nodes) {
-          truncated = true;
-          continue;
-        }
-        seen.add(neighbor);
-        next.push(neighbor);
-      }
-    }
-    frontier = next;
-  }
-  const edges = edgesAmong(graph, seen, null);
-  return {
-    nodes: [...seen],
-    edges: edges.slice(0, caps.edges),
-    truncated: truncated || edges.length > caps.edges,
-  };
-}
-
-/**
- * Bounded projection for the global graph: keeps the best connected nodes when
- * the filters still match more than the caps allow.
- */
-export function selectGraph(
-  graph: SemanticGraph,
-  candidates: string[],
-  options: { edgeTypes: Set<string> | null; minDegree: number; caps: Caps },
-): Selection {
-  const pool = new Set(candidates);
-  const degree = new Map<string, number>();
-  for (const key of edgesAmong(graph, pool, options.edgeTypes)) {
-    const [source, target] = graph.extremities(key);
-    degree.set(source, (degree.get(source) ?? 0) + 1);
-    degree.set(target, (degree.get(target) ?? 0) + 1);
-  }
-  const eligible = candidates
-    .filter((id) => (degree.get(id) ?? 0) >= options.minDegree)
-    .sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0) || (a < b ? -1 : 1));
-  const nodes = eligible.slice(0, options.caps.nodes);
-  const edges = edgesAmong(graph, new Set(nodes), options.edgeTypes);
-  return {
-    nodes,
-    edges: edges.slice(0, options.caps.edges),
-    truncated: eligible.length > nodes.length || edges.length > options.caps.edges,
-  };
-}
-
 export type Direction = "both" | "out" | "in";
 
 export interface TraceStep {
@@ -143,9 +67,15 @@ export interface TraceStep {
   /** Node and edge this one was reached through; `null` for the start. */
   previous: string | null;
   edge: string | null;
+  /** A type or folder reached from something in it. */
+  climbing: boolean;
 }
 
-/** Breadth-first trace: each reached node keeps one shortest path to `start`. */
+/**
+ * Breadth-first trace: each reached node keeps one shortest path to `start`.
+ * From a node, types and folders are only climbed: sharing a type or a folder
+ * does not relate two nodes.
+ */
 export function trace(
   graph: SemanticGraph,
   start: string,
@@ -153,14 +83,16 @@ export function trace(
 ): Map<string, TraceStep> {
   const steps = new Map<string, TraceStep>();
   if (!graph.hasNode(start)) return steps;
-  steps.set(start, { id: start, depth: 0, previous: null, edge: null });
+  steps.set(start, { id: start, depth: 0, previous: null, edge: null, climbing: false });
   // Map iteration also visits entries appended while iterating: a BFS queue.
   for (const step of steps.values()) {
     if (step.depth >= options.depth) continue;
-    const visit = (edge: string, _attributes: EdgeAttributes, source: string, target: string) => {
+    const visit = (edge: string, attributes: EdgeAttributes, source: string, target: string) => {
+      if (step.climbing && (attributes.type !== "contains" || target !== step.id)) return;
       const next = source === step.id ? target : source;
       if (steps.has(next) || !options.accepts(next)) return;
-      steps.set(next, { id: next, depth: step.depth + 1, previous: step.id, edge });
+      const climbing = attributes.type === "contains" && target === step.id && layerOf(next) !== "nodes";
+      steps.set(next, { id: next, depth: step.depth + 1, previous: step.id, edge, climbing });
     };
     if (options.direction !== "in") graph.forEachOutEdge(step.id, visit);
     if (options.direction !== "out") graph.forEachInEdge(step.id, visit);

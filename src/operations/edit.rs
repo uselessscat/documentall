@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as JsonValue;
 use similar::TextDiff;
 
-use crate::adapters::fs_store::{apply_atomic_changes, safe_relative};
+use crate::adapters::fs_store::safe_relative;
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
 use crate::domain::identity::{
@@ -18,6 +18,7 @@ use crate::domain::identity::{
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
 use crate::operations::ack::{AckIndex, AckPreview};
+use crate::operations::change::{revision_conflict, PlannedChange, PlannedFile};
 use crate::operations::query::{impact_of, project_revision};
 use crate::operations::validate::validate_project;
 
@@ -1428,6 +1429,25 @@ pub fn apply_ops_with_options(
     expected_revision: Option<&str>,
     strict: bool,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
+    let (change, mut result) = prepare_ops(root, ops_json, as_of, expected_revision, strict)?;
+    if write {
+        change
+            .persist(root)
+            .map_err(|diagnostic| vec![diagnostic])?;
+        result.dry_run = false;
+    }
+    Ok(result)
+}
+
+/// Compute and validate a batch without writing: the exact files it will
+/// persist and its public result, as a dry run.
+pub fn prepare_ops(
+    root: &Path,
+    ops_json: &str,
+    as_of: Option<&str>,
+    expected_revision: Option<&str>,
+    strict: bool,
+) -> Result<(PlannedChange, ApplyResult), Vec<Diagnostic>> {
     let parsed: OpsFile = match serde_json::from_str(ops_json) {
         Ok(parsed) => parsed,
         Err(err) => {
@@ -1445,14 +1465,7 @@ pub fn apply_ops_with_options(
         .flatten()
         .collect();
     if let Some(expected) = expectations.iter().find(|expected| **expected != revision) {
-        return Err(vec![Diagnostic::error(
-            "E-REVISION-CONFLICT",
-            format!(
-                "expect_revision '{}' does not match current revision '{}'",
-                expected, revision
-            ),
-            "",
-        )]);
+        return Err(vec![revision_conflict(expected, &revision)]);
     }
 
     let mut work: Vec<WorkFile> = project
@@ -1583,50 +1596,36 @@ pub fn apply_ops_with_options(
         a_key.cmp(&b_key)
     });
 
-    let mut changed_files = Vec::new();
-    let mut diff = String::new();
-    let mut writes: Vec<(String, String)> = Vec::new();
-    let mut deletes: Vec<String> = Vec::new();
-    let mut changes: Vec<(String, String, String)> = Vec::new();
-    for (idx, file) in work.iter().enumerate() {
-        let Some(text) = &canonical[idx] else {
-            continue;
-        };
-        if *text != file.original {
-            changes.push((file.path.clone(), file.original.clone(), text.clone()));
+    let mut files: Vec<PlannedFile> = Vec::new();
+    for (file, text) in work.into_iter().zip(canonical) {
+        if let Some(text) = text {
+            // Files created by this batch start without content.
+            let created = file.original.is_empty();
+            files.push(PlannedFile {
+                path: file.path,
+                before: (!created).then_some(file.original),
+                after: Some(text),
+            });
         }
     }
-    for (path, original) in &removed {
-        changes.push((path.clone(), original.clone(), String::new()));
+    for (path, original) in removed {
+        files.push(PlannedFile {
+            path,
+            before: Some(original),
+            after: None,
+        });
     }
-    changes.sort_by(|a, b| a.0.cmp(&b.0));
-    for (path, old, new) in &changes {
-        changed_files.push(path.clone());
-        diff.push_str(&unified_diff(path, old, new));
-        if new.is_empty() {
-            deletes.push(path.clone());
-        } else {
-            writes.push((path.clone(), new.clone()));
-        }
-    }
-
-    if write && (!writes.is_empty() || !deletes.is_empty()) {
-        let refs: Vec<(String, &str)> = writes
-            .iter()
-            .map(|(path, text)| (path.clone(), text.as_str()))
-            .collect();
-        apply_atomic_changes(root, &refs, &deletes).map_err(|diagnostic| vec![diagnostic])?;
-    }
-
-    Ok(ApplyResult {
-        dry_run: !write,
-        changed_files,
-        diff,
+    let change = PlannedChange::new(revision, files);
+    let result = ApplyResult {
+        dry_run: true,
+        changed_files: change.changed_files(),
+        diff: change.diff(),
         diagnostics,
         impact,
         stale_acks,
         ack_needed,
-    })
+    };
+    Ok((change, result))
 }
 
 #[cfg(test)]

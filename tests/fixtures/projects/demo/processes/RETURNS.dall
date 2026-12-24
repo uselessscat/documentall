@@ -1,0 +1,19 @@
+use _std::docs::activity
+use _std::docs::process
+
+_std::docs::process BOOK-RETURN {
+  _nid: n_21332beeb0754b8d9ce2d8456e958da0
+  _hash: h1_43b034ba5778d0fc917e47ce77dab58f
+  _ack: h2_09e7573e01af12d07537122e5decca1d
+  statement: "What happens until the book is back on its shelf."
+  status: active
+  title: "Returns"
+
+  _std::docs::activity BOOK-RETURN.ACTIVITY-1 {
+    _nid: n_65e7a5e4a0d41b4f3ef944b00148fe86
+    _hash: h1_11f8f731b62988fb363bb3c581d62579
+    follows: @BOOK-LOAN.ACTIVITY-2
+    statement: "Remind the member before the due date."
+    title: "Remind the member"
+  }
+}

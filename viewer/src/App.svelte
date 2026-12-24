@@ -5,25 +5,27 @@
   import ChangeDialog from "./components/ChangeDialog.svelte";
   import DiagnosticList from "./components/DiagnosticList.svelte";
   import HoverCard from "./components/HoverCard.svelte";
+  import NodePanel from "./components/NodePanel.svelte";
   import Palette from "./components/Palette.svelte";
-  import AttentionView from "./views/AttentionView.svelte";
-  import BrowseView from "./views/BrowseView.svelte";
   import CoverageView from "./views/CoverageView.svelte";
-  import GraphView from "./views/GraphView.svelte";
+  import ExploreView from "./views/ExploreView.svelte";
   import MatrixView from "./views/MatrixView.svelte";
-  import NodeView from "./views/NodeView.svelte";
-  import ProcessView from "./views/ProcessView.svelte";
-  import SourcesView from "./views/SourcesView.svelte";
+  import TableView from "./views/TableView.svelte";
   import TraceView from "./views/TraceView.svelte";
 
   const model = $derived(app.model);
   const route = $derived(app.route);
+  const { live, editor } = app;
+  const lost = $derived(editor.forms.filter((form) => form.lost));
+  const sync = $derived(
+    live.failure === null ? "live" : live.failure.status === 0 ? "disconnected" : "problems on disk",
+  );
   const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
   function onkeydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      if (model && !app.proposal) app.paletteOpen = !app.paletteOpen;
+      if (model && !editor.proposal) app.paletteOpen = !app.paletteOpen;
     }
   }
   async function ondrop(event: DragEvent) {
@@ -44,7 +46,7 @@
 {#if model}
   {const { manifest } = $derived(model)}
   <header class="topbar">
-    <a class="brand" href={viewHref("cards")}>{manifest.project}</a>
+    <a class="brand" href={viewHref("explore")}>{manifest.project}</a>
     <button class="search-button" onclick={() => (app.paletteOpen = true)}>
       Go to node or view <kbd>{isMac ? "⌘" : "Ctrl"} K</kbd>
     </button>
@@ -52,78 +54,85 @@
       <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
       <div><dt>As of</dt><dd>{manifest.as_of}</dd></div>
       <div><dt>Export</dt><dd>v{manifest.export_version}</dd></div>
+      {#if app.source === "server"}
+        <div><dt>Sync</dt><dd class={{ "bad-text": live.failure !== null }} data-testid="sync">{sync}</dd></div>
+      {/if}
       <div><dt>Mode</dt><dd>{app.canEdit ? "edit" : app.source === "file" ? "static file" : "read-only"}</dd></div>
     </dl>
     {#if app.source === "server"}
-      <button disabled={app.loading} onclick={() => app.reload()}>{app.loading ? "Loading…" : "Reload"}</button>
+      <button disabled={live.loading} onclick={() => live.reload()}>{live.loading ? "Loading…" : "Reload"}</button>
     {/if}
   </header>
-  <div class="layout">
-    <nav class="sidebar" aria-label="Views">
-      {#each NAVIGATION as { view, label } (view)}
-        <a href={viewHref(view)} aria-current={route.name === "view" && route.view === view ? "page" : undefined}>
-          {label}
-          {#if view === "attention" && model.attention.total > 0}
-            <span class="chip warn">{model.attention.total}</span>
-          {:else if view === "coverage" && model.gaps.length > 0}
-            <span class="chip bad">{model.gaps.length}</span>
-          {/if}
-        </a>
-      {/each}
-    </nav>
+  <nav class="subnav" aria-label="Views">
+    {#each NAVIGATION as { view, label } (view)}
+      {const active = $derived(route.name === "node" ? view === "explore" : route.view === view)}
+      <a href={viewHref(view)} aria-current={active ? "page" : undefined}>
+        {label}
+        {#if view === "coverage" && model.gaps.length > 0}<span class="chip bad">{model.gaps.length}</span>{/if}
+      </a>
+    {/each}
+  </nav>
     <main id="main" tabindex="-1">
-      {#if app.failure}
+      {#if live.failure}
         <div class="banner bad" role="alert">
-          <p>The model could not be reloaded, so this page still shows the previous revision.</p>
-          {#if app.failure.diagnostics.length > 0}
-            <DiagnosticList items={app.failure.diagnostics} />
+          {#if editor.unread}
+            <p>
+              <strong>Saved to disk.</strong> Only loading the new version failed.
+              <button disabled={live.loading} onclick={() => live.reload()}>Retry loading</button>
+            </p>
           {:else}
-            <p>{app.failure.message}</p>
+            <p>The model could not be reloaded, so this page still shows the last valid revision.</p>
+          {/if}
+          {#if live.failure.diagnostics.length > 0}
+            <DiagnosticList items={live.failure.diagnostics} />
+          {:else}
+            <p>{live.failure.message}</p>
           {/if}
         </div>
       {/if}
       {#if app.source === "server" && app.editable && !app.token}
         <p class="banner">Editing is on, but this tab has no session token. Open the URL printed by <code>dall view --edit</code>.</p>
       {/if}
-      {#if app.notice}
+      {#if editor.notice}
         <p class="banner good" role="status">
-          {app.notice} <button class="icon" aria-label="Dismiss" onclick={() => (app.notice = null)}>×</button>
+          {editor.notice} <button class="icon" aria-label="Dismiss" onclick={() => (editor.notice = null)}>×</button>
         </p>
       {/if}
-      {#if route.name === "node"}
-        <NodeView {model} id={route.id} />
-      {:else if route.view === "cards" || route.view === "list" || route.view === "table"}
-        <BrowseView {model} mode={route.view} />
-      {:else if route.view === "graph"}
-        <GraphView {model} />
-      {:else if route.view === "process"}
-        <ProcessView {model} />
+      {#each lost as form (form)}
+        <section class="banner bad" aria-label={`Draft of ${form.node.id}`}>
+          <p role="alert">
+            {form.node.id} is no longer in the model{model.byId.has(form.node.id)
+              ? ": another node has that ID now"
+              : ""}. What you wrote is kept here until you discard it.
+          </p>
+          <NodePanel {model} {form} />
+        </section>
+      {/each}
+      {#if route.name === "node" || route.view === "explore"}
+        <ExploreView {model} />
+      {:else if route.view === "table"}
+        <TableView {model} />
       {:else if route.view === "trace"}
         <TraceView {model} />
       {:else if route.view === "matrix"}
         <MatrixView {model} />
-      {:else if route.view === "coverage"}
-        <CoverageView {model} />
-      {:else if route.view === "sources"}
-        <SourcesView {model} />
       {:else}
-        <AttentionView {model} />
+        <CoverageView {model} />
       {/if}
     </main>
-  </div>
   {#if app.paletteOpen}<Palette {model} />{/if}
-  {#if app.proposal}<ChangeDialog proposal={app.proposal} />{/if}
+  {#if editor.proposal}<ChangeDialog proposal={editor.proposal} />{/if}
   <HoverCard />
-{:else if app.failure}
+{:else if live.failure}
   <main id="main" class="fatal" tabindex="-1">
     <h1>The model cannot be shown</h1>
-    {#if app.failure.diagnostics.length > 0}
+    {#if live.failure.diagnostics.length > 0}
       <p>Fix these problems and reload. <code>dall check</code> reports the same list.</p>
-      <DiagnosticList items={app.failure.diagnostics} />
+      <DiagnosticList items={live.failure.diagnostics} />
     {:else}
-      <p>{app.failure.message}</p>
+      <p>{live.failure.message}</p>
     {/if}
-    {#if app.source === "server"}<button onclick={() => app.reload()}>Reload</button>{/if}
+    {#if app.source === "server"}<button onclick={() => live.reload()}>Reload</button>{/if}
   </main>
 {:else}
   <p class="fatal" role="status">Loading the model…</p>

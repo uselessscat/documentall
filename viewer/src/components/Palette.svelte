@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { summary } from "../lib/bundle";
+  import { findStructures } from "../lib/elements";
   import { nodeHref, viewHref } from "../lib/router";
   import { NAVIGATION } from "../lib/navigation";
   import KindTag from "./KindTag.svelte";
@@ -23,16 +23,17 @@
   const items = $derived.by((): Item[] => {
     const text = query.trim().toLowerCase();
     const nodes = text
-      ? model.search(query).slice(0, 30)
-      : app.recent.flatMap((id) => model.byId.get(id) ?? []);
+      ? [...findStructures(model.world, text).slice(0, 5), ...model.search(query).slice(0, 30)]
+      : app.recent;
+    const found = nodes.flatMap((item) => model.world.elements.get(typeof item === "string" ? item : item.id) ?? []);
     const views = NAVIGATION.filter(({ label }) => label.toLowerCase().includes(text));
     return [
-      ...nodes.map((node) => ({
-        key: `n:${node.id}`,
-        href: nodeHref(node.id),
-        title: node.id,
-        detail: summary(node),
-        kind: node.kind,
+      ...found.map(({ id, name, detail, kind }) => ({
+        key: `n:${id}`,
+        href: nodeHref(id),
+        title: name,
+        detail,
+        kind,
       })),
       ...views.map(({ view, label }) => ({ key: `v:${view}`, href: viewHref(view), title: label, detail: "View" })),
     ];

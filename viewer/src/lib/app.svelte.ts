@@ -1,62 +1,23 @@
-import { ApiError, fetchExport, fetchSession, submit, type Change } from "./api";
-import { attention } from "./attention";
-import { parseExport, type Bundle } from "./bundle";
-import { edgeTypes, kindStyles } from "./colors";
-import { facets } from "./filters";
-import { buildGraph } from "./graph";
-import { nodeHref, parseHash, type Route } from "./router";
-import { createSearch } from "./search";
-import type { Diagnostic, Envelope, WriteResult } from "./types";
+import { fetchSession } from "./api";
+import { Editor } from "./editing/editor.svelte";
+import { close, EMPTY, prune, rename, visit, type BoxKey, type Exploration } from "./explorer";
+import { nodeHref, parseHash, viewHref, type Route } from "./router";
+import { LiveSession } from "./session/live.svelte";
+import { renames, type Model } from "./session/model";
+
+export type { Model };
 
 const TOKEN_KEY = "dall-token";
 const MAX_RECENT = 8;
-
-/** Everything derived once per export. */
-function derive(bundle: Bundle) {
-  return {
-    ...bundle,
-    search: createSearch(bundle),
-    graph: buildGraph(bundle),
-    facets: facets(bundle),
-    kindStyles: kindStyles(bundle),
-    edgeTypes: edgeTypes(bundle),
-    attention: attention(bundle),
-  };
-}
-
-export type Model = ReturnType<typeof derive>;
-
-export interface Failure {
-  message: string;
-  diagnostics: Diagnostic[];
-  conflict: boolean;
-}
-
-export interface Proposal {
-  title: string;
-  change: Change;
-  /** Dry-run outcome; both are null while it is being computed. */
-  preview: Envelope<WriteResult> | null;
-  failure: Failure | null;
-  writing: boolean;
-  onapplied?: () => void;
-}
-
-function failureOf(error: unknown): Failure {
-  if (error instanceof ApiError) {
-    return { message: error.message, diagnostics: error.diagnostics, conflict: error.conflict };
-  }
-  return {
-    message: error instanceof Error ? error.message : String(error),
-    diagnostics: [],
-    conflict: false,
-  };
-}
+/** A trace starts with nodes only: structure is asked for. */
+const TRACER: Exploration = { ...EMPTY, layers: new Set(["nodes"]) };
 
 class App {
-  model = $state.raw<Model | null>(null);
-  failure = $state.raw<Failure | null>(null);
-  loading = $state(true);
+  readonly live = new LiveSession({
+    onpublish: (model, previous) => this.adopt(model, previous),
+    onread: () => (this.editor.unread = false),
+  });
+  readonly editor = new Editor(this.live, () => this.token);
   route = $state.raw<Route>(parseHash(location.hash));
   /** `server` reads and may write through dall; `file` is a static export. */
   source = $state<"server" | "file">("server");
@@ -67,10 +28,21 @@ class App {
   paletteOpen = $state(false);
   recent = $state.raw<string[]>([]);
   hover = $state.raw<{ id: string; rect: DOMRect } | null>(null);
-  proposal = $state.raw<Proposal | null>(null);
-  notice = $state<string | null>(null);
+  explorer = $state.raw<Exploration>(EMPTY);
+  /** The same for the traceability view, whose boxes come from the trace. */
+  tracer = $state.raw<Exploration>(TRACER);
+  /** What the trace on screen reaches, to follow links inside it. */
+  traced = $state.raw<ReadonlySet<string>>(new Set());
+  /** Start of the trace that `tracer` belongs to. */
+  tracedFrom: string | null = null;
+  /** Card holding the link just followed: the next node hangs from it. */
+  origin: string | null = null;
 
   canEdit = $derived(this.source === "server" && this.editable && this.token !== null);
+
+  get model(): Model | null {
+    return this.live.model;
+  }
 
   async start(): Promise<void> {
     const embedded = document.getElementById("dall-export")?.textContent;
@@ -83,9 +55,9 @@ class App {
     try {
       this.editable = (await fetchSession()).edit;
     } catch {
-      // The export request below reports the connection problem.
+      // The model request below reports the connection problem.
     }
-    await this.reload();
+    await this.live.start();
   }
 
   /** The token arrives once in the fragment; keep it for this tab only. */
@@ -102,59 +74,109 @@ class App {
   /** Show a static export: embedded in the page or dropped on it. */
   openText(text: string): void {
     this.source = "file";
-    this.show(() => text);
+    this.editor.reset();
+    this.live.open(text);
   }
 
-  async reload(): Promise<void> {
-    this.loading = true;
-    try {
-      const text = await fetchExport();
-      this.show(() => text);
-    } catch (error) {
-      this.show(() => {
-        throw error;
-      });
+  /** Keep the route, the filters and what is open over another model. */
+  private adopt(model: Model, previous: Model | null): void {
+    const { elements } = model.world;
+    const names = previous ? renames(previous, model) : new Map<string, string>();
+    const back = this.editor.update(model);
+    this.explorer = prune(rename(this.explorer, names), model.world);
+    this.tracer = prune(rename(this.tracer, names), model.world);
+    this.recent = this.recent.map((id) => names.get(id) ?? id);
+    if (this.tracedFrom) this.tracedFrom = names.get(this.tracedFrom) ?? this.tracedFrom;
+    this.followNames(names);
+    if (this.route.name === "node") {
+      // Open it when it was not there before; otherwise leave it as it is,
+      // which may be folded or out of sight.
+      const { id } = this.route;
+      const known = previous?.world.elements.has(id) || [...names.values()].includes(id);
+      if (!known) this.openNode(id);
     }
+    // A draft shows on the card of its node.
+    for (const id of back) if (elements.has(id)) this.explorer = visit(this.explorer, model.world, id);
+    document.title = `${model.manifest.project} · documentall`;
   }
 
-  private show(read: () => string): void {
-    try {
-      const model = derive(parseExport(read()));
-      this.model = model;
-      this.failure = null;
-      document.title = `${model.manifest.project} · documentall`;
-    } catch (error) {
-      this.failure = failureOf(error);
+  /** The address names nodes too. */
+  private followNames(names: ReadonlyMap<string, string>): void {
+    const { route } = this;
+    if (route.name === "node") {
+      const name = names.get(route.id);
+      if (name) this.replaceHash(nodeHref(name, route.params));
+      return;
     }
-    this.loading = false;
+    const params = new URLSearchParams(route.params);
+    for (const key of ["from", "to"]) {
+      const name = names.get(params.get(key) ?? "");
+      if (name) params.set(key, name);
+    }
+    if (params.toString() !== route.params.toString()) this.replaceHash(viewHref(route.view, params));
   }
 
   syncRoute(): void {
+    const previous = this.route;
     this.route = parseHash(location.hash);
     this.hover = null;
     if (this.route.name === "node") {
+      // Filters belong to the exploration, not to one of its nodes.
+      const exploring = previous.name === "node" || previous.view === "explore";
+      if (exploring && previous.params.size > 0 && this.route.params.size === 0) {
+        this.replaceHash(nodeHref(this.route.id, previous.params));
+      }
+      this.openNode(this.route.id);
       const { id } = this.route;
       this.recent = [id, ...this.recent.filter((other) => other !== id)].slice(0, MAX_RECENT);
     }
   }
 
-  /** Node IDs stacked beside the main one, from the URL. */
-  get side(): string[] {
-    return this.route.params.getAll("side");
+  /** Open an element, from the box at `key` when one was pressed. */
+  openNode(id: string, key?: BoxKey): void {
+    const world = this.model?.world;
+    if (!world?.elements.has(id)) return;
+    this.explorer = visit(this.explorer, world, id, { key, from: this.origin });
+    this.origin = null;
+    if (this.route.name !== "node" || this.route.id !== id) location.hash = nodeHref(id);
   }
 
-  openBeside(id: string): void {
-    if (this.route.name !== "node") {
-      location.hash = nodeHref(id);
-      return;
-    }
-    const side = [id, ...this.side.filter((other) => other !== id)].slice(0, 4);
-    location.hash = nodeHref(this.route.id, { side });
+  /** Where links lead: to another place of the same view. */
+  href(id: string): string {
+    if (this.route.name !== "view" || this.route.view !== "trace") return nodeHref(id);
+    const params = new URLSearchParams(this.route.params);
+    // Out of reach, the trace continues from there.
+    params.delete("to");
+    params.set(this.traced.has(id) ? "to" : "from", id);
+    return viewHref("trace", params);
   }
 
-  closeBeside(id: string): void {
-    if (this.route.name !== "node") return;
-    location.hash = nodeHref(this.route.id, { side: this.side.filter((other) => other !== id) });
+  /** A link in the card `from` was pressed. */
+  follow(id: string, from: string | null): void {
+    this.origin = from;
+    // The address does not change, so nothing else would bring it into view.
+    if (location.hash !== this.href(id)) return;
+    if (this.route.name === "node") this.openNode(id);
+    else if (this.model) this.tracer = visit(this.tracer, this.model.world, id);
+  }
+
+  /** Remove a node from the boxes and the graph. */
+  closeNode(id: string): void {
+    this.explorer = close(this.explorer, id);
+    if (this.route.name !== "node" || this.route.id !== id) return;
+    const [previous] = this.explorer.history;
+    const params = this.route.params;
+    this.replaceHash(previous ? nodeHref(previous, params) : viewHref("explore", params));
+  }
+
+  restart(): void {
+    this.explorer = { ...EMPTY, layers: this.explorer.layers };
+    location.hash = viewHref("explore");
+  }
+
+  private replaceHash(hash: string): void {
+    history.replaceState(null, "", hash);
+    this.route = parseHash(hash);
   }
 
   /** Update query parameters of the current view without adding history. */
@@ -166,59 +188,9 @@ class App {
         if (item) params.append(key, item);
       }
     }
-    const path = location.hash.split("?")[0] || "#/view/cards";
+    const path = location.hash.split("?")[0] || "#/view/explore";
     const query = params.toString();
-    history.replaceState(null, "", query ? `${path}?${query}` : path);
-    this.route = parseHash(location.hash);
-  }
-
-  /** Preview a change with a dry run; nothing is written until `confirm`. */
-  async propose(title: string, change: Change, onapplied?: () => void): Promise<void> {
-    if (!this.model || !this.token) return;
-    const proposal: Proposal = {
-      title,
-      change,
-      preview: null,
-      failure: null,
-      writing: false,
-      onapplied,
-    };
-    this.proposal = proposal;
-    const revision = this.model.manifest.revision;
-    try {
-      const preview = await submit(change, { token: this.token, revision, dryRun: true });
-      if (this.proposal === proposal) this.proposal = { ...proposal, preview };
-    } catch (error) {
-      if (this.proposal === proposal) this.proposal = { ...proposal, failure: failureOf(error) };
-    }
-  }
-
-  async confirm(): Promise<void> {
-    const proposal = this.proposal;
-    if (!proposal?.preview || proposal.writing || !this.model || !this.token) return;
-    this.proposal = { ...proposal, writing: true };
-    const revision = this.model.manifest.revision;
-    try {
-      const { data } = await submit(proposal.change, { token: this.token, revision, dryRun: false });
-      // The dialog stays until the new revision is loaded: acting on the old
-      // one in between would be a conflict with ourselves.
-      await this.reload();
-      this.proposal = null;
-      const files = data?.changed_files ?? [];
-      this.notice = files.length > 0 ? `Written: ${files.join(", ")}` : "No changes were needed";
-      proposal.onapplied?.();
-    } catch (error) {
-      this.proposal = { ...proposal, preview: null, failure: failureOf(error) };
-    }
-  }
-
-  /** After a conflict: load the current model and preview the same change. */
-  async reloadAndRetry(): Promise<void> {
-    const proposal = this.proposal;
-    if (!proposal) return;
-    await this.reload();
-    if (this.failure) this.proposal = null;
-    else await this.propose(proposal.title, proposal.change, proposal.onapplied);
+    this.replaceHash(query ? `${path}?${query}` : path);
   }
 }
 

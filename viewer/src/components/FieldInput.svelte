@@ -9,7 +9,17 @@
     name,
     def,
     values = $bindable(),
-  }: { model: Model; name: string; def: FieldDef; values: DraftValue[] } = $props();
+    theirs,
+    onresolve,
+  }: {
+    model: Model;
+    name: string;
+    def: FieldDef;
+    values: DraftValue[];
+    /** The field also changed on disk: its values there. */
+    theirs?: DraftValue[] | undefined;
+    onresolve?: (keep: "mine" | "theirs") => void;
+  } = $props();
 
   const title = $derived(name.replaceAll("_", " "));
   const canAdd = $derived(def.many || values.length === 0);
@@ -60,5 +70,19 @@
     <button type="button" class="quiet" onclick={() => (values = [...values, emptyValue(def)])}>
       + Add {title}
     </button>
+  {/if}
+  {#if theirs}
+    <div class="conflict" role="alert" aria-label={`${title} also changed on disk`}>
+      <p>This field also changed on disk. Yours is above; on disk it is now:</p>
+      {#each theirs as item, index (index)}
+        <pre>{item.value}{item.role ? ` (${item.role})` : ""}</pre>
+      {:else}
+        <p class="muted">Empty</p>
+      {/each}
+      <div class="row">
+        <button type="button" onclick={() => onresolve?.("mine")}>Keep mine</button>
+        <button type="button" onclick={() => onresolve?.("theirs")}>Use the one on disk</button>
+      </div>
+    </div>
   {/if}
 </fieldset>

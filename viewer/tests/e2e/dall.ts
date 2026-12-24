@@ -13,10 +13,13 @@ export class Project {
   private readonly stops: (() => void)[] = [];
 
   constructor(example: string) {
-    cpSync(join(REPO, "examples", example), this.root, { recursive: true });
+    cpSync(join(REPO, "tests/fixtures/projects", example), this.root, { recursive: true });
   }
   read(file: string): string {
     return readFileSync(join(this.root, file), "utf8");
+  }
+  write(file: string, text: string): void {
+    writeFileSync(join(this.root, file), text);
   }
   run(...args: string[]): string {
     return execFileSync(DALL, ["--root", this.root, ...args], { encoding: "utf8" });
@@ -43,10 +46,10 @@ export class Project {
   }
 }
 
-/** `bank` is a disposable copy; any page error or CSP violation fails the test. */
-export const test = base.extend<{ bank: Project; demo: Project }>({
-  bank: async ({}, use) => {
-    const project = new Project("bank");
+/** `library` is a disposable copy; any page error or CSP violation fails the test. */
+export const test = base.extend<{ library: Project; demo: Project }>({
+  library: async ({}, use) => {
+    const project = new Project("library");
     await use(project);
     project.dispose();
   },

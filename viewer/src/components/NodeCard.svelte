@@ -1,29 +1,40 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { ancestors, summary } from "../lib/bundle";
-  import { nodeHref } from "../lib/router";
+  import { ancestors, nodeText, summary } from "../lib/bundle";
+  import type { Panel } from "../lib/editing/editor.svelte";
   import type { FieldValue, ModelNode } from "../lib/types";
+  import { pathId, typeId } from "../lib/elements";
   import Badges from "./Badges.svelte";
-  import CreateNode from "./CreateNode.svelte";
-  import DeleteNode from "./DeleteNode.svelte";
+  import Card from "./Card.svelte";
+  import CopyButton from "./CopyButton.svelte";
   import DiagnosticList from "./DiagnosticList.svelte";
-  import EditFields from "./EditFields.svelte";
   import FieldValueView from "./FieldValueView.svelte";
-  import KindTag from "./KindTag.svelte";
-  import MoveNode from "./MoveNode.svelte";
+  import NodePanel from "./NodePanel.svelte";
   import RefLink from "./RefLink.svelte";
   import Relations from "./Relations.svelte";
-  import RenameNode from "./RenameNode.svelte";
 
-  let { model, node, aside = false }: { model: Model; node: ModelNode; aside?: boolean } = $props();
+  let {
+    model,
+    node,
+    via,
+    controls,
+  }: {
+    model: Model;
+    node: ModelNode;
+    /** How it is reached, in a trace. */
+    via?: string | undefined;
+    controls: Snippet;
+  } = $props();
 
-  type Panel = "edit" | "child" | "move" | "rename" | "delete";
-  let panel = $state<Panel | null>(null);
+  const form = $derived(app.editor.formOf(node));
+  const panel = $derived(form?.panel);
 
   const type = $derived(model.profile.types[node.kind]);
-  const path = $derived(ancestors(model, node));
+  const element = $derived(model.world.elements.get(node.id));
+  const path = $derived(ancestors(model, node).map(({ id }) => id));
   const diagnostics = $derived(model.diagnosticsByNode.get(node.id) ?? []);
-  const canEdit = $derived(app.canEdit && !aside);
+  const canEdit = $derived(app.canEdit);
 
   // Title and state already head the card; statement-like prose reads first.
   const LEAD = ["statement", "description"];
@@ -38,40 +49,25 @@
     return [...byKey].sort(([a], [b]) => rank(a) - rank(b));
   });
 
-  const toggle = (next: Panel) => (panel = panel === next ? null : next);
-  const close = () => (panel = null);
+  const toggle = (next: Panel) => app.editor.toggle(model, node, next);
 
   function setFlag(flag: string | null) {
     const title = flag ? `Flag ${node.id} as ${flag}` : `Clear the flag of ${node.id}`;
-    void app.propose(title, { type: "ops", ops: [{ op: "flag", id: node.id, flag }] });
+    const change = { type: "ops" as const, ops: [{ op: "flag" as const, id: node.id, flag }] };
+    void app.editor.propose(() => ({ title, change }));
   }
   function acknowledge() {
-    const targets = [{ id: node.id, at: node.subtree_hash }];
-    void app.propose(`Acknowledge ${node.id}`, { type: "ack", targets });
+    // The hash that was read, also when previewed again over another revision:
+    // if the node changed since, the engine asks to read it first.
+    const change = { type: "ack" as const, targets: [{ id: node.id, at: node.subtree_hash }] };
+    const title = `Acknowledge ${node.id}`;
+    void app.editor.propose(() => ({ title, change }));
   }
 </script>
 
-<article class="card full" data-testid={aside ? "side-card" : "node-card"} data-id={node.id}>
-  <nav class="breadcrumbs" aria-label="Containment">
-    {#each path as ancestor (ancestor.id)}<RefLink id={ancestor.id} /> <span aria-hidden="true">›</span> {/each}
-    <span class="muted path">{node.file}</span>
-  </nav>
-  <header>
-    <div class="row spread">
-      <div class="row"><KindTag kind={node.kind} /> <strong class="id">{node.id}</strong></div>
-      {#if aside}
-        <button class="icon" aria-label={`Close ${node.id}`} onclick={() => app.closeBeside(node.id)}>×</button>
-      {/if}
-    </div>
-    {#if aside}
-      <h2><a href={nodeHref(node.id)}>{node.title ?? summary(node)}</a></h2>
-    {:else if node.title}
-      <h1>{node.title}</h1>
-    {:else}
-      <h1 class="visually-hidden">{node.id}</h1>
-    {/if}
-    <div class="row"><Badges {node} /></div>
-  </header>
+{#if element}
+<Card {element} name={node.id} title={node.title} markdown={nodeText(node)} {path} file={node.file} {via} {controls}>
+  {#snippet badges()}<Badges {node} />{/snippet}
 
   {#if canEdit}
     <div class="row actions" role="toolbar" aria-label="Node actions">
@@ -95,25 +91,16 @@
         <button onclick={acknowledge}>Acknowledge as read</button>
       {/if}
     </div>
-    {#key node.id}
-      {#if panel === "edit"}
-        <EditFields {model} {node} onclose={close} />
-      {:else if panel === "child"}
-        <CreateNode {model} parent={node} onclose={close} />
-      {:else if panel === "move"}
-        <MoveNode {model} {node} onclose={close} />
-      {:else if panel === "rename"}
-        <RenameNode {node} onclose={close} />
-      {:else if panel === "delete"}
-        <DeleteNode {model} {node} onclose={close} />
-      {/if}
-    {/key}
+    {#if form}{#key form}<NodePanel {model} {form} />{/key}{/if}
   {/if}
 
   {#if groups.length > 0}
     <dl class="fields">
       {#each groups as [key, values] (key)}
-        <dt>{key.replaceAll("_", " ")}</dt>
+        <dt>
+          {key.replaceAll("_", " ")}
+          <CopyButton text={values.map((field) => field.value).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
+        </dt>
         <dd>
           {#each values as field, index (index)}
             <div><FieldValueView {node} {field} /></div>
@@ -135,15 +122,10 @@
   {#if node.children.length > 0}
     <section>
       <h3>Contains</h3>
-      <ol class="children">
+      <ol class="relation-group">
         {#each node.children as id (id)}
           {const child = $derived(model.byId.get(id))}
-          {#if child}
-            <li class="card">
-              <div class="row"><KindTag kind={child.kind} /> <RefLink {id} /> <Badges node={child} compact /></div>
-              <p>{summary(child)}</p>
-            </li>
-          {/if}
+          <li><RefLink {id} /> <span class="muted clip">{child ? summary(child) : ""}</span></li>
         {/each}
       </ol>
     </section>
@@ -153,7 +135,8 @@
     <summary>Identity</summary>
     <dl class="fields">
       <dt>type</dt>
-      <dd><code>{node.kind}</code></dd>
+      <dd><RefLink id={typeId(node.kind)} /> <code>{node.kind}</code></dd>
+
       <dt>nid</dt>
       <dd><code>{node.nid}</code></dd>
       <dt>hash</dt>
@@ -163,7 +146,8 @@
       <dt>ack</dt>
       <dd><code>{node.ack ?? "none"}</code></dd>
       <dt>source</dt>
-      <dd><code>{node.file}</code> bytes {node.span.start}–{node.span.end}</dd>
+      <dd><RefLink id={pathId(node.file)} label={node.file} /> bytes {node.span.start}–{node.span.end}</dd>
     </dl>
   </details>
-</article>
+</Card>
+{/if}

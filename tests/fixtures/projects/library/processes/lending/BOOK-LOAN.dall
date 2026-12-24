@@ -1,0 +1,65 @@
+use _std::docs::activity
+use _std::docs::boundary
+use _std::docs::kpi
+use _std::docs::process
+use _std::docs::rule
+
+_std::docs::process BOOK-LOAN {
+  _nid: n_50e72ccb596c76e5d7657657a4e6ed27
+  _hash: h1_c40414e315efa6b47b58b975b45ca946
+  _ack: h2_5f61932514719dcb949ecd8f26bb1c0e
+  bpmn: "assets/bpmn/BOOK-LOAN.bpmn"
+  description: "From the request to the book in hand."
+  owner: "Front desk"
+  scope: lending
+  title: "Book loan"
+
+  _std::docs::activity BOOK-LOAN.ACTIVITY-1 {
+    _nid: n_d7d53db96dde1900f0a64713453009e7
+    _hash: h1_1177e3d0d4d0d6410248eac4fb1b020a
+    _ack: h2_55583368f19b5fc16788af2f55a1171f
+    owner: "Lending"
+    statement: "Check the card before lending the book."
+    title: "Check the card"
+  }
+
+  _std::docs::rule BOOK-LOAN.CHECK-1 {
+    _nid: n_a98258f6a134c3c6255e6bb2e2871454
+    _hash: h1_673ed42488ec642bbe226a7523ef39a0
+    applies_to: @BOOK-LOAN.ACTIVITY-1
+    statement: "No book is lent without a valid card."
+    title: "No book is lent without a valid card"
+  }
+
+  _std::docs::activity BOOK-LOAN.ACTIVITY-2 {
+    _nid: n_576b164fdca8690654bc0d675908bf6f
+    _hash: h1_bec6e6c669f4370e2dfb7eefc2431763
+    _ack: h2_721dca65cb2314d732462150077e21b8
+    follows: @BOOK-LOAN.ACTIVITY-1
+    owner: "Lending"
+    statement: "Link the loan to the book and the card."
+    title: "Record the loan"
+  }
+
+  _std::docs::kpi BOOK-LOAN.METRIC-1 {
+    _nid: n_f47dafbb407be0743fea0499277d8489
+    _hash: h1_2bbb513a34394e4341acdd423e4aa8ca
+    aggregation: mean
+    comparison: lt
+    metric: "elapsed_hours"
+    owner: "Front desk"
+    source: @BOOK-LOAN.ACTIVITY-2
+    threshold: 24
+    title: "Average time between request and loan"
+    unit: "h"
+    window_days: 30
+  }
+
+  _std::docs::boundary BOOK-LOAN.BOUNDARY-1 {
+    _nid: n_d93191a49ae9344c1e99e13595f80a79
+    _hash: h1_42b3b1d5c2b652bafdfc6c32c7543ae3
+    next: @BOOK-RETURN
+    statement: "The loan ends when the book is given back at the desk."
+    title: "End of the loan"
+  }
+}

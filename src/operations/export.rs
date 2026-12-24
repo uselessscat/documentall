@@ -66,6 +66,8 @@ pub struct ManifestRecord {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ProfileRecord {
+    /// Files with definitions, whatever they declare.
+    pub files: Vec<String>,
     pub ack_limit: u64,
     pub reserved_fields: &'static [&'static str],
     pub flag_values: &'static [&'static str],
@@ -457,6 +459,11 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
         noncanonical_files,
     }));
     records.push(Record::Profile(ProfileRecord {
+        files: project
+            .profile_files
+            .iter()
+            .map(|file| file.path.clone())
+            .collect(),
         ack_limit: project.profile.ack_limit.unwrap_or(DEFAULT_ACK_LIMIT),
         reserved_fields: RESERVED_FIELDS,
         flag_values: FLAG_VALUES,

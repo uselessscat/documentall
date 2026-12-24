@@ -1,10 +1,13 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { nodeHref, viewHref } from "../lib/router";
+  import { viewHref } from "../lib/router";
+  import type { NodeForm } from "../lib/editing/editor.svelte";
   import type { ModelNode } from "../lib/types";
   import RefLink from "./RefLink.svelte";
 
-  let { model, node, onclose }: { model: Model; node: ModelNode; onclose: () => void } = $props();
+  let { model, form, onclose }: { model: Model; form: NodeForm; onclose: () => void } = $props();
+
+  const node = $derived(form.node);
 
   const removed = $derived.by(() => {
     const out: ModelNode[] = [];
@@ -20,21 +23,21 @@
     return out;
   });
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    const destination = node.parent ? nodeHref(node.parent) : viewHref("cards");
-    void app.propose(
-      `Delete ${node.id}`,
-      { type: "ops", ops: [{ op: "delete", id: node.id }] },
-      () => {
-        onclose();
-        location.hash = destination;
-      },
-    );
-  }
+  const build = () => {
+    if (form.lost) return null;
+    return {
+      title: `Delete ${node.id}`,
+      change: { type: "ops" as const, ops: [{ op: "delete" as const, id: node.id }] },
+      onwritten: onclose,
+      next: node.parent ? app.href(node.parent) : viewHref("explore"),
+    };
+  };
 </script>
 
-<form class="editor" aria-label={`Delete ${node.id}`} onsubmit={submit}>
+<form class="editor" aria-label={`Delete ${node.id}`} onsubmit={(event) => {
+    event.preventDefault();
+    void app.editor.propose(build);
+  }}>
   <p>
     Delete <strong>{node.id}</strong>{#if removed.length > 0}
       and its {removed.length} {removed.length === 1 ? "descendant" : "descendants"}{/if}{#if !node.parent}

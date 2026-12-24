@@ -1,31 +1,33 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { nodeHref } from "../lib/router";
-  import type { ModelNode } from "../lib/types";
+  import type { NodeForm } from "../lib/editing/editor.svelte";
 
-  let { node, onclose }: { node: ModelNode; onclose: () => void } = $props();
-  // svelte-ignore state_referenced_locally
-  let id = $state(node.id);
+  let { form, onclose }: { form: NodeForm; onclose: () => void } = $props();
 
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    const next = id.trim();
-    void app.propose(
-      `Rename ${node.id} to ${next}`,
-      { type: "ops", ops: [{ op: "rename", id: node.id, new_id: next }] },
-      () => {
-        onclose();
-        location.hash = nodeHref(next);
-      },
-    );
-  }
+  const node = $derived(form.node);
+  const id = $derived(form.id ?? node.id);
+  const next = $derived(id.trim());
+  const ready = $derived(!form.lost && next !== "" && next !== node.id);
+
+  const build = () => {
+    if (!ready) return null;
+    return {
+      title: `Rename ${node.id} to ${next}`,
+      change: { type: "ops" as const, ops: [{ op: "rename" as const, id: node.id, new_id: next }] },
+      onwritten: onclose,
+      next: app.href(next),
+    };
+  };
 </script>
 
-<form class="editor" aria-label={`Rename ${node.id}`} onsubmit={submit}>
-  <label>New ID <input bind:value={id} autocomplete="off" /></label>
+<form class="editor" aria-label={`Rename ${node.id}`} onsubmit={(event) => {
+    event.preventDefault();
+    void app.editor.propose(build);
+  }}>
+  <label>New ID <input bind:value={() => id, (typed) => (form.id = typed)} autocomplete="off" /></label>
   <p class="muted small">Typed references are re-pointed. Free-text mentions are not.</p>
   <footer class="row">
-    <button class="primary" disabled={id.trim() === "" || id.trim() === node.id}>Preview rename</button>
-    <button type="button" onclick={onclose}>Cancel</button>
+    <button class="primary" disabled={!ready}>Preview rename</button>
+    <button type="button" onclick={onclose}>{form.lost ? "Discard draft" : "Cancel"}</button>
   </footer>
 </form>

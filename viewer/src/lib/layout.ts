@@ -1,32 +1,36 @@
-import { MultiDirectedGraph } from "graphology";
-import forceAtlas2 from "graphology-layout-forceatlas2";
+import type { Box, BoxKey } from "./boxes";
 
-export interface LayoutInput {
-  nodes: string[];
-  /** Pairs of indexes into `nodes`. */
-  edges: [number, number][];
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface Size {
+  width: number;
+  height: number;
 }
 
-export type Positions = [number, number][];
+export const GAP_X = 40;
+export const BOX_WIDTH = 210;
+const GAP_Y = 10;
 
-/** Deterministic layout: fixed initial positions and iteration count. */
-export function computeLayout({ nodes, edges }: LayoutInput): Positions {
-  const graph = new MultiDirectedGraph();
-  // Golden-angle spiral: evenly spread, never symmetric, no randomness.
-  nodes.forEach((_, index) => {
-    const radius = Math.sqrt(index + 0.5);
-    const angle = index * 2.399963;
-    graph.addNode(index, { x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
-  });
-  for (const [source, target] of edges) graph.addEdge(source, target);
-  if (nodes.length > 1) {
-    forceAtlas2.assign(graph, {
-      iterations: nodes.length > 300 ? 150 : 300,
-      settings: { ...forceAtlas2.inferSettings(graph), gravity: 1, scalingRatio: 8 },
-    });
+/** Sizes used until a box is measured. */
+function guess(box: Box): Size {
+  if (box.type === "element" && box.open) return box.size ?? { width: 510, height: 420 };
+  return { width: BOX_WIDTH, height: box.type === "more" ? 36 : box.via ? 75 : 54 };
+}
+
+/** Columns of boxes growing to the right, each branch next to its parent. */
+export function treeLayout(boxes: readonly Box[], sizes: ReadonlyMap<BoxKey, Size>): Map<BoxKey, Point & Size> {
+  const children = Map.groupBy(boxes, (box) => box.parent);
+  const placed = new Map<BoxKey, Point & Size>();
+  function place(box: Box, x: number, y: number): number {
+    const size = sizes.get(box.key) ?? guess(box);
+    placed.set(box.key, { x, y, ...size });
+    let bottom = y;
+    for (const child of children.get(box.key) ?? []) bottom = place(child, x + size.width + GAP_X, bottom) + GAP_Y;
+    return Math.max(y + size.height, bottom - GAP_Y);
   }
-  return nodes.map((_, index) => {
-    const { x, y } = graph.getNodeAttributes(index);
-    return [x as number, y as number];
-  });
+  let y = 0;
+  for (const root of children.get("") ?? []) y = place(root, 0, y) + GAP_Y;
+  return placed;
 }

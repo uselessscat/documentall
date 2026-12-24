@@ -11,7 +11,5 @@ export default defineConfig({
   reporter: "list",
   use: {
     viewport: { width: 1400, height: 950 },
-    // Software WebGL, for machines without a GPU.
-    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   },
 });

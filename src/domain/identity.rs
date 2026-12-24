@@ -565,7 +565,7 @@ mod tests {
         let mut golden = node;
         golden.kind = "fr".into();
         golden.id = "FR-9".into();
-        // Expected value documented in docs/plan-practico.md and computed from
+        // Expected value documented in docs-dall and computed from
         // the preimage `documentall:hash:v2\0...`.
         let expected = "h1_7b8e4bb508ba3acce9d0b9e76d0ce366";
         let actual = node_hash(&golden);

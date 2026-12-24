@@ -47,6 +47,8 @@ export interface TypeDef {
   children: string[];
   local_types: string[];
   owner: string | null;
+  /** File that declares it; absent for the standard library. */
+  file?: string | null;
 }
 
 export interface CoverageRule {
@@ -64,6 +66,8 @@ export interface CoverageRule {
 }
 
 export interface Profile {
+  /** Files with definitions. */
+  files?: string[];
   ack_limit: number;
   reserved_fields: string[];
   flag_values: string[];
@@ -184,6 +188,8 @@ export interface AckPreview {
 /** Union of the `apply` and `ack` payloads: `ack` only fills the first three. */
 export interface WriteResult {
   dry_run: boolean;
+  /** Only in previews: what to confirm to write exactly this. */
+  proposal_id?: string;
   changed_files: string[];
   diff: string;
   impact?: { id: string; kind: string; distance: number; via_field: string; mention: boolean }[];

@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { getContext } from "svelte";
   import { app } from "../lib/app.svelte";
-  import { nodeHref } from "../lib/router";
 
   let { id, label }: { id: string; label?: string | undefined } = $props();
 
-  const known = $derived(app.model?.byId.has(id) ?? false);
+  /** ID of the card this link is in, when it is in one. */
+  const card = getContext<(() => string) | undefined>("card");
+  const element = $derived(app.model?.world.elements.get(id));
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function show(event: Event) {
@@ -19,20 +21,17 @@
   $effect(() => () => clearTimeout(timer));
 </script>
 
-{#if known}
+{#if element}
   <a
     class={["ref", { titled: label !== undefined }]}
-    href={nodeHref(id)}
+    href={app.href(id)}
     onmouseenter={show}
     onmouseleave={hide}
     onfocus={show}
     onblur={hide}
     onclick={(event) => {
-      if (event.shiftKey) {
-        event.preventDefault();
-        app.openBeside(id);
-      }
-    }}>{label ?? id}</a
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey) app.follow(id, card?.() ?? null);
+    }}>{label ?? element.name}</a
   >
 {:else}
   <span class="ref broken">{label ?? id}</span>

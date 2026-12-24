@@ -5,16 +5,22 @@
 
   let { model, edge, onclose }: { model: Model; edge: string; onclose: () => void } = $props();
 
+  const STRUCTURE = {
+    contains: "contains (containment)",
+    instance: "instance (of a type)",
+    defines: "defines (in a file)",
+  };
+
   // Parallel relations overlap on screen, so describe the whole pair.
   const edges = $derived.by(() => {
-    if (!model.graph.hasEdge(edge)) return [];
-    const [source, target] = model.graph.extremities(edge);
-    const others = edgesBetween(model.graph, source, target).filter((key) => key !== edge);
+    if (!model.world.graph.hasEdge(edge)) return [];
+    const [source, target] = model.world.graph.extremities(edge);
+    const others = edgesBetween(model.world.graph, source, target).filter((key) => key !== edge);
     return [edge, ...others].map((key) => ({
       key,
-      attributes: model.graph.getEdgeAttributes(key),
-      source: model.graph.source(key),
-      target: model.graph.target(key),
+      attributes: model.world.graph.getEdgeAttributes(key),
+      source: model.world.graph.source(key),
+      target: model.world.graph.target(key),
     }));
   });
 </script>
@@ -27,7 +33,7 @@
         <dt>From</dt>
         <dd><RefLink id={source} /></dd>
         <dt>{attributes.type === "contains" ? "Relation" : "Field"}</dt>
-        <dd>{attributes.type === "contains" ? "contains (containment)" : attributes.field}</dd>
+        <dd>{attributes.type === "contains" ? STRUCTURE[attributes.field] : attributes.field}</dd>
         {#if attributes.role}
           <dt>Role</dt>
           <dd>{attributes.role}</dd>

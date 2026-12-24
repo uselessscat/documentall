@@ -50,6 +50,49 @@ function normalized(def: FieldDef, draft: DraftValue): string {
 
 const isFilled = (draft: DraftValue) => draft.value.trim() !== "";
 
+const texts = (values: readonly DraftValue[]) =>
+  values.filter(isFilled).map(({ value, role }) => JSON.stringify([value.replace(/\n+$/, ""), role]));
+
+/** Same values, whatever their order; rows left empty do not count. */
+export function sameValues(a: readonly DraftValue[] = [], b: readonly DraftValue[] = []): boolean {
+  return texts(a).sort().join() === texts(b).sort().join();
+}
+
+const sameSequence = (a: readonly DraftValue[], b: readonly DraftValue[]) => texts(a).join() === texts(b).join();
+
+export interface Reconciled {
+  /** What each field is compared with from now on. */
+  base: Draft;
+  /** Fields nobody touched here, with their new values. */
+  updated: Draft;
+  /** Fields with different changes here and on disk, with the values on disk. */
+  conflicts: Draft;
+}
+
+/**
+ * Three-way comparison, field by field, of the draft with what is on disk now.
+ * A repeated field is one unit. Its order cannot be edited here, so another
+ * order on disk is followed when nobody touched the field and is never a
+ * conflict. A field in conflict keeps its base until somebody decides.
+ */
+export function reconcile(base: Draft, draft: Draft, current: Draft): Reconciled {
+  const result: Reconciled = { base: {}, updated: {}, conflicts: {} };
+  for (const field of new Set([...Object.keys(base), ...Object.keys(draft), ...Object.keys(current)])) {
+    const before = base[field] ?? [];
+    const now = current[field] ?? [];
+    const mine = draft[field] ?? [];
+    if (sameValues(mine, before)) {
+      if (!sameSequence(before, now) && !sameSequence(mine, now)) result.updated[field] = structuredClone(now);
+    } else if (!sameValues(before, now) && !sameValues(mine, now)) {
+      result.conflicts[field] = now;
+      result.base[field] = before;
+      continue;
+    }
+    result.base[field] = now;
+  }
+  return result;
+}
+
 /**
  * Operations that turn `base` into `draft`. Only fields the person changed
  * produce operations, so a draft reopened over a newer revision never reverts

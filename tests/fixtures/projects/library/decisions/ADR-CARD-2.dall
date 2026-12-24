@@ -1,0 +1,19 @@
+use _std::docs::adr
+
+_std::docs::adr ADR-CARD-2 {
+  _nid: n_cad73534b833c97e18685f60a948895f
+  _hash: h1_a28af7b96dde0114379a37e53103af63
+  _ack: h2_dec5eec6cb048682a1bfc16e777025ed
+  area: lending
+  chosen: by_branch
+  consequences: "Joining takes longer and cancelling a card is simpler."
+  context: "Each branch requires its own card."
+  date: 2026-12-18
+  options: global
+  options: by_branch
+  outcome: "One card per branch is adopted."
+  relates: @OBL-07 as satisfies
+  status: accepted
+  supersedes: @ADR-CARD-1
+  title: "One card per branch"
+}

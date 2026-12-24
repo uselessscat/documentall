@@ -26,12 +26,12 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::adapters::fs_store::write_all_atomic;
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::serialize_file;
 use crate::domain::identity::{explicit_ack, explicit_nid, set_ack, subtree_hashes, RESERVED_ACK};
 use crate::domain::model::{Diagnostic, Node, ParsedFile, Severity, Span, Value};
-use crate::operations::edit::unified_diff;
+use crate::operations::change::{revision_conflict, PlannedChange, PlannedFile};
+use crate::operations::query::project_revision;
 use crate::operations::validate::validate_project;
 
 /// Stable diagnostic codes of the anti-rot layer.
@@ -336,7 +336,29 @@ pub fn ack_nodes(
     limit: u64,
     write: bool,
 ) -> Result<AckResult, Vec<Diagnostic>> {
+    let (change, mut result) = prepare_ack(root, targets, limit, None)?;
+    if write {
+        change
+            .persist(root)
+            .map_err(|diagnostic| vec![diagnostic])?;
+        result.dry_run = false;
+    }
+    Ok(result)
+}
+
+/// Verify the targets and compute the rewrite without writing: the exact files
+/// it will persist and its public result, as a dry run.
+pub fn prepare_ack(
+    root: &Path,
+    targets: &[(String, String)],
+    limit: u64,
+    expected_revision: Option<&str>,
+) -> Result<(PlannedChange, AckResult), Vec<Diagnostic>> {
     let project = load_project(root, None)?;
+    let revision = project_revision(&project);
+    if let Some(expected) = expected_revision.filter(|expected| *expected != revision) {
+        return Err(vec![revision_conflict(expected, &revision)]);
+    }
 
     if targets.len() as u64 > limit {
         return Err(vec![ack_error(
@@ -455,29 +477,25 @@ pub fn ack_nodes(
         return Err(diagnostics);
     }
 
-    let mut changed_files = Vec::new();
-    let mut diff = String::new();
-    let mut writes: Vec<(String, &str)> = Vec::new();
-    for (position, original) in project.files.iter().enumerate() {
-        let Some(text) = &canonical[position] else {
-            continue;
-        };
-        if *text != original.bytes {
-            changed_files.push(original.path.clone());
-            diff.push_str(&unified_diff(&original.path, &original.bytes, text));
-            writes.push((original.path.clone(), text.as_str()));
-        }
-    }
-
-    if write && !writes.is_empty() {
-        write_all_atomic(root, &writes).map_err(|diagnostic| vec![diagnostic])?;
-    }
-
-    Ok(AckResult {
+    let files = project
+        .files
+        .into_iter()
+        .zip(canonical)
+        .filter_map(|(original, text)| {
+            Some(PlannedFile {
+                path: original.path,
+                before: Some(original.bytes),
+                after: Some(text?),
+            })
+        })
+        .collect();
+    let change = PlannedChange::new(revision, files);
+    let result = AckResult {
         acked,
-        changed_files,
-        diff,
-        dry_run: !write,
+        changed_files: change.changed_files(),
+        diff: change.diff(),
+        dry_run: true,
         limit,
-    })
+    };
+    Ok((change, result))
 }

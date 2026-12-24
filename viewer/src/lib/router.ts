@@ -1,15 +1,4 @@
-export const VIEWS = [
-  "cards",
-  "list",
-  "table",
-  "graph",
-  "process",
-  "trace",
-  "matrix",
-  "coverage",
-  "sources",
-  "attention",
-] as const;
+export const VIEWS = ["explore", "table", "trace", "matrix", "coverage"] as const;
 
 export type ViewName = (typeof VIEWS)[number];
 
@@ -32,7 +21,7 @@ export function parseHash(hash: string): Route {
   if (section === "view" && (VIEWS as readonly string[]).includes(rest)) {
     return { name: "view", view: rest as ViewName, params };
   }
-  return { name: "view", view: "cards", params: new URLSearchParams() };
+  return { name: "view", view: "explore", params: new URLSearchParams() };
 }
 
 type Params = URLSearchParams | Record<string, string | string[] | undefined>;

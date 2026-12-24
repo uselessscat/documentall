@@ -29,6 +29,27 @@ pub fn safe_relative(path: &str) -> Option<PathBuf> {
     }
 }
 
+/// Whether a project file holds exactly `expected`; `None` means that it does
+/// not exist.
+pub fn has_content(root: &Path, path: &str, expected: Option<&str>) -> Result<bool, Diagnostic> {
+    let Some(relative) = safe_relative(path) else {
+        return Err(Diagnostic::error(
+            "E-IO",
+            format!("Path outside the project root: {path}"),
+            path,
+        ));
+    };
+    match fs::read(root.join(relative)) {
+        Ok(bytes) => Ok(expected.is_some_and(|text| text.as_bytes() == bytes)),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(expected.is_none()),
+        Err(err) => Err(Diagnostic::error(
+            "E-IO",
+            format!("Could not read {path}: {err}"),
+            path,
+        )),
+    }
+}
+
 struct PreparedWrite {
     relative: String,
     destination: PathBuf,

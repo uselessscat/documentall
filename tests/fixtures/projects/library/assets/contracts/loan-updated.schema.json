@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/documentall/samples/loan-updated",
+  "title": "LoanUpdated",
+  "type": "object",
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "loan_id": {"type": "string", "minLength": 1},
+    "delivery_attempt": {"type": "integer", "minimum": 1}
+  },
+  "required": ["event_id", "loan_id", "delivery_attempt"],
+  "additionalProperties": false
+}

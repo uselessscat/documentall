@@ -1,4 +1,4 @@
-//! Helpers shared by the export, viewer and flag tests.
+//! Helpers shared by every suite.
 #![allow(dead_code)]
 
 use std::fs;
@@ -20,13 +20,18 @@ pub fn repo(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
+/// One of the complete example projects: `library` or `demo`.
+pub fn project_dir(name: &str) -> PathBuf {
+    repo("tests/fixtures/projects").join(name)
+}
+
 /// Temporary directory removed on drop.
 pub struct TempDir(PathBuf);
 
 impl TempDir {
     pub fn empty() -> Self {
         let path = std::env::temp_dir().join(format!(
-            "documentall-viewer-test-{}-{}",
+            "documentall-test-{}-{}",
             std::process::id(),
             COUNTER.fetch_add(1, Ordering::SeqCst)
         ));
@@ -34,9 +39,10 @@ impl TempDir {
         Self(path)
     }
 
-    pub fn copy_of(example: &str) -> Self {
+    /// A disposable copy of an example project.
+    pub fn copy_of(name: &str) -> Self {
         let dir = Self::empty();
-        copy_dir(&repo(example), dir.path());
+        copy_dir(&project_dir(name), dir.path());
         dir
     }
 
@@ -124,4 +130,18 @@ pub fn node<'a>(records: &'a [Value], id: &str) -> &'a Value {
         .iter()
         .find(|record| record["record"] == "node" && record["id"] == id)
         .unwrap_or_else(|| panic!("node {id} not exported"))
+}
+
+pub fn parse_json(output: &Output) -> Value {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    serde_json::from_str(&stdout).unwrap_or_else(|err| {
+        panic!(
+            "stdout is not valid JSON: {err}\nstdout:\n{stdout}\nstderr:\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+    })
+}
+
+pub fn exit_code(output: &Output) -> i32 {
+    output.status.code().unwrap_or(-1)
 }

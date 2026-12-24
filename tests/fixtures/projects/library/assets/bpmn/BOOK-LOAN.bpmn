@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_Lending"
+                  targetNamespace="https://example.invalid/documentall/samples">
+  <bpmn:process id="BOOK-LOAN" name="Book loan" isExecutable="false">
+    <bpmn:startEvent id="Start"/>
+    <bpmn:task id="BOOK-LOAN.ACTIVITY-1" name="Check the card"/>
+    <bpmn:task id="BOOK-LOAN.ACTIVITY-2" name="Record the loan"/>
+    <bpmn:endEvent id="End"/>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="BOOK-LOAN.ACTIVITY-1"/>
+    <bpmn:sequenceFlow id="F2" sourceRef="BOOK-LOAN.ACTIVITY-1" targetRef="BOOK-LOAN.ACTIVITY-2"/>
+    <bpmn:sequenceFlow id="F3" sourceRef="BOOK-LOAN.ACTIVITY-2" targetRef="End"/>
+  </bpmn:process>
+</bpmn:definitions>

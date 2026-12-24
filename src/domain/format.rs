@@ -425,14 +425,14 @@ mod tests {
 
     #[test]
     fn composed_type_header_is_canonical() {
-        let source = "_type bank::fr + bank::auditable _std::docs::fr {\n}\n";
+        let source = "_type library::fr + library::auditable _std::docs::fr {\n}\n";
         let parsed = crate::domain::syntax::parse_str("t.dall", source).unwrap();
         assert_eq!(parsed.components.len(), 2);
         // Components are emitted in lexicographic canonical order.
         let text = serialize_document(&parsed).unwrap();
         assert_eq!(
             text,
-            "_type bank::fr + _std::docs::fr bank::auditable {\n}\n"
+            "_type library::fr + _std::docs::fr library::auditable {\n}\n"
         );
         let reparsed = crate::domain::syntax::parse_str("t.dall", &text).unwrap();
         assert_eq!(serialize_document(&reparsed).unwrap(), text);

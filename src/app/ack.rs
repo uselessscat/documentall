@@ -20,9 +20,12 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use crate::adapters::workspace::{load_profile, load_project};
 use crate::domain::profile::DEFAULT_ACK_LIMIT;
-use crate::operations::ack::{ack_nodes, AckResult};
+use crate::operations::ack::prepare_ack;
+use crate::operations::query::project_revision;
 
+use super::proposals::Prepared;
 use super::{prepare_root, Outcome};
 
 /// Parsed `ack` invocation.
@@ -111,44 +114,53 @@ pub fn ack(base_root: &Path, request: &AckRequest) -> Outcome {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    if let Some(limit) = request.limit {
-        if limit == 0 {
-            return Outcome::usage("--limit must be a positive integer");
-        }
-    }
-    let pairs = match parse_targets(request) {
-        Ok(pairs) => pairs,
-        Err(message) => return Outcome::usage(message),
+    let prepared = match prepare(&root, request, None) {
+        Ok(prepared) => prepared,
+        Err(outcome) => return outcome,
     };
+    if request.dry_run {
+        return prepared.outcome;
+    }
+    let mut outcome = prepared.write(&root);
+    if outcome.ok {
+        outcome.revision = load_project(&root, None)
+            .ok()
+            .map(|project| project_revision(&project));
+    }
+    outcome
+}
+
+/// Verify the acknowledgements over a resolved root and compute what they
+/// would write, without writing.
+pub(super) fn prepare(
+    root: &Path,
+    request: &AckRequest,
+    expect_revision: Option<&str>,
+) -> Result<Prepared, Outcome> {
+    if request.limit == Some(0) {
+        return Err(Outcome::usage("--limit must be a positive integer"));
+    }
+    let pairs = parse_targets(request).map_err(Outcome::usage)?;
 
     // Effective limit: `--limit` overrides `documentall.toml`'s `ack_limit`,
     // which itself falls back to the documented default.
-    let config_limit = crate::adapters::workspace::load_profile(&root)
+    let config_limit = load_profile(root)
         .ok()
         .and_then(|profile| profile.ack_limit);
     let limit = request.limit.or(config_limit).unwrap_or(DEFAULT_ACK_LIMIT);
 
-    match ack_nodes(&root, &pairs, limit, !request.dry_run) {
-        Ok(result) => {
-            let AckResult {
-                acked,
-                changed_files,
-                diff,
-                dry_run,
-                limit,
-            } = result;
-            let data = serde_json::json!({
-                "acked": acked,
-                "changed_files": changed_files,
-                "diff": diff,
-                "dry_run": dry_run,
-                "limit": limit,
-            });
-            let revision = crate::adapters::workspace::load_project(&root, None)
-                .ok()
-                .map(|project| crate::operations::query::project_revision(&project));
-            Outcome::success(data, Vec::new(), revision)
-        }
-        Err(diagnostics) => Outcome::load_failure(diagnostics, None),
-    }
+    let (change, result) = prepare_ack(root, &pairs, limit, expect_revision)
+        .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
+    let data = serde_json::json!({
+        "acked": result.acked,
+        "changed_files": result.changed_files,
+        "diff": result.diff,
+        "dry_run": result.dry_run,
+        "limit": result.limit,
+    });
+    let revision = Some(change.base_revision.clone());
+    Ok(Prepared {
+        change,
+        outcome: Outcome::success(data, Vec::new(), revision),
+    })
 }

@@ -12,6 +12,7 @@
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).
 //! - `export.rs`: versioned export (`export --jsonl|--html`).
 //! - `view.rs`: local viewer server (`view`, `view --edit`).
+//! - `proposals.rs`: changes previewed in the viewer, waiting for confirmation.
 //! - `fmt.rs`: canonical formatting (`fmt --check|--write`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
@@ -23,6 +24,7 @@ mod export;
 mod fmt;
 mod policy;
 mod profile;
+mod proposals;
 mod read;
 mod sources;
 mod validation;

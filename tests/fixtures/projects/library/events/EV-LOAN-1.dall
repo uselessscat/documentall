@@ -1,0 +1,28 @@
+use _std::docs::event_contract
+use _std::docs::scenario
+
+_std::docs::event_contract EV-LOAN-1 {
+  _nid: n_19ff25716127f9977aabe503a1f7688c
+  _hash: h1_a0c7beb32647b5b4d96f058e21b0c101
+  _ack: h2_bf5e9e2fbb6bb9388ebd8a92267cea3b
+  channel: "loans.updated"
+  schema: "assets/contracts/loan-updated.schema.json"
+  status: approved
+  title: "Publish loan update"
+
+  _std::docs::scenario EV-LOAN-1.ONCE {
+    _nid: n_c11265f2ca341f8fee9ebc3e1a52e77b
+    _hash: h1_1d178e7de688bd5afc322e378262c79a
+    statement: "Given an updated loan, an event is published with a stable identifier."
+  }
+
+  _std::docs::scenario EV-LOAN-1.RETRY {
+    _nid: n_ff18a231acbdde4dcfea3f4d10db4bfe
+    _hash: h1_9e74a2fb6737b4183b442aa5e2410637
+    statement: ```
+When retrying delivery, the event identifier is preserved.
+
+A consumer can recognize the same event even if the attempt identifier changes.
+```
+  }
+}

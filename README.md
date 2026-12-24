@@ -83,7 +83,7 @@ Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error.
 
 ## Documentation
 
-Full reference and architecture notes live in the repository under [`docs/README.md`](https://github.com/uselessscat/documentall/blob/main/docs/README.md).
+Full reference and architecture notes live in the repository under [`docs/`](https://github.com/uselessscat/documentall/tree/main/docs), documented with `documentall` itself (`dall --root docs check --strict`).
 
 ## Viewer development
 

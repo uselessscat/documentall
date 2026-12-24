@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, type Model } from "../lib/app.svelte";
+  import type { Model } from "../lib/app.svelte";
   import { kindLabel, summary } from "../lib/bundle";
   import type { ModelNode, Relation } from "../lib/types";
   import RefLink from "./RefLink.svelte";
@@ -61,7 +61,6 @@
           <li>
             <RefLink {id} />
             <span class="muted clip">{target ? summary(target) : ""}</span>
-            <button class="icon" title="Open beside" aria-label={`Open ${id} beside`} onclick={() => app.openBeside(id)}>⧉</button>
           </li>
         {/each}
       </ul>

@@ -3,10 +3,10 @@ import { parseExport, type Bundle } from "../../src/lib/bundle";
 import type { FieldDef, ModelNode, Relation, TypeDef } from "../../src/lib/types";
 
 /** The golden exports of the Rust suite: both sides test one contract. */
-export const golden = (name: "bank" | "demo") =>
+export const golden = (name: "library" | "demo") =>
   readFileSync(new URL(`../../../tests/fixtures/export/${name}.jsonl`, import.meta.url), "utf8");
 
-export const bank = (): Bundle => parseExport(golden("bank"));
+export const library = (): Bundle => parseExport(golden("library"));
 
 export function nodeOf(bundle: Bundle, id: string): ModelNode {
   const node = bundle.byId.get(id);
@@ -28,8 +28,8 @@ export function fieldOf(type: TypeDef, name: string): FieldDef {
 
 /** 400 processes with ten chained activities plus cross references. */
 export function largeExport(): string {
-  const base = golden("bank").split("\n");
-  const template = JSON.parse(base.find((line) => line.includes('"id":"BP.AD.PR-3.ACT-1"')) ?? "{}") as ModelNode;
+  const base = golden("library").split("\n");
+  const template = JSON.parse(base.find((line) => line.includes('"id":"BOOK-LOAN.ACTIVITY-1"')) ?? "{}") as ModelNode;
   const relation = JSON.parse(base.find((line) => line.includes('"record":"relation"')) ?? "{}") as Relation;
   const lines = base.slice(0, 2);
   const activities: string[] = [];

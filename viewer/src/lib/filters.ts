@@ -1,4 +1,6 @@
+import { attention } from "./attention";
 import { kindLabel, presentKinds, shortKind, type Bundle } from "./bundle";
+import { FILE, kindOf, layerOf, pathId, pathOf, findStructures, type Layer, type World, typeId } from "./elements";
 import type { Search } from "./search";
 import type { ModelNode } from "./types";
 
@@ -20,44 +22,33 @@ export interface Filters {
   values: Record<string, string[]>;
 }
 
-/** Non-enum fields that classify nodes rather than describe them. */
-const CLASSIFIERS = new Set(["owner", "scope", "release", "area"]);
 const MAX_OPTIONS = 40;
 
 function facetValues(bundle: Bundle, node: ModelNode, key: string): string[] {
   switch (key) {
     case "kind":
       return [node.kind];
-    case "ack":
-      return [node.ack_status];
+    case "attention":
+      return attention(bundle).byNode.get(node.id) ?? [];
     case "folder":
       return [node.file.includes("/") ? (node.file.split("/")[0] ?? "") : "(root)"];
-    case "role":
-      return (bundle.outgoing.get(node.id) ?? []).flatMap((relation) => relation.role ?? []);
     default:
-      return key.startsWith("f.")
-        ? node.fields.filter((field) => field.key === key.slice(2)).map((field) => field.value)
-        : [];
+      return [];
   }
 }
 
-/** Facets worth offering, derived from the profile and the values in use. */
+/**
+ * Facets of the language and of navigation, the same for every model. What a
+ * profile declares for its types is searched as text and seen in the table.
+ */
+const FACETS = [
+  { key: "kind", label: "Type" },
+  { key: "attention", label: "Needs attention" },
+  { key: "folder", label: "Folder" },
+];
+
 export function facets(bundle: Bundle): Facet[] {
-  const fieldKeys = new Set<string>();
-  for (const kind of presentKinds(bundle)) {
-    for (const [name, def] of Object.entries(bundle.profile.types[kind]?.fields ?? {})) {
-      const classifies = def.type === "enum" || (CLASSIFIERS.has(name) && def.type !== "ref");
-      if (classifies) fieldKeys.add(name);
-    }
-  }
-  const candidates = [
-    { key: "kind", label: "Type" },
-    ...[...fieldKeys].sort().map((name) => ({ key: `f.${name}`, label: name.replaceAll("_", " ") })),
-    { key: "role", label: "Role" },
-    { key: "folder", label: "Folder" },
-    { key: "ack", label: "Acknowledgement" },
-  ];
-  return candidates.flatMap(({ key, label }) => {
+  return FACETS.flatMap(({ key, label }) => {
     const counts = new Map<string, number>();
     for (const node of bundle.nodes) {
       for (const value of new Set(facetValues(bundle, node, key))) {
@@ -82,12 +73,10 @@ function optionLabel(bundle: Bundle, key: string, value: string): string {
   return repeated ? `${label} (${shortKind(value)})` : label;
 }
 
-const RESERVED_PARAMS = new Set(["q", "sort", "dir", "edge", "min", "all"]);
-
 export function filtersFromParams(params: URLSearchParams): Filters {
   const values: Record<string, string[]> = {};
-  for (const key of new Set(params.keys())) {
-    if (!RESERVED_PARAMS.has(key)) values[key] = params.getAll(key);
+  for (const { key } of FACETS) {
+    if (params.has(key)) values[key] = params.getAll(key);
   }
   return { q: params.get("q") ?? "", values };
 }
@@ -100,4 +89,45 @@ export function applyFilters(bundle: Bundle, search: Search, filters: Filters): 
       facetValues(bundle, node, key).some((value) => values.includes(value)),
     ),
   );
+}
+
+export const isFiltering = ({ q, values }: Filters): boolean =>
+  q.trim() !== "" || Object.values(values).some((accepted) => accepted.length > 0);
+
+/**
+ * Everything that passes the filters, in the visible layers. Types, folders
+ * and files pass when the filters name them; without nodes to show, the type
+ * and the file of each match stand for it.
+ */
+export function matchingIds(
+  world: World,
+  filters: Filters,
+  matches: readonly ModelNode[],
+  layers: ReadonlySet<Layer>,
+): string[] {
+  const { q, values } = filters;
+  const { kind = [], folder = [], attention: reasons = [] } = values;
+  const named = new Set(q.trim() ? findStructures(world, q).map(({ id }) => id) : world.elements.keys());
+  const standing = new Set<string>();
+  if (!layers.has("nodes")) {
+    for (const node of matches) {
+      standing.add(typeId(node.kind));
+      standing.add(pathId(node.file));
+    }
+  }
+  const structures = [...world.elements.keys()].filter((id) => {
+    const layer = layerOf(id);
+    if (layer === "nodes" || !layers.has(layer)) return false;
+    if (standing.has(id)) return true;
+    if (reasons.length > 0 || !named.has(id)) return false;
+    if (layer === "types") return folder.length === 0 && (kind.length === 0 || kind.includes(kindOf(id)));
+    return kind.length === 0 && (folder.length === 0 || folder.includes(pathOf(id)));
+  });
+  // Files often have the name of their node, which comes first.
+  const isFile = (id: string) => world.elements.get(id)?.kind === FILE;
+  return [
+    ...structures.filter((id) => !isFile(id)),
+    ...(layers.has("nodes") ? matches.map((node) => node.id) : []),
+    ...structures.filter(isFile),
+  ];
 }

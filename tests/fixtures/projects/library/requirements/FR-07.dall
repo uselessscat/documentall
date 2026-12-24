@@ -1,0 +1,34 @@
+use _std::docs::ac
+
+library::fr FR-07 {
+  _nid: n_4cff5392333bc93657dd6f1bb9c8f899
+  _hash: h1_022883b0a854691a7d27a1d9bb91b978
+  _ack: h2_20d14cbbfa38fb15af3446f74d3f7205
+  derives_from: @BOOK-LOAN
+  priority: must
+  relates: @ADR-CARD-2 as constrained_by
+  statement: ```
+The system must check the library card before lending a book.
+
+The validity period is determined for each member and branch.
+```
+  status: approved
+  title: "Require a library card"
+  verification: test
+
+  _std::docs::ac AC-LOAN-1 {
+    _nid: n_69cb034340be03d6fb3e5b74349eaa43
+    _hash: h1_b8659df2ce79ea009b39f603670aa6c0
+    statement: "Given a member without a valid card, when they ask for a book, then the system rejects the loan with E-NO-CARD."
+  }
+
+  _std::docs::ac AC-LOAN-2 {
+    _nid: n_d0a14dec5096c34319fbb880762450fe
+    _hash: h1_66ad698f4db7d9aa9633e3b14a6e3158
+    statement: ```
+Given a valid card, when a loan is recorded, then it is linked to the card with branch and date.
+
+The record identifies the branch that issued the card.
+```
+  }
+}

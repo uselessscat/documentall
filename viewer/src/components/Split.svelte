@@ -1,0 +1,76 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+
+  let { first, second, name }: { first: Snippet; second: Snippet; name: string } = $props();
+
+  const KEY = "dall-split";
+  const DEFAULT = 58;
+  const clamp = (value: number) => Math.min(88, Math.max(12, value));
+
+  let container: HTMLElement;
+  let width = $state(1000);
+  let dragging = $state(false);
+  let share = $state(stored());
+  // Side by side, or one above the other when there is no room.
+  const stacked = $derived(width < 760);
+  const tracks = $derived(`minmax(0, ${share}fr) 0.75rem minmax(0, ${100 - share}fr)`);
+
+  function stored(): number {
+    const value = Number(localStorage.getItem(KEY));
+    return value > 0 ? clamp(value) : DEFAULT;
+  }
+  function set(value: number) {
+    share = clamp(value);
+    localStorage.setItem(KEY, String(Math.round(share)));
+  }
+  function drag(event: PointerEvent) {
+    if (!dragging) return;
+    const area = container.getBoundingClientRect();
+    set(
+      stacked
+        ? ((event.clientY - area.top) / area.height) * 100
+        : ((event.clientX - area.left) / area.width) * 100,
+    );
+  }
+  function onkeydown(event: KeyboardEvent) {
+    const steps: Record<string, number> = { ArrowLeft: -4, ArrowUp: -4, ArrowRight: 4, ArrowDown: 4 };
+    const step = steps[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    set(share + step);
+  }
+</script>
+
+<div
+  class={["split", { stacked, dragging }]}
+  bind:this={container}
+  bind:clientWidth={width}
+  style:grid-template-columns={stacked ? "minmax(0, 1fr)" : tracks}
+  style:grid-template-rows={stacked ? tracks : "minmax(0, 1fr)"}
+>
+  {@render first()}
+  <!-- A focusable separator is the ARIA pattern for a window splitter. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="divider"
+    role="separator"
+    tabindex="0"
+    aria-label={name}
+    aria-orientation={stacked ? "horizontal" : "vertical"}
+    aria-valuenow={Math.round(share)}
+    aria-valuemin="12"
+    aria-valuemax="88"
+    title="Drag to resize, double click to reset"
+    onpointerdown={(event) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragging = true;
+    }}
+    onpointermove={drag}
+    onpointerup={() => (dragging = false)}
+    onpointercancel={() => (dragging = false)}
+    ondblclick={() => set(DEFAULT)}
+    {onkeydown}
+  ></div>
+  {@render second()}
+</div>

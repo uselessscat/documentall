@@ -1,0 +1,12 @@
+use _std::docs::diagram
+
+_std::docs::diagram UML-LIBRARY {
+  _nid: n_7e15a01f21b35ff00354f4a87dc30742
+  _hash: h1_28225df16bb0261863203b16d39546f3
+  kind: class
+  shows: @MEMBER
+  shows: @CARD
+  shows: @MEMBER-CARD
+  statement: "Logical view of the lending domain."
+  title: "Lending domain model"
+}

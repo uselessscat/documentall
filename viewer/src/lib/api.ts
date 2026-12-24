@@ -9,10 +9,6 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
-
-  get conflict(): boolean {
-    return this.status === 409;
-  }
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -22,7 +18,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   } catch {
     throw new ApiError("The local dall server is not responding. Is `dall view` still running?", 0);
   }
-  if (response.ok) return response;
+  if (response.ok || response.status === 304) return response;
   const body = (await response.json().catch(() => null)) as Envelope<unknown> | null;
   const diagnostics = body?.diagnostics ?? [];
   throw new ApiError(
@@ -37,8 +33,17 @@ export async function fetchSession(): Promise<{ edit: boolean }> {
   return { edit: envelope.data?.edit ?? false };
 }
 
-export async function fetchExport(): Promise<string> {
-  return (await request("api/export")).text();
+/** The model as it is on disk; `null` when it is still the one tagged `etag`. */
+export async function fetchModel(
+  etag: string | null,
+  signal?: AbortSignal,
+): Promise<{ text: string; etag: string | null } | null> {
+  const response = await request("api/model", {
+    headers: etag ? { "If-None-Match": etag } : {},
+    ...(signal ? { signal } : {}),
+  });
+  if (response.status === 304) return null;
+  return { text: await response.text(), etag: response.headers.get("ETag") };
 }
 
 async function write(path: string, token: string, body: unknown): Promise<Envelope<WriteResult>> {
@@ -55,12 +60,18 @@ export type Change =
   | { type: "ops"; ops: Op[] }
   | { type: "ack"; targets: { id: string; at: string }[] };
 
-export function submit(
+/** Validate a change over `revision`; the result can be confirmed by its `proposal_id`. */
+export function previewChange(
   change: Change,
-  options: { token: string; revision: string; dryRun: boolean },
+  { token, revision }: { token: string; revision: string },
 ): Promise<Envelope<WriteResult>> {
-  const common = { expect_revision: options.revision, dry_run: options.dryRun };
+  const common = { expect_revision: revision, dry_run: true };
   return change.type === "ops"
-    ? write("api/ops", options.token, { ops: change.ops, ...common })
-    : write("api/ack", options.token, { targets: change.targets, ...common });
+    ? write("api/ops", token, { ops: change.ops, ...common })
+    : write("api/ack", token, { targets: change.targets, ...common });
+}
+
+/** Write a previewed change. Repeating it returns the first result. */
+export function confirmChange(proposalId: string, token: string): Promise<Envelope<WriteResult>> {
+  return write(`api/changes/${encodeURIComponent(proposalId)}/confirm`, token, {});
 }

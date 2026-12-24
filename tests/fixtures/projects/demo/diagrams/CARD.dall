@@ -1,0 +1,11 @@
+use _std::docs::class
+
+_std::docs::class CARD {
+  _nid: n_bf8dbc3b0a323f6e542c5b0582c35b3b
+  _hash: h1_8b8f3587d8780e9a36b82ec83b723fef
+  _ack: h2_1a6569276088d4990ae2ed166d37a295
+  attributes: "valid_from: Date"
+  attributes: "valid_until: Date"
+  statement: "Permission to borrow books at one branch."
+  title: "Library card"
+}

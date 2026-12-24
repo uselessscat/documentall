@@ -1,0 +1,13 @@
+use _std::docs::source
+
+_std::docs::source RFC-9110 {
+  _nid: n_70df506265bc1f5d420af6bd3cd0f517
+  _hash: h1_764fe993cb22f50bfbeaa11cb5b9d429
+  checked_at: 2026-12-01
+  digest: "sha256:6c895c01155f12bcd495aa218caf5563708a9f786ebc033f762f7d1ed2070984"
+  snapshot: "assets/external/rfc9110.txt"
+  title: "HTTP Semantics"
+  url: "https://www.rfc-editor.org/rfc/rfc9110"
+  valid_until: 2027-06-01
+  version: "RFC 9110"
+}

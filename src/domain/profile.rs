@@ -5,13 +5,13 @@
 //!
 //! ```text
 //! documentall.toml        # project config: name, ack_limit
-//! types/bank.dall         # root `_type bank::fr { ... }`
-//! coverage/rules.dall     # root `_coverage bank::coverage::rule { ... }`
-//! requirements/FR-14.dall # root `fr FR-14 { ... }` (document)
+//! types/library.dall         # root `_type library::fr { ... }`
+//! coverage/rules.dall     # root `_coverage library::coverage::rule { ... }`
+//! requirements/FR-07.dall # root `fr FR-07 { ... }` (document)
 //! ```
 //!
 //! Profile definitions (`_type`, `_coverage`) may live in any path. Type names
-//! are canonical and global: `fr`, `bank::fr`, `_std::docs::fr`. Namespaces only
+//! are canonical and global: `fr`, `library::fr`, `_std::docs::fr`. Namespaces only
 //! apply to types; instance IDs stay global and unqualified.
 //!
 //! `_std` is reserved: only the embedded standard library may declare types or
@@ -90,6 +90,8 @@ pub struct TypeDef {
     pub local_types: Vec<String>,
     /// Owning type of a local type (`None` for global types).
     pub owner: Option<String>,
+    /// Project file that declares it (`None` for the standard library).
+    pub file: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -1886,6 +1888,7 @@ fn compose_type(
             children: children.into_iter().collect(),
             local_types: def.local_types.clone(),
             owner: def.owner.clone(),
+            file: (!def.file.starts_with("stdlib/")).then(|| def.file.clone()),
         },
     );
 }

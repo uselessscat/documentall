@@ -1,0 +1,11 @@
+use _std::docs::fr
+
+_type library::fr + _std::docs::fr {
+
+  _field risk_class {
+    kind: enum
+    values: low
+    values: medium
+    values: high
+  }
+}

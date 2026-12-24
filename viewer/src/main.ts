@@ -1,5 +1,6 @@
 import { mount } from "svelte";
 import App from "./App.svelte";
+import "@xyflow/svelte/dist/base.css";
 import "./app.css";
 import { app } from "./lib/app.svelte";
 

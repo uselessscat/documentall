@@ -1,28 +1,37 @@
 //! View scope: the local viewer server (`view`, `view --edit`).
 //!
 //! The viewer is a consumer of the versioned export. Reads serve the embedded
-//! build and `/api/export`; writes exist only with `--edit` and are limited to
-//! the semantic operations of `apply` and to `ack`, both executed by the engine.
+//! build, `/api/export` and `/api/model` (the same export, cheap to poll);
+//! writes exist only with `--edit` and are limited to the semantic operations
+//! of `apply` and to `ack`, both executed by the engine.
+//!
+//! A dry run is also kept as a proposal: `/api/changes/{id}/confirm` writes the
+//! bytes that were previewed, only over the revision they were computed from.
 //!
 //! Every write requires the per-run token, a same-origin request, JSON and the
 //! revision the client is looking at.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::adapters::http::{self, HttpRequest, HttpResponse, LoopbackServer};
 use crate::adapters::{viewer_assets, workspace};
 use crate::contract::envelope;
 use crate::domain::model::Diagnostic;
 use crate::domain::profile::CONFIG_FILE;
+use crate::operations::change::E_REVISION_CONFLICT;
 use crate::operations::export::{declared_assets, media_type};
 use crate::operations::query::project_revision;
 
-use super::ack::{ack, AckRequest};
-use super::edit::apply_text;
+use super::ack::{self, AckRequest};
+use super::edit::prepare_text;
 use super::export::load_bundle;
+use super::proposals::{Prepared, Proposals, State};
 use super::{prepare_as_of, prepare_root, ExitClass, Outcome};
 
 /// Maximum number of operations or acknowledgements per request.
@@ -90,6 +99,7 @@ pub fn view(
         root,
         as_of: request.as_of.clone(),
         token,
+        proposals: RefCell::default(),
     };
     let message = server
         .serve(|request| session.handle(request, |authority| server.is_local_authority(authority)));
@@ -101,7 +111,14 @@ struct Session {
     as_of: Option<String>,
     /// Present only in edit mode; without it no mutating route exists.
     token: Option<String>,
+    /// Requests are handled one at a time, so this is never borrowed twice.
+    proposals: RefCell<Proposals>,
 }
+
+/// Confirming takes no parameters: everything was decided in the preview.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConfirmBody {}
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -140,11 +157,7 @@ fn json_response(status: u16, value: &Value) -> HttpResponse {
 fn outcome_response(outcome: Outcome) -> HttpResponse {
     let status = if outcome.ok {
         200
-    } else if outcome
-        .diagnostics
-        .iter()
-        .any(|diagnostic| diagnostic.code == "E-REVISION-CONFLICT")
-    {
+    } else if is_conflict(&outcome) {
         409
     } else if outcome.exit == ExitClass::UsageOrIo {
         500
@@ -160,6 +173,20 @@ fn outcome_response(outcome: Outcome) -> HttpResponse {
             outcome.revision.as_deref(),
         ),
     )
+}
+
+fn is_conflict(outcome: &Outcome) -> bool {
+    outcome
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.code == E_REVISION_CONFLICT)
+}
+
+/// `If-None-Match` uses the weak comparison and accepts a list or `*`.
+fn matches_etag(header: &str, etag: &str) -> bool {
+    header.split(',').map(str::trim).any(|candidate| {
+        candidate == "*" || candidate.strip_prefix("W/").unwrap_or(candidate) == etag
+    })
 }
 
 fn constant_time_eq(left: &str, right: &str) -> bool {
@@ -191,6 +218,7 @@ impl Session {
                 &envelope(true, json!({ "edit": self.token.is_some() }), &[], None),
             ),
             "/api/export" => self.export(),
+            "/api/model" => self.model(request.header("if-none-match")),
             path => match path.strip_prefix("/asset/") {
                 Some(raw) => self.asset(raw),
                 None => failure(404, "E-HTTP-NOT-FOUND", "unknown route"),
@@ -208,6 +236,22 @@ impl Session {
                 .with_header("X-Dall-Revision", bundle.context.revision),
             Err(outcome) => outcome_response(outcome),
         }
+    }
+
+    /// The export read from disk now. Its `ETag` identifies the content of the
+    /// response, which also depends on the evaluation date; the revision only
+    /// identifies the files and is what writes are checked against.
+    fn model(&self, if_none_match: Option<&str>) -> HttpResponse {
+        let mut response = self.export();
+        if response.status != 200 {
+            return response;
+        }
+        let etag = format!("\"{}\"", hex::encode(Sha256::digest(&response.body)));
+        if if_none_match.is_some_and(|header| matches_etag(header, &etag)) {
+            response.status = 304;
+            response.body = Vec::new();
+        }
+        response.with_header("ETag", etag)
     }
 
     /// Serve a project file only when some asset field declares exactly it.
@@ -270,8 +314,61 @@ impl Session {
                 Ok(body) => self.ack(body),
                 Err(err) => failure(400, "E-HTTP-BODY", format!("invalid request body: {err}")),
             },
-            _ => failure(404, "E-HTTP-NOT-FOUND", "unknown route"),
+            path => match path
+                .strip_prefix("/api/changes/")
+                .and_then(|rest| rest.strip_suffix("/confirm"))
+            {
+                Some(id) => match serde_json::from_slice::<ConfirmBody>(&request.body) {
+                    Ok(ConfirmBody {}) => self.confirm(id),
+                    Err(err) => failure(400, "E-HTTP-BODY", format!("invalid request body: {err}")),
+                },
+                None => failure(404, "E-HTTP-NOT-FOUND", "unknown route"),
+            },
         }
+    }
+
+    /// Answer a validated change: keep it for confirmation or write it now.
+    fn finish(&self, prepared: Prepared, dry_run: bool) -> HttpResponse {
+        if !dry_run {
+            return outcome_response(self.write(&prepared));
+        }
+        let mut outcome = prepared.outcome.clone();
+        match self.proposals.borrow_mut().add(prepared, Instant::now()) {
+            Ok(id) => outcome.data["proposal_id"] = json!(id),
+            Err(message) => return outcome_response(Outcome::io(message)),
+        }
+        outcome_response(outcome)
+    }
+
+    fn write(&self, prepared: &Prepared) -> Outcome {
+        let mut outcome = prepared.write(&self.root);
+        if outcome.ok || is_conflict(&outcome) {
+            outcome.revision = self.current_revision();
+        }
+        outcome
+    }
+
+    /// Write a previewed change exactly as it was shown.
+    fn confirm(&self, id: &str) -> HttpResponse {
+        let mut proposals = self.proposals.borrow_mut();
+        let outcome = match proposals.get(id, Instant::now()) {
+            None => return failure(
+                410,
+                "E-PROPOSAL-GONE",
+                "this preview is no longer available (it expired or the server was restarted); \
+                     check the current state before trying again",
+            ),
+            Some(State::Settled(outcome)) => return outcome_response(outcome.clone()),
+            Some(State::Pending(prepared)) => match prepared.change.check_revision(&self.root) {
+                Ok(()) => self.write(prepared),
+                Err(diagnostics) => Outcome::domain_failure(diagnostics, self.current_revision()),
+            },
+        };
+        // Any other failure was rolled back and may be confirmed again.
+        if outcome.ok || is_conflict(&outcome) {
+            proposals.settle(id, outcome.clone(), Instant::now());
+        }
+        outcome_response(outcome)
     }
 
     fn current_revision(&self) -> Option<String> {
@@ -292,20 +389,11 @@ impl Session {
             Ok(as_of) => as_of,
             Err(outcome) => return outcome_response(outcome),
         };
-        let write = !body.dry_run;
         let ops = json!({ "ops": body.ops }).to_string();
-        let mut outcome = apply_text(
-            &self.root,
-            &ops,
-            write,
-            Some(&body.expect_revision),
-            &as_of,
-            false,
-        );
-        if outcome.ok && write {
-            outcome.revision = self.current_revision();
+        match prepare_text(&self.root, &ops, Some(&body.expect_revision), &as_of, false) {
+            Ok(prepared) => self.finish(prepared, body.dry_run),
+            Err(outcome) => outcome_response(outcome),
         }
-        outcome_response(outcome)
     }
 
     fn ack(&self, body: AckBody) -> HttpResponse {
@@ -315,18 +403,6 @@ impl Session {
                 "E-HTTP-BODY",
                 format!("expected between 1 and {MAX_BATCH} targets"),
             );
-        }
-        if let Some(current) = self.current_revision() {
-            if current != body.expect_revision {
-                let message = format!(
-                    "expect_revision '{}' does not match current revision '{current}'",
-                    body.expect_revision
-                );
-                return outcome_response(Outcome::domain_failure(
-                    vec![Diagnostic::error("E-REVISION-CONFLICT", message, "")],
-                    Some(current),
-                ));
-            }
         }
         let request = AckRequest {
             targets: body
@@ -338,6 +414,14 @@ impl Session {
             limit: None,
             dry_run: body.dry_run,
         };
-        outcome_response(ack(&self.root, &request))
+        match ack::prepare(&self.root, &request, Some(&body.expect_revision)) {
+            Ok(prepared) => self.finish(prepared, body.dry_run),
+            Err(mut outcome) => {
+                if is_conflict(&outcome) {
+                    outcome.revision = self.current_revision();
+                }
+                outcome_response(outcome)
+            }
+        }
     }
 }

@@ -1,0 +1,11 @@
+use _std::docs::class
+
+_std::docs::class MEMBER {
+  _nid: n_d76191bdb5fa6dffa5f2bdf5cbae21c6
+  _hash: h1_6bee778337384390ff2803df177fcfd2
+  _ack: h2_b504f58c26612867bfdd22794a2e5f71
+  attributes: "id: UUID"
+  attributes: "name: String"
+  statement: "Person who borrows books from the library."
+  title: "Member"
+}

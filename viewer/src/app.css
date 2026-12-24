@@ -19,17 +19,6 @@
   color: var(--text);
   background: var(--bg);
 }
-/* Canvas labels need resolved colors, which light-dark() does not give to JS. */
-.graph-stage {
-  --text: #1b1f27;
-  --surface: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  .graph-stage {
-    --text: #e6e8ec;
-    --surface: #1d2026;
-  }
-}
 * {
   box-sizing: border-box;
 }
@@ -171,9 +160,8 @@ button.quiet {
 
 /* Frame */
 .topbar {
-  position: sticky;
-  top: 0;
   z-index: 5;
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -212,36 +200,43 @@ kbd {
 .provenance dt {
   color: var(--muted);
 }
-.layout {
-  display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-}
-.sidebar {
-  position: sticky;
-  top: 3.2rem;
-  align-self: start;
+.subnav {
   display: flex;
-  flex-direction: column;
-  padding: 1rem 0.5rem;
+  gap: 0.25rem;
+  padding: 0 0.75rem;
+  overflow-x: auto;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-.sidebar a {
+.subnav a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.35rem 0.6rem;
-  border-radius: 6px;
-  color: var(--text);
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
   text-decoration: none;
+  white-space: nowrap;
 }
-.sidebar a:hover {
-  background: var(--raised);
+.subnav a:hover {
+  color: var(--text);
 }
-.sidebar a[aria-current="page"] {
-  background: var(--raised);
+.subnav a[aria-current="page"] {
+  color: var(--text);
+  border-color: var(--accent);
   font-weight: 600;
 }
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
 main {
-  padding: 1.25rem 1.5rem 3rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem 1rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -386,26 +381,53 @@ section {
   gap: 1.1rem;
   padding: 1.25rem 1.5rem;
 }
-.card.full header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+.card.full .bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-wrap: nowrap;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0.75rem;
+.bar .tools {
+  flex-wrap: nowrap;
+  gap: 0;
 }
-.cards .card {
-  height: 100%;
-  color: inherit;
-  text-decoration: none;
+.bar .window {
+  white-space: nowrap;
 }
-.cards .card:hover {
-  border-color: var(--accent);
+.heading > h2 {
+  display: inline;
 }
-.cards .card p {
-  flex: 1;
+.heading > .row {
+  margin-top: 0.4rem;
+}
+/* Copying is always there for the card; on each field, when pointed at. */
+.copy {
+  line-height: 0;
+  vertical-align: middle;
+  color: var(--muted);
+}
+.copy svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.copy.copied {
+  color: var(--good);
+}
+.copy.failed {
+  color: var(--bad);
+}
+.body .copy:not(.copied, .failed) {
+  opacity: 0;
+}
+.body .copy:focus-visible,
+.heading:hover > .copy,
+.fields dt:hover .copy,
+.fields dt:has(+ dd:hover) .copy {
+  opacity: 1;
 }
 .id {
   overflow-wrap: anywhere;
@@ -515,65 +537,467 @@ section {
   font-size: 0.9rem;
 }
 
-/* Node page */
-.node-view {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-  gap: 1rem;
-  align-items: start;
-}
-.node-view aside,
-.graph-view aside {
+/* Workspace: two resizable sides */
+.workspace {
+  flex: 1;
+  min-height: 24rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
+  gap: 0.5rem;
 }
-.panel {
-  padding: 0.8rem 1rem;
+.split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+}
+.split.stacked {
+  min-height: 48rem;
+}
+.divider {
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: col-resize;
+}
+.stacked > .divider {
+  cursor: row-resize;
+}
+.divider::before {
+  content: "";
+  width: 4px;
+  height: 2.5rem;
+  border-radius: 2px;
+  background: var(--border);
+}
+.stacked > .divider::before {
+  width: 2.5rem;
+  height: 4px;
+}
+.divider:hover::before,
+.dragging > .divider::before {
+  background: var(--accent);
+}
+.split.dragging {
+  user-select: none;
+}
+.boxes,
+.map {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+.boxes > .empty {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.map .edge-detail {
+  position: absolute;
+  z-index: 6;
+  top: 0.6rem;
+  right: 0.6rem;
+  max-width: min(24rem, 90%);
+  max-height: 70%;
+  overflow: auto;
+}
+.graph,
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.svelte-flow {
+  --xy-background-color: var(--surface);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--border);
+  --xy-edge-stroke-width: 1.5;
+}
+/* Focus must not scroll what the camera moves. */
+.stage .svelte-flow,
+.stage .svelte-flow__container {
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+.stage .svelte-flow__viewport,
+.stage .svelte-flow__viewport .svelte-flow__container {
+  overflow: visible;
+}
+.stage .svelte-flow__handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Boxes are joined near their first line, however tall they are. */
+.boxes .svelte-flow__handle {
+  top: 1.3rem;
+}
+.svelte-flow__controls {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.svelte-flow__controls-button {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.svelte-flow__controls-button svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: currentColor;
+}
+.svelte-flow__attribution {
+  font-size: 0.65rem;
+  background: none;
+}
+.svelte-flow__attribution a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.segmented {
+  display: inline-flex;
 }
 .segmented button {
-  font-size: 0.85rem;
-  padding: 0.1rem 0.5rem;
+  border-radius: 0;
+  margin-left: -1px;
 }
-
-/* Graph */
-.graph {
+.segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.segmented button[aria-pressed="true"] {
   position: relative;
-  height: 20rem;
+  background: var(--raised);
 }
-.graph-view .graph,
-main > .graph {
-  height: min(65vh, 42rem);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
 }
-main > .graph {
-  height: 24rem;
-  flex-shrink: 0;
+.toolbar .picker .clip {
+  display: none;
 }
-.graph-stage {
-  position: absolute;
-  inset: 0;
-}
-.graph-message {
-  position: absolute;
-  inset: 0;
+.graph-node {
+  position: relative;
   display: grid;
-  place-content: center;
-  padding: 1rem;
-  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.4s;
+}
+.graph-node .kind,
+.graph-node svg {
+  display: block;
+}
+.graph-node .svelte-flow__handle {
+  left: 50%;
+  right: auto;
+  top: 50%;
+}
+.graph-node:hover svg {
+  filter: brightness(1.15);
+}
+.graph-node.focus svg {
+  overflow: visible;
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.graph-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 1px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
+}
+/* From afar only the labels that matter, at a readable size. */
+.far .graph-label {
+  display: none;
+}
+.far .graph-node:is(.named, :hover) .graph-label {
+  display: block;
+  font-size: calc(9.5px / var(--zoom));
+}
+.graph-node:hover {
+  z-index: 1;
+}
+.graph-node.focus .graph-label {
+  font-weight: 650;
+}
+.graph-edge {
+  transition: opacity 0.4s;
+  animation: appear 0.6s;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.graph .svelte-flow__edge {
+  cursor: pointer;
+}
+.edge-label {
+  font-size: 9px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--muted);
+  stroke: var(--surface);
+  stroke-width: 3px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
-.graph-view {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: 1rem;
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
+.mouse rect {
+  fill: none;
+  stroke: currentColor;
+}
+.mouse .pressed {
+  fill: currentColor;
+}
+.box {
+  position: relative;
+  flex-shrink: 0;
+  width: 14rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.box:is(.types, .folders) {
+  background: var(--raised);
+}
+.box.current {
+  border-color: var(--accent);
+}
+.box.open {
+  width: 34rem;
+  background: var(--surface);
+}
+.box.lit {
+  border-color: var(--accent);
+}
+.box .via {
+  display: block;
+  padding: 0.2rem 0.6rem 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.card.full,
+.card.full > .body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.box .body {
+  padding: 0.75rem 1rem 1.2rem;
+}
+.box .body,
+.bar .id {
+  cursor: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.box .nowheel {
+  overscroll-behavior: contain;
+}
+.box.open .card.full {
+  max-height: 65vh;
+  overflow: auto;
+  border: 0;
+  padding: 0;
+  gap: 0;
+}
+.box.sized .card.full {
+  height: 100%;
+  max-height: none;
+}
+.box.elsewhere {
+  border-style: dashed;
+}
+.resize {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+.resize:hover:not(:disabled) {
+  background: none;
+}
+.resize.right {
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+}
+.resize.bottom {
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 8px;
+  cursor: ns-resize;
+}
+.resize.corner {
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 55%, var(--muted) 55% 62%, transparent 62% 74%, var(--muted) 74% 81%, transparent 81%);
+}
+.resize.corner:hover:not(:disabled) {
+  background: linear-gradient(135deg, transparent 55%, var(--accent) 55% 62%, transparent 62% 74%, var(--accent) 74% 81%, transparent 81%);
+}
+.branch-line {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+.box .face {
+  min-height: 52px;
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.35rem 1.6rem 0.35rem 0.6rem;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.box .face .clip {
+  font-size: 0.85rem;
+  max-width: 100%;
+}
+.box .face .row {
+  flex-wrap: nowrap;
+}
+.box .face .count {
+  margin-left: auto;
+  font-weight: 650;
+}
+/* Boxes fade with visits or distance; pointing at one brings it back. */
+.box[data-fade] {
+  transition: opacity 0.2s;
+}
+.box[data-fade="1"] {
+  opacity: 0.88;
+  filter: grayscale(0.2);
+}
+.box[data-fade="2"] {
+  opacity: 0.76;
+  filter: grayscale(0.4);
+}
+.box[data-fade="3"] {
+  opacity: 0.64;
+  filter: grayscale(0.6);
+}
+.box[data-fade="4"] {
+  opacity: 0.52;
+  filter: grayscale(0.8);
+}
+.box[data-fade="5"] {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+.box[data-fade]:is(:hover, :has(:focus-visible)) {
+  opacity: 1;
+  filter: none;
+}
+/* Matrix */
+.matrix {
+  max-height: none;
+  min-height: 0;
+}
+.matrix table {
+  width: auto;
+}
+.matrix th,
+.matrix td {
+  padding: 2px;
+  border: 0;
+}
+.matrix thead th {
+  vertical-align: bottom;
+  background: var(--surface);
+}
+.matrix thead th span span {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  padding: 0.3rem 0;
+}
+.matrix thead svg {
+  rotate: 180deg;
+}
+.matrix tbody th {
+  position: sticky;
+  left: 0;
+  padding: 0 0.6rem;
+  background: var(--surface);
+}
+.matrix .corner {
+  padding: 0.4rem 0.6rem;
+  color: var(--muted);
+}
+.matrix .lit .kind {
+  color: var(--text);
+  font-weight: 650;
+}
+.matrix button {
+  width: 2.9rem;
+  height: 1.9rem;
+  padding: 0;
+  font-size: 0.8rem;
+  border-color: transparent;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) var(--share), var(--raised));
+}
+.matrix button:hover,
+.matrix button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) var(--share), var(--raised));
+  border-color: var(--text);
+}
+.links {
+  overflow: auto;
+}
+.ids {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+}
+
+
+/* Relations */
 .edge-detail {
   position: relative;
   display: flex;
@@ -605,34 +1029,6 @@ main > .graph {
   align-items: center;
   gap: 0.3rem 0.6rem;
 }
-.levels {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(13rem, 1fr);
-  gap: 0.75rem;
-  overflow-x: auto;
-  padding: 2px;
-}
-.levels ul {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-.levels .card {
-  width: 100%;
-  align-items: flex-start;
-  text-align: left;
-  gap: 0.1rem;
-  padding: 0.5rem 0.7rem;
-  color: var(--text);
-}
-.levels .card.lit {
-  border-color: var(--accent);
-}
-.levels .clip {
-  max-width: 100%;
-}
-
 /* Tables */
 .table-scroll {
   overflow: auto;
@@ -681,9 +1077,6 @@ td.wrap {
   overflow-wrap: anywhere;
   min-width: 12rem;
 }
-.matrix td.linked {
-  background: var(--good-bg);
-}
 
 /* Forms */
 .editor {
@@ -725,8 +1118,22 @@ td.wrap {
 .field-input textarea {
   width: 100%;
 }
-.required {
+.required,
+.bad-text {
   color: var(--bad);
+}
+.conflict {
+  margin: 0.4rem 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--bad);
+  border-radius: 4px;
+  background: var(--bad-bg);
+}
+.conflict pre {
+  margin: 0.4rem 0;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 .picker {
   position: relative;
@@ -835,31 +1242,15 @@ dialog::backdrop {
   pointer-events: none;
 }
 
-@media (max-width: 1000px) {
-  .node-view,
-  .graph-view {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 900px) {
+  main {
+    padding: 0.75rem;
   }
-}
-@media (max-width: 700px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sidebar {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 0.5rem;
-  }
-  .sidebar a {
-    white-space: nowrap;
-    gap: 0.4rem;
+  .box.open .card.full {
+    max-height: 50vh;
   }
   .provenance {
     margin-left: 0;
-  }
-  main {
-    padding: 1rem;
   }
 }
 .ref.titled {

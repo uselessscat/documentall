@@ -24,7 +24,7 @@ pub fn check(
     let mut root = base_root.to_path_buf();
     let mut paths: Vec<String> = paths.to_vec();
 
-    // Convenience: `documentall check examples/demo` from a parent directory
+    // Convenience: `documentall check tests/fixtures/projects/demo` from a parent directory
     // treats a single directory containing documentall.toml as the root when
     // --root was not given explicitly.
     let profile_marker = crate::domain::profile::CONFIG_FILE;

@@ -1,0 +1,79 @@
+<script lang="ts">
+  import type { Box } from "../lib/boxes";
+  import type { BoxActions } from "../lib/workspace";
+  import { BOX_WIDTH, GAP_X, treeLayout } from "../lib/layout";
+  import BranchEdge from "./BranchEdge.svelte";
+  import Canvas, { type Edge, type Item, type Size } from "./Canvas.svelte";
+  import MoreBox from "./MoreBox.svelte";
+  import NodeBox from "./NodeBox.svelte";
+
+  let {
+    boxes,
+    reveal,
+    visits,
+    pin,
+    start,
+    actions,
+    resizing,
+    onrearrange,
+    label,
+  }: {
+    boxes: Box[];
+    reveal: string | null;
+    visits: number;
+    pin: { id: string } | null;
+    start: string;
+    actions: BoxActions;
+    /** A card is being resized: the others follow at once. */
+    resizing: boolean;
+    onrearrange: () => void;
+    label: string;
+  } = $props();
+
+  let canvas: Canvas;
+  let sizes = $state.raw<ReadonlyMap<string, Size>>(new Map());
+  const edgeTypes = { branch: BranchEdge };
+  const nodeTypes = { element: NodeBox, more: MoreBox };
+
+  const places = $derived(treeLayout(boxes, sizes));
+  const items = $derived(
+    boxes.map((box): Item => {
+      const { x = 0, y = 0 } = places.get(box.key) ?? {};
+      return { id: box.key, type: box.type, position: { x, y }, data: { box, actions } };
+    }),
+  );
+  const edges = $derived(
+    boxes.flatMap((box): Edge[] =>
+      box.parent ? [{ id: box.key, source: box.parent, target: box.key, type: "branch" }] : [],
+    ),
+  );
+  const byKey = $derived(new Map(boxes.map((box) => [box.key, box])));
+
+  export function reset() {
+    canvas.reset();
+  }
+</script>
+
+<Canvas
+  bind:this={canvas}
+  bind:sizes
+  {items}
+  {edges}
+  {nodeTypes}
+  {edgeTypes}
+  {label}
+  reveal={reveal ?? ""}
+  {visits}
+  {pin}
+  beside={boxes.some((box) => box.parent === reveal) ? GAP_X + BOX_WIDTH : 0}
+  {start}
+  instant={resizing}
+  onrearrange={() => {
+    onrearrange();
+    canvas.reset();
+  }}
+  onremove={(key) => {
+    const box = byKey.get(key);
+    if (box?.type === "element") actions.close(box.id);
+  }}
+/>

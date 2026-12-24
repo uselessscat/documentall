@@ -1,36 +1,47 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { draftOf, fieldOps, missingRequired } from "../lib/edit";
-  import type { ModelNode } from "../lib/types";
+  import { fieldOps, missingRequired, type DraftValue } from "../lib/edit";
+  import type { NodeForm as Form } from "../lib/editing/editor.svelte";
   import NodeForm from "./NodeForm.svelte";
 
-  let { model, node, onclose }: { model: Model; node: ModelNode; onclose: () => void } = $props();
+  let { model, form, onclose }: { model: Model; form: Form; onclose: () => void } = $props();
 
-  const type = $derived(model.profile.types[node.kind]);
-  // Snapshot on open: it survives reloads after a conflict, and operations are
-  // computed against it so only fields changed here are written.
-  // svelte-ignore state_referenced_locally
-  const base = type ? draftOf(node, type) : {};
-  let draft = $state(structuredClone(base));
+  const type = $derived(model.profile.types[form.node.kind]);
+  // Only what was changed here is written: the rest follows the disk.
+  const ops = $derived(type ? fieldOps(form.node, type, form.base, $state.snapshot(form.draft)) : []);
+  const missing = $derived(type ? missingRequired(type, form.draft) : []);
+  // Changed here, while the type was losing the field.
+  const homeless = $derived(Object.keys(form.conflicts).filter((field) => !type?.fields[field]));
+  const text = (values: DraftValue[] = []) => values.map(({ value }) => value).join(", ");
 
-  const ops = $derived(type ? fieldOps(node, type, base, $state.snapshot(draft)) : []);
-  const missing = $derived(type ? missingRequired(type, draft) : []);
+  const build = () => {
+    if (form.lost || form.undecided || ops.length === 0) return null;
+    return { title: `Edit ${form.node.id}`, change: { type: "ops" as const, ops }, onwritten: onclose };
+  };
 </script>
 
 {#if type}
   <form
     class="editor"
-    aria-label={`Edit ${node.id}`}
+    aria-label={`Edit ${form.node.id}`}
     onsubmit={(event) => {
       event.preventDefault();
-      void app.propose(`Edit ${node.id}`, { type: "ops", ops }, onclose);
+      void app.editor.propose(build);
     }}
   >
-    <NodeForm {model} {type} bind:draft />
+    <NodeForm {model} {type} bind:draft={form.draft} conflicts={form.conflicts} onresolve={(field, keep) => form.resolve(field, keep)} />
+    {#each homeless as field (field)}
+      <p class="banner bad" role="alert">
+        This type no longer has the field {field}. You wrote: {text(form.draft[field])}
+        <button type="button" onclick={() => form.resolve(field, "theirs")}>Discard it</button>
+      </p>
+    {/each}
     <footer class="row">
-      <button class="primary" disabled={ops.length === 0}>Preview changes</button>
-      <button type="button" onclick={onclose}>Cancel</button>
-      {#if missing.length > 0}
+      <button class="primary" disabled={form.lost || form.undecided || ops.length === 0}>Preview changes</button>
+      <button type="button" onclick={onclose}>{form.lost ? "Discard draft" : "Cancel"}</button>
+      {#if form.undecided}
+        <span class="muted">Decide first what to keep in: {Object.keys(form.conflicts).join(", ")}</span>
+      {:else if missing.length > 0}
         <span class="muted">Required and empty: {missing.join(", ")}</span>
       {/if}
     </footer>

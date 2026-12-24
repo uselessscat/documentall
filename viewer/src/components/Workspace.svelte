@@ -1,0 +1,116 @@
+<script lang="ts">
+  // Boxes on one side and a graph on the other, over one exploration state.
+  import type { Snippet } from "svelte";
+  import type { Model } from "../lib/app.svelte";
+  import { nextLimit, type Box, type BoxKey } from "../lib/boxes";
+  import { toggle, type Exploration } from "../lib/explorer";
+  import type { BoxActions, GraphView } from "../lib/workspace";
+  import BoxCanvas from "./BoxCanvas.svelte";
+  import EdgeDetail from "./EdgeDetail.svelte";
+  import FilterBar from "./FilterBar.svelte";
+  import GraphCanvas from "./GraphCanvas.svelte";
+  import Layers from "./Layers.svelte";
+  import Legend from "./Legend.svelte";
+  import Split from "./Split.svelte";
+
+  let {
+    model,
+    title,
+    count,
+    exploration = $bindable(),
+    boxes,
+    view,
+    reveal,
+    start,
+    onopen,
+    onclose,
+    onrestart,
+    tools,
+    notice,
+  }: {
+    model: Model;
+    title: string;
+    /** Nodes that pass the filters. */
+    count: number;
+    exploration: Exploration;
+    boxes: Box[];
+    view: GraphView;
+    /** Box to keep in view. */
+    reveal: BoxKey | null;
+    /** Identifies what is asked for: another one starts from the beginning. */
+    start: string;
+    onopen: (id: string, key?: BoxKey) => void;
+    onclose: (id: string) => void;
+    onrestart: () => void;
+    /** Controls of this view, next to the filters. */
+    tools?: Snippet;
+    notice?: Snippet;
+  } = $props();
+
+  let canvas: BoxCanvas;
+  let resizing = $state(false);
+  let pin = $state.raw<{ id: string } | null>(null);
+  let edge = $state<string | null>(null);
+  // What is drawn, not the model behind it, which may be read again at any time.
+  const drawn = $derived(JSON.stringify([view.selection.nodes, view.selection.edges]));
+  $effect(() => {
+    void drawn;
+    edge = null;
+  });
+
+  const actions: BoxActions = {
+    open: (id, key) => onopen(id, key),
+    close: (id) => onclose(id),
+    fold: (id) => (exploration = { ...exploration, folded: toggle(exploration.folded, id) }),
+    more: ({ parent, listed, last }) => {
+      exploration = nextLimit(exploration, parent, listed);
+      pin = { id: last };
+    },
+    resize: (id, size, done) => {
+      resizing = !done;
+      const sizes = new Map(exploration.sizes);
+      if (size) sizes.set(id, size);
+      else sizes.delete(id);
+      exploration = { ...exploration, sizes };
+    },
+  };
+</script>
+
+<h1 class="visually-hidden">{title}</h1>
+<div class="row toolbar">
+  <Layers bind:layers={() => exploration.layers, (layers) => (exploration = { ...exploration, layers })} />
+  <FilterBar {model} {count} />
+  {@render tools?.()}
+  {#if exploration.closed.size > 0}
+    <button onclick={() => (exploration = { ...exploration, closed: new Set() })}>
+      Restore closed ({exploration.closed.size})
+    </button>
+  {/if}
+  {#if exploration.history.length > 0 || exploration.closed.size > 0}
+    <button
+      onclick={() => {
+        onrestart();
+        canvas.reset();
+      }}>Start over</button>
+  {/if}
+</div>
+{@render notice?.()}
+
+<div class="workspace">
+  <Split name="Resize boxes and graph">
+    {#snippet first()}
+      <section class="boxes" aria-label="Boxes">
+        <BoxCanvas bind:this={canvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
+          onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
+        {#if boxes.length === 0}<p class="empty">Nothing to show with these filters.</p>{/if}
+      </section>
+    {/snippet}
+    {#snippet second()}
+      <section class="map" aria-label="Graph">
+        <GraphCanvas {model} {view} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
+        {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
+      </section>
+    {/snippet}
+  </Split>
+  <Legend {model} {view} />
+</div>

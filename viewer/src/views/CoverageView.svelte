@@ -2,6 +2,7 @@
   import type { Model } from "../lib/app.svelte";
   import { kindLabel, shortKind } from "../lib/bundle";
   import type { CoverageRule } from "../lib/types";
+  import DiagnosticList from "../components/DiagnosticList.svelte";
   import RefLink from "../components/RefLink.svelte";
 
   let { model }: { model: Model } = $props();
@@ -28,11 +29,11 @@
 </script>
 
 <h1>Coverage</h1>
-<p class="muted">Rules declared by the profile, checked over the whole model.</p>
+<h2>Rules of the profile</h2>
 {#each rules as { rule, gaps } (rule.name)}
   <section class="card">
     <div class="row spread">
-      <h2>{describe(rule)}</h2>
+      <h3>{describe(rule)}</h3>
       {#if gaps.length === 0}
         <span class="chip good">met</span>
       {:else}
@@ -57,3 +58,13 @@
 {:else}
   <p class="empty">This profile declares no coverage rules.</p>
 {/each}
+
+{#if model.attention.diagnostics.length > 0}
+  <h2>Findings outside any node</h2>
+  <DiagnosticList items={model.attention.diagnostics} />
+{/if}
+{#if model.attention.files.length > 0}
+  <h2>Files not in canonical format</h2>
+  <p class="muted"><code>dall fmt --write</code> rewrites them.</p>
+  <ul>{#each model.attention.files as file (file)}<li><code>{file}</code></li>{/each}</ul>
+{/if}

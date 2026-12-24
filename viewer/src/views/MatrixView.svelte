@@ -1,84 +1,112 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
-  import { kindLabel, presentKinds, summary } from "../lib/bundle";
-  import { edgesBetween, edgeType } from "../lib/graph";
+  import { kindLabel } from "../lib/bundle";
+  import { connections, type Connection } from "../lib/connections";
+  import KindTag from "../components/KindTag.svelte";
   import RefLink from "../components/RefLink.svelte";
+  import Split from "../components/Split.svelte";
 
   let { model }: { model: Model } = $props();
 
-  const MAX_ROWS = 200;
-  const MAX_COLUMNS = 60;
+  const MAX = 100;
+  const all = $derived(connections(model, model.graph));
+  const cells = $derived(new Map(all.map((item) => [`${item.from} ${item.to}`, item])));
+  const name = (kind: string) => kindLabel(model.profile, kind);
+  const sorted = (kinds: string[]) => [...new Set(kinds)].sort((a, b) => name(a).localeCompare(name(b)));
+  const rows = $derived(sorted(all.map((item) => item.from)));
+  const columns = $derived(sorted(all.map((item) => item.to)));
 
-  const kinds = $derived(presentKinds(model));
-  // Default to the most connected pair of different types.
-  const fallback = $derived.by(() => {
-    const counts = new Map<string, number>();
-    for (const relation of model.relations) {
-      const from = model.byId.get(relation.from)?.kind ?? "";
-      if (from === relation.target_kind) continue;
-      const key = `${from} ${relation.target_kind}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    const best = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0].split(" ");
-    return { rows: best?.[0] ?? kinds[0] ?? "", columns: best?.[1] ?? kinds[1] ?? kinds[0] ?? "" };
-  });
-  const rowKind = $derived(app.route.params.get("rows") ?? fallback.rows);
-  const columnKind = $derived(app.route.params.get("columns") ?? fallback.columns);
-  const rows = $derived(model.nodes.filter((node) => node.kind === rowKind));
-  const allColumns = $derived(model.nodes.filter((node) => node.kind === columnKind));
-  const columns = $derived(allColumns.slice(0, MAX_COLUMNS));
-
-  function cell(row: string, column: string): string {
-    const names = edgesBetween(model.graph, row, column).map((edge) =>
-      edgeType(model.graph.getEdgeAttributes(edge)).replaceAll("_", " "),
-    );
-    return [...new Set(names)].join(", ");
+  const linked = (item: Connection) => item.fromTotal - item.fromMissing.length;
+  function percent(item: Connection): string {
+    const share = (100 * linked(item)) / item.fromTotal;
+    // Never round to a complete or an empty cell what is not.
+    return `${share > 99 && share < 100 ? 99 : share < 1 ? "<1" : Math.round(share)}%`;
   }
-  const linked = $derived(
-    rows.filter((row) =>
-      model.graph.neighbors(row.id).some((other) => model.byId.get(other)?.kind === columnKind),
-    ).length,
-  );
+
+  const chosen = $derived(cells.get(`${app.route.params.get("from")} ${app.route.params.get("to")}`));
+  const choose = (item: Connection) =>
+    app.setParams(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to });
 </script>
 
-<h1>Matrix</h1>
-<div class="filters">
-  <label>
-    Rows
-    <select value={rowKind} onchange={(event) => app.setParams({ rows: event.currentTarget.value })}>
-      {#each kinds as kind (kind)}<option value={kind}>{kindLabel(model.profile, kind)}</option>{/each}
-    </select>
-  </label>
-  <label>
-    Columns
-    <select value={columnKind} onchange={(event) => app.setParams({ columns: event.currentTarget.value })}>
-      {#each kinds as kind (kind)}<option value={kind}>{kindLabel(model.profile, kind)}</option>{/each}
-    </select>
-  </label>
-  <span class="muted" role="status">
-    {linked} of {rows.length} rows have a direct relation{rows.length > MAX_ROWS || allColumns.length > MAX_COLUMNS
-      ? `. Showing the first ${Math.min(rows.length, MAX_ROWS)} rows and ${columns.length} columns`
-      : ""}
-  </span>
-</div>
-<div class="table-scroll">
-  <table class="matrix">
-    <thead>
-      <tr>
-        <th></th>
-        {#each columns as column (column.id)}<th scope="col" title={summary(column)}><RefLink id={column.id} /></th>{/each}
-      </tr>
-    </thead>
-    <tbody>
-      {#each rows.slice(0, MAX_ROWS) as row (row.id)}
+{#snippet loners(ids: string[], kind: string)}
+  {#if ids.length > 0}
+    <h3>{ids.length} {name(kind)} without this link</h3>
+    <p class="ids">
+      {#each ids.slice(0, MAX) as id (id)}<RefLink {id} />{/each}
+      {#if ids.length > MAX}<span class="muted">and {ids.length - MAX} more</span>{/if}
+    </p>
+  {/if}
+{/snippet}
+
+{#snippet grid()}
+  <div class="table-scroll matrix">
+    <table>
+      <thead>
         <tr>
-          <th scope="row" title={summary(row)}><RefLink id={row.id} /></th>
-          {#each columns as column (column.id)}
-            {const text = $derived(cell(row.id, column.id))}
-            <td class={{ linked: text !== "" }}>{text}</td>
+          <th class="corner">from ↓ to →</th>
+          {#each columns as kind (kind)}
+            <th scope="col" class={{ lit: chosen?.to === kind }}><span><KindTag {kind} /></span></th>
           {/each}
         </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+      </thead>
+      <tbody>
+        {#each rows as from (from)}
+          <tr>
+            <th scope="row" class={{ lit: chosen?.from === from }}><KindTag kind={from} /></th>
+            {#each columns as to (to)}
+              {const item = $derived(cells.get(`${from} ${to}`))}
+              <td>
+                {#if item}
+                  <button
+                    aria-pressed={item === chosen}
+                    aria-label={`${name(from)} to ${name(to)}: ${linked(item)} of ${item.fromTotal}`}
+                    title={`${linked(item)} of ${item.fromTotal} ${name(from)} → ${name(to)} (${item.names.join(", ").replaceAll("_", " ")})`}
+                    style:--share={`${Math.round((60 * linked(item)) / item.fromTotal)}%`}
+                    onclick={() => choose(item)}>{percent(item)}</button
+                  >
+                {/if}
+              </td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{/snippet}
+
+<h1>Matrix</h1>
+<p class="muted">
+  Each cell is the share of nodes of the row type that link to the column type. Empty means no link at all. Select a
+  cell to see which nodes are linked and which are not.
+</p>
+{#if chosen}
+  <div class="workspace">
+    <Split name="Resize matrix and detail">
+      {#snippet first()}{@render grid()}{/snippet}
+      {#snippet second()}
+        <section class="card links" data-testid="links">
+          <div class="row spread">
+            <h2 class="row"><KindTag kind={chosen.from} /> → <KindTag kind={chosen.to} /></h2>
+            <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}>×</button>
+          </div>
+          <p class="muted">{chosen.names.join(", ").replaceAll("_", " ")}</p>
+          <p>
+            {linked(chosen)} of {chosen.fromTotal} {name(chosen.from)}, {chosen.toTotal - chosen.toMissing.length} of
+            {chosen.toTotal} {name(chosen.to)}
+          </p>
+          {@render loners(chosen.fromMissing, chosen.from)}
+          {#if chosen.to !== chosen.from}{@render loners(chosen.toMissing, chosen.to)}{/if}
+          <h3>{chosen.links.size} linked</h3>
+          <ul>
+            {#each [...chosen.links].slice(0, MAX) as [from, targets] (from)}
+              <li class="ids"><RefLink id={from} /> → {#each targets as to (to)}<RefLink id={to} />{/each}</li>
+            {/each}
+          </ul>
+          {#if chosen.links.size > MAX}<span class="muted">and {chosen.links.size - MAX} more</span>{/if}
+        </section>
+      {/snippet}
+    </Split>
+  </div>
+{:else}
+  {@render grid()}
+{/if}
