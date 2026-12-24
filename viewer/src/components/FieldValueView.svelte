@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { parseInline } from "../lib/presentation/prose";
+  import { parseInline } from "../lib/presentation/formats/inline";
   import type { FieldValue, ModelNode } from "../lib/model/types";
   import InlineText from "./InlineText.svelte";
   import Prose from "./Prose.svelte";
@@ -41,7 +41,7 @@
 {:else if external}
   <a href={field.value} target="_blank" rel="noreferrer">{field.value}</a>
 {:else if def?.type === "prose"}
-  <Prose text={field.value} />
+  <Prose text={field.value} format={def.format} />
 {:else}
-  <InlineText inline={parseInline(field.value, (id) => app.model?.byId.has(id) ?? false)} />
+  <InlineText inline={parseInline(field.value, { isNode: (id) => app.model?.byId.has(id) ?? false })} />
 {/if}

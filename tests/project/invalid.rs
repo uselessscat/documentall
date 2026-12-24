@@ -307,3 +307,54 @@ fn canonical_use_block_is_preserved_by_serialization() {
     assert_eq!(reparsed.imports.len(), 1);
     assert_eq!(serialize_file(&reparsed).unwrap(), text);
 }
+
+/// Effective format of `item.body`, a field composed from `base`.
+fn body_format(attributes: &str) -> Result<Option<String>, Vec<Diagnostic>> {
+    let project = TempDir::empty();
+    let root = project.path();
+    fs::write(root.join("documentall.toml"), "name = \"p\"\n").unwrap();
+    fs::write(
+        root.join("types.dall"),
+        format!(
+            "_type base {{\n  _field body {{\n{attributes}  }}\n}}\n\n_type item + base {{\n}}\n"
+        ),
+    )
+    .unwrap();
+    load_project(root, None)
+        .map(|loaded| loaded.profile.types["item"].fields["body"].format.clone())
+}
+
+#[test]
+fn prose_format_defaults_to_markdown_and_reaches_composed_types() {
+    let format = |attributes: &str| body_format(attributes).expect("valid profile");
+    assert_eq!(format("    kind: prose\n").as_deref(), Some("markdown"));
+    for name in ["markdown", "text", "code"] {
+        let attributes = format!("    kind: prose\n    format: {name}\n");
+        assert_eq!(format(&attributes).as_deref(), Some(name));
+    }
+    assert_eq!(format("    kind: string\n"), None);
+}
+
+#[test]
+fn prose_format_rejects_unknown_repeated_and_misplaced_values() {
+    for (attributes, expected) in [
+        (
+            "    kind: prose\n    format: html\n",
+            "unknown format 'html' (expected one of: markdown, text, code)",
+        ),
+        (
+            "    kind: prose\n    format: text\n    format: code\n",
+            "declares 'format' more than once",
+        ),
+        (
+            "    kind: string\n    format: text\n",
+            "declares 'format' but is not of kind prose",
+        ),
+    ] {
+        let errors = body_format(attributes).expect_err("invalid profile");
+        assert!(
+            errors.iter().any(|d| d.message.contains(expected)),
+            "{expected}: {errors:?}"
+        );
+    }
+}

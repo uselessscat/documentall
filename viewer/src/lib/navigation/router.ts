@@ -58,7 +58,7 @@ export function renamedHref(route: Route, names: ReadonlyMap<string, string>): s
     return name ? nodeHref(name, route.params) : null;
   }
   const params = new URLSearchParams(route.params);
-  for (const key of ["from", "to"]) {
+  for (const key of ["from", "to", "open"]) {
     const name = names.get(params.get(key) ?? "");
     if (name) params.set(key, name);
   }

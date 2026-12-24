@@ -75,13 +75,15 @@ dall --root . get FR-1 --json
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
 | `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
-| `dall export --jsonl\|--html DIR` | Export the versioned read model, or a read-only static viewer folder (`index.html`, `app.js`, `app.css`, `data.js`, assets). |
+| `dall export --jsonl\|--html [DIR]` | Export the versioned read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 
 Global flags: `--root DIR`, `--json`, `--strict`, and `--as-of YYYY-MM-DD`.
 
 Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error.
 
 ## Documentation
+
+Read the published documentation online at <https://uselessscat.github.io/documentall/>.
 
 Full reference and architecture notes live in the repository under [`docs/`](https://github.com/uselessscat/documentall/tree/main/docs), documented with `documentall` itself (`dall --root docs check --strict`).
 

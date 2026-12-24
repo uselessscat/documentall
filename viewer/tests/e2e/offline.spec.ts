@@ -5,7 +5,7 @@ import { expect, go, test } from "./support/dall";
 import { symbol } from "./support/page";
 
 test("the exported folder works from file:// without network", async ({ page, demo }) => {
-  const dir = join(demo.root, "model");
+  const dir = join(demo.root, "site");
   demo.run("export", "--html", dir);
   for (const file of ["index.html", "app.js", "app.css", "data.js", "assets/external/rfc9110.txt"]) {
     expect(existsSync(join(dir, file)), file).toBe(true);

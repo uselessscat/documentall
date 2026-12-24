@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use crate::domain::model::{
     line_col, Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value,
 };
+use crate::domain::prose;
 use crate::domain::syntax::{
     is_canonical_name, parse_file_str, PROFILE_KIND_COVERAGE, PROFILE_KIND_FIELD,
     PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
@@ -67,6 +68,9 @@ pub enum CoverageKind {
 pub struct FieldDef {
     #[serde(rename = "type")]
     pub field_type: FieldType,
+    /// Registered prose format (see [`super::prose`]); only prose has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
     pub required: bool,
     pub many: bool,
     pub values: Vec<String>,
@@ -269,6 +273,7 @@ pub struct RawTypeDef {
 #[derive(Clone, Debug)]
 pub struct RawFieldDef {
     pub field_type: FieldType,
+    pub format: Option<String>,
     pub required: bool,
     pub many: bool,
     pub values: Vec<String>,
@@ -650,6 +655,8 @@ fn parse_meta_field(
 
     let mut kind: Option<FieldType> = None;
     let mut seen_kind = false;
+    let mut format: Option<String> = None;
+    let mut seen_format = false;
     let mut required: Option<bool> = None;
     let mut seen_required = false;
     let mut many: Option<bool> = None;
@@ -698,6 +705,33 @@ fn parse_meta_field(
                         format!(
                             "Field '{owner}.{field_name}' has unknown kind '{}'",
                             field.value.as_display()
+                        ),
+                    )),
+                }
+            }
+            "format" => {
+                if seen_format {
+                    diagnostics.push(profile_error(
+                        path,
+                        source,
+                        field.span,
+                        dialect.invalid_code,
+                        format!("Field '{owner}.{field_name}' declares 'format' more than once"),
+                    ));
+                    continue;
+                }
+                seen_format = true;
+                match scalar_field_text(field) {
+                    Some(name) if prose::is_registered(name) => format = Some(name.to_string()),
+                    _ => diagnostics.push(profile_error(
+                        path,
+                        source,
+                        field.span,
+                        dialect.invalid_code,
+                        format!(
+                            "Field '{owner}.{field_name}' has unknown format '{}' (expected one of: {})",
+                            field.value.as_display(),
+                            prose::formats().collect::<Vec<_>>().join(", ")
                         ),
                     )),
                 }
@@ -823,6 +857,17 @@ fn parse_meta_field(
                 format!("Field '{owner}.{field_name}' declares 'values' but is not of kind enum"),
             ));
         }
+        if kind == FieldType::Prose {
+            format.get_or_insert_with(|| prose::DEFAULT_FORMAT.to_string());
+        } else if seen_format {
+            diagnostics.push(profile_error(
+                path,
+                source,
+                node.header_span,
+                dialect.invalid_code,
+                format!("Field '{owner}.{field_name}' declares 'format' but is not of kind prose"),
+            ));
+        }
         if kind != FieldType::Ref {
             if !targets.is_empty() {
                 diagnostics.push(profile_error(
@@ -864,6 +909,7 @@ fn parse_meta_field(
 
     Some(RawFieldDef {
         field_type: kind?,
+        format,
         required: required.unwrap_or(false),
         many: many.unwrap_or(false),
         values,
@@ -1551,6 +1597,7 @@ pub fn assemble_profile(
                 field_name.clone(),
                 FieldDef {
                     field_type: field.field_type,
+                    format: field.format.clone(),
                     required: field.required,
                     many: field.many,
                     values: field.values.clone(),

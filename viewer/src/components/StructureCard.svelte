@@ -8,6 +8,7 @@
   import type { Element } from "../lib/model/world";
   import { contentGroups, kindCounts, rulesAbout, typeLinks } from "../lib/presentation/structure";
   import type { FieldDef } from "../lib/model/types";
+  import { formats } from "../lib/presentation/formats/index";
   import Card from "./Card.svelte";
   import RefLink from "./RefLink.svelte";
 
@@ -27,7 +28,13 @@
   const types = $derived(isType ? 0 : (element.count ?? 0) - nodes);
   const markdown = $derived(isType ? typeText(model.profile, name) : `# ${name}\n`);
   const traits = (field: FieldDef) =>
-    [field.type, field.required ? "required" : "", field.many ? "many" : "", field.acyclic ? "acyclic" : ""]
+    [
+      field.type,
+      formats.isInitial(field.format) ? "" : field.format,
+      field.required ? "required" : "",
+      field.many ? "many" : "",
+      field.acyclic ? "acyclic" : "",
+    ]
       .filter(Boolean)
       .join(" · ");
 </script>

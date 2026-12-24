@@ -2,11 +2,17 @@
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
   import { applyFilters, filtersFromParams } from "../lib/search/filters";
+  import { readField } from "../lib/model/nodes";
+  import { nodeHref } from "../lib/navigation/router";
   import type { ModelNode } from "../lib/model/types";
   import CreateNode from "../components/CreateNode.svelte";
   import FilterBar from "../components/FilterBar.svelte";
   import KindTag from "../components/KindTag.svelte";
+  import NodeCard from "../components/NodeCard.svelte";
+  import Reader from "../components/Reader.svelte";
   import RefLink from "../components/RefLink.svelte";
+  import Split from "../components/Split.svelte";
+  import StructureCard from "../components/StructureCard.svelte";
 
   let { model }: { model: Model } = $props();
 
@@ -16,28 +22,35 @@
 
   const filters = $derived(filtersFromParams(app.navigator.route.params));
   const matches = $derived(applyFilters(model, model.search, filters));
+  // Opening or sorting changes the address too, but not what is listed.
+  const asked = $derived(JSON.stringify(filters));
   $effect(() => {
-    void filters;
+    void asked;
     limit = PAGE;
   });
 
-  // One type selected: its profile fields are the columns. Otherwise, only
-  // fields the matches share by name with most of the others make sense.
-  const columns = $derived.by(() => {
-    const kinds = [...new Set(matches.map((node) => node.kind))];
-    const only = kinds.length === 1 && kinds[0] ? model.profile.types[kinds[0]] : undefined;
-    const names = only ? Object.keys(only.fields) : ["title", "status", "priority", "owner"];
-    return names.filter((name) => matches.some((node) => node.fields.some((field) => field.key === name)));
-  });
+  // Only what every node has, whatever its type: the fields that a profile
+  // declares are in the card. State columns appear when they say something.
+  const columns = $derived([
+    "id",
+    "type",
+    "file",
+    "ack",
+    ...["source status", "needs attention"].filter((column) => matches.some((node) => cell(node, column) !== "")),
+  ]);
 
-  // State columns appear only when they say something.
-  const states = $derived(
-    ["ack", "source status", "needs attention"].filter(
-      (column) => column === "ack" || matches.some((node) => cell(node, column) !== ""),
-    ),
-  );
+  const opened = $derived(model.world.elements.get(app.navigator.route.params.get("open") ?? ""));
+  const node = $derived(opened && model.byId.get(opened.id));
+  const reading = $derived(readField(model, app.reading));
 
-  const values = (node: ModelNode, column: string) => node.fields.filter((field) => field.key === column);
+  /** The whole row opens its card; links and selected text keep their use. */
+  function open(event: MouseEvent, id: string) {
+    if (event.target instanceof Element && event.target.closest("a")) return;
+    if (!getSelection()?.isCollapsed) return;
+    app.navigator.go(app.href(id));
+  }
+  const close = () => app.navigator.setParams({ open: null });
+
   const sortKey = $derived(app.navigator.route.params.get("sort") ?? "");
   const descending = $derived(app.navigator.route.params.get("dir") === "desc");
 
@@ -47,7 +60,8 @@
     if (column === "ack") return node.ack_status;
     if (column === "source status") return node.source_status ?? "";
     if (column === "needs attention") return (model.attention.byNode.get(node.id) ?? []).join(", ");
-    return values(node, column).map((field) => field.value).join(", ");
+    if (column === "file") return node.file;
+    return "";
   }
   const rows = $derived.by(() => {
     if (!sortKey) return matches;
@@ -72,43 +86,76 @@
 {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
 <FilterBar {model} count={matches.length} />
 
-{#if matches.length === 0}
-  <p class="empty">No node matches these filters.</p>
-{:else}
-  <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          {#each ["id", "type", ...columns, ...states] as column (column)}
-            <th aria-sort={sortKey !== column ? "none" : descending ? "descending" : "ascending"}>
-              <button class="quiet" onclick={() => sortBy(column)}>
-                {column.replaceAll("_", " ")}{sortKey === column ? (descending ? " ↓" : " ↑") : ""}
-              </button>
-            </th>
-          {/each}
-        </tr>
-      </thead>
-      <tbody>
-        {#each visible as node (node.id)}
-          <tr>
-            <th scope="row"><RefLink id={node.id} /></th>
-            <td><KindTag kind={node.kind} /></td>
-            {#each columns as column (column)}
-              <td>
-                {#each values(node, column) as field, index (index)}
-                  {index > 0 ? ", " : ""}{#if field.value_kind === "ref"}<RefLink id={field.value} />{:else}<span
-                      class="cell">{field.value}</span
-                    >{/if}
+{#snippet controls()}
+  {#if opened}
+    <a class="small" href={nodeHref(opened.id)}>Open in Explore</a>
+    <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}>×</button>
+  {/if}
+{/snippet}
+
+{#snippet list()}
+  <section aria-label="Nodes">
+    {#if matches.length === 0}
+      <p class="empty">No node matches these filters.</p>
+    {:else}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              {#each columns as column (column)}
+                <th aria-sort={sortKey !== column ? "none" : descending ? "descending" : "ascending"}>
+                  <button class="quiet" onclick={() => sortBy(column)}>
+                    {column}{sortKey === column ? (descending ? " ↓" : " ↑") : ""}
+                  </button>
+                </th>
+              {/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each visible as item (item.id)}
+              <!-- With the keyboard, the link of its ID does the same. -->
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <tr aria-current={item.id === opened?.id ? "true" : undefined} onclick={(event) => open(event, item.id)}>
+                {#each columns as column (column)}
+                  {#if column === "id"}
+                    <th scope="row"><RefLink id={item.id} /></th>
+                  {:else if column === "type"}
+                    <td><KindTag kind={item.kind} /></td>
+                  {:else if column === "file"}
+                    <td class="path">{item.file}</td>
+                  {:else}
+                    <td>{cell(item, column).replaceAll("_", " ")}</td>
+                  {/if}
                 {/each}
-              </td>
+              </tr>
             {/each}
-            {#each states as column (column)}<td>{cell(node, column).replaceAll("_", " ")}</td>{/each}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+    {/if}
+    {#if rows.length > limit}
+      <button onclick={() => (limit += PAGE)}>Show more ({rows.length - limit} left)</button>
+    {/if}
+  </section>
+{/snippet}
+
+{#snippet side()}
+  <section class="side" aria-label="Card">
+    {#if opened}
+      {#key opened.id}
+        {#if node}
+          <NodeCard {model} {node} {controls} />
+        {:else}
+          <StructureCard {model} element={opened} {controls} />
+        {/if}
+      {/key}
+    {/if}
+  </section>
+{/snippet}
+
+<div class="workspace listing">
+  <div class="under" inert={reading !== null}>
+    <Split name="Resize table and card" first={list} second={opened ? side : undefined} />
   </div>
-{/if}
-{#if rows.length > limit}
-  <button onclick={() => (limit += PAGE)}>Show more ({rows.length - limit} left)</button>
-{/if}
+  {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
+</div>

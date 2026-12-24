@@ -11,6 +11,7 @@
   import Card from "./Card.svelte";
   import CopyButton from "./CopyButton.svelte";
   import DiagnosticList from "./DiagnosticList.svelte";
+  import ExpandButton from "./ExpandButton.svelte";
   import FieldValueView from "./FieldValueView.svelte";
   import NodePanel from "./NodePanel.svelte";
   import RefLink from "./RefLink.svelte";
@@ -91,6 +92,9 @@
         <dt>
           {key.replaceAll("_", " ")}
           <CopyButton text={values.map((field) => field.value).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
+          {#if type?.fields[key]?.type === "prose"}
+            <ExpandButton label={`Expand ${key.replaceAll("_", " ")}`} onclick={() => (app.reading = { id: node.id, field: key })} />
+          {/if}
         </dt>
         <dd>
           {#each values as field, index (index)}

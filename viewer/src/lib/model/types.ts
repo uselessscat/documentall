@@ -31,6 +31,8 @@ export type FieldType =
 
 export interface FieldDef {
   type: FieldType;
+  /** How prose is read; absent in other types and in older exports. */
+  format?: string;
   required: boolean;
   many: boolean;
   values: string[];

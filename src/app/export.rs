@@ -17,8 +17,8 @@ pub enum ExportFormat {
     Records,
     /// Raw JSONL, returned in `data.content` or written to `out`.
     Jsonl { out: Option<PathBuf> },
-    /// Read-only static viewer folder.
-    Html { out: PathBuf },
+    /// Read-only static viewer folder; `None` names it after the project.
+    Html { out: Option<PathBuf> },
 }
 
 /// Loaded project plus its serialized export.
@@ -59,7 +59,7 @@ pub fn export(base_root: &Path, format: &ExportFormat, raw_as_of: Option<&str>) 
             fs_store::write_output(out, bundle.jsonl.as_bytes())
                 .map(|()| written("jsonl", out, bundle.jsonl.len(), Vec::new()))
         }
-        ExportFormat::Html { out } => write_html(&root, &bundle, out),
+        ExportFormat::Html { out } => write_html(&root, &bundle, out.as_deref()),
     };
     match data {
         // Diagnostics already travel inside the export as records.
@@ -77,29 +77,45 @@ fn written(format: &str, out: &Path, bytes: usize, copied: Vec<String>) -> Value
     })
 }
 
-/// Where a `--html PATH` export is written. A path ending in `.html`/`.htm`
-/// keeps the old convenience (`visor.html` -> folder `visor`); `index.html`
-/// itself is the entry point of its parent directory. Anything else is the
-/// folder directly.
-fn export_dir(out: &Path) -> PathBuf {
+/// Explicit export folder. A trailing `.html`/`.htm` keeps the old shorthand
+/// (`visor.html` -> folder `visor`).
+fn export_folder(out: &Path) -> PathBuf {
     let name = out
         .file_name()
         .map(|name| name.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
-    if name == "index.html" || name == "index.htm" {
-        match out.parent() {
-            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
-            _ => PathBuf::from("."),
-        }
-    } else if name.ends_with(".html") || name.ends_with(".htm") {
+    if name.ends_with(".html") || name.ends_with(".htm") {
         out.with_extension("")
     } else {
         out.to_path_buf()
     }
 }
 
-fn write_html(root: &Path, bundle: &ExportBundle, out: &Path) -> Result<Value, String> {
-    let directory = export_dir(out);
+/// The default export folder is named after the project in
+/// `documentall.toml`; it must be a single safe path component.
+fn project_folder(project: &str) -> Option<String> {
+    let relative = fs_store::safe_relative(project)?;
+    let mut components = relative.components();
+    let std::path::Component::Normal(name) = components.next()? else {
+        return None;
+    };
+    if components.next().is_some() {
+        return None;
+    }
+    Some(name.to_str()?.to_string())
+}
+
+fn write_html(root: &Path, bundle: &ExportBundle, out: Option<&Path>) -> Result<Value, String> {
+    let directory = match out {
+        Some(out) => export_folder(out),
+        None => {
+            let project = &bundle.context.project.profile.project;
+            let folder = project_folder(project).ok_or_else(|| {
+                format!("Project name '{project}' cannot be used as the export folder name")
+            })?;
+            PathBuf::from(folder)
+        }
+    };
     let mut urls: BTreeMap<String, String> = BTreeMap::new();
     let mut copies: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut copied = Vec::new();
@@ -157,14 +173,24 @@ fn js_json(text: &str) -> Result<String, String> {
 mod tests {
     use std::path::Path;
 
-    use super::{export_dir, js_json};
+    use super::{export_folder, js_json, project_folder};
 
     #[test]
-    fn export_dir_accepts_folders_and_html_names() {
-        assert_eq!(export_dir(Path::new("site")), Path::new("site"));
-        assert_eq!(export_dir(Path::new("site/index.html")), Path::new("site"));
-        assert_eq!(export_dir(Path::new("visor.html")), Path::new("visor"));
-        assert_eq!(export_dir(Path::new("out/visor.htm")), Path::new("out/visor"));
+    fn export_folder_uses_given_folder_or_html_stem() {
+        assert_eq!(export_folder(Path::new("site")), Path::new("site"));
+        assert_eq!(export_folder(Path::new("site/index.html")), Path::new("site/index"));
+        assert_eq!(export_folder(Path::new("visor.html")), Path::new("visor"));
+        assert_eq!(export_folder(Path::new("out/visor.htm")), Path::new("out/visor"));
+    }
+
+    #[test]
+    fn project_folder_is_one_safe_component() {
+        assert_eq!(project_folder("library").as_deref(), Some("library"));
+        assert_eq!(project_folder("my docs").as_deref(), Some("my docs"));
+        assert_eq!(project_folder(""), None);
+        assert_eq!(project_folder(".."), None);
+        assert_eq!(project_folder("a/b"), None);
+        assert_eq!(project_folder("/abs"), None);
     }
 
     #[test]

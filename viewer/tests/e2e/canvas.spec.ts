@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { at, card, FR } from "./support/page";
+import { at, card, FR, symbol } from "./support/page";
 
 test("text can be selected and copied", async ({ page, context, library }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -27,6 +27,55 @@ test("text can be selected and copied", async ({ page, context, library }) => {
   expect((await pasted()).length).toBeGreaterThan(20);
   await fr.getByRole("button", { name: "Copy card as Markdown" }).click();
   expect(await pasted()).toMatch(/^# FR-07 Require a library card\n\n\*\*/);
+});
+
+test("a prose field is read over all the space of the cards", async ({ page, context, library }) => {
+  await context.route("https://example.com/**", (route) => route.fulfill({ body: "elsewhere" }));
+  const statement = { kind: "string", text: "See @OBL-07, @FR-07 and https://example.com/x." };
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: statement }]);
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  const fr = card(page, "FR-07");
+  const expand = fr.getByRole("button", { name: "Expand statement" });
+  const reader = page.getByRole("dialog", { name: "FR-07: statement" });
+  await expect(expand).toHaveCount(1);
+  await expect(fr.getByRole("button", { name: "Expand priority" })).toHaveCount(0);
+
+  await expand.click();
+  await expect(reader).toBeVisible();
+  const [area, covered] = await Promise.all([page.locator(".boxes").boundingBox(), reader.boundingBox()]);
+  if (!area || !covered) throw new Error("nothing to measure");
+  expect(Math.abs(area.width - covered.width)).toBeLessThan(3);
+  expect(Math.abs(area.height - covered.height)).toBeLessThan(3);
+  await reader.getByRole("button", { name: "Close statement" }).click();
+  await expect(reader).toHaveCount(0);
+  await expect(expand).toBeFocused();
+
+  await expand.click();
+  await page.keyboard.press("Escape");
+  await expect(reader).toHaveCount(0);
+
+  // Links out open another tab and leave the text where it was.
+  await expand.click();
+  const popup = page.waitForEvent("popup");
+  await reader.getByRole("link", { name: "https://example.com/x" }).click();
+  expect((await popup).url()).toBe("https://example.com/x");
+  await expect(reader).toBeVisible();
+
+  // A link to the card behind it shows that card; another one, its own.
+  await reader.getByRole("link", { name: "@FR-07" }).click();
+  await expect(reader).toHaveCount(0);
+  await expand.click();
+  await reader.getByRole("link", { name: "@OBL-07" }).click();
+  await expect(reader).toHaveCount(0);
+  await expect(card(page, "OBL-07")).toBeVisible();
+
+  // So does the graph.
+  await go(page, "#/n/FR-07");
+  await expand.click();
+  await expect(reader).toBeVisible();
+  await symbol(page, "OBL-07").click();
+  await expect(reader).toHaveCount(0);
 });
 
 test("cards can be resized and dragging has momentum", async ({ page, library }) => {

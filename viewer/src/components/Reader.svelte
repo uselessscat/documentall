@@ -1,0 +1,54 @@
+<script lang="ts">
+  // One field of a node over all the space of the cards.
+  import { setContext, tick } from "svelte";
+  import type { FieldValue, ModelNode } from "../lib/model/types";
+  import CopyButton from "./CopyButton.svelte";
+  import FieldValueView from "./FieldValueView.svelte";
+  import KindTag from "./KindTag.svelte";
+
+  let { node, field, values, onclose }: { node: ModelNode; field: string; values: FieldValue[]; onclose: () => void } =
+    $props();
+
+  const name = $derived(field.replaceAll("_", " "));
+  // What its links open hangs from the card, as from the card itself.
+  setContext("card", () => node.id);
+
+  let reader: HTMLElement;
+  let opener: Element | null = null;
+  $effect(() => {
+    opener = document.activeElement;
+    reader.focus({ preventScroll: true });
+  });
+
+  async function close() {
+    onclose();
+    await tick();
+    if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+  }
+</script>
+
+<div
+  class="reader"
+  role="dialog"
+  aria-label={`${node.id}: ${name}`}
+  tabindex="-1"
+  bind:this={reader}
+  onkeydown={(event) => {
+    if (event.key === "Escape") void close();
+  }}
+>
+  <header class="row spread">
+    <div class="row">
+      <KindTag kind={node.kind} />
+      <strong class="id">{node.id}</strong>
+      <span class="muted">{name}</span>
+      <CopyButton text={values.map((value) => value.value).join("\n")} label={`Copy ${name}`} />
+    </div>
+    <button class="icon" aria-label={`Close ${name}`} title="Close" onclick={close}>×</button>
+  </header>
+  <div class="body">
+    {#each values as value, index (index)}
+      <div><FieldValueView {node} field={value} /></div>
+    {/each}
+  </div>
+</div>

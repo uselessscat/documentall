@@ -2,6 +2,7 @@
   import type { Model } from "../lib/app.svelte";
   import { acceptsTarget, emptyValue, type DraftValue } from "../lib/editing/draft";
   import type { FieldDef } from "../lib/model/types";
+  import { formats } from "../lib/presentation/formats/index";
   import RefPicker from "./RefPicker.svelte";
 
   let {
@@ -40,7 +41,12 @@
           </select>
         {/if}
       {:else if def.type === "prose"}
-        <textarea aria-label={label} rows="6" bind:value={item.value}></textarea>
+        <textarea
+          class={{ mono: formats.get(def.format).monospace }}
+          aria-label={label}
+          rows="6"
+          bind:value={item.value}
+        ></textarea>
       {:else if def.type === "enum" || def.type === "bool"}
         <select aria-label={label} bind:value={item.value}>
           <option value="">—</option>

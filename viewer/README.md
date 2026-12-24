@@ -27,7 +27,7 @@ cargo build && npx playwright install chromium-headless-shell && npm run e2e
 | `model` | What an export says: records, indexes, graph, traces | nothing |
 | `canvas` | Geometry and automatic placement | nothing |
 | `navigation` | Addresses, the current route and the menu | nothing |
-| `presentation` | Colors, prose, Markdown and how cards group their content | `model` |
+| `presentation` | Colors, prose formats (`formats/`: one strategy per `format:` of the profile, in a registry), Markdown and how cards group their content | `model` |
 | `search` | Full-text index and filters | `model` |
 | `exploration` | What is open in a workspace, its boxes and graph | `model`, `canvas` |
 | `session` | The published model, its updates and where it comes from; declares the `ReadModel` port | `model`, `search`, `presentation` |

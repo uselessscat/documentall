@@ -1,9 +1,10 @@
 <script lang="ts">
   // Boxes on one side and a graph on the other, over one exploration state.
   import type { Snippet } from "svelte";
-  import type { Model } from "../lib/app.svelte";
+  import { app, type Model } from "../lib/app.svelte";
   import { nextLimit, type Box } from "../lib/exploration/boxes";
   import { type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
+  import { readField } from "../lib/model/nodes";
   import type { BoxActions, GraphView } from "../lib/exploration/workspace";
   import BoxCanvas from "./BoxCanvas.svelte";
   import EdgeDetail from "./EdgeDetail.svelte";
@@ -11,6 +12,7 @@
   import GraphCanvas from "./GraphCanvas.svelte";
   import Layers from "./Layers.svelte";
   import Legend from "./Legend.svelte";
+  import Reader from "./Reader.svelte";
   import Split from "./Split.svelte";
 
   let {
@@ -58,6 +60,14 @@
     edge = null;
   });
 
+  const reading = $derived(readField(model, app.reading));
+  // Opening something, also from the graph, shows the cards again.
+  const visits = $derived(exploration.visits);
+  $effect(() => {
+    void visits;
+    app.reading = null;
+  });
+
   const actions: BoxActions = {
     open: (id, key) => onopen(id, key),
     close: (id) => onclose(id),
@@ -100,9 +110,12 @@
   <Split name="Resize boxes and graph">
     {#snippet first()}
       <section class="boxes" aria-label="Boxes">
-        <BoxCanvas bind:this={canvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
+        <div inert={reading !== null}>
+          <BoxCanvas bind:this={canvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
           onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
+        </div>
         {#if boxes.length === 0}<p class="empty">Nothing to show with these filters.</p>{/if}
+        {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
       </section>
     {/snippet}
     {#snippet second()}

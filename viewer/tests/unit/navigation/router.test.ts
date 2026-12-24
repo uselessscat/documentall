@@ -19,6 +19,7 @@ describe("routes", () => {
     const names = new Map([["A", "B"]]);
     expect(renamedHref(parseHash("#/n/A?q=x"), names)).toBe("#/n/B?q=x");
     expect(renamedHref(parseHash("#/view/trace?from=A&to=C&depth=2"), names)).toBe("#/view/trace?from=B&to=C&depth=2");
+    expect(renamedHref(parseHash("#/view/table?q=x&open=A"), names)).toBe("#/view/table?q=x&open=B");
     expect(renamedHref(parseHash("#/n/C"), names)).toBeNull();
     expect(renamedHref(parseHash("#/view/table?q=A"), names)).toBeNull();
   });

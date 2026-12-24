@@ -87,6 +87,7 @@ Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file
 - Types are global and declared once; duplicate declarations and unknown node types are errors. The reserved standard namespace cannot be declared by a project.
 - Fields are declared with child blocks `_field <name> { ... }`. Attributes:
   - `kind`: required; one of `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, `external`.
+  - `format`: optional; prose only; how outputs present the text: `markdown` (default), `text` (literal) or `code` (one block of code). It never changes the document syntax or hashes. For prose that mixes text and code, keep `markdown` and use inner fences.
   - `required`: optional bare boolean (`true`/`false`), default false.
   - `many`: optional bare boolean, default false; allows repeated field lines.
   - `values`: repeatable; enum only; at least one required.

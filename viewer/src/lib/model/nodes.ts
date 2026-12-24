@@ -1,8 +1,20 @@
 import type { Bundle } from "./bundle";
-import type { ModelNode } from "./types";
+import type { FieldValue, ModelNode } from "./types";
 
 export function fieldValue(node: ModelNode, key: string): string | undefined {
   return node.fields.find((field) => field.key === key)?.value;
+}
+
+/** What a field of a node says now; `null` when it is no longer there. */
+export function readField(
+  bundle: Bundle,
+  asked: { id: string; field: string } | null,
+): { node: ModelNode; field: string; values: FieldValue[] } | null {
+  const node = asked && bundle.byId.get(asked.id);
+  if (!node) return null;
+  const { field } = asked;
+  const values = node.fields.filter(({ key }) => key === field);
+  return values.length > 0 ? { node, field, values } : null;
 }
 
 export function summary(node: ModelNode): string {

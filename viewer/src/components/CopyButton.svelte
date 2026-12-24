@@ -18,7 +18,7 @@
   const title = $derived(result === "copied" ? "Copied" : result === "failed" ? "The browser did not allow it" : label);
 </script>
 
-<button class={["icon", "copy", result]} aria-label={label} {title} onclick={copy}>
+<button class={["icon", "mini", result]} aria-label={label} {title} onclick={copy}>
   <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
     {#if result === "copied"}
       <path d="M2.5 8.5 6.5 12.5 13.5 4" />

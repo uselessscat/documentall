@@ -403,30 +403,30 @@ section {
 .heading > .row {
   margin-top: 0.4rem;
 }
-/* Copying is always there for the card; on each field, when pointed at. */
-.copy {
+/* Small tools are always there for the card; on each field, when pointed at. */
+.mini {
   line-height: 0;
   vertical-align: middle;
   color: var(--muted);
 }
-.copy svg {
+.mini svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;
 }
-.copy.copied {
+.mini.copied {
   color: var(--good);
 }
-.copy.failed {
+.mini.failed {
   color: var(--bad);
 }
-.body .copy:not(.copied, .failed) {
+.body .mini:not(.copied, .failed) {
   opacity: 0;
 }
-.body .copy:focus-visible,
-.heading:hover > .copy,
-.fields dt:hover .copy,
-.fields dt:has(+ dd:hover) .copy {
+.body .mini:focus-visible,
+.heading:hover > .mini,
+.fields dt:hover .mini,
+.fields dt:has(+ dd:hover) .mini {
   opacity: 1;
 }
 .id {
@@ -476,6 +476,9 @@ section {
   gap: 0.6rem;
   max-width: 70ch;
 }
+:has(> .prose) + :has(> .prose) {
+  margin-top: 0.9rem;
+}
 .prose p {
   white-space: pre-line;
 }
@@ -490,11 +493,73 @@ section {
   list-style: decimal;
   padding-left: 1.5rem;
 }
-.prose pre {
+.prose .heading[data-level="1"] {
+  font-size: 1.15em;
+}
+.prose .heading[data-level="2"] {
+  font-size: 1.07em;
+}
+.prose li > div,
+.prose blockquote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.prose li + li {
+  margin-top: 0.2rem;
+}
+.prose li.task {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-left: -1.3rem;
+}
+.prose blockquote {
+  margin: 0;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+.prose hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.prose .verbatim {
+  white-space: pre-wrap;
+}
+.prose :not(pre) > code {
+  padding: 0.1em 0.3em;
+  background: var(--raised);
+  border-radius: 4px;
+}
+.table-block {
   overflow-x: auto;
-  padding: 0.6rem;
+}
+.table-block thead th {
+  position: static;
+}
+.code-block {
+  min-width: 0;
   background: var(--raised);
   border-radius: 6px;
+}
+.code-block pre {
+  overflow-x: auto;
+  padding: 0.2rem 0.6rem 0.6rem;
+}
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.2rem 0.35rem 0 0.6rem;
+}
+.code-bar .small {
+  margin-right: auto;
+}
+.body .code-block:hover .mini {
+  opacity: 1;
 }
 .asset {
   display: block;
@@ -594,6 +659,31 @@ section {
   inset: 0;
   text-align: center;
   pointer-events: none;
+}
+/* A field being read covers the cards. */
+.reader {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  outline: none;
+}
+.reader > header {
+  flex-wrap: nowrap;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.reader > .body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1rem 1.5rem 1.5rem;
+}
+.reader .prose {
+  max-width: none;
 }
 .map .edge-detail {
   position: absolute;
@@ -814,7 +904,8 @@ section {
   flex-direction: column;
   gap: 1.1rem;
 }
-.box .body {
+.box .body,
+.side .body {
   padding: 0.75rem 1rem 1.2rem;
 }
 .box .body,
@@ -1078,6 +1169,44 @@ td.wrap {
   min-width: 12rem;
 }
 
+/* The table, with the card of its open row at its side. */
+.listing {
+  position: relative;
+}
+.listing > .under {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.listing .split {
+  min-width: 0;
+}
+.listing .table-scroll {
+  max-height: 100%;
+}
+.listing tbody tr {
+  cursor: pointer;
+}
+.listing tbody tr:hover {
+  background: var(--raised);
+}
+.listing tbody tr[aria-current] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.listing > .reader {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.side {
+  min-height: 0;
+}
+.side > .card.full {
+  max-height: 100%;
+  overflow: auto;
+  padding: 0;
+  gap: 0;
+}
+
 /* Forms */
 .editor {
   display: flex;
@@ -1117,6 +1246,10 @@ td.wrap {
 .field-input input,
 .field-input textarea {
   width: 100%;
+}
+.field-input textarea.mono {
+  font-family: var(--mono);
+  font-size: 0.88em;
 }
 .required,
 .bad-text {

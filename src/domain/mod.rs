@@ -5,4 +5,5 @@ pub mod format;
 pub mod identity;
 pub mod model;
 pub mod profile;
+pub mod prose;
 pub mod syntax;

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  let { first, second, name }: { first: Snippet; second: Snippet; name: string } = $props();
+  /** Without a second side, the first one has all the space. */
+  let { first, second, name }: { first: Snippet; second?: Snippet | undefined; name: string } = $props();
 
   const KEY = "dall-split";
   const DEFAULT = 58;
@@ -12,8 +13,8 @@
   let dragging = $state(false);
   let share = $state(stored());
   // Side by side, or one above the other when there is no room.
-  const stacked = $derived(width < 760);
-  const tracks = $derived(`minmax(0, ${share}fr) 0.75rem minmax(0, ${100 - share}fr)`);
+  const stacked = $derived(second !== undefined && width < 760);
+  const tracks = $derived(!second ? "minmax(0, 1fr)" : `minmax(0, ${share}fr) 0.75rem minmax(0, ${100 - share}fr)`);
 
   function stored(): number {
     const value = Number(localStorage.getItem(KEY));
@@ -49,6 +50,7 @@
   style:grid-template-rows={stacked ? tracks : "minmax(0, 1fr)"}
 >
   {@render first()}
+  {#if second}
   <!-- A focusable separator is the ARIA pattern for a window splitter. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
@@ -73,4 +75,5 @@
     {onkeydown}
   ></div>
   {@render second()}
+  {/if}
 </div>

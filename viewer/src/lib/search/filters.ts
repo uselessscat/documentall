@@ -41,7 +41,7 @@ function facetValues(bundle: Bundle, node: ModelNode, key: string): string[] {
 
 /**
  * Facets of the language and of navigation, the same for every model. What a
- * profile declares for its types is searched as text and seen in the table.
+ * profile declares for its types is searched as text and seen in the cards.
  */
 const FACETS = [
   { key: "kind", label: "Type" },

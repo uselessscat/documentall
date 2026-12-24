@@ -143,8 +143,9 @@ fn html_export_is_a_folder_with_separate_assets_data_and_scripts() {
         ),
     );
     let out = TempDir::empty();
-    let dir = out.path().join("model");
+    let dir = out.path().join("my-site");
     dall_ok(copy.path(), &["export", "--html", dir.to_str().unwrap()]);
+    assert!(dir.is_dir());
     for file in ["index.html", "app.js", "app.css", "data.js"] {
         assert!(dir.join(file).is_file(), "missing {file}");
     }
@@ -175,6 +176,25 @@ fn html_export_accepts_the_html_filename_shorthand() {
     let dir = out.path().join("model");
     assert!(dir.join("index.html").is_file());
     assert!(!file.exists());
+}
+
+#[test]
+fn html_export_without_a_folder_uses_the_project_name() {
+    let copy = TempDir::copy_of("library");
+    let cwd = TempDir::empty();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+        .current_dir(cwd.path())
+        .arg("--root")
+        .arg(copy.path())
+        .args(["export", "--html"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(cwd.path().join("documentall-library/index.html").is_file());
 }
 
 #[test]

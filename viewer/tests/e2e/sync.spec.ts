@@ -25,7 +25,9 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
   await expect(card(page, "FR-07")).toBeVisible();
   await go(other, "#/view/table?q=FR-07&sort=id");
   const row = other.locator("tbody tr").filter({ has: other.getByRole("rowheader", { name: "FR-07", exact: true }) });
-  await expect(row).toContainText("Require a library card");
+  await row.click();
+  const side = card(other, "FR-07");
+  await expect(side).toContainText("Require a library card");
   await page.waitForTimeout(700);
   const place = await page.locator(".boxes .svelte-flow__viewport").getAttribute("style");
   // Unchanged files are answered without a body.
@@ -33,14 +35,14 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
 
   library.apply(setTitle("From the CLI"));
   await expect(card(page, "FR-07").getByRole("heading", { level: 2 })).toHaveText("From the CLI", { timeout: 4000 });
-  await expect(row).toContainText("From the CLI", { timeout: 4000 });
+  await expect(side).toContainText("From the CLI", { timeout: 4000 });
   expect(other.url()).toContain("#/view/table?q=FR-07&sort=id");
   expect(await page.locator(".boxes .svelte-flow__viewport").getAttribute("style")).toBe(place);
 
   // A folded card stays folded.
   await page.getByRole("button", { name: "Fold FR-07" }).click();
   library.apply(setTitle("Folded"));
-  await expect(row).toContainText("Folded", { timeout: 4000 });
+  await expect(side).toContainText("Folded", { timeout: 4000 });
   await expect(page.locator(".box.current")).toContainText("Folded", { timeout: 4000 });
   await expect(card(page, "FR-07")).toHaveCount(0);
 
@@ -50,7 +52,7 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
   await title(page).fill("From the other tab");
   await page.getByRole("button", { name: "Preview changes" }).click();
   await writeButton(page).click();
-  await expect(row).toContainText("From the other tab", { timeout: 4000 });
+  await expect(side).toContainText("From the other tab", { timeout: 4000 });
 });
 
 test("a broken file leaves the last valid model on screen", async ({ page, library }) => {

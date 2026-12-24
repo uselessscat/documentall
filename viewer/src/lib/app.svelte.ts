@@ -33,6 +33,8 @@ class App {
   paletteOpen = $state(false);
   recent = $state.raw<string[]>([]);
   hover = $state.raw<{ id: string; rect: DOMRect } | null>(null);
+  /** Field shown over the cards. Going anywhere closes it. */
+  reading = $state.raw<{ id: string; field: string } | null>(null);
   /** Card holding the link just followed: the next node hangs from it. */
   private origin: string | null = null;
 
@@ -71,6 +73,7 @@ class App {
     this.explorer.adopt(world, names);
     this.tracer.adopt(world, names);
     this.recent = this.recent.map((id) => names.get(id) ?? id);
+    if (this.reading) this.reading = { ...this.reading, id: names.get(this.reading.id) ?? this.reading.id };
     this.navigator.rename(names);
     const { route } = this.navigator;
     if (route.name === "node") {
@@ -89,7 +92,11 @@ class App {
     const previous = this.navigator.sync();
     const { route } = this.navigator;
     this.hover = null;
-    if (route.name !== "node") return;
+    this.reading = null;
+    if (route.name !== "node") {
+      this.origin = null;
+      return;
+    }
     const { id } = route;
     // Filters belong to the exploration, not to one of its nodes.
     const exploring = previous.name === "node" || previous.view === "explore";
@@ -113,8 +120,12 @@ class App {
   /** Where links lead: to another place of the same view. */
   href(id: string): string {
     const { route } = this.navigator;
-    if (route.name !== "view" || route.view !== "trace") return nodeHref(id);
+    if (route.name !== "view" || (route.view !== "trace" && route.view !== "table")) return nodeHref(id);
     const params = new URLSearchParams(route.params);
+    if (route.view === "table") {
+      params.set("open", id);
+      return viewHref("table", params);
+    }
     // Out of reach, the trace continues from there.
     params.delete("to");
     params.set(this.tracer.reached.has(id) ? "to" : "from", id);
@@ -126,8 +137,11 @@ class App {
     this.origin = from;
     // The address does not change, so nothing else would bring it into view.
     if (location.hash !== this.href(id)) return;
-    if (this.navigator.route.name === "node") this.openNode(id);
-    else if (this.model) this.tracer.visit(this.model.world, id);
+    this.hover = null;
+    this.reading = null;
+    const { route } = this.navigator;
+    if (route.name === "node") this.openNode(id);
+    else if (route.view === "trace" && this.model) this.tracer.visit(this.model.world, id);
   }
 
   /** Remove a node from the boxes and the graph. */
