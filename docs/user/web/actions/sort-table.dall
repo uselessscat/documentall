@@ -1,7 +1,7 @@
 selfdoc::user::web::action sort-table {
   _nid: n_7ea63211f9d19a476d3d574648b2b7aa
   _hash: h1_c103d52482439e66eb28f3b4ddde5d53
-  _ack: h2_e6eafa68f25310ee2837fa379bcee1a1
+  _ack: h2_c6cd56f548a5677a17164f40b3e056ed
   description: ```
 Sorts the rows of Table by the chosen column using numeric comparison and then returns them to the export's natural order.
 ```

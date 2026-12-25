@@ -1,10 +1,10 @@
 selfdoc::user::cli refs {
   _nid: n_1d0f5b255330be24b89c0f93a445c3ba
-  _hash: h1_7c0aeffbca1fac44c0b09fa4b02c0854
+  _hash: h1_c656181e4bc53a13553db265182168f2
   arguments: "ID: global identifier of the queried node."
   command: "refs"
   description: ```
-Shows the node's outgoing references (field, role, and target), incoming references (source, field, and role), inverses, text mentions filtered to the queried node, linked sources, `ack`, `ack_status`, `needs_ack`, `subtree_hash`, and `local_hash`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O.
+Shows the node's outgoing references (field, role, and target), incoming references (source, field, and role), inverses, text mentions filtered to the queried node, `ack`, `ack_status`, `needs_ack`, `subtree_hash`, and `local_hash`. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O.
 ```
   examples: ````
 Query incoming and outgoing relations:
@@ -13,8 +13,7 @@ Query incoming and outgoing relations:
 dall --root docs refs objective --json
 ```
 ````
-  options: "--as-of YYYY-MM-DD: reference date for linked sources."
   options: "--json: emits the uniform JSON envelope."
   title: "refs command"
-  usage: "dall refs <ID> [--as-of DATE]"
+  usage: "dall refs <ID>"
 }

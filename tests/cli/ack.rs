@@ -3,6 +3,7 @@
 //! preview.
 
 use crate::common::{dall as run, exit_code, parse_json, TempDir};
+use crate::support::write_doc;
 use std::fs;
 use std::path::Path;
 use std::process::Output;
@@ -79,7 +80,7 @@ fn write_ops(root: &Path, name: &str, ops: Value) -> String {
 }
 
 fn ack_index(root: &Path) -> AckIndex {
-    let project = load_project(root, None).expect("project loads");
+    let project = load_project(root).expect("project loads");
     AckIndex::build(&project)
 }
 
@@ -667,7 +668,11 @@ fn apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks() {
     assert_eq!(exit_code(&dry), 0);
     let dry_json = parse_json(&dry);
     let stale = dry_json["data"]["stale_acks"].as_array().unwrap();
-    assert_eq!(stale.len(), 1, "{dry_json}");
+    // The one that refers to it has to be reviewed too, and is told why.
+    assert_eq!(stale.len(), 2, "{dry_json}");
+    assert_eq!(stale[0]["id"], "ADR-CARD-2");
+    assert_eq!(stale[0]["changed"], json!(["FR-07"]));
+    let stale = &stale[1..];
     assert_eq!(stale[0]["id"], "FR-07");
     assert_eq!(stale[0]["ack"], old_ack);
     assert!(stale[0]["subtree_hash"]
@@ -706,14 +711,18 @@ fn apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks() {
     assert!(written.contains(&format!("  _ack: {old_ack}\n")));
     assert!(written.contains("  priority: should\n"));
     let pending = parse_json(&run(root, &["check", "--json"]));
-    assert_eq!(pending["data"]["pending_acks"], 1);
-    assert!(codes(&pending).contains(&"W-REF-STALE".to_string()));
+    assert_eq!(pending["data"]["pending_acks"], 2);
+    let referrer = diagnostic(&pending, "W-REF-STALE").unwrap();
+    assert_eq!(referrer["node"], "ADR-CARD-2");
+    assert!(referrer["message"].as_str().unwrap().contains("it points to @FR-07, also pending"));
 
     // Acknowledging the new subtree hash clears the project again.
     let current = subtree_hash(root, "FR-07");
     assert_ne!(current, old_ack);
     let ack = run(root, &["ack", "FR-07", "--at", &current, "--json"]);
     assert_eq!(exit_code(&ack), 0);
+    let referrer = subtree_hash(root, "ADR-CARD-2");
+    assert_eq!(exit_code(&run(root, &["ack", "ADR-CARD-2", "--at", &referrer])), 0);
     let check = run(root, &["check", "--strict", "--json"]);
     assert_eq!(exit_code(&check), 0);
 }
@@ -764,7 +773,8 @@ fn apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged()
         String::from_utf8_lossy(&out.stdout)
     );
     let json = parse_json(&out);
-    // The new leaf needs no acknowledgement; the parent that gained a child does.
+    // The new leaf needs no acknowledgement; the parent that gained a child does,
+    // and so does the one that refers to that parent.
     assert!(json["data"]["ack_needed"].as_array().unwrap().is_empty());
     let stale: Vec<&str> = json["data"]["stale_acks"]
         .as_array()
@@ -772,7 +782,7 @@ fn apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged()
         .iter()
         .map(|entry| entry["id"].as_str().unwrap())
         .collect();
-    assert_eq!(stale, vec!["FR-07"]);
+    assert_eq!(stale, vec!["ADR-CARD-2", "FR-07"]);
     let text = fs::read_to_string(&fr_path).unwrap();
     let parsed = parse_file_str("requirements/FR-07.dall", &text).unwrap();
     let created = parsed
@@ -841,7 +851,7 @@ fn subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move() {
     let fr_path = root.join("requirements/FR-07.dall");
 
     // Renaming a referenced node invalidates only the renamed node: references
-    // hash the target `_nid`, never the visible ID.
+    // hash the `_nid` and the content of the target, never the visible ID.
     let rename = write_ops(
         root,
         "rename.json",
@@ -916,8 +926,8 @@ fn subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move() {
         .collect();
     assert_eq!(
         stale,
-        vec!["BOOK-LOAN", "BOOK-RETURN"],
-        "both parents change, the moved node does not: {stale:?}"
+        vec!["BOOK-LOAN", "BOOK-RETURN", "FR-07"],
+        "both parents and the one that refers to them change, the moved node does not: {stale:?}"
     );
     assert_eq!(
         subtree_hash(root, "BOOK-LOAN.ACTIVITY-2"),
@@ -1037,4 +1047,120 @@ fn fmt_keeps_ack_in_canonical_reserved_order() {
             String::from_utf8_lossy(&out.stdout)
         );
     }
+}
+
+const NOTES: &str = "_type note {\n  child: note\n\n  _field body {\n    kind: prose\n  }\n\n  _field see {\n    kind: ref\n    many: true\n  }\n}\n";
+
+fn notes(files: &[(&str, &str)]) -> TempDir {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", NOTES);
+    for (id, body) in files {
+        write_doc(project.path(), &format!("{id}.dall"), &format!("note {id} {{\n{body}\n}}\n"));
+    }
+    project
+}
+
+fn apply(root: &Path, ops: Value) -> Value {
+    let file = write_ops(root, "ops.json", json!({ "ops": ops }));
+    let out = run(root, &["apply", "--write", "--ops", &file, "--json"]);
+    let result = parse_json(&out);
+    assert_eq!(exit_code(&out), 0, "{result}");
+    result["data"].clone()
+}
+
+fn prose(id: &str, text: &str) -> Value {
+    json!({"op": "set", "id": id, "field": "body", "value": {"kind": "prose", "text": text}})
+}
+
+fn ids(list: &Value) -> Vec<&str> {
+    list.as_array().unwrap().iter().map(|entry| entry["id"].as_str().unwrap()).collect()
+}
+
+fn unresolved(root: &Path) -> Vec<String> {
+    let found = parse_json(&run(root, &["check", "--json"]));
+    let all = found["diagnostics"].as_array().unwrap().iter();
+    all.filter(|item| item["code"] == "W-MENTION-UNRESOLVED")
+        .map(|item| item["message"].as_str().unwrap().split_whitespace().nth(1).unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn a_change_reaches_whoever_points_to_it_and_stops_there() {
+    // C -> B -> A -> C: a circle, and A has a child.
+    let project = notes(&[
+        ("A", "  see: @C\n\n  note A1 {\n    body: \"one\"\n  }"),
+        ("B", "  body: \"As @A says.\""),
+        ("C", "  see: @B"),
+        ("D", "  body: \"Alone, `@A` is code.\""),
+    ]);
+    let root = project.path();
+    ack_all_pending(root);
+    assert_eq!(ack_index(root).entry("D").unwrap().needs_ack, false);
+
+    let done = apply(root, json!([prose("A1", "two")]));
+    assert_eq!(ids(&done["stale_acks"]), ["A", "B"], "{done}");
+    assert_eq!(done["stale_acks"][1]["changed"], json!(["A"]));
+    let context = parse_json(&run(root, &["context", "B", "--json"]));
+    assert!(context["data"]["text"].as_str().unwrap().contains("mention @A [stale]"), "{context}");
+
+    // Reviewing B without changing it leaves C as it was.
+    ack_all_pending(root);
+    let done = apply(root, json!([prose("B", "As @A1 says.")]));
+    assert_eq!(ids(&done["stale_acks"]), ["B", "C"], "{done}");
+}
+
+#[test]
+fn a_mention_without_a_node_is_accepted_by_name_and_only_while_it_has_none() {
+    let project = notes(&[("A", ""), ("B", "  body: \"Thanks @someone, see @NEW.\"")]);
+    let root = project.path();
+    assert_eq!(unresolved(root), ["@NEW", "@someone"]);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 1);
+
+    let ack = |names: &[&str]| {
+        let at = subtree_hash(root, "B");
+        let mut args = vec!["ack", "B", "--at", at.as_str(), "--json"];
+        args.extend(names.iter().flat_map(|name| ["--as-text", *name]));
+        let out = run(root, &args);
+        (exit_code(&out), parse_json(&out)["diagnostics"].to_string())
+    };
+    let (code, refused) = ack(&[]);
+    assert!(code == 1 && refused.contains("E-ACK-UNRESOLVED"), "{refused}");
+    assert!(refused.contains("--as-text @NEW --as-text @someone"), "{refused}");
+    let (code, refused) = ack(&["@someone"]);
+    assert!(code == 1 && refused.contains("@NEW") && !refused.contains("@someone"), "{refused}");
+    assert_eq!(ack(&["@someone", "NEW"]).0, 0);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0, "accepted: nothing to say");
+
+    // A node takes the name: what was accepted is no longer so.
+    let done = apply(root, json!([{"op": "create", "type": "note", "id": "NEW", "fields": {}, "file": "NEW.dall"}]));
+    assert_eq!(ids(&done["stale_acks"]), ["B"]);
+    assert_eq!(done["stale_acks"][0]["changed"], json!(["NEW"]));
+    assert_eq!(unresolved(root), ["@someone"]);
+    assert_eq!(ack(&["someone"]).0, 0);
+
+    // It goes away, and the mention is left without a node.
+    let done = apply(root, json!([{"op": "delete", "id": "NEW"}]));
+    assert_eq!(ids(&done["stale_acks"]), ["B"]);
+    assert_eq!(unresolved(root), ["@NEW", "@someone"]);
+
+    // Introduced together with its node, it is a reference like any other.
+    apply(root, json!([
+        prose("B", "See @LATER."),
+        {"op": "create", "type": "note", "id": "LATER", "fields": {}, "file": "LATER.dall"}
+    ]));
+    assert!(unresolved(root).is_empty());
+    assert_eq!(ack(&[]).0, 0);
+}
+
+#[test]
+fn acknowledging_a_node_answers_for_the_mentions_of_its_children() {
+    let project = notes(&[("A", "  note A1 {\n    body: \"By @someone.\"\n  }")]);
+    let root = project.path();
+    assert_eq!(unresolved(root), ["@someone"]);
+    let at = subtree_hash(root, "A");
+    let refused = run(root, &["ack", "A", "--at", &at]);
+    assert_eq!(exit_code(&refused), 1);
+    assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &at, "--as-text", "@someone"])), 0);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
 }

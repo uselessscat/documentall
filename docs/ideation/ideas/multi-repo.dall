@@ -1,0 +1,13 @@
+selfdoc::ideation::idea multi-repo {
+  _nid: n_695126fcac43a7f2dbcf23ab008fcddc
+  _hash: h1_0b08298c950f88ff54b95e637488965d
+  _ack: h2_9ced68890e9eccb8dc8c0358da34b185
+  description: ```
+A project imports by name the export of another one and refers to its nodes; the hash of what was read is stored, and a new version of the other project is a finding.
+```
+  rationale: ```
+Systems made of several repositories share contracts and requirements, and copying them is how they start to differ.
+```
+  status: proposed
+  title: "References between repositories"
+}

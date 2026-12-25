@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowUpRight, Minus, X } from "@lucide/svelte";
   import { Handle, Position, type NodeProps } from "@xyflow/svelte";
   import { fade } from "svelte/transition";
   import { app } from "../lib/app.svelte";
@@ -26,8 +27,8 @@
 
 {#snippet controls()}
   <span class="window">
-    <button class="icon" aria-label={`Fold ${element?.name}`} title="Fold" onclick={() => actions.fold(box.id)}>–</button>
-    <button class="icon" aria-label={`Close ${element?.name}`} title="Close" onclick={() => actions.close(box.id)}>×</button>
+    <button class="icon" aria-label={`Fold ${element?.name}`} title="Fold" onclick={() => actions.fold(box.id)}><Minus size={14} aria-hidden="true" /></button>
+    <button class="icon" aria-label={`Close ${element?.name}`} title="Close" onclick={() => actions.close(box.id)}><X size={14} aria-hidden="true" /></button>
   </span>
 {/snippet}
 
@@ -60,11 +61,11 @@
             <span class="chip warn" title={node ? element.pending.join(", ") : `${element.pending.length} need attention`}
               >!{node ? "" : ` ${element.pending.length}`}</span>
           {/if}
-          {#if box.elsewhere}<span class="muted" aria-label="already open">↗</span>{/if}
+          {#if box.elsewhere}<span class="muted already-open" aria-label="already open"><ArrowUpRight size={12} aria-hidden="true" /></span>{/if}
         </span>
         <span class="clip muted">{element.detail}</span>
       </button>
-      <button class="icon close" aria-label={`Close ${element.name}`} title="Close" onclick={() => actions.close(box.id)}>×</button>
+      <button class="icon close" aria-label={`Close ${element.name}`} title="Close" onclick={() => actions.close(box.id)}><X size={14} aria-hidden="true" /></button>
     {/if}
   </div>
 {/if}

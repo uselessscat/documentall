@@ -12,6 +12,8 @@ npm run check && npm test && npm run build
 cargo build && npx playwright install chromium-headless-shell && npm run e2e
 ```
 
+`npm run coverage` runs the unit tests and measures `src/lib`, and `npm run e2e:report` runs the browser tests. Only these two write reports in `target/reports`, where `dall --root docs check` reads them: run them without filters.
+
 ## Architecture
 
 | Path | Holds |

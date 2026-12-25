@@ -72,7 +72,7 @@ value     := string | bare | reference | raw-prose
 - Required fields must be present; repeating a field that is not repeatable is an error; unknown keys are errors.
 - Field validation covers the effective field kind: string, prose, scalar, enum, date, number, bool, asset, external, and ref. Consult `schema --json` for required fields, enum values, targets, and roles, and follow diagnostics.
 - Reference fields validate that the target exists and that its canonical type and role are allowed. Fields marked acyclic reject cycles.
-- Free `@ID` mentions inside prose or strings are tracked for impact/reference queries but are not typed edges; unresolved mentions produce warnings.
+- Free `@ID` mentions inside prose or strings are tracked for impact/reference queries but are not typed edges; a mention without a node produces `W-MENTION-UNRESOLVED` until an acknowledgement accepts it as text (`ack --as-text`). An `@` inside `` `code` ``, a fenced block, a field with `format: code`, or an address (`me@example.com`) is not a mention: write handles and packages as `` `@someone` ``.
 
 ## Profile definitions
 
@@ -104,6 +104,7 @@ Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file
 kind = "code"
 root = ".."                # relative to the project; default "."
 paths = ["src", "tests"]   # files or folders under root, without ".."
+unlinked = "error"         # tests without a document; default "warning"
 
 [tests.lint]
 kind = "command"
@@ -113,7 +114,7 @@ timeout = 60               # seconds; default 60
 
 | `kind` | Keys | Target of `_test` | Checked |
 |---|---|---|---|
-| `code` | `paths` | `path::name` | The test exists. Its code is part of `h2_`. |
+| `code` | `paths`, `unlinked` | `path::name` | The test exists. Its code is part of `h2_`. |
 | `file` | — | `path` | The file exists. Its bytes are part of `h2_`. |
 | `url` | — | `https://...` | Only its form; there is no network. |
 | `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
@@ -122,7 +123,7 @@ timeout = 60               # seconds; default 60
 
 All of them accept `root`. A type opts in with `_test: <name>`, repeatable and inherited by composition; its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.
 
-For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript are found. Scripts add their groups, `path::outer > inner > title`, and a repeated name gets `#2`. Comments and layout are not changes. Results of `command`, `junit` and `lcov` never change a hash.
+For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript are found. Scripts add their groups, `path::outer > inner > title`, and a repeated name gets `#2`. Comments and layout are not changes. With `unlinked = "error"`, a test that no document links makes `dall check` fail without `--strict`; it never blocks reading, `apply` or `ack`. Results of `command`, `junit` and `lcov` never change a hash.
 
 ### Coverage rules
 
@@ -138,19 +139,23 @@ For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a lite
 - `severity`: `error` or `warning`.
 - `message`: diagnostic text.
 
+To ask for evidence only at a stage of the life cycle, combine `requires_ref`, `field: _test`, `when_field: status` and `when_value: implemented`: drafts and approved work without tests do not fail.
+
 The exact accepted rule kinds and attributes for the installed version are validated by `dall check --json` and reflected by `schema --json`; treat diagnostics as authoritative.
 
 ## Identity, hashes, and acknowledgements
 
 - `_nid` is a random per-node identity, globally unique and immutable. It is preserved by `rename` and `move`.
 - `_hash` (`h1_`) is the local semantic hash over the node's canonical kind, visible ID, and non-reserved non-reference content. `rename` recalculates it because the visible ID is part of the hash.
-- `h2_` is a derived subtree hash computed on demand and never written to `.dall`. It covers the node's local hash, ordered children, and outgoing typed references (field key, role, target `_nid`).
+- `h2_` is a derived subtree hash computed on demand and never written to `.dall`. It covers the node's local hash, ordered children, outgoing typed references (field key, role, target `_nid` and content), the mentions in its texts (the same, or that there is no node), and the evidence of `_test`.
   - Content changes propagate `h2_` to ancestors.
   - Adding, removing, moving, or reordering children changes affected parents' `h2_`.
-  - Changing a reference target or role changes the source node's `h2_`.
-  - `rename` changes the renamed node's own `_hash` and therefore its `subtree_hash`; its existing `_ack` becomes stale. Referrers' stored `_ack` values do not change solely because the target ID was rewritten, because reference hashing uses the target's `_nid`.
+  - Pointing a reference to another node, or changing its role, changes the source node's `h2_`.
+  - Changing a node, or one of its children, changes the `h2_` of those that refer to it or mention it. It stops there: those that point to them do not change.
+  - Creating the node that a mention lacked, or deleting the one it had, changes the `h2_` of the document that mentions it.
+  - `rename` changes the renamed node's own `_hash` and therefore its `subtree_hash`; its existing `_ack` becomes stale. Referrers' stored `_ack` values do not change solely because the target ID was rewritten, because reference hashing uses the target's `_nid` and its content without the ID. Documents that mention it do change, because their text does.
   - `_ack` and `_flag` are excluded from both hashes.
-- `_ack` stores the last accepted `h2_` value. A document node requires `_ack` when it has children or is the target of at least one typed incoming reference from another node; leaf nodes without incoming references may omit it. Missing or stale acknowledgements are reported by `check` as warnings and become errors under `--strict` for commands that honour it. `ack` only edits the reserved `_ack` field of existing document nodes.
+- `_ack` stores the last accepted `h2_` value. A document node requires `_ack` when it has children or is the target of at least one typed incoming reference from another node, or is a root with a reference, a mention or a `_test`; the others may omit it. Missing or stale acknowledgements are reported by `check` as warnings and become errors under `--strict` for commands that honour it. `ack` rejects with `E-ACK-UNRESOLVED` the mentions without a node of the document and its children unless `--as-text <NAME>` names each one. It only edits the reserved `_ack` field of existing document nodes.
 
 ## Review flag
 
@@ -164,4 +169,4 @@ The exact accepted rule kinds and attributes for the installed version are valid
 
 ## Validation
 
-`dall check --json` runs profile, syntax, schema, identity/hash, reference/role, source, coverage, acknowledgement, and mention validation. Diagnostics report code, severity, file, location, optional node/field, and message. Structural errors block reads and writes; source and coverage findings may be reported while reads succeed. Fix the reported cause and re-run validation.
+`dall check --json` runs profile, syntax, schema, identity/hash, reference/role, coverage, acknowledgement, and mention validation. Diagnostics report code, severity, file, location, optional node/field, and message. Structural errors block reads and writes; coverage findings may be reported while reads succeed. Fix the reported cause and re-run validation.

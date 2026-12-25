@@ -1,7 +1,7 @@
 selfdoc::user::web::state invalid-model {
   _nid: n_97d3aba17e2478ea3b750d854027701d
   _hash: h1_1c4150f05803c64a4f92b605adcf2b24
-  _ack: h2_0a03092cf03319c85034fd59f7c5e515
+  _ack: h2_48904751dd74035907b0615dd6137cf7
   _test: "tests/cli/view_server.rs::a_broken_model_is_reported_and_recovers"
   _test: "viewer/tests/e2e/sync.spec.ts::a broken file leaves the last valid model on screen"
   _test: "viewer/tests/unit/session/live.test.ts::live session > keeps the last valid model during a failure and recovers"

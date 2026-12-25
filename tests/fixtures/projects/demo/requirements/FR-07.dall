@@ -4,7 +4,7 @@ use _std::docs::fr
 _std::docs::fr FR-07 {
   _nid: n_508de28ee8f977be0e2afacc386cb09c
   _hash: h1_4fc5555b8ad930c179c033669bee9c4a
-  _ack: h2_a042e1b2237333716b0df16a44124896
+  _ack: h2_6a01182d85fc1beb6c1e0d5ed8ea6a02
   derives_from: @BOOK-LOAN
   priority: must
   relates: @ADR-CARD-2 as constrained_by

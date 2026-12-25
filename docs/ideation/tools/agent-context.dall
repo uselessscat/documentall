@@ -1,7 +1,7 @@
 selfdoc::ideation::tool agent-context {
   _nid: n_e863e2bb465a9d2203a3e154c283cb3d
   _hash: h1_bd0c4d2595ff566d2c27331c32d8bfed
-  _ack: h2_26b131fd76c1d64e48969d234e4351ab
+  _ack: h2_1fef9e25c39a7e027fc35d7dc870ba52
   adopt: ```
 ## What to steal
 - **Procedures in one canonical place** (AGENTS.md/CLAUDE.md): `documentall` must **reference them, not duplicate them**; specs are not procedures or build instructions.

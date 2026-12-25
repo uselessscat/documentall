@@ -1,6 +1,7 @@
 selfdoc::user::web::navigation matrix-cell-detail {
   _nid: n_dc44f27d80725c8df3944c1582ff49bc
   _hash: h1_8b395a309dcf0d39580c44a07ad6e33c
+  _ack: h2_140121d85037c18aadcaffaba92e0176
   description: ```
 Selecting a cell in Matrix opens the side panel with the links of that pair of types and the nodes that lack them. Pressing the same cell again or its close button removes the detail.
 ```

@@ -8,10 +8,9 @@ use documentall::profile::FieldType;
 use documentall::query;
 use documentall::validate::{load_project, validate_project, LoadedProject};
 
-const AS_OF: &str = "2026-12-22";
 
 fn load_library() -> LoadedProject {
-    load_project(&project_dir("library"), Some(AS_OF))
+    load_project(&project_dir("library"))
         .expect("tests/fixtures/projects/library should load")
 }
 
@@ -28,7 +27,7 @@ fn library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
         "definition files participate in the project"
     );
 
-    let diagnostics = validate_project(&project, Some(AS_OF));
+    let diagnostics = validate_project(&project);
     assert!(
         diagnostics.is_empty(),
         "tests/fixtures/projects/library must have no errors or warnings: {diagnostics:?}"
@@ -209,9 +208,9 @@ fn library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
         assert_eq!(hash, node_hash(b));
     }
 
-    let gaps = query::trace_gaps(&project, Some(AS_OF));
+    let gaps = query::trace_gaps(&project);
     assert!(gaps["gaps"].as_array().unwrap().is_empty());
-    assert!(query::trace_gap_diagnostics(&project, Some(AS_OF)).is_empty());
+    assert!(query::trace_gap_diagnostics(&project).is_empty());
 }
 
 #[test]

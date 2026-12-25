@@ -7,13 +7,17 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "coverage": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=../target/reports/viewer-unit.xml",
+    "e2e": "playwright test",
+    "e2e:report": "PLAYWRIGHT_JUNIT_OUTPUT_FILE=../target/reports/viewer-e2e.xml playwright test --reporter=list,junit"
   },
   "devDependencies": {
+    "@lucide/svelte": "^1.96.0",
     "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/d3-force": "^3.0.10",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "@xyflow/svelte": "^2.1.0",
     "d3-force": "^3.0.1",
     "graphology": "^0.26.0",

@@ -1,7 +1,7 @@
 selfdoc::user::web::state preview-ready {
   _nid: n_76a6ccc37cf711c65464a53598c683c1
   _hash: h1_b040991c8990af57fcf673d21fc7327a
-  _ack: h2_9f2f442926e9640f62eccc5bd37126c1
+  _ack: h2_60a8c0721d78a8b8e442832701b2a18e
   description: ```
 State of the dialog when the `dry_run` responded: it shows the canonical diff, the nodes that will remain pending acknowledgement, the impact, and the diagnostics before allowing writing. If the diff is empty it warns that there is nothing to write.
 ```

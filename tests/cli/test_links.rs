@@ -65,6 +65,29 @@ fn a_test_without_a_document_is_reported_and_strict_fails() {
 }
 
 #[test]
+fn a_strategy_can_make_tests_without_a_document_fail_the_check() {
+    let dir = project();
+    let root = dir.path().join("docs");
+    let config = dir.read("docs/documentall.toml");
+    dir.write("docs/documentall.toml", &format!("{config}unlinked = \"warning\"\n"));
+    document(&dir, "req R {\n}\n");
+    assert_eq!(exit_code(&dall(&root, &["check"])), 0);
+
+    dir.write("docs/documentall.toml", &format!("{config}unlinked = \"error\"\n"));
+    let output = dall(&root, &["check", "--json"]);
+    assert_eq!(exit_code(&output), 1);
+    let finding = &parse_json(&output)["diagnostics"][0];
+    assert_eq!((&finding["code"], &finding["severity"]), (&"W-TEST-UNLINKED".into(), &"error".into()));
+
+    // It never blocks reading, nor the edit that links the test.
+    dall_ok(&root, &["get", "R"]);
+    let ops = r#"{"ops":[{"op":"add","id":"R","field":"_test","value":{"kind":"string","text":"code/math.rs::adds"}}]}"#;
+    dir.write("docs/ops.json", ops);
+    dall_ok(&root, &["apply", "--write", "--ops", "ops.json"]);
+    assert_eq!(exit_code(&dall(&root, &["check"])), 0);
+}
+
+#[test]
 fn changing_a_linked_test_makes_its_documents_stale() {
     let dir = project();
     document(
@@ -131,6 +154,8 @@ fn strategies_need_a_valid_configuration_and_form() {
         ("[tests.code]\nkind = \"code\"\nroot = \"/\"\npaths = [\"code\"]", "E-PROFILE-INVALID"),
         ("[tests.code]\nkind = \"lcov\"\npaths = [\"lcov.info\"]", "E-PROFILE-INVALID"),
         ("[tests.code]\nkind = \"command\"\ncommand = []", "E-PROFILE-INVALID"),
+        ("[tests.code]\nkind = \"code\"\npaths = [\"code\"]\nunlinked = \"never\"", "E-PROFILE-INVALID"),
+        ("[tests.code]\nkind = \"url\"\nunlinked = \"error\"", "E-PROFILE-INVALID"),
         ("[tests.code]\nkind = \"code\"\nroot = \"..\"\npaths = [\"nowhere\"]", "E-IO"),
     ] {
         dir.write("docs/documentall.toml", &format!("name = \"p\"\n{tests}\n"));
@@ -267,6 +292,22 @@ fn a_type_with_several_strategies_needs_their_names() {
     assert_eq!((&tests[1]["target"], &tests[1]["status"]), (&"https://ci.example/run/7".into(), &"unchecked".into()));
 }
 
+#[test]
+fn a_coverage_rule_asks_for_evidence_only_at_a_stage() {
+    let dir = project();
+    dir.write(
+        "docs/types.dall",
+        "_type req {\n  _test: code\n\n  _field status {\n    kind: enum\n    values: approved\n    values: implemented\n  }\n}\n\n_coverage done_has_test {\n  field: _test\n  kind: requires_ref\n  message: \"No evidence\"\n  severity: error\n  source_type: req\n  when_field: status\n  when_value: implemented\n}\n",
+    );
+    let status = |status: &str, link: &str| {
+        document(&dir, &format!("req R {{\n{link}  status: {status}\n}}\n"));
+        codes(&dir).contains(&"E-COVERAGE-REQUIRES_REF".to_string())
+    };
+    assert!(!status("approved", ""));
+    assert!(status("implemented", ""));
+    assert!(!status("implemented", "  _test: \"code/math.rs::adds\"\n"));
+}
+
 /// The documentation of this repository is held to what the tool offers: a
 /// new or changed test does not pass until its document was read again.
 #[test]
@@ -276,10 +317,15 @@ fn the_documentation_of_this_project_is_up_to_date() {
     if !docs.is_dir() {
         return;
     }
-    let output = dall(&docs, &["check", "--strict"]);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stdout)
-    );
+    // Results come from the run that this test is part of, so they cannot be
+    // asked for here: CI checks them when every report is there.
+    let results = ["W-TEST-NO-RESULT", "W-TEST-FAILED", "W-TEST-COVERAGE", "W-TEST-REPORT"];
+    let json = parse_json(&dall(&docs, &["check", "--strict", "--json"]));
+    let found: Vec<&Value> = json["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| !results.contains(&item["code"].as_str().unwrap()))
+        .collect();
+    assert!(found.is_empty(), "{found:#?}");
 }

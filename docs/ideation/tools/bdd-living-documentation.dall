@@ -1,7 +1,7 @@
 selfdoc::ideation::tool bdd-living-documentation {
   _nid: n_0d92e59a3bd1faa442f82b2a4f8a9cd8
   _hash: h1_0559f8b7cd1716954a641557184b5de7
-  _ack: h2_460aba0fa8ef1baeb18999bd608344cf
+  _ack: h2_8d954f91c35f917025398f86655b5f08
   adopt: ```
 ## What to steal
 - **Executable examples as acceptance criteria:** `ac` with an associated test and JUnit; Given/When/Then as a writing convention (or EARS, see @sdd-tools).

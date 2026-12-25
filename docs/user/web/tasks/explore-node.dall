@@ -1,7 +1,7 @@
 selfdoc::user::web::task explore-node {
   _nid: n_815b912c76707844aa33e12b78907357
   _hash: h1_dede421e114efdbed7d65c700cf1ad53
-  _ack: h2_ef0cb33955715bf819b0b16417267dd7
+  _ack: h2_b23b211e4d9468c30a0fe749d27cd564
   goal: ```
 Find a node in the viewer, read its card, and traverse its outgoing references, backlinks, and contents without opening the `.dall` files.
 ```
@@ -22,9 +22,9 @@ If the model does not appear, check the diagnostics banner and run `dall check`;
 
   selfdoc::user::web::step explore-started {
     _nid: n_8f7e44d0e8f33391c6044340bb586c71
-    _hash: h1_932b6f0c6d2e9e62ce94cfbc7032978f
+    _hash: h1_1a2cdeb2eceaa819d4881d325cce86c6
     expected: ```
-The provenance bar shows the project, revision, `as_of` date, and mode, and Explore presents boxes and a graph with the Types, Nodes, and Folders layers.
+The provenance bar shows the project, revision, and mode, and Explore presents boxes and a graph with the Types, Nodes, and Folders layers.
 ```
     instruction: "Start `dall view` and open the printed local URL; wait for Explore to show the model."
     screen: @explore
@@ -54,10 +54,10 @@ The destination node card opens in place; if it was already open, it is focused 
 
   selfdoc::user::web::step explore-inspect {
     _nid: n_e3784de5706e23d34132d1c193ace3cc
-    _hash: h1_c1c07547facfa5c50aa54a071c69e1c5
+    _hash: h1_e55e35eb9348787d5c514e2af375d41e
     action: @copy
     expected: ```
-The field, role, and inverse of each link are visible, along with ordered children and identity hashes; the copy button briefly confirms.
+The field and role of each link are visible, along with ordered children and identity hashes; the copy button briefly confirms.
 ```
     instruction: "Review the Relations, Contains, and Identity sections of the card and copy the ID or a field if you need it."
     screen: @explore

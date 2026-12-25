@@ -53,40 +53,35 @@ pub fn run() -> i32 {
     };
 
     match command {
-        Command::Check { paths, run, as_of } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, as_of.as_deref(), strict, run);
+        Command::Check { paths, run } => {
+            let outcome = app::check(&base_root, root_explicit, &paths, strict, run);
             finish(json_mode, View::Check, outcome)
         }
-        Command::Get { id, as_of } => {
-            let outcome = app::get(&base_root, &id, as_of.as_deref());
+        Command::Get { id } => {
+            let outcome = app::get(&base_root, &id);
             finish(json_mode, View::Get, outcome)
         }
-        Command::Refs { id, as_of } => {
-            let outcome = app::refs(&base_root, &id, as_of.as_deref());
+        Command::Refs { id } => {
+            let outcome = app::refs(&base_root, &id);
             finish(json_mode, View::Refs, outcome)
         }
-        Command::Impact { id, as_of } => {
-            let outcome = app::impact(&base_root, &id, as_of.as_deref());
+        Command::Impact { id } => {
+            let outcome = app::impact(&base_root, &id);
             finish(json_mode, View::Impact, outcome)
         }
         Command::Context {
             id,
             max_bytes,
-            as_of,
         } => {
-            let outcome = app::context(&base_root, &id, max_bytes, as_of.as_deref());
+            let outcome = app::context(&base_root, &id, max_bytes);
             finish(json_mode, View::Context, outcome)
         }
-        Command::Trace { gaps, as_of } => {
+        Command::Trace { gaps } => {
             if !gaps {
                 return usage_error(json_mode, "trace requires --gaps");
             }
-            let outcome = app::trace(&base_root, as_of.as_deref(), strict);
+            let outcome = app::trace(&base_root, strict);
             finish(json_mode, View::Trace, outcome)
-        }
-        Command::Sources { as_of } => {
-            let outcome = app::sources(&base_root, as_of.as_deref(), strict);
-            finish(json_mode, View::Sources, outcome)
         }
         Command::Schema => {
             let outcome = app::schema(&base_root);
@@ -108,7 +103,6 @@ pub fn run() -> i32 {
             write,
             ops,
             expect_revision,
-            as_of,
         } => {
             if dry_run == write {
                 return usage_error(
@@ -121,7 +115,6 @@ pub fn run() -> i32 {
                 write,
                 ops.as_deref(),
                 expect_revision.as_deref(),
-                as_of.as_deref(),
                 strict,
             );
             finish(json_mode, View::Apply, outcome)
@@ -129,12 +122,14 @@ pub fn run() -> i32 {
         Command::Ack {
             targets,
             at,
+            as_text,
             limit,
             dry_run,
         } => {
             let request = app::AckRequest {
                 targets,
                 at,
+                as_text,
                 limit,
                 dry_run,
             };
@@ -145,7 +140,6 @@ pub fn run() -> i32 {
             jsonl,
             html,
             out,
-            as_of,
         } => {
             let format = match (jsonl, html) {
                 (_, Some(out)) => app::ExportFormat::Html { out },
@@ -156,16 +150,15 @@ pub fn run() -> i32 {
                     return usage_error(json_mode, "export requires --jsonl, --html [DIR] or --json")
                 }
             };
-            let outcome = app::export(&base_root, &format, as_of.as_deref());
+            let outcome = app::export(&base_root, &format);
             finish(json_mode, View::Export, outcome)
         }
         Command::View {
             edit,
             port,
             no_open,
-            as_of,
         } => {
-            let request = app::ViewRequest { port, edit, as_of };
+            let request = app::ViewRequest { port, edit };
             let outcome = app::view(&base_root, &request, |started| {
                 announce_view(json_mode, started);
                 if !no_open {
@@ -192,8 +185,8 @@ fn announce_view(json: bool, started: &app::ViewStarted) {
         contract::output_json(true, data, &[], None);
     } else {
         let mode = if started.edit { "edit" } else { "read-only" };
-        println!("viewer ({mode}): {}", started.url);
-        println!("press Ctrl+C to stop");
+        outln!("viewer ({mode}): {}", started.url);
+        outln!("press Ctrl+C to stop");
     }
     let _ = std::io::stdout().flush();
 }

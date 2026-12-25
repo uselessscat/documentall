@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from "@lucide/svelte";
   import type { Model } from "../lib/app.svelte";
   import { edgesBetween } from "../lib/model/graph";
   import RefLink from "./RefLink.svelte";
@@ -27,7 +28,7 @@
 
 {#if edges.length > 0}
   <div class="edge-detail" data-testid="edge-detail">
-    <button class="icon close" aria-label="Close relation detail" onclick={onclose}>×</button>
+    <button class="icon close" aria-label="Close relation detail" onclick={onclose}><X size={14} aria-hidden="true" /></button>
     {#each edges as { key, attributes, source, target } (key)}
       <dl>
         <dt>From</dt>
@@ -40,8 +41,6 @@
         {/if}
         <dt>To</dt>
         <dd><RefLink id={target} /></dd>
-        <dt>Inverse</dt>
-        <dd>{attributes.inverse ?? "not named by the profile"}</dd>
       </dl>
     {/each}
   </div>

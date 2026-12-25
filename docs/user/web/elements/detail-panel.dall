@@ -1,7 +1,7 @@
 selfdoc::user::web::element detail-panel {
   _nid: n_3720d4a1765a559daf88ad43339e0d06
   _hash: h1_336c1c7e7bac55b5499c9cb0fb42dbda
-  _ack: h2_1ed30d2759338ca80cda4390a1ed81db
+  _ack: h2_3852c29d6ec0fd4ccaa402ece61b7917
   description: ```
 Secondary panel of the Matrix screen that lists, for the selected cell, the source nodes without the link, the unreferenced destination nodes, and the linked pairs, with a limit of 100 entries and clickable links.
 ```

@@ -3,7 +3,7 @@ use _std::docs::ac
 library::fr FR-07 {
   _nid: n_4cff5392333bc93657dd6f1bb9c8f899
   _hash: h1_022883b0a854691a7d27a1d9bb91b978
-  _ack: h2_20d14cbbfa38fb15af3446f74d3f7205
+  _ack: h2_d2dc2fcea2a6cf9bfbb0ff5c1125e204
   derives_from: @BOOK-LOAN
   priority: must
   relates: @ADR-CARD-2 as constrained_by

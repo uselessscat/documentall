@@ -1,7 +1,7 @@
 selfdoc::ideation::tool ecore-emf {
   _nid: n_de6fe57831295634013cfdee545c1e14
   _hash: h1_a9e39320d0a7cbe7566cb0df6b5f6aae
-  _ack: h2_be44da9ffb40e41d5386ec4486c1edfe
+  _ack: h2_0a46f5a78a86c804c6901b1d9d5c4e2d
   adopt: ```
 ## What to steal
 - **Containment vs non-contained reference**: the core of documentall's model (ordered children belonging to the parent; `＠ID` that doesn't move or duplicate).

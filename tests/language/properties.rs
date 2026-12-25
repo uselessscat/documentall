@@ -378,7 +378,7 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
     let fr_path = root.join("requirements/FR-07.dall");
     let original = fs::read(&fr_path).unwrap();
 
-    let project = load_project(root, Some("2026-12-22")).expect("demo loads");
+    let project = load_project(root).expect("demo loads");
     let fr = project.find_node("FR-07").expect("FR-07 exists");
     let priority = fr
         .fields
@@ -390,7 +390,7 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
 
     let ops = r#"{"ops":[{"op":"set","id":"FR-07","field":"priority","value":{"kind":"bare","value":"should"}}]}"#;
 
-    let dry_first = apply_ops(root, ops, false, Some("2026-12-22")).expect("valid dry-run");
+    let dry_first = apply_ops(root, ops, false).expect("valid dry-run");
     assert!(dry_first.dry_run);
     assert_eq!(dry_first.changed_files, vec!["requirements/FR-07.dall"]);
     assert!(!dry_first.diff.is_empty());
@@ -400,24 +400,25 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
         "dry-run must not modify the file"
     );
 
-    let dry_second = apply_ops(root, ops, false, Some("2026-12-22")).expect("second dry-run");
+    let dry_second = apply_ops(root, ops, false).expect("second dry-run");
     assert_eq!(
         dry_first.diff, dry_second.diff,
         "repeating dry-run must produce the same diff"
     );
     assert_eq!(fs::read(&fr_path).unwrap(), original);
 
-    let written = apply_ops(root, ops, true, Some("2026-12-22")).expect("valid write");
+    let written = apply_ops(root, ops, true).expect("valid write");
     assert!(!written.dry_run);
     assert_eq!(written.diff, dry_first.diff);
     assert_eq!(written.changed_files, vec!["requirements/FR-07.dall"]);
-    // `apply` never rewrites `_ack`: the edited node is reported as pending.
+    // `apply` never rewrites `_ack`: the edited node and the one that refers to
+    // it are reported as pending.
     let stale: Vec<&str> = written
         .stale_acks
         .iter()
         .map(|entry| entry.id.as_str())
         .collect();
-    assert_eq!(stale, vec!["FR-07"], "stale acknowledgements: {stale:?}");
+    assert_eq!(stale, vec!["ADR-CARD-2", "FR-07"], "stale acknowledgements: {stale:?}");
     assert!(
         written.ack_needed.is_empty(),
         "no node lost a required acknowledgement: {:?}",
@@ -452,16 +453,16 @@ fn apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_st
         .iter()
         .any(|line| line.starts_with("  _hash: h1_")));
 
-    let reloaded = load_project(root, Some("2026-12-22")).expect("demo reloads");
-    let diagnostics = validate_project(&reloaded, Some("2026-12-22"));
-    // The project stays structurally valid; the only diagnostic is the pending
-    // acknowledgement of the node that was just edited.
+    let reloaded = load_project(root).expect("demo reloads");
+    let diagnostics = validate_project(&reloaded);
+    // The project stays structurally valid; the only diagnostics are the pending
+    // acknowledgements of the edited node and of the one that refers to it.
     assert!(
         diagnostics
             .iter()
             .all(|d| d.severity == documentall::model::Severity::Warning
                 && d.code == "W-REF-STALE"
-                && d.node.as_deref() == Some("FR-07")),
+                && matches!(d.node.as_deref(), Some("FR-07" | "ADR-CARD-2"))),
         "check must stay error-free after applying: {diagnostics:?}"
     );
     let fr = reloaded.find_node("FR-07").unwrap();

@@ -1,7 +1,7 @@
 selfdoc::ideation::tool specif {
   _nid: n_a247234b1e259b88319066dd6c20e3a2
   _hash: h1_5a42b355b983a07d8ba74d9afb05c302
-  _ack: h2_5672ed2b99a96ddc669d2e991ef4ee9e
+  _ack: h2_8ca3d3ba0e18b1d8c5e2eaebdaa30779
   adopt: ```
 ## What to steal
 - **Statement classes with subject/object classes**: a relation declares which types can be source and destination. It is documentall's `target_types` taken to the metamodel.

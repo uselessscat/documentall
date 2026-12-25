@@ -22,12 +22,7 @@
 {:else if !compact && node.needs_ack}
   <span class="chip good">ack ok</span>
 {:else if !compact}
-  <span class="chip" title="Leaf without incoming references">ack not required</span>
-{/if}
-{#if node.source_status}
-  <span class={["chip", node.source_status === "current" ? "good" : "warn"]}>
-    source {node.source_status.replaceAll("_", " ")}
-  </span>
+  <span class="chip" title="Nothing refers to it, or the acknowledgement of its parent covers it">ack not required</span>
 {/if}
 {#if errors > 0}
   <span class="chip bad">{errors} {errors === 1 ? "error" : "errors"}</span>

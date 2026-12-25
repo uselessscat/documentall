@@ -1,6 +1,7 @@
 import type { FormatContext, Inline } from "./format";
 
-const LINK = /(https?:\/\/[^\s<>"')\]]+)|@([A-Za-z0-9_.-]+)/g;
+// As in the engine, an address such as me@example.com is not a mention.
+const LINK = /(https?:\/\/[^\s<>"')\]]+)|(?<![A-Za-z0-9_./-])@([A-Za-z0-9_.-]+)/g;
 const MARK = /`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
 
 /** Adds a part, joining consecutive text. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from "@lucide/svelte";
   import type { Model } from "../lib/app.svelte";
   import { acceptsTarget, emptyValue, type DraftValue } from "../lib/editing/draft";
   import type { FieldDef } from "../lib/model/types";
@@ -68,8 +69,10 @@
         class="icon"
         aria-label={`Remove ${label}`}
         title="Remove value"
-        onclick={() => (values = values.filter((_, position) => position !== index))}>×</button
+        onclick={() => (values = values.filter((_, position) => position !== index))}
       >
+        <X size={14} aria-hidden="true" />
+      </button>
     </div>
   {/each}
   {#if canAdd}

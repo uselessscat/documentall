@@ -1,6 +1,7 @@
 selfdoc::ideation::tool wikis-ecm {
   _nid: n_e381aec835cca284b53e7c79d8fe0613
   _hash: h1_9e5c1a1a0995be5119360d57a73bd90e
+  _ack: h2_dd82beaddb8b28e4eeb25e168653d96e
   adopt: ```
 ## What to steal
 - **Typing content by purpose/block** (Information Mapping, STE): aligns with Diátaxis and with `documentall`'s node types (`FR`, `ADR`, `PROCESS`, `GLOSSARY`), not a single template.

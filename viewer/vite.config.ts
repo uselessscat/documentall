@@ -20,5 +20,15 @@ export default defineConfig({
       },
     },
   },
-  test: { include: ["tests/unit/**/*.test.ts"] },
+  test: {
+    include: ["tests/unit/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      // The logic without a browser. Components are covered by `tests/e2e`,
+      // which drives the build and is not measured.
+      include: ["src/lib/**/*.ts"],
+      reporter: ["text-summary", ["lcovonly", { file: "viewer.info", projectRoot: ".." }]],
+      reportsDirectory: "../target/reports/viewer-coverage",
+    },
+  },
 });

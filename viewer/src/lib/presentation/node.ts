@@ -48,15 +48,13 @@ export function references(bundle: Bundle, id: string): RelationGroup[] {
   );
 }
 
-/** What refers to a node, read from its side when the profile names the inverse. */
+/** What refers to a node, read from its side. */
 export function backlinks(bundle: Bundle, id: string): RelationGroup[] {
   return group(
     bundle.incoming.get(id) ?? [],
     (relation) => {
       const from = kindLabel(bundle.profile, bundle.byId.get(relation.from)?.kind ?? "");
-      return relation.inverse_role
-        ? { label: relation.inverse_role, hint: `${from} · ${written(relation)}` }
-        : { label: `${written(relation)} (incoming)`, hint: from };
+      return { label: `${written(relation)} (incoming)`, hint: from };
     },
     "from",
   );

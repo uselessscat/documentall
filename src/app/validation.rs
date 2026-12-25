@@ -7,7 +7,7 @@ use crate::adapters::workspace::{self, load_project};
 use crate::domain::model::{Diagnostic, Severity};
 use crate::operations::{query, validate};
 
-use super::{prepare_as_of, prepare_root, ExitPolicy, Outcome};
+use super::{prepare_root, ExitPolicy, Outcome};
 
 fn path_in_scopes(path: &str, scopes: &[String]) -> bool {
     scopes
@@ -19,7 +19,6 @@ pub fn check(
     base_root: &Path,
     root_explicit: bool,
     paths: &[String],
-    raw_as_of: Option<&str>,
     strict: bool,
     run: bool,
 ) -> Outcome {
@@ -42,10 +41,6 @@ pub fn check(
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let as_of = match prepare_as_of(raw_as_of) {
-        Ok(value) => value,
-        Err(outcome) => return outcome,
-    };
     let scopes = if paths.is_empty() {
         None
     } else {
@@ -55,7 +50,7 @@ pub fn check(
         }
     };
 
-    let mut project = match load_project(&root, Some(&as_of)) {
+    let mut project = match load_project(&root) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
@@ -63,7 +58,8 @@ pub fn check(
         runner::run_commands(&mut project);
     }
     let revision = query::project_revision(&project);
-    let all_diagnostics = validate::validate_project(&project, Some(&as_of));
+    let mut all_diagnostics = validate::validate_project(&project);
+    validate::enforce_linked_tests(&project, &mut all_diagnostics);
     let diagnostics: Vec<Diagnostic> = match scopes.as_deref() {
         None => all_diagnostics,
         Some(scopes) => all_diagnostics
@@ -84,21 +80,17 @@ pub fn check(
     Outcome::completed(ok, data, diagnostics, Some(revision))
 }
 
-pub fn trace(base_root: &Path, raw_as_of: Option<&str>, strict: bool) -> Outcome {
+pub fn trace(base_root: &Path, strict: bool) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let as_of = match prepare_as_of(raw_as_of) {
-        Ok(value) => value,
-        Err(outcome) => return outcome,
-    };
-    let project = match load_project(&root, Some(&as_of)) {
+    let project = match load_project(&root) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
     let revision = query::project_revision(&project);
-    let all_diagnostics = validate::validate_project(&project, Some(&as_of));
+    let all_diagnostics = validate::validate_project(&project);
     let data = query::gaps_from_diagnostics(&all_diagnostics);
     let all_diagnostics = ExitPolicy::apply_strict(all_diagnostics, strict);
     let blocking = ExitPolicy::has_errors(&all_diagnostics);

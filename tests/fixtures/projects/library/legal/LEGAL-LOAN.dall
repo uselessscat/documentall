@@ -4,7 +4,7 @@ use _std::docs::obligation
 _std::docs::legal LEGAL-LOAN {
   _nid: n_5636f59e5bcff27227d3ec4f6a57ad19
   _hash: h1_1a3d62be414127f823335b5f7ae6b75f
-  _ack: h2_628a40677d7c20f8dc5845dff3c6f9b9
+  _ack: h2_d1b1ee2debc505899463c402b4d33c66
   source: "assets/policies/OBL-07.rst"
   status: active
   title: "Fictional card policy"
@@ -12,7 +12,7 @@ _std::docs::legal LEGAL-LOAN {
   _std::docs::obligation OBL-07 {
     _nid: n_ca793a733cc726eb306699192ad1286d
     _hash: h1_a07dbfed0d9323344d26912e504522ae
-    _ack: h2_e29967d7ec84c9dafeda43e4ac9ca68e
+    _ack: h2_9e51f22a0a49a4e3dc5d1b55ec3414e8
     statement: "Keep a record of the card used for each loan."
     status: active
     title: "Card evidence"

@@ -1,6 +1,7 @@
 selfdoc::ideation::tool anytype-capacities {
   _nid: n_5366be60967134355fe0e40da599fb8a
   _hash: h1_8eb3537ffc4b4a0578ce500c61f58f10
+  _ack: h2_d6abbfde6307fdda355656a4f2d6bdf4
   adopt: ```
 ## What to steal
 - **Typed object + properties + relations + backlinks** as the reading unit; it is the card model of `documentall`.

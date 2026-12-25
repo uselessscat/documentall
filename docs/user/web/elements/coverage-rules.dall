@@ -1,7 +1,7 @@
 selfdoc::user::web::element coverage-rules {
   _nid: n_e7659a1da4ae6122c8871128d4d04978
   _hash: h1_b1bcafa65b3247945387c9ff98c49778
-  _ack: h2_b57056ab5e3fe9ef45e68dd8c61c8b13
+  _ack: h2_eede7499dbf7b4e938cf205351d83ce3
   description: ```
 List of the rules declared by the profile with their readable description, the rule's internal name, and its state: `met` or the count and severity of gaps. Each gap links the source node, what is missing, and the file.
 ```

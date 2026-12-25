@@ -1,5 +1,6 @@
 <script lang="ts">
   // The frame every open card shares, whatever it is about.
+  import { ChevronRight } from "@lucide/svelte";
   import { setContext, type Snippet } from "svelte";
   import type { Element } from "../lib/model/world";
   import CopyButton from "./CopyButton.svelte";
@@ -55,7 +56,7 @@
     {#if path.length > 0 || file}
       <nav class="breadcrumbs" aria-label="Containment">
         {#each path as id, index (id)}
-          {#if index > 0}<span aria-hidden="true">›</span>{/if} <RefLink {id} />
+          {#if index > 0}<ChevronRight size={12} aria-hidden="true" />{/if} <RefLink {id} />
         {/each}
         {#if file}{#if path.length > 0}<span aria-hidden="true">·</span>{/if} <span class="path"><RefLink id={pathId(file)} label={file} /></span>{/if}
       </nav>

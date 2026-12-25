@@ -1,6 +1,7 @@
 selfdoc::ideation::tool shacl-rdf {
   _nid: n_3c9a83747e9ce619c7b0e02662319095
   _hash: h1_b3712da11f4ec8bc701733f01dfcbc9f
+  _ack: h2_e3f8773b9b7053c44f282df740f41d53
   adopt: ```
 ## What to steal
 - **Data separated from shapes**: validation rules are a separately versioned artifact; documentall already does this with `types/`.

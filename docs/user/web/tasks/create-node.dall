@@ -1,7 +1,7 @@
 selfdoc::user::web::task create-node {
   _nid: n_bc9e1e2ba04f61fc695e416a20293d9b
   _hash: h1_161a7de8338d0cc62cee50d91a21df80
-  _ack: h2_785522e30e766cd6552751a95669f1c8
+  _ack: h2_f8bdbd0c4eea4fc06208f4eb0f4eedac
   goal: ```
 Create a root document or an allowed child with type, ID, and initial fields, previewing the addition before writing it.
 ```

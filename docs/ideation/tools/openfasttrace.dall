@@ -1,7 +1,7 @@
 selfdoc::ideation::tool openfasttrace {
   _nid: n_968fcfdfb9fe15b6ac32f4daffa3f7c7
   _hash: h1_433fa5a411d4a929bf8e2630bb7e8f5e
-  _ack: h2_a14104282dab90ab6ccc84ee681d54bb
+  _ack: h2_677531b3393bb40e9ae01c493e65f666
   adopt: ```
 ## What to steal
 - **`Needs` by artifact type + deep coverage**: each type declares which types must cover it; `trace` fails if coverage is missing. It is documentall's coverage model (`E-AC-NO-TEST`, `E-LEGAL-UNCOVERED`, etc.).

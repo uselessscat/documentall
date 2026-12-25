@@ -1,7 +1,7 @@
 selfdoc::user::web::element filter-bar {
   _nid: n_ba2413ab1bd21734f093d59a98f118a2
   _hash: h1_a941a6294cc09b684e0f0fcc374d855b
-  _ack: h2_8175342841d0eb504fd3e285073bccd6
+  _ack: h2_486056ffa5280b8c4988066f3018a30b
   _test: "viewer/tests/unit/search/filters.test.ts::filters > filters only by what every model has"
   _test: "viewer/tests/unit/search/filters.test.ts::filters > matches any value of a facet and every facet"
   description: ```

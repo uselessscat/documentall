@@ -1,7 +1,7 @@
 selfdoc::ideation::tool mda-mdd {
   _nid: n_774f02215af9fe954d3300f8d501cff9
   _hash: h1_dcae268f1980b639edc1bc3b5e27f0cb
-  _ack: h2_2be265666136f537579d87fcb90216fe
+  _ack: h2_064fb718f672956b3b8f221ee4914e44
   adopt: ```
 ## What to steal
 - **Metamodel and ordered containment (Ecore):** the part that aged well; `documentall` is a minimal Ecore in Rust.

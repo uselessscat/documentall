@@ -1,0 +1,13 @@
+selfdoc::ideation::idea pinned-relations {
+  _nid: n_abec126af92a13ef81bd0d70266f3cb6
+  _hash: h1_f78b82361a1f2ec5c9be1df09939fd12
+  _ack: h2_065ee79eaf6a656ee83edc17ae5245a4
+  description: ```
+A reference declared as pinned in the profile makes the `h2_` of its source depend on the content of its target: changing the target makes stale the `_ack` of those that depend on it.
+```
+  rationale: ```
+Every reference and mention does this now, one hop away (@id-anti-rot), without marking fields. The fear was that each change would leave half of the project stale: measured over these documents, one change asks to review three nodes in the median and 19 at most.
+```
+  status: superseded
+  title: "Pinned relations"
+}

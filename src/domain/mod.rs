@@ -4,6 +4,7 @@
 pub mod evidence;
 pub mod format;
 pub mod identity;
+pub mod mentions;
 pub mod model;
 pub mod profile;
 pub mod prose;

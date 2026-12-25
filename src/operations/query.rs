@@ -10,10 +10,10 @@ use crate::adapters::workspace::{load_profile, LoadedProject};
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
+use crate::domain::mentions::mentions;
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
-use crate::domain::profile::STD_SOURCE_TYPE;
-use crate::operations::ack::AckIndex;
-use crate::operations::validate::{source_status, validate_project, SourceStatus};
+use crate::operations::ack::{AckIndex, AckStatus};
+use crate::operations::validate::validate_project;
 
 pub use crate::adapters::workspace::project_revision;
 
@@ -88,110 +88,27 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
     })
 }
 
-pub(crate) fn source_status_label(status: &SourceStatus) -> &'static str {
-    match status {
-        SourceStatus::Current => "current",
-        SourceStatus::Expired => "expired",
-        SourceStatus::NoSnapshot => "no_snapshot",
-        SourceStatus::DigestChanged => "digest_changed",
-        SourceStatus::Pending => "pending",
-    }
-}
-
-fn direct_related_sources<'a>(
-    project: &'a LoadedProject,
-    node: &'a Node,
-) -> BTreeMap<String, &'a Node> {
-    let mut sources: BTreeMap<String, &'a Node> = BTreeMap::new();
-    if node.kind == STD_SOURCE_TYPE {
-        sources.insert(node.id.clone(), node);
-    }
-    for field in &node.fields {
-        if let Value::Ref { id: target, .. } = &field.value {
-            if let Some(target_node) = project.find_node(target) {
-                if target_node.kind == STD_SOURCE_TYPE {
-                    sources.insert(target_node.id.clone(), target_node);
-                }
-            }
-        }
-    }
-    sources
-}
-
-fn sources_with_status(
-    project: &LoadedProject,
-    sources: &BTreeMap<String, &Node>,
-    as_of: Option<&str>,
-) -> Vec<JsonValue> {
-    sources
-        .values()
-        .map(|source_node| {
-            let status = source_status(project, source_node, as_of);
-            json!({
-                "id": source_node.id,
-                "status": source_status_label(&status),
-            })
-        })
-        .collect()
-}
-
-pub fn get_node_with_as_of(
-    project: &LoadedProject,
-    id: &str,
-    as_of: Option<&str>,
-) -> Result<JsonValue, Vec<Diagnostic>> {
-    let Some(node) = project.find_node(id) else {
-        return Err(not_found(id));
-    };
-    let mut value = node_json(project, node);
-    let sources = direct_related_sources(project, node);
-    value["sources"] = JsonValue::Array(sources_with_status(project, &sources, as_of));
-    Ok(value)
-}
-
 pub fn get_node(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diagnostic>> {
-    get_node_with_as_of(project, id, None)
+    project.find_node(id).map(|node| node_json(project, node)).ok_or_else(|| not_found(id))
 }
 
-fn is_id_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'.' || byte == b'-'
-}
-
-/// Extract `@ID` mentions from a free-text value. Simple manual scanner for
-/// `@` followed by `[A-Za-z0-9_.-]+`; trailing sentence punctuation
-/// (`.`, `,`, `;`, `:`) is trimmed while internal dots remain part of the ID.
-/// Returns targets in textual order.
-pub fn extract_mentions(text: &str) -> Vec<String> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == b'@' {
-            let start = i + 1;
-            let mut j = start;
-            while j < bytes.len() && is_id_byte(bytes[j]) {
-                j += 1;
-            }
-            let mut end = j;
-            while end > start && matches!(bytes[end - 1], b'.' | b',' | b';' | b':') {
-                end -= 1;
-            }
-            if end > start {
-                out.push(text[start..end].to_string());
-                i = j;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    out
-}
-
-pub fn refs_for_as_of(
+/// IDs that a field mentions in its text, in textual order.
+pub(crate) fn field_mentions<'a>(
     project: &LoadedProject,
-    id: &str,
-    as_of: Option<&str>,
-) -> Result<JsonValue, Vec<Diagnostic>> {
+    node: &Node,
+    field: &'a Field,
+) -> Vec<&'a str> {
+    match &field.value {
+        Value::Prose { value } | Value::String { value }
+            if project.profile.has_mentions(&node.kind, &field.key) =>
+        {
+            mentions(value)
+        }
+        _ => Vec::new(),
+    }
+}
+
+pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diagnostic>> {
     let Some(node) = project.find_node(id) else {
         return Err(not_found(id));
     };
@@ -241,16 +158,8 @@ pub fn refs_for_as_of(
     let mut mention_set: BTreeSet<(String, String, String)> = BTreeSet::new();
     for candidate in project.all_nodes() {
         for field in &candidate.fields {
-            let text = match &field.value {
-                Value::Prose { value } | Value::String { value } => Some(value.as_str()),
-                _ => None,
-            };
-            if let Some(text) = text {
-                for target in extract_mentions(text) {
-                    if target == id {
-                        mention_set.insert((candidate.id.clone(), field.key.clone(), target));
-                    }
-                }
+            if field_mentions(project, candidate, field).contains(&id) {
+                mention_set.insert((candidate.id.clone(), field.key.clone(), id.to_string()));
             }
         }
     }
@@ -265,8 +174,6 @@ pub fn refs_for_as_of(
         })
         .collect();
 
-    let sources = direct_related_sources(project, node);
-    let sources_json = sources_with_status(project, &sources, as_of);
     let index = AckIndex::build(project);
     let entry = index.entry(id);
 
@@ -280,12 +187,7 @@ pub fn refs_for_as_of(
         "incoming": incoming,
         "inverses": incoming,
         "mentions": mentions,
-        "sources": sources_json,
     }))
-}
-
-pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diagnostic>> {
-    refs_for_as_of(project, id, None)
 }
 
 struct ReverseEdge {
@@ -362,12 +264,7 @@ pub fn impact_of(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Dia
             continue;
         }
         for field in &candidate.fields {
-            let text = match &field.value {
-                Value::Prose { value } | Value::String { value } => Some(value.as_str()),
-                _ => None,
-            };
-            if let Some(text) = text {
-                if extract_mentions(text).iter().any(|target| target == id) {
+            if field_mentions(project, candidate, field).contains(&id) {
                     mention_fields
                         .entry(candidate.id.clone())
                         .and_modify(|existing| {
@@ -376,7 +273,6 @@ pub fn impact_of(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Dia
                             }
                         })
                         .or_insert_with(|| field.key.clone());
-                }
             }
         }
     }
@@ -465,15 +361,10 @@ struct ContextItem {
     text: String,
 }
 
-pub fn context_for(project: &LoadedProject, id: &str, max_bytes: Option<usize>) -> ContextResult {
-    context_for_as_of(project, id, max_bytes, None)
-}
-
-pub fn context_for_as_of(
+pub fn context_for(
     project: &LoadedProject,
     id: &str,
     max_bytes: Option<usize>,
-    as_of: Option<&str>,
 ) -> ContextResult {
     let Some(node) = project.find_node(id) else {
         return ContextResult {
@@ -573,6 +464,15 @@ pub fn context_for_as_of(
         }
     }
 
+    // What it points to is part of what an `_ack` accepts too.
+    let target_summary = |id: &str| match project.find_node(id) {
+        Some(target) => match index.entry(id).map(|entry| entry.status) {
+            Some(AckStatus::Ok) | None => format!(": {}", node_summary(target)),
+            Some(status) => format!(" [{}]: {}", status.label(), node_summary(target)),
+        },
+        None => ": not a node".to_string(),
+    };
+
     // Outgoing typed references.
     for field in &node.fields {
         if let Value::Ref { id: target, role } = &field.value {
@@ -582,9 +482,17 @@ pub fn context_for_as_of(
                 .unwrap_or_default();
             items.push(ContextItem {
                 label: format!("outgoing {} -> @{}", field.key, target),
-                text: format!("out {}: @{}{}\n", field.key, target, role_text),
+                text: format!("out {}: @{}{}{}\n", field.key, target, role_text, target_summary(target)),
             });
         }
+    }
+    let mentioned: BTreeSet<&str> =
+        node.fields.iter().flat_map(|field| field_mentions(project, node, field)).collect();
+    for target in mentioned {
+        items.push(ContextItem {
+            label: format!("mention @{target}"),
+            text: format!("mention @{target}{}\n", target_summary(target)),
+        });
     }
 
     // Direct incoming typed references.
@@ -616,47 +524,8 @@ pub fn context_for_as_of(
         });
     }
 
-    // Linked/related sources with derived status using the effective as_of.
-    let mut related_sources: BTreeMap<String, &Node> = BTreeMap::new();
-    if node.kind == STD_SOURCE_TYPE {
-        related_sources.insert(node.id.clone(), node);
-    }
-    for field in &node.fields {
-        if let Value::Ref { id: target, .. } = &field.value {
-            if let Some(target_node) = project.find_node(target) {
-                if target_node.kind == STD_SOURCE_TYPE {
-                    related_sources.insert(target_node.id.clone(), target_node);
-                }
-            }
-        }
-    }
-    for candidate in project.all_nodes() {
-        if candidate.kind != STD_SOURCE_TYPE {
-            continue;
-        }
-        let references_node = candidate.fields.iter().any(
-            |field| matches!(&field.value, Value::Ref { id: target, .. } if target == &node.id),
-        );
-        if references_node {
-            related_sources.insert(candidate.id.clone(), candidate);
-        }
-    }
-    for (source_id, source_node) in related_sources {
-        let status = source_status(project, source_node, as_of);
-        let url = field_text(source_node, "url").unwrap_or_else(|| "-".to_string());
-        items.push(ContextItem {
-            label: format!("source {} ({})", source_id, source_status_label(&status)),
-            text: format!(
-                "source {}: {} {}\n",
-                source_id,
-                source_status_label(&status),
-                url
-            ),
-        });
-    }
-
     // Coverage/validation diagnostics for the node and its direct children.
-    let diagnostics = validate_project(project, as_of);
+    let diagnostics = validate_project(project);
     let mut scope: BTreeSet<String> = BTreeSet::new();
     scope.insert(node.id.clone());
     for child in &node.children {
@@ -705,38 +574,33 @@ pub fn context_for_as_of(
         };
     };
 
-    // If the minimum identity block does not fit, return empty text and list
-    // everything as omitted.
-    if identity_item.text.len() > limit {
-        let mut omitted = vec![identity_item.label];
-        omitted.extend(items.into_iter().map(|item| item.label));
-        return ContextResult {
-            id: node.id.clone(),
-            text: String::new(),
-            bytes: 0,
-            max_bytes,
-            incomplete: true,
-            omitted,
-        };
-    }
-
-    let mut text = identity_item.text;
-    let mut omitted = Vec::new();
-    for item in items {
-        if text.len() + item.text.len() <= limit {
+    let total: usize = identity_item.text.len() + items.iter().map(|item| item.text.len()).sum::<usize>();
+    // What does not fit is named too, and those names also cost.
+    let names = if total <= limit { 0 } else { limit / 4 };
+    let mut text = String::new();
+    let mut omitted: Vec<String> = Vec::new();
+    let (mut listed, mut unlisted) = (0, 0);
+    let identity_fits = identity_item.text.len() <= limit - names;
+    for (index, item) in std::iter::once(identity_item).chain(items).enumerate() {
+        // Without its identity, the rest says nothing.
+        if (index == 0 || identity_fits) && text.len() + item.text.len() <= limit - names {
             text.push_str(&item.text);
-        } else {
+        } else if unlisted == 0 && listed + item.label.len() + 2 <= names {
+            listed += item.label.len() + 2;
             omitted.push(item.label);
+        } else {
+            unlisted += 1;
         }
     }
-    let bytes = text.len();
-    let incomplete = !omitted.is_empty();
+    if unlisted > 0 {
+        omitted.push(format!("{unlisted} more"));
+    }
     ContextResult {
         id: node.id.clone(),
+        bytes: text.len(),
         text,
-        bytes,
         max_bytes,
-        incomplete,
+        incomplete: !omitted.is_empty(),
         omitted,
     }
 }
@@ -763,52 +627,21 @@ pub fn gaps_from_diagnostics(diagnostics: &[Diagnostic]) -> JsonValue {
 }
 
 /// Coverage diagnostics only, preserving the stable validation ordering.
-pub fn trace_gap_diagnostics(project: &LoadedProject, as_of: Option<&str>) -> Vec<Diagnostic> {
-    validate_project(project, as_of)
+pub fn trace_gap_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
+    validate_project(project)
         .into_iter()
         .filter(|diagnostic| diagnostic.code.contains("COVERAGE"))
         .collect()
 }
 
-pub fn trace_gaps(project: &LoadedProject, as_of: Option<&str>) -> JsonValue {
-    gaps_from_diagnostics(&validate_project(project, as_of))
+pub fn trace_gaps(project: &LoadedProject) -> JsonValue {
+    gaps_from_diagnostics(&validate_project(project))
 }
 
-pub fn trace_has_blocking_gaps(project: &LoadedProject, as_of: Option<&str>) -> bool {
-    validate_project(project, as_of)
+pub fn trace_has_blocking_gaps(project: &LoadedProject) -> bool {
+    validate_project(project)
         .iter()
         .any(|diagnostic| diagnostic.severity == Severity::Error)
-}
-
-pub fn sources_report(project: &LoadedProject, as_of: Option<&str>) -> JsonValue {
-    let mut nodes: Vec<&Node> = project
-        .all_nodes()
-        .into_iter()
-        .filter(|node| node.kind == STD_SOURCE_TYPE)
-        .collect();
-    nodes.sort_by(|a, b| a.id.cmp(&b.id));
-
-    let sources: Vec<JsonValue> = nodes
-        .into_iter()
-        .map(|node| {
-            let status = source_status(project, node, as_of);
-            json!({
-                "id": node.id,
-                "kind": node.kind,
-                "file": node.file,
-                "nid": explicit_nid(node).unwrap_or(""),
-                "status": source_status_label(&status),
-                "url": field_text(node, "url"),
-                "title": field_text(node, "title"),
-                "version": field_text(node, "version"),
-                "checked_at": field_text(node, "checked_at"),
-                "valid_until": field_text(node, "valid_until"),
-                "digest": field_text(node, "digest"),
-                "snapshot": field_text(node, "snapshot"),
-            })
-        })
-        .collect();
-    json!({ "sources": sources })
 }
 
 pub fn schema_json(root: &Path) -> Result<JsonValue, Vec<Diagnostic>> {

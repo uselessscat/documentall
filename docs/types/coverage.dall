@@ -17,3 +17,13 @@ _coverage selfdoc::requirements::approved_derives_from_an_idea {
   when_field: status
   when_value: approved
 }
+
+_coverage selfdoc::requirements::implemented_has_test {
+  field: _test
+  kind: requires_ref
+  message: "An implemented criterion needs the test or evidence that shows it"
+  severity: error
+  source_type: selfdoc::requirements::ac
+  when_field: status
+  when_value: implemented
+}

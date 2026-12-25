@@ -137,7 +137,7 @@ impl ExitPolicy {
         if diagnostic.severity != Severity::Error {
             return false;
         }
-        !(diagnostic.code.starts_with("E-SOURCE-") || diagnostic.code.contains("COVERAGE"))
+        !diagnostic.code.contains("COVERAGE")
     }
 
     pub fn has_errors(diagnostics: &[Diagnostic]) -> bool {
@@ -147,7 +147,7 @@ impl ExitPolicy {
     }
 
     /// `--strict` promotes every warning to an error. Codes stay stable
-    /// (`W-ACK-MISSING`, `W-REF-STALE`, `W-SOURCE-*`, `W-COVERAGE-*`,
+    /// (`W-ACK-MISSING`, `W-REF-STALE`, `W-COVERAGE-*`,
     /// `W-MENTION-UNRESOLVED`); only the reported severity changes, so a strict
     /// run exits 1 while the default run exits 0.
     pub fn apply_strict(diagnostics: Vec<Diagnostic>, strict: bool) -> Vec<Diagnostic> {

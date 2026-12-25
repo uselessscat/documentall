@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
-use crate::common::{export, node, records, TempDir, AS_OF};
+use crate::common::{export, node, records, TempDir};
 use serde_json::{json, Value};
 
 const FILE: &str = "requirements/FR-07.dall";
@@ -47,7 +47,7 @@ impl Server {
         command
             .arg("--root")
             .arg(root)
-            .args(["--json", "view", "--no-open", "--as-of", AS_OF]);
+            .args(["--json", "view", "--no-open"]);
         if edit {
             command.arg("--edit");
         }
@@ -319,6 +319,23 @@ fn acknowledgement_needs_the_hash_that_was_read() {
     );
     let state = records(&export(project.path()));
     assert_eq!(node(&state, "FR-07")["ack_status"], "ok");
+}
+
+#[test]
+fn a_mention_without_a_node_is_accepted_by_name() {
+    let project = TempDir::copy_of("library");
+    let server = Server::start(project.path(), true);
+    let change = json!({ "ops": [title_op("By @someone")], "expect_revision": revision(&project), "dry_run": false });
+    assert_eq!(server.post("/api/ops", &change).status, 200);
+    let state = records(&export(project.path()));
+    let fr = node(&state, "FR-07");
+    assert_eq!(fr["unresolved"], json!(["someone"]));
+    let mut body = json!({ "targets": [{ "id": "FR-07", "at": fr["subtree_hash"] }], "expect_revision": state[0]["revision"], "dry_run": false });
+    let refused = server.post("/api/ack", &body);
+    assert!(refused.status != 200 && refused.body.contains("E-ACK-UNRESOLVED"), "{}", refused.body);
+    body["as_text"] = json!(["someone"]);
+    assert_eq!(server.post("/api/ack", &body).status, 200);
+    assert_eq!(node(&records(&export(project.path())), "FR-07")["unresolved"], Value::Null);
 }
 
 #[test]

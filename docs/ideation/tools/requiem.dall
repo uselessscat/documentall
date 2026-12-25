@@ -1,7 +1,7 @@
 selfdoc::ideation::tool requiem {
   _nid: n_2ab92caddc2d2f19c35d589aae686479
   _hash: h1_814b63141974c6418d58dd32abc8b275
-  _ack: h2_dfae65c53ef4f9555fcbf2ea29e71d73
+  _ack: h2_d8334332e87fbc071302d8133a248ae5
   adopt: ```
 ## What to steal
 - **Rust + MCP + CLI**: the same stack and the same CLI/MCP separation as documentall; confirms it's a viable path.

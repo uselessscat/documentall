@@ -1,7 +1,7 @@
 selfdoc::user::web::state no-results {
   _nid: n_e1f9165fa7e8300189113fdfea923f09
   _hash: h1_2916a3ab317cb39f53bd04e85a907491
-  _ack: h2_ac284e91088aeea59335c61e6e1eb51e
+  _ack: h2_7acb068f305151e00130fe23a08c39eb
   description: ```
 State when active filters leave no visible nodes. Explore shows `Nothing to show with these filters`, Table `No node matches these filters`, and the palette `Nothing matches`.
 ```

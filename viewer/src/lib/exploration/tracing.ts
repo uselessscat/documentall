@@ -74,8 +74,9 @@ export function reachedGraph(graph: SemanticGraph, { nearest, truncated }: Reach
 /** How a step reads from the previous one, e.g. `derives from →`. */
 export function stepLabel(graph: SemanticGraph, { edge, id }: TraceStep): string {
   if (!edge) return "";
-  const { role, field, inverse } = graph.getEdgeAttributes(edge);
-  const name = role ?? field;
+  const edgeOf = graph.getEdgeAttributes(edge);
+  const name = edgeOf.role ?? edgeOf.field;
+  const inverse = edgeOf.type === "contains" ? edgeOf.inverse : "";
   const text = graph.target(edge) === id ? `${name} →` : inverse ? `${inverse} →` : `← ${name}`;
   return text.replaceAll("_", " ");
 }

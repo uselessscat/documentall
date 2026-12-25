@@ -1,16 +1,16 @@
 selfdoc::user::cli export {
   _nid: n_b7a3c7d9e5a863024a75774bdffdd097
-  _hash: h1_f109501f5c09b28dda258f69d991f66c
+  _hash: h1_82f7ccdca9a3e5685fdfc138f55f0f34
   arguments: "No positional arguments."
   command: "export"
   description: ```
-Exports the full model deterministically: the same files, `--as-of` date, and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, and `gap`. `--jsonl` together with `--json` without `--out` places the records in `data.records`; `--json` alone is also accepted. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist; it opens from `file://` or from any static server. Existing files with those names are overwritten and nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; source and coverage issues are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
+Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, and `gap`. `--jsonl` together with `--json` without `--out` places the records in `data.records`; `--json` alone is also accepted. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist; it opens from `file://` or from any static server. Existing files with those names are overwritten and nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; coverage issues are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
 ```
   examples: ````
 Generate JSON Lines on stdout:
 
 ```bash
-dall --root docs export --jsonl --as-of 2026-12-24
+dall --root docs export --jsonl
 ```
 ````
   examples: ````
@@ -20,11 +20,10 @@ Create a static viewer in the folder `site`:
 dall --root docs export --html site
 ```
 ````
-  options: "--jsonl: emits the versioned export `documentall.export/v1` as JSON Lines."
+  options: "--jsonl: emits the versioned export `documentall.export/v2` as JSON Lines."
   options: "--out FILE: with `--jsonl`, writes output to the given file instead of stdout."
   options: "--html [DIR]: writes a read-only static viewer folder that works from `file://`; without DIR it is named after the project, and `x.html` stands for the folder `x`."
   options: "--json: returns the records in `data.records` inside the JSON envelope."
-  options: "--as-of YYYY-MM-DD: date used in the manifest and in source state."
   title: "export command"
-  usage: "dall export --jsonl [--out FILE] | --html [DIR] | --json [--as-of DATE]"
+  usage: "dall export --jsonl [--out FILE] | --html [DIR] | --json"
 }

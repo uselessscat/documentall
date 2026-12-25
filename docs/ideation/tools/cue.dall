@@ -1,7 +1,7 @@
 selfdoc::ideation::tool cue {
   _nid: n_634b2df5cc9987ed21584fb6e4a56c2e
   _hash: h1_9160e7f0535344695f2710a505b6f33c
-  _ack: h2_002a7faa87835e2f4c42d20c2b426a3d
+  _ack: h2_86847ca25788fbd272e5fdf464bb33eb
   adopt: ```
 ## What to steal
 - **Schema and constraints in a single declarative language**: closed types, disjunctions, regex, ranges; documentall's schema can draw inspiration from this (although v0 uses rules in Rust + JSON Schema export).

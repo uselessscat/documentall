@@ -1,6 +1,7 @@
 selfdoc::user::web::manual manual {
   _nid: n_cad570b644067a5fcbe3ee4680e16232
   _hash: h1_105ced4e7312c3fda1e6942e23909ad5
+  _ack: h2_9b619324a764c4f0e0f651d155df0488
   audience: ```
 People who read or edit a documentall project from the local browser. It does not require knowing `.dall` syntax or the CLI to navigate; for editing it is recommended to understand the model of fields, references, and acknowledgements.
 ```

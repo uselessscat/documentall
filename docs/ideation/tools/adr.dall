@@ -1,7 +1,7 @@
 selfdoc::ideation::tool adr {
   _nid: n_2061328eed5a9af3438efbaf407ba9ac
   _hash: h1_c31e95c86e4909ad763acdf3cf401080
-  _ack: h2_1d91ade1a08246acb89d6ce981699c75
+  _ack: h2_e4e9cb47fbfd2c7c231a900a51d4cdd1
   adopt: ```
 ## What to steal
 - **One file per decision, immutable once accepted:** basis of `E-ADR-IMMUTABLE`; modifying an accepted ADR without supersession is an error.

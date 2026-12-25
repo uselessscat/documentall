@@ -73,7 +73,7 @@ impl PlannedChange {
     /// Fail unless the whole project is still at the base revision. A project
     /// that no longer loads was edited too, so it is the same conflict.
     pub fn check_revision(&self, root: &Path) -> Result<(), Vec<Diagnostic>> {
-        match load_project(root, None) {
+        match load_project(root) {
             Ok(project) => {
                 let current = project_revision(&project);
                 if current == self.base_revision {

@@ -1,12 +1,14 @@
 selfdoc::requirements::requirement id-anti-rot {
   _nid: n_030c6e3f01f398a93802f6a58b68b20d
-  _hash: h1_6a793d359458dd4bd0aff627b98d43b0
-  _ack: h2_71d07a3d53f48475a7ead675b4353422
+  _hash: h1_3096bdd268a5b878c9917aedeb616dfd
+  _ack: h2_02d967f06f8a2545c93299fe9359593c
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
   description: ```
-For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v1`: its local `_hash`, its ordered children with their `_nid` and `h2_`, and its outgoing typed references sorted by field and occurrence with field, role, and target `_nid`, and the code or files that its `_test` point to (@val-tests). `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile.
+For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v2`: its local `_hash`, its ordered children with their `_nid` and `h2_`, its outgoing typed references sorted by field and occurrence with field, role, and the `_nid` and content of the target, the same for the nodes that its texts mention, and the code or files that its `_test` point to (@val-tests). `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, a reference, a mention or a `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile. `ack` records what was read: one node with `--at` or several as `ID=h2_` pairs, up to a limit.
+
+What a document says rests on what it points to, so a change is noticed one hop away: whoever refers to a node or mentions it has to read it again. The content of a node is its fields and those of its children, without its own references nor evidence. If that review changes something, the next hop is asked; if not, it ends there, and documents that point to each other are not a problem.
 ```
   priority: must
   relates: @id-identity as depends_on
@@ -16,88 +18,123 @@ For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) 
 
   selfdoc::requirements::ac id-anti-rot-1 {
     _nid: n_3261dc97e58818d7b256bba5afa315de
-    _hash: h1_0a1b6520f423c3abf602bc686653adca
+    _hash: h1_0b4fea1c1547cea1c1f36021979bee4e
     _test: "src/domain/identity.rs::subtree_hash_tracks_fields_children_order_refs_roles_and_targets"
     description: ```
 Changing content, adding, removing, or reordering children propagates the `h2_` change to the node and all its ancestors.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-2 {
     _nid: n_d857614c81fb8a463d132f8faab46bb6
-    _hash: h1_af9a7e625c1e9f8b2a4154c70c28a8ef
+    _hash: h1_67b0a4e55271b973bce0a0fb63493556
     _test: "src/domain/identity.rs::subtree_hash_ignores_rename_of_the_target_and_ack_values"
     _test: "src/domain/identity.rs::subtree_hash_is_field_order_independent_but_occurrence_sensitive"
+    _test: "tests/cli/ack.rs::subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move"
     description: ```
-Changing the target or role of an outgoing reference changes the `h2_` of the source, whereas renaming the target does not change it because the preimage uses `_nid`.
+Changing the target or role of an outgoing reference changes the `h2_` of the source, whereas renaming the target does not change it because the preimage uses its `_nid` and its content without the ID. Moving a node changes the `h2_` of both parents and of whoever points to them.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-3 {
     _nid: n_55ace364d2f5c5729cde29e79df9c880
-    _hash: h1_8a82f5810b213ec720df369fef87c747
+    _hash: h1_f279e2afbc27508a3ff895523be0df3d
     _test: "src/domain/identity.rs::handles_deep_tree_hash_iteratively"
     _test: "src/domain/identity.rs::subtree_hash_golden_vectors_match_the_documented_preimage"
     _test: "src/domain/identity.rs::subtree_hash_never_panics_on_unresolved_refs_or_missing_nids"
     description: ```
 `h2_` is computed on demand, is not materialized in the file, and uses a deterministic placeholder when an `_nid` or a target is missing so it does not panic.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-4 {
     _nid: n_27ea3b0e54249544a9643c90374c5e01
-    _hash: h1_6e1711b351355d6be8f0bca170fcbf98
+    _hash: h1_3d0cefe74fd417ffd36e29ad4faf34f8
     _test: "tests/project/validation.rs::reserved_ack_field_is_validated_and_never_changes_a_hash"
     description: ```
-`_ack` is mandatory only on nodes with children, with incoming typed references, or without a parent and with `_test`; the others may omit it and profile nodes reject it with E-ACK-PROFILE.
+`_ack` is mandatory only on nodes with children, with incoming typed references, or without a parent and with a reference, a mention or a `_test`; the others may omit it and profile nodes reject it with E-ACK-PROFILE.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-5 {
     _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
-    _hash: h1_4275d1653d4cbcfec9b5161428b70bb8
+    _hash: h1_d1f2b7f79f17327a8710b5069776e49d
     _test: "tests/cli/ack.rs::ack_batch_writes_one_file_once_and_rejects_bad_batches"
     _test: "tests/cli/ack.rs::ack_is_atomic_and_leaves_no_residue_when_the_write_fails"
     _test: "tests/cli/ack.rs::ack_rejects_unknown_and_profile_nodes_and_validates_before_writing"
+    _test: "tests/cli/ack.rs::ack_writes_only_the_ack_field_is_idempotent_and_changes_the_revision"
     description: ```
-`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, and fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, or an invalid project.
+`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, leave the rest of the file as it was, and with `--dry-run` only show the diff; they fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-ACK-UNRESOLVED, or an invalid project.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-6 {
     _nid: n_708f3a2ec47c86d4938fbc0791247077
-    _hash: h1_d112e3c821bbe00bc62146f653df9bfe
+    _hash: h1_338c648ee40c2a4215949972b854e82c
     _test: "tests/cli/ack.rs::ack_default_limit_of_thirty_is_enforced"
     _test: "tests/cli/ack.rs::ack_limit_comes_from_the_toml_and_is_overridden_by_the_cli"
     description: ```
-The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, defaulting to 30; requesting more nodes than the limit fails with E-ACK-LIMIT.
+The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, defaulting to 30; requesting more nodes than the limit fails with E-ACK-LIMIT, and `--limit 0` is a usage error.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-7 {
     _nid: n_1d0200e54cb492ca32d9ca6dc0115059
-    _hash: h1_a8fa0c9e7baeddb2868ba71bdc9234b1
+    _hash: h1_44063f7250fa58ffaa970968722b1812
     _test: "tests/cli/ack.rs::apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks"
     _test: "tests/cli/ack.rs::apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged"
     description: ```
-`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and with `--strict` fails without writing if any are pending.
+`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and, for those that are stale because of what they point to, the nodes that changed; it with `--strict` fails without writing if any are pending.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-anti-rot-8 {
     _nid: n_d63de19c77c7b54c74487b1681ade731
-    _hash: h1_aef55197bcc289e6196c95c0a7240f43
+    _hash: h1_486c5f4c875820c8d4cbe86a12f48388
     _test: "tests/cli/flag.rs::flagging_changes_neither_hashes_nor_acknowledgements"
     description: ```
 The read-accept flow is completed with `context`/`get`, `ack --at`, and `check --strict`, and the `_flag` mark is outside `h1_` and `h2_` without invalidating acknowledgements.
 ```
-    status: approved
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-9 {
+    _nid: n_e5a366f5805aab6170c91231dde51004
+    _hash: h1_954b9be8e40ffccfe6691d7760c08a1e
+    _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
+    _test: "tests/cli/ack.rs::get_context_and_refs_expose_subtree_hash_and_ack_state"
+    description: ```
+check reports W-ACK-MISSING and W-REF-STALE as warnings with exit 0 and under --strict with error severity and exit 1; W-REF-STALE names what the node points to that is also pending or, if nothing is, what to review; get, refs and context expose subtree_hash, ack, ack_status ok, stale or missing, and needs_ack.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-10 {
+    _nid: n_ce88af5df8f328a421caedaf067a8d62
+    _hash: h1_13879cfd938df7360aabf0bc3ed63d2e
+    _test: "src/domain/identity.rs::a_hash_covers_the_content_of_what_the_node_points_to"
+    _test: "tests/cli/ack.rs::a_change_reaches_whoever_points_to_it_and_stops_there"
+    description: ```
+Changing a node or one of its children makes stale the `_ack` of those that refer to it or mention it, and of nobody else: what points to them stays as it was. It also works when the documents form a circle. A target above or below in the same branch counts only by its `_nid`, because the acknowledgement of the upper one already covers both.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-11 {
+    _nid: n_45551e72b6a392f4d27cb7bc636bd5d8
+    _hash: h1_92abbab816186125c1e4a8e8906d5928
+    _test: "tests/cli/ack.rs::a_mention_without_a_node_is_accepted_by_name_and_only_while_it_has_none"
+    _test: "tests/cli/ack.rs::acknowledging_a_node_answers_for_the_mentions_of_its_children"
+    description: ```
+A mention points to a node or to nothing, and `h2_` says which. `ack` rejects with E-ACK-UNRESOLVED the mentions without a node of the document and its children, unless each one is named with `--as-text`. Once accepted they are no longer reported; if a node with that ID appears, or the node that was there is deleted, the `_ack` is stale again.
+```
+    status: implemented
   }
 }

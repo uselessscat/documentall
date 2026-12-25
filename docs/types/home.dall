@@ -1,0 +1,13 @@
+_type selfdoc::home::home {
+  label: "Documentation home"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+}

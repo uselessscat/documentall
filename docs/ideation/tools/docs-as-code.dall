@@ -1,7 +1,7 @@
 selfdoc::ideation::tool docs-as-code {
   _nid: n_ea61b2d72d18f1afdba3e6e575708212
   _hash: h1_e54d71e404acb02247cc7468a7e0887c
-  _ack: h2_13e4ea97ea04d552846e624f9c043d98
+  _ack: h2_9056d696c859e9c86b7b9050b06e6d67
   adopt: ```
 ## What to steal
 - **Versioning, PR, and review as code:** the flow is good; but **the gate is the difference**: without CI that fails, Git does not prevent drift.

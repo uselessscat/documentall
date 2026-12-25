@@ -1,7 +1,7 @@
 selfdoc::ideation::tool formal-methods {
   _nid: n_d0f76880e07b143f137a57104f121405
   _hash: h1_ad0495796ea7f4018f70b4ac27870281
-  _ack: h2_9cef4c70d8fc0f4931e1594e23e655c7
+  _ack: h2_9acf06298e049118221afa1db46b564e
   avoid: ```
 ## Criticisms and failures
 - **Cost and scale:** applies to designs or kernels, not to whole systems; requires trained engineers; a 2026 critical evaluation of AWS's public registry points to adoption costs ([ACM](https://dl.acm.org/doi/pdf/10.1145/3815784)).

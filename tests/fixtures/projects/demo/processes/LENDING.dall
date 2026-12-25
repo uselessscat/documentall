@@ -7,7 +7,7 @@ use _std::docs::rule
 _std::docs::process BOOK-LOAN {
   _nid: n_e8d870e060567084f413314cdd644e12
   _hash: h1_46a750b5f5939c3055e8e5f72449de97
-  _ack: h2_75707f71feb818aa948f46c286c645cc
+  _ack: h2_e4c8084a4c33edce9c84300d2b749b46
   owner: "Front desk"
   statement: "From the request to the book in hand."
   status: active
@@ -16,7 +16,7 @@ _std::docs::process BOOK-LOAN {
   _std::docs::activity BOOK-LOAN.ACTIVITY-1 {
     _nid: n_2737af8f27543e586b135e2385721953
     _hash: h1_4c92c537b3fb7036788c18ecd5e84133
-    _ack: h2_026a5960f9e85ae6ff4ad85c511b5705
+    _ack: h2_eb28b3025911afcbd36d6ce3091842e2
     statement: "Check the card before lending the book."
     title: "Check the card"
   }
@@ -32,7 +32,7 @@ _std::docs::process BOOK-LOAN {
   _std::docs::activity BOOK-LOAN.ACTIVITY-2 {
     _nid: n_466954a83acc979ceb86ac7a450440df
     _hash: h1_07a2e50fa251158ddad786b55b3d971f
-    _ack: h2_9be4f8cf09082b8b68109e2675117e3b
+    _ack: h2_19a5f5c2ffd283d5fdf5d31d726fbc5c
     follows: @BOOK-LOAN.ACTIVITY-1
     statement: "Link the loan to the book and the card."
     title: "Record the loan"

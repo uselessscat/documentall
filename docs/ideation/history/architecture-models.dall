@@ -1,6 +1,7 @@
 selfdoc::ideation::history architecture-models {
   _nid: n_b513561b823a4244bf1be053c14e51f8
   _hash: h1_b2ebaba95c8a6c733ebaa98c6abe4820
+  _ack: h2_b636d10d60a666b83bc8217645765cee
   context: ```
 Node models with ordered containment and typed references come from UML/Ecore, but they must stay small. Diagrams are derived from a queryable model or kept as assets with a digest; documentall is not MDA and does not promise round-trip or a documentary programming language.
 ```

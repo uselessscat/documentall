@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement id-identity {
   _nid: n_4c677c0f38aeb60ce101933de9a762ca
   _hash: h1_3d4f9021aa7447bed733a28360860fb4
-  _ack: h2_34ea86ab1d7470cdec91eeb57ed0bcb5
+  _ack: h2_a6d38498c3d491285b9bb4c3dac13d49
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @typed-documentation
@@ -16,27 +16,27 @@ Each document node declares two explicit reserved fields: `_nid`, with format `n
 
   selfdoc::requirements::ac id-identity-1 {
     _nid: n_b2b4cd62aa45cf54b748f4429d831432
-    _hash: h1_b77133111ce52e18be86b6b14a887fc5
+    _hash: h1_ef6be169cd7b80882bf90faf7cd8ca40
     _test: "src/domain/identity.rs::nid_generation_is_128_bit_csprng_and_unique"
     description: ```
 Creating a node materializes a random 128-bit `_nid` that does not depend on the visible ID or content, and `move`, `rename`, and field editing preserve it.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-identity-2 {
     _nid: n_489007c2af4e2bd09c9dd82b1859ebbc
-    _hash: h1_4f80384acec1ac1ad2c511d7bc0dd669
+    _hash: h1_ea27db567d3dcb92c8ff34807473fe23
     _test: "tests/project/validation.rs::identity_missing_invalid_duplicate_and_hash_errors"
     description: ```
 The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, E-NID-INVALID, or E-NID-DUPLICATE; attempting to modify it fails with E-NID-IMMUTABLE.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-identity-3 {
     _nid: n_5b2995391e17a2be227715a482db9852
-    _hash: h1_30e1c3015c5d8218f35e864465b3449d
+    _hash: h1_2dc93211173640d9b27b06219db6fb55
     _test: "src/domain/identity.rs::hash_ignores_prose_whitespace_but_keeps_strings_exact_and_value_order"
     _test: "src/domain/identity.rs::hash_ignores_reserved_refs_children_and_order_but_not_content"
     _test: "src/domain/identity.rs::hash_is_h1_128_bit_and_golden_vector_is_stable"
@@ -44,27 +44,27 @@ The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, 
     description: ```
 `_hash` changes when a non-relational field or the ID is modified and does not change when references, children, field order, prose whitespace, CRLF, or the imported short name are changed.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-identity-4 {
     _nid: n_7ca3c09388c93ddd6ce5670dd6e303f1
-    _hash: h1_cfb85c0d51a4159949d3071159a52d7b
+    _hash: h1_b5cdd2e6705069e8d84f1942f0f274cf
     _test: "tests/project/validation.rs::identity_missing_invalid_duplicate_and_hash_errors"
     description: ```
 A missing, malformed, or mismatched `_hash` fails with E-HASH-MISSING, E-HASH-INVALID, or E-HASH-MISMATCH.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac id-identity-5 {
     _nid: n_4da4d4cde7b3a879787b512979f29046
-    _hash: h1_98194d374fa5c72a8243c5c2c15c3029
+    _hash: h1_27292a6b2b0a1fe13397b0695ce04ebc
     _test: "src/domain/identity.rs::explicit_helpers_and_materialization"
     _test: "tests/cli/apply.rs::get_refs_impact_apply_hash_and_identity_change"
     description: ```
 `apply` and `fmt --write` materialize and refresh `_hash`; `create` and `rename` recompute the hash and `_hash` is never accepted as an operation field.
 ```
-    status: approved
+    status: implemented
   }
 }

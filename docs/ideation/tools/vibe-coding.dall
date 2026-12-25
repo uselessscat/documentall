@@ -1,7 +1,7 @@
 selfdoc::ideation::tool vibe-coding {
   _nid: n_e8e49f39c374ef218555e25d1ac1f60f
   _hash: h1_2dc7043f5539bb05cb3ac2383251cedc
-  _ack: h2_f4b5c604a78f844276357aa0e3b6c28f
+  _ack: h2_4eeba77dfd5b471969cfbaff9afe487d
   adopt: ```
 ## What to steal
 - **Belong to the "vibe engineering" side:** `documentall` reduces the cost of verification (bounded context, readable diff, fast gate, reliable evidence), it does not automate faith.

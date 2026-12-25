@@ -1,10 +1,10 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
-  _hash: h1_b91f3f6929ec5dd0da401c7dafa8550c
+  _hash: h1_e1ec1b457f48b96891d157966c71b022
   arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```
-Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, and `delete`. The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks`, and `ack_needed`. It never writes `_ack`: acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate or `E-REVISION-CONFLICT` (without writing); 2 usage or I/O, including an `--ops` outside the root.
+Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, and `delete`. The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks`, and `ack_needed`. It never writes `_ack`: `stale_acks` says in `changed` which of the nodes that it points to made each one stale. Acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate or `E-REVISION-CONFLICT` (without writing); 2 usage or I/O, including an `--ops` outside the root.
 ```
   examples: ````
 Preview a change before writing it:
@@ -27,9 +27,8 @@ dall --root docs check --strict --json
   options: "--write: applies the changes atomically with rollback if anything fails."
   options: "--ops FILE|-: JSON operations file relative to the root, or `-` for stdin (default value)."
   options: "--expect-revision HASH: rejects with `E-REVISION-CONFLICT` if the project changed since that revision."
-  options: "--as-of YYYY-MM-DD: reference date for external sources."
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: fails without writing if any warning remains, including pending acknowledgements."
   title: "apply command"
-  usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH] [--as-of DATE]"
+  usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH]"
 }

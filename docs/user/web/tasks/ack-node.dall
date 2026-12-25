@@ -1,7 +1,7 @@
 selfdoc::user::web::task ack-node {
   _nid: n_1f927a45e576966b31a672d9432b53c7
-  _hash: h1_3ad35d1292b7b444dced833f3608bbed
-  _ack: h2_97af84e916faf24f0c44b3026afeaf3a
+  _hash: h1_4ccc6c1dcb1006063d83473848fd3375
+  _ack: h2_fca1d762a4a04e3c13b0e5e9334c3221
   goal: ```
 Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.
 ```
@@ -16,7 +16,7 @@ The node stops appearing as pending ack and its `_ack` matches the read subtree 
   start: @explore
   title: "Acknowledge a read node"
   troubleshooting: ```
-If the node changed between reading and confirmation, the engine rejects the ack with a hash mismatch: reload the current version, re-read the node, and acknowledge again. Remember that editing or creating never auto-acks.
+If the node changed between reading and confirmation, the engine rejects the ack with a hash mismatch: reload the current version, re-read the node, and acknowledge again. If the button says that it accepts a mention as text, check that it is a name and not a misspelled ID. Remember that editing or creating never auto-acks.
 ```
 
   selfdoc::user::web::step ack-open-node {

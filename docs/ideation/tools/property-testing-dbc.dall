@@ -1,7 +1,7 @@
 selfdoc::ideation::tool property-testing-dbc {
   _nid: n_ed63537e71c8a636888641733dcf223f
   _hash: h1_82f41d7c3df1e52f656d3c76e057eb37
-  _ack: h2_3f5e7d16c94471f2a7719bb7bc58e8da
+  _ack: h2_32389c33e1d9c4f649495d968e5320cb
   adopt: ```
 ## What to steal
 - **Properties as ACs when the domain allows it:** invariants (sums, conservation, order), parser/formatter round-trip laws, indistinguishability of renames.

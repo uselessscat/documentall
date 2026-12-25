@@ -1,7 +1,7 @@
 selfdoc::user::web::action delete {
   _nid: n_e8cb843683585a6b6361841916f719df
   _hash: h1_0dd8b21195e45b8ac6cf98a1200b7bd8
-  _ack: h2_7786764b73b2d5f396ba280f4fd89269
+  _ack: h2_2708c843fdf6a2f35619a668e6fc2f5f
   _test: "viewer/tests/e2e/edit.spec.ts::deletes a node after previewing its subtree and returns to the parent"
   _test: "viewer/tests/e2e/edit.spec.ts::rejects deleting a node that is still referenced"
   _test: "viewer/tests/unit/model/nodes.test.ts::nodes > lists what a deletion takes along"

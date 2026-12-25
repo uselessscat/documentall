@@ -1,0 +1,13 @@
+selfdoc::ideation::idea typed-diagrams {
+  _nid: n_fb2de458d29aca6cc8ce1613deb03a05
+  _hash: h1_7f4045df24c8186c70e0ba27c1d405c7
+  _ack: h2_c6181b905d51964922f0ead60365aecf
+  description: ```
+The viewer draws as a diagram the nodes of types that represent one, such as states, sequences or components, with the profile saying which fields are nodes and which are edges.
+```
+  rationale: ```
+The diagrams are already a model that can be queried and the viewer already draws graphs. It stays in the viewer: the engine does not render.
+```
+  status: proposed
+  title: "Diagrams drawn from the model"
+}

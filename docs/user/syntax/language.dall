@@ -1,6 +1,6 @@
 selfdoc::user::syntax language {
   _nid: n_8ec5709b24eb6a89c6a3521b4c3dc7ce
-  _hash: h1_03512aa756d46b118b9ff2c72895dddb
+  _hash: h1_c4b26eafa162a2879fa6a9a6c49f9aed
   description: ```
 A `.dall` file is UTF-8 text without BOM with `use` imports local to the file followed by one or more root aggregates `kind ID { ... }`. There are no comments and the parser is strict: on the first syntax error it reports the exact location and does not build a partial model. A single file contains only profile definitions or only document nodes, never both.
 ```
@@ -29,10 +29,10 @@ The system exports a report in CSV.
 }
 ````
 `````
-  examples: ````
+  examples: `````
 String, scalar, reference, and repeated collection values:
 
-```text
+````text
 title: "Requirement with \"internal\" quotes"
 status: approved
 derives_from: @objective
@@ -40,8 +40,8 @@ relates: @objective as relates_to
 statement: ```
 Literal prose text; it can contain # and other symbols.
 ```
-```
 ````
+`````
   grammar: ```
 - Structure: `(use ...)* (kind ID { ... })+`. Multiple root nodes are separated by a blank line in canonical form.
 - Fields: `key: value`, one key per line. User keys match `[a-z][a-z0-9_]*` and do not start with `_`. Nested children use the same form and preserve their order.

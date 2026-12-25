@@ -7,7 +7,7 @@ use _std::docs::rule
 _std::docs::process BOOK-LOAN {
   _nid: n_50e72ccb596c76e5d7657657a4e6ed27
   _hash: h1_c40414e315efa6b47b58b975b45ca946
-  _ack: h2_5f61932514719dcb949ecd8f26bb1c0e
+  _ack: h2_ba6f32f56e0eea10b753b58e8b42e7a9
   bpmn: "assets/bpmn/BOOK-LOAN.bpmn"
   description: "From the request to the book in hand."
   owner: "Front desk"
@@ -17,7 +17,7 @@ _std::docs::process BOOK-LOAN {
   _std::docs::activity BOOK-LOAN.ACTIVITY-1 {
     _nid: n_d7d53db96dde1900f0a64713453009e7
     _hash: h1_1177e3d0d4d0d6410248eac4fb1b020a
-    _ack: h2_55583368f19b5fc16788af2f55a1171f
+    _ack: h2_7f2e715df3dac00194540b17df060ea8
     owner: "Lending"
     statement: "Check the card before lending the book."
     title: "Check the card"
@@ -34,7 +34,7 @@ _std::docs::process BOOK-LOAN {
   _std::docs::activity BOOK-LOAN.ACTIVITY-2 {
     _nid: n_576b164fdca8690654bc0d675908bf6f
     _hash: h1_bec6e6c669f4370e2dfb7eefc2431763
-    _ack: h2_721dca65cb2314d732462150077e21b8
+    _ack: h2_f5199d86013e275a131a8cab709a52eb
     follows: @BOOK-LOAN.ACTIVITY-1
     owner: "Lending"
     statement: "Link the loan to the book and the card."

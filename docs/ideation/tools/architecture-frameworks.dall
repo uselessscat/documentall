@@ -1,7 +1,7 @@
 selfdoc::ideation::tool architecture-frameworks {
   _nid: n_90d965f3a8970bf5a38f7c65fb005690
   _hash: h1_a27e4ce60d67295f36359ef6a3fce40e
-  _ack: h2_4799a9be784b0e0581b0caa6dd6de09f
+  _ack: h2_945763ae78f8a88b1e86abe51ecc984a
   adopt: ```
 ## What to steal
 - **"View = query over the model with a *concern*"**: in `documentall`, views are derived (e.g., `trace`, `context`, `impact`) and are not written in the source.

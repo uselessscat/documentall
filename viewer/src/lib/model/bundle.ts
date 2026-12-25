@@ -1,6 +1,6 @@
 import type { Diagnostic, Gap, Manifest, ModelNode, Profile, Relation } from "./types";
 
-export const SUPPORTED_EXPORT_VERSION = 1;
+export const SUPPORTED_EXPORT_VERSION = 2;
 
 export interface Mention {
   from: string;

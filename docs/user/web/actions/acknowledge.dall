@@ -1,18 +1,20 @@
 selfdoc::user::web::action acknowledge {
   _nid: n_78f7bb4c79395cc74aa355c620522b44
-  _hash: h1_09ce15aaf200b5e8922f62bf521b440c
-  _ack: h2_9fe889858eff41c937435f1b2f7d8a73
+  _hash: h1_faed28546bc4c87aaf84318abc67885a
+  _ack: h2_b63477e1c97abf8dcd8468a8ad588d37
   _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
+  _test: "tests/cli/view_server.rs::a_mention_without_a_node_is_accepted_by_name"
+  _test: "viewer/tests/e2e/edit.spec.ts::acknowledging names the mentions that are only text"
   description: ```
 Registers an explicit `_ack` with the node's current `subtree_hash` after reviewing its content and dependencies.
 ```
   effect: ```
-Previews the `ack` operation with the hash read; on confirmation it writes the ack only if that hash matches the current one. The viewer never auto-acks after editing and never makes commits.
+Previews the `ack` operation with the hash read; on confirmation it writes the ack only if that hash matches the current one. If the node or its children mention something that is not a node, the button names it and accepts it as text. The viewer never auto-acks after editing and never makes commits.
 ```
   failure: ```
 If the node changed after reading, the engine responds with a hash mismatch and you must re-read before acknowledging; the dialog lets you load the current version and retry.
 ```
   title: "Acknowledge read node"
-  trigger: "Click Acknowledge as read on a node card with a missing or stale ack."
+  trigger: "Click Acknowledge as read (or Acknowledge with @… as text) on a node card with a missing or stale ack."
   where: "Card action bar in edit mode."
 }

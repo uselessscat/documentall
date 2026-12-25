@@ -10,6 +10,18 @@
 
 #![forbid(unsafe_code)]
 
+/// `print!` that a reader may stop reading, as `head` does: that is not a
+/// failure of the command, so it keeps its exit code.
+macro_rules! out {
+    ($($arg:tt)*) => { $crate::contract::write_stdout(format_args!($($arg)*)) };
+}
+
+/// `println!` with the rules of [`out!`].
+macro_rules! outln {
+    () => { out!("\n") };
+    ($($arg:tt)*) => { out!("{}\n", format_args!($($arg)*)) };
+}
+
 pub mod adapters;
 pub mod app;
 pub mod cli;

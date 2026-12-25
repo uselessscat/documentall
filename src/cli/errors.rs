@@ -30,9 +30,9 @@ pub(super) fn io_error(json: bool, message: impl AsRef<str>) -> i32 {
 }
 
 fn print_text(text: &str) {
-    print!("{text}");
+    out!("{text}");
     if !text.ends_with('\n') {
-        println!();
+        outln!();
     }
 }
 

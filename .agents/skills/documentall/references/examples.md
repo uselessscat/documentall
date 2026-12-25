@@ -59,7 +59,7 @@ use _std::docs::fr
 _std::docs::fr REQ-1 {
   _nid: n_e51fa7efbcc6e99a7e3cae6cf3e5df63
   _hash: h1_a0ef955717e6c824dc8f764656b88517
-  _ack: h2_14b2b555d06e333805719d3720103214
+  _ack: h2_abf5e91b7d6dddfea42a73129241e710
   priority: must
   statement: ```
 The system exports a report as CSV.
@@ -120,39 +120,28 @@ dall ack REQ-1 --at <current_subtree_hash> --json
 dall check --strict --json
 ```
 
-## External source with verified snapshot
+## Document that depends on an external file
 
-Create the snapshot file `assets/spec.txt` containing exactly:
+Keep a copy of the source in the repository and point `_test` to it: when the copy changes, the document has to be read again. The address goes in a field of `kind: external`.
 
-```text
-Example specification.
+```toml
+[tests.copy]
+kind = "file"
 ```
 
-The SHA-256 of those bytes is `feee2f7f59fcdf1b031c68ccc105d586064f98e48e9a217248de2e9830424e30`.
+```text
+_type rule {
+  _test: copy
 
-Ops file `source.json`:
+  _field url {
+    kind: external
+  }
+}
 
-```json
-{
-  "ops": [
-    {"op": "create", "file": "docs/SRC-1.dall", "type": "_std::docs::source", "id": "SRC-1",
-     "fields": {
-       "url": {"kind": "string", "value": "https://example.com/spec"},
-       "title": {"kind": "string", "value": "Example specification"},
-       "version": {"kind": "string", "value": "1.0"},
-       "checked_at": {"kind": "bare", "value": "2026-12-24"},
-       "valid_until": {"kind": "bare", "value": "2027-12-24"},
-       "snapshot": {"kind": "string", "value": "assets/spec.txt"},
-       "digest": {"kind": "string", "value": "sha256:feee2f7f59fcdf1b031c68ccc105d586064f98e48e9a217248de2e9830424e30"}
-     }}
-  ]
+rule RULE-1 {
+  _test: "assets/spec.txt"
+  url: "https://example.com/spec"
 }
 ```
 
-```bash
-dall apply --write --ops source.json --json
-dall sources --as-of 2026-12-24 --json
-dall check --as-of 2026-12-24 --strict --json
-```
-
-With `--as-of 2026-12-24` the source reports status `current`; the `--as-of` date controls expiry checks.
+The two blocks go in different files: definitions and documents do not share one. A missing copy is `W-TEST-NOT-FOUND`, and a changed one makes the `_ack` of `RULE-1` stale.

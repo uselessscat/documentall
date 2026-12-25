@@ -15,6 +15,7 @@ use crate::domain::identity::{
     generate_nid, is_valid_flag, materialize_hash, set_flag, FLAG_VALUES, RESERVED_FLAG,
     RESERVED_NID, RESERVED_TEST,
 };
+use crate::domain::mentions::rename_mentions;
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
 use crate::operations::ack::{AckIndex, AckPreview};
@@ -1117,7 +1118,13 @@ fn apply_move(
     Ok(())
 }
 
-fn rename_in_tree(node: &mut Node, old: &str, new: &str, renamed: &mut bool) -> bool {
+fn rename_in_tree(
+    profile: &Profile,
+    node: &mut Node,
+    old: &str,
+    new: &str,
+    renamed: &mut bool,
+) -> bool {
     let mut changed = false;
     if node.id == old {
         node.id = new.to_string();
@@ -1125,15 +1132,24 @@ fn rename_in_tree(node: &mut Node, old: &str, new: &str, renamed: &mut bool) -> 
         changed = true;
     }
     for field in &mut node.fields {
-        if let Value::Ref { id, .. } = &mut field.value {
-            if id == old {
+        match &mut field.value {
+            Value::Ref { id, .. } if id == old => {
                 *id = new.to_string();
                 changed = true;
             }
+            Value::String { value } | Value::Prose { value }
+                if profile.has_mentions(&node.kind, &field.key) =>
+            {
+                if let Some(text) = rename_mentions(value, old, new) {
+                    *value = text;
+                    changed = true;
+                }
+            }
+            _ => {}
         }
     }
     for child in &mut node.children {
-        if rename_in_tree(child, old, new, renamed) {
+        if rename_in_tree(profile, child, old, new, renamed) {
             changed = true;
         }
     }
@@ -1143,7 +1159,12 @@ fn rename_in_tree(node: &mut Node, old: &str, new: &str, renamed: &mut bool) -> 
     changed
 }
 
-fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), Diagnostic> {
+fn apply_rename(
+    profile: &Profile,
+    work: &mut Vec<WorkFile>,
+    id: &str,
+    new_id: &str,
+) -> Result<(), Diagnostic> {
     let file_idx = find_file_index(work, id)
         .ok_or_else(|| apply_error(format!("Node '{id}' does not exist"), "", Some(id), None))?;
     let path = work[file_idx].path.clone();
@@ -1171,7 +1192,7 @@ fn apply_rename(work: &mut Vec<WorkFile>, id: &str, new_id: &str) -> Result<(), 
     for file in work.iter_mut() {
         let mut file_changed = false;
         for root in file.roots_mut() {
-            if rename_in_tree(root, id, new_id, &mut renamed) {
+            if rename_in_tree(profile, root, id, new_id, &mut renamed) {
                 file_changed = true;
             }
         }
@@ -1355,7 +1376,7 @@ fn apply_one(
             after,
             position,
         } => apply_move(work, id, parent, after.as_deref(), *position),
-        Op::Rename { id, new_id } => apply_rename(work, id, new_id),
+        Op::Rename { id, new_id } => apply_rename(profile, work, id, new_id),
         Op::Flag { id, flag } => apply_flag(project, work, id, flag.as_deref()),
         Op::Delete { id } => apply_delete(project, work, removed, id),
     }
@@ -1406,19 +1427,17 @@ pub fn apply_ops(
     root: &Path,
     ops_json: &str,
     write: bool,
-    as_of: Option<&str>,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
-    apply_ops_with_expect(root, ops_json, write, as_of, None)
+    apply_ops_with_expect(root, ops_json, write, None)
 }
 
 pub fn apply_ops_with_expect(
     root: &Path,
     ops_json: &str,
     write: bool,
-    as_of: Option<&str>,
     expected_revision: Option<&str>,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
-    apply_ops_with_options(root, ops_json, write, as_of, expected_revision, false)
+    apply_ops_with_options(root, ops_json, write, expected_revision, false)
 }
 
 /// Apply a batch of semantic operations.
@@ -1430,11 +1449,10 @@ pub fn apply_ops_with_options(
     root: &Path,
     ops_json: &str,
     write: bool,
-    as_of: Option<&str>,
     expected_revision: Option<&str>,
     strict: bool,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
-    let (change, mut result) = prepare_ops(root, ops_json, as_of, expected_revision, strict)?;
+    let (change, mut result) = prepare_ops(root, ops_json, expected_revision, strict)?;
     if write {
         change
             .persist(root)
@@ -1449,7 +1467,6 @@ pub fn apply_ops_with_options(
 pub fn prepare_ops(
     root: &Path,
     ops_json: &str,
-    as_of: Option<&str>,
     expected_revision: Option<&str>,
     strict: bool,
 ) -> Result<(PlannedChange, ApplyResult), Vec<Diagnostic>> {
@@ -1463,7 +1480,7 @@ pub fn prepare_ops(
             )]);
         }
     };
-    let project = load_project(root, as_of)?;
+    let project = load_project(root)?;
     let revision = project_revision(&project);
     let expectations: Vec<&str> = [expected_revision, parsed.expect_revision.as_deref()]
         .into_iter()
@@ -1521,7 +1538,7 @@ pub fn prepare_ops(
         })
         .collect();
     let candidate = project.with_files(candidate_files);
-    let mut diagnostics = validate_project(&candidate, as_of);
+    let mut diagnostics = validate_project(&candidate);
     if strict {
         for diagnostic in &mut diagnostics {
             if diagnostic.severity == Severity::Warning {
@@ -1540,7 +1557,7 @@ pub fn prepare_ops(
     // subtree hash moved (and every node that still lacks a required `_ack`) is
     // reported for an explicit `ack`.
     let ack_index = AckIndex::build(&candidate);
-    let stale_acks = ack_index.stale();
+    let stale_acks = ack_index.stale_since(&AckIndex::build(&project));
     let ack_needed = ack_index.missing();
 
     let mut impact_ids: BTreeSet<String> = BTreeSet::new();

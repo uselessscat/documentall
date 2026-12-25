@@ -1,7 +1,7 @@
 selfdoc::user::web::action clear-filter {
   _nid: n_079a8ddd5e62179c78449e84b58c66c0
   _hash: h1_435a43eb0a56010705c9dfd7b0ad2cb2
-  _ack: h2_c6ccf235360746e1489f52203c894d59
+  _ack: h2_d4428049fb7fee1992e9a24d8f2a13a9
   description: ```
 Clears the text and all active facets from the filter bar to return to the full model set.
 ```

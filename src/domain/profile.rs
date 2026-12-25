@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::evidence::{is_strategy_name, StrategyConfig, StrategyKind};
+use crate::domain::evidence::{is_strategy_name, StrategyConfig, StrategyKind, Unlinked};
 use crate::domain::identity::RESERVED_TEST;
 use crate::domain::model::{
     line_col, Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value,
@@ -129,6 +129,13 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// Whether `@ID` in a text field is a mention: code has its own `@`, and
+    /// reserved fields point to other things.
+    pub fn has_mentions(&self, kind: &str, field: &str) -> bool {
+        let def = self.types.get(kind).and_then(|def| def.fields.get(field));
+        !field.starts_with('_') && def.and_then(|def| def.format.as_deref()) != Some("code")
+    }
+
     /// The profile without the standard-library definitions the project does
     /// not use. The library only saves writing common types: what nobody uses
     /// is not part of the project and no output shows it.
@@ -252,6 +259,8 @@ struct RawStrategy {
     command: Vec<String>,
     #[serde(default)]
     timeout: Option<u64>,
+    #[serde(default)]
+    unlinked: Option<String>,
 }
 
 /// Seconds that a program may take when its strategy does not say it.
@@ -288,6 +297,12 @@ fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String
     {
         return Err("kind lcov, and no other, needs a 'min' between 0 and 100".to_string());
     }
+    let unlinked = match (raw.unlinked.as_deref(), kind) {
+        (None, _) => Unlinked::default(),
+        (Some("warning"), StrategyKind::Code) => Unlinked::Warning,
+        (Some("error"), StrategyKind::Code) => Unlinked::Error,
+        _ => return Err("kind code, and no other, may have 'unlinked', which is \"warning\" or \"error\"".to_string()),
+    };
     Ok(StrategyConfig {
         kind,
         root,
@@ -295,6 +310,7 @@ fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String
         command: raw.command,
         timeout: raw.timeout.unwrap_or(DEFAULT_TIMEOUT),
         min: raw.min.unwrap_or_default(),
+        unlinked,
     })
 }
 
@@ -2283,9 +2299,7 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
                     rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
                     rule.field.as_deref().filter(|s| !s.trim().is_empty()),
                 ) {
-                    // `_test` is not a field of the profile.
                     if types.contains_key(source_type)
-                        && field != RESERVED_TEST
                         && !type_has_field(profile, source_type, field)
                     {
                         invalid_profile(
@@ -2319,8 +2333,13 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
                     rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
                     rule.field.as_deref().filter(|s| !s.trim().is_empty()),
                 ) {
-                    if types.contains_key(source_type)
-                        && !type_has_field(profile, source_type, field)
+                    // `_test` is not a field, but the type says whether it has it.
+                    let known = match types.get(source_type) {
+                        Some(def) if field == RESERVED_TEST => !def.tests.is_empty(),
+                        Some(def) => def.fields.contains_key(field),
+                        None => true,
+                    };
+                    if !known
                     {
                         invalid_profile(
                             &mut diagnostics,

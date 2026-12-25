@@ -48,7 +48,7 @@ export const changeWriter: ChangeWriter = {
     const common = { expect_revision: revision, dry_run: true };
     return change.type === "ops"
       ? write("api/ops", token, { ops: change.ops, ...common })
-      : write("api/ack", token, { targets: change.targets, ...common });
+      : write("api/ack", token, { targets: change.targets, as_text: change.as_text, ...common });
   },
   confirm(proposalId, token) {
     return write(`api/changes/${encodeURIComponent(proposalId)}/confirm`, token, {});

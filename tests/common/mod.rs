@@ -14,7 +14,6 @@ use serde_json::Value;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
-pub const AS_OF: &str = "2026-12-24";
 
 pub fn repo(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
@@ -115,7 +114,7 @@ pub fn dall_ok(root: &Path, args: &[&str]) -> String {
 }
 
 pub fn export(root: &Path) -> String {
-    dall_ok(root, &["export", "--jsonl", "--as-of", AS_OF])
+    dall_ok(root, &["export", "--jsonl"])
 }
 
 pub fn records(jsonl: &str) -> Vec<Value> {

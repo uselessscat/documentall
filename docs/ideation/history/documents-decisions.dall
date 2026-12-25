@@ -1,6 +1,7 @@
 selfdoc::ideation::history documents-decisions {
   _nid: n_ed13eaadea56abfa54ad568bf9575f71
   _hash: h1_500805e20f9a9d9c45b29d468edcbc4f
+  _ack: h2_f9e480e9f92cc5b5ec1ead7590598b39
   context: ```
 The lesson is an immutable log with explicit state and supersession, queryable by context, and a separation between what is derived or executed and what is written by hand. Runbooks only live if they are rehearsed or derived from IaC; code captures the how, not the why.
 ```

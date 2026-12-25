@@ -1,7 +1,7 @@
 selfdoc::ideation::tool pkl {
   _nid: n_b0364ed0d0b5bc3aa925fe92375950b1
   _hash: h1_2782d075c4c11c58ad1ce029c39a4db0
-  _ack: h2_1e9634ea1ca9dfed6a16cc6d91b3dcbb
+  _ack: h2_b9d52ea73992586e5517d41c1a4ecafd
   adopt: ```
 ## What to steal
 - **Classes + constraints with quality errors**: each violation shows the expression, the value, and the file/line stack. It is the diagnostic standard that documentall should aspire to.

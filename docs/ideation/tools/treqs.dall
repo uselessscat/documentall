@@ -1,7 +1,7 @@
 selfdoc::ideation::tool treqs {
   _nid: n_ab140854cd4f267361d2106851296a8d
   _hash: h1_2478e909beba0cfd15acf471c8d88654
-  _ack: h2_d2bc41cfc03e8de1b3504a740470cb38
+  _ack: h2_fc854fdde7cab8766a107542374e09dc
   adopt: ```
 ## What to steal
 - **TTIM (`ttim.yaml`)**: model of allowed types and links as versioned data in the repo, separate from the checker. It is the direct predecessor of documentall's schema (`specs.toml` + `types/`).

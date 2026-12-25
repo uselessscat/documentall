@@ -1,7 +1,7 @@
 selfdoc::user::web::element change-dialog {
   _nid: n_df5523442ec407f6ea0b82f876d95ebd
   _hash: h1_07e54231480541de4dd8a519ce6df64a
-  _ack: h2_6a46536dfa165df446f8724c0c1085a9
+  _ack: h2_5991b866faa55c1bfc9e48e34db45e00
   _test: "viewer/tests/e2e/edit.spec.ts::shows domain errors and writes nothing"
   description: ```
 Modal dialog that shows the change title, the canonical diff with added and removed lines, the nodes that will require acknowledgement, the dependency impact, the diagnostics, and the result of the write attempt.

@@ -20,10 +20,9 @@ dall --version
 - **Structured documents:** every document is a typed node with fields, children, and validated references.
 - **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and coverage rules without a separate schema language; several definitions may share one `.dall` file.
 - **Explicit identity and hashes:** every document node carries `_nid` (128-bit random identity) and `_hash` (128-bit local semantic hash).
-- **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and outgoing references; `_ack` records the hash a reader accepted, with no lockfile.
+- **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and what the node refers to or mentions, one hop away; `_ack` records the hash a reader accepted, with no lockfile.
 - **Tests tied to documents:** the reserved word `_test` points to the tests, results, coverage, linters or files that support a document. A test without a document is a finding, and changing a test makes its document stale. No markers in the code.
-- **Typed internal references:** `@ID` links are validated on every load, query, and edit.
-- **Traceable external sources:** snapshots, digests, and validity dates are checked locally.
+- **Typed internal references:** `@ID` links are validated on every load, query, and edit, and renaming a node updates its mentions in prose. An `@` that is not a node is reported until someone accepts it as text (`ack --as-text`); in `code`, `@` means nothing.
 - **Canonical format and semantic edits:** a single canonical serializer (`fmt`) and ID-based operations (`apply`).
 - **Agent-friendly CLI:** deterministic output and a uniform `--json` envelope.
 
@@ -67,6 +66,7 @@ To tie documents to their evidence, declare strategies in `documentall.toml`:
 kind = "code"        # also: file, url, command, junit, lcov
 root = ".."
 paths = ["src", "tests"]
+unlinked = "error"   # a test without a document fails the check; default "warning"
 
 [tests.lint]
 kind = "command"     # any program: exit code 0 accepts the target
@@ -89,7 +89,7 @@ requirement R-1 {
 }
 ```
 
-`dall check` then reports every test that no document links; with `--strict` in CI, a new test needs its document. Rust and JavaScript or TypeScript tests are recognized. Programs only run with `dall check --run`.
+`dall check` then reports every test that no document links, and fails with `unlinked = "error"` or `--strict`: a new test needs its document. Rust and JavaScript or TypeScript tests are recognized. Programs only run with `dall check --run`.
 
 ## Core commands
 
@@ -97,11 +97,10 @@ requirement R-1 {
 |---|---|
 | `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, coverage, and `_test`; `--run` also executes the programs of the project that check it. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
-| `dall refs <ID>` | Outgoing and incoming typed references, inverses, mentions, and linked sources. |
+| `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
 | `dall impact <ID>` | Find dependents of a node. |
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
 | `dall trace --gaps` | Report coverage gaps required by the profile. |
-| `dall sources` | Report derived status of external sources. |
 | `dall schema --json` | Inspect the effective profile, without the standard types that nothing uses. |
 | `dall fmt --check\|--write` | Check or rewrite canonical `.dall` files. |
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
@@ -109,7 +108,7 @@ requirement R-1 {
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
 | `dall export --jsonl\|--html [DIR]` | Export the versioned read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 
-Global flags: `--root DIR`, `--json`, `--strict`, and `--as-of YYYY-MM-DD`.
+Global flags: `--root DIR`, `--json`, and `--strict`.
 
 Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error.
 
@@ -125,7 +124,7 @@ The viewer lives in `viewer/` and its build is committed, so building or install
 
 ## Status
 
-Tier 0 implementation plus language/profile v2 and inline anti-rot (`h2_`/`_ack`) are implemented, as well as the versioned export and the local viewer/editor. Diagrams are queryable model nodes; rendering, MCP, and SQLite are planned for later tiers.
+The language, the inline anti-rot (`h2_`/`_ack`), the evidence of `_test`, the versioned export and the local viewer/editor are implemented. What may come next is in [`docs/ideation/ideas/`](https://github.com/uselessscat/documentall/tree/main/docs/ideation/ideas), as ideas with status `proposed`.
 
 ## License
 

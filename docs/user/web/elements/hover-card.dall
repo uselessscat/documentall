@@ -1,7 +1,7 @@
 selfdoc::user::web::element hover-card {
   _nid: n_7cac871a5c929ecbaf8bf670c9542c52
   _hash: h1_d2c4cf7d687cb4ac8a82cf5906977b79
-  _ack: h2_1b40184bdd3a5b128dceaddf09e6440b
+  _ack: h2_e5ddc58e4f08f4cadd0fcff47cf9ecac
   description: ```
 Compact tooltip that anticipates the name, type, detail, and badges of a referenced element before opening it. It is placed next to the element and avoids leaving the window.
 ```

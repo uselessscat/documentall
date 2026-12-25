@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
   _hash: h1_d3e3568cd9bd4b49b7cb372f3b554195
-  _ack: h2_27e3247647b6d61ce45401c660309e28
+  _ack: h2_05863b3e41b7f5a72046931ef7d384a5
   category: functional
   derives_from: @typed-documentation
   description: ```
@@ -15,19 +15,19 @@ The project profile is declared with `_type`, `_field`, and `_coverage` nodes wr
 
   selfdoc::requirements::ac lang-profile-1 {
     _nid: n_6db8abf96bfb7732d978d655d275f8d5
-    _hash: h1_6b781255c662945007d688fd97c8d7bd
+    _hash: h1_f9913f12b57dc8d8c432df9c399ae87c
     _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
     _test: "tests/project/validation.rs::load_project_missing_profile_and_empty_project"
     _test: "tests/project/validation.rs::missing_or_broken_profile_is_diagnosed"
     description: ```
 `documentall.toml` requires a non-empty `name` and accepts a positive integer `ack_limit`, a `start` document and `[tests.<name>]` tables; unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-2 {
     _nid: n_b9ed851c0a56226d9e2007bef3819f07
-    _hash: h1_82ea3dc9d78c623b0e3608ab511f660d
+    _hash: h1_42b5f26d7afe1cd9cdc2714e214bda0e
     _test: "tests/language/types.rs::definitions_are_discovered_without_a_reserved_folder"
     _test: "tests/language/types.rs::reserved_profile_kinds_inside_documents_are_rejected"
     _test: "tests/project/validation.rs::accepts_several_types_and_coverage_in_one_definition_file"
@@ -35,34 +35,34 @@ The project profile is declared with `_type`, `_field`, and `_coverage` nodes wr
     description: ```
 A file does not mix profile definitions with document nodes and does not require a reserved folder to locate types or coverage.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-3 {
     _nid: n_6599bf43ba9b7188d414cd74380eb9a0
-    _hash: h1_16776ac7de3723812d90097dd3d7921d
+    _hash: h1_6badb5f21f1c148000d3429d3768ce98
     _test: "tests/project/validation.rs::parses_custom_dall_profile_without_stdlib"
     _test: "tests/project/validation.rs::profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes"
     description: ```
 Types declare `label`, repeatable `child:` and `_test:`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-4 {
     _nid: n_16d8441b4dabf7f74e7bd29c42e9de14
-    _hash: h1_57acce444d72610f7e3c14b11d443ddb
+    _hash: h1_633d5257c9eb92318110f2885bee13f2
     _test: "tests/project/invalid.rs::schema_negative_fixture_reports_each_schema_error"
     _test: "tests/project/validation.rs::validates_value_kinds_and_ranges"
     description: ```
 The available field types include string, prose, scalar, enum, date, number, bool, asset, ref, and external, and each value is validated against the declared type.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-5 {
     _nid: n_f4ddf437dfedcd19cfaf566a27342f56
-    _hash: h1_208b6d7fafd2464f8bb67fa2cbca00df
+    _hash: h1_5ac40de0003c7e3123735ef5079b7f2e
     _test: "tests/project/invalid.rs::prose_format_defaults_to_markdown_and_reaches_composed_types"
     _test: "tests/project/invalid.rs::prose_format_rejects_unknown_repeated_and_misplaced_values"
     _test: "viewer/tests/unit/presentation/formats.test.ts::registry > reads Markdown by default and shows unknown formats as text"
@@ -70,16 +70,16 @@ The available field types include string, prose, scalar, enum, date, number, boo
     description: ```
 A prose field can declare `format` with a registered format (`markdown` by default, `text`, or `code`); an unknown or repeated format, or one on another field type, fails with the profile error. The format does not alter stored text or hashes: each output associates it with its own presentation strategy.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-6 {
     _nid: n_1ba8e0f9eb838b8d61c00019481bc6d4
-    _hash: h1_656fc83549972ba79668f13bd2cf9ebc
+    _hash: h1_d55449f4f68872e4395d0e494d4ebbb5
     _test: "tests/cli/commands.rs::start_document_is_validated_and_exposed_in_schema_and_export"
     description: ```
 `start` in `documentall.toml` names the document where reading begins; `schema` and the export expose it. An ID that does not exist fails with E-PROFILE-INVALID.
 ```
-    status: approved
+    status: implemented
   }
 }

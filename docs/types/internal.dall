@@ -114,3 +114,26 @@ _type selfdoc::internal::parser {
     kind: prose
   }
 }
+
+_type selfdoc::internal::quality {
+  _test: rust-tests
+  _test: rust-coverage
+  _test: viewer-unit
+  _test: viewer-e2e
+  _test: viewer-coverage
+  label: "Quality gate"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field description {
+    kind: prose
+    required: true
+  }
+
+  _field commands {
+    kind: prose
+  }
+}

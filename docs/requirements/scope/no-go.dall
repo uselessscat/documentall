@@ -1,34 +1,37 @@
 selfdoc::requirements::requirement scope-nogo {
   _nid: n_4bd65d594b4a61b1333d0dee00617b1c
-  _hash: h1_be679693ff71d5129221af38afbc9f97
-  _ack: h2_1c9ce01e26637e40a85c73a5ed67531c
+  _hash: h1_b88f80719ed5160a1d4a68ff2e8163cc
+  _ack: h2_29adab8c699fd882f8ff05b965419834
   category: constraint
   derives_from: @local-binary
   derives_from: @derived-viewer
   description: ```
-Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins inside the engine (@val-tests only asks external programs for an exit code, on request), embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore in Tier 0, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
+Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins inside the engine (@val-tests only asks external programs for an exit code, on request), embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
 ```
   priority: must
-  relates: @scope-tiers as relates_to
   status: approved
   title: "Core no-go exclusions"
   verification: inspection
 
   selfdoc::requirements::ac scope-nogo-1 {
     _nid: n_5e485bc6ed815a01ab3212a9708630f0
-    _hash: h1_705c2c4470ef2b0aaadf8927a35c180e
+    _hash: h1_ef3bcd02ac86a9d0b7c07dc967355e98
+    _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
+    _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
     description: ```
-The core does not incorporate a programmable document language, plugins, embedded queries or templates, comments, parser recovery, diagram renderer, semantic merge, CRDT, embeddings, PKI or Sigstore in Tier 0, TOML profiles, or a graph lockfile.
+The core does not incorporate a programmable document language, plugins, embedded queries or templates, comments, parser recovery, diagram renderer, semantic merge, CRDT, embeddings, PKI or Sigstore, TOML profiles, or a graph lockfile.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac scope-nogo-2 {
     _nid: n_dd8b44fcc483f31064b1a6819f600ce1
-    _hash: h1_4276ad4b8bc05a440fed7d6a7bae56f7
+    _hash: h1_206b2e1b0ccbe9b13353ae790340dbc5
+    _test: "tests/cli/view_server.rs::read_only_server_has_no_write_routes"
+    _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
     description: ```
 The UI and viewer remain an optional derived consumer that edits only through semantic operations, never a source of truth or center of the flow; exchange standards are adopted only with a real consumer and diagrams are queried as a model without being rendered in the core.
 ```
-    status: approved
+    status: implemented
   }
 }

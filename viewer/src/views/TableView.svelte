@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowDown, ArrowUp, X } from "@lucide/svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
   import { applyFilters, filtersFromParams } from "../lib/search/filters";
@@ -36,7 +37,8 @@
     "type",
     "file",
     "ack",
-    ...["source status", "needs attention"].filter((column) => matches.some((node) => cell(node, column) !== "")),
+    "_test",
+    ...["needs attention"].filter((column) => matches.some((node) => cell(node, column) !== "")),
   ]);
 
   const opened = $derived(model.world.elements.get(app.navigator.route.params.get("open") ?? ""));
@@ -58,7 +60,11 @@
     if (column === "id") return node.id;
     if (column === "type") return kindLabel(model.profile, node.kind);
     if (column === "ack") return node.ack_status;
-    if (column === "source status") return node.source_status ?? "";
+    if (column === "_test") {
+      return (node.tests ?? [])
+        .map((test) => `${test.target} (${test.strategy}: ${test.status})`)
+        .join(", ");
+    }
     if (column === "needs attention") return (model.attention.byNode.get(node.id) ?? []).join(", ");
     if (column === "file") return node.file;
     return "";
@@ -89,7 +95,7 @@
 {#snippet controls()}
   {#if opened}
     <a class="small" href={nodeHref(opened.id)}>Open in Explore</a>
-    <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}>×</button>
+    <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}><X size={14} aria-hidden="true" /></button>
   {/if}
 {/snippet}
 
@@ -105,7 +111,10 @@
               {#each columns as column (column)}
                 <th aria-sort={sortKey !== column ? "none" : descending ? "descending" : "ascending"}>
                   <button class="quiet" onclick={() => sortBy(column)}>
-                    {column}{sortKey === column ? (descending ? " ↓" : " ↑") : ""}
+                    {column}
+                    {#if sortKey === column}
+                      {#if descending}<ArrowDown size={13} aria-hidden="true" />{:else}<ArrowUp size={13} aria-hidden="true" />{/if}
+                    {/if}
                   </button>
                 </th>
               {/each}
@@ -123,6 +132,8 @@
                     <td><KindTag kind={item.kind} /></td>
                   {:else if column === "file"}
                     <td class="path">{item.file}</td>
+                  {:else if column === "_test"}
+                    <td>{cell(item, column)}</td>
                   {:else}
                     <td>{cell(item, column).replaceAll("_", " ")}</td>
                   {/if}

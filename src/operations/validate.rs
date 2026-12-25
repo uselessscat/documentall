@@ -1,33 +1,25 @@
 //! Project loading and model validation.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 use crate::adapters::clock::validate_date_literal;
-use crate::adapters::workspace::{asset_exists_under_root, read_under_root, resolve_under_root};
-use crate::domain::evidence::{parse_link, EvidenceStatus, StrategyKind};
+use crate::adapters::workspace::{asset_exists_under_root};
+use crate::domain::evidence::{parse_link, EvidenceStatus, StrategyKind, Unlinked};
 use crate::domain::identity::{
     is_reserved_field, is_valid_flag, is_valid_hash, is_valid_nid, is_valid_subtree_hash,
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
     RESERVED_NID, RESERVED_TEST,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
-use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType, STD_SOURCE_TYPE};
+use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType};
 use crate::operations::ack::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
+
+use crate::operations::query::field_mentions;
 
 pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SourceStatus {
-    Current,
-    Expired,
-    NoSnapshot,
-    DigestChanged,
-    Pending,
-}
+const W_TEST_UNLINKED: &str = "W-TEST-UNLINKED";
 
 fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
     diagnostics.sort_by(|a, b| {
@@ -120,112 +112,6 @@ fn valid_external(raw: &str) -> bool {
     }
 }
 
-fn field_text(node: &Node, key: &str) -> Option<String> {
-    let field = node.fields.iter().find(|field| field.key == key)?;
-    match &field.value {
-        Value::String { value } | Value::Bare { value } => {
-            let trimmed = value.trim();
-            if trimmed.is_empty() {
-                None
-            } else {
-                Some(value.clone())
-            }
-        }
-        _ => None,
-    }
-}
-
-fn get_field<'a>(node: &'a Node, key: &str) -> Option<&'a Field> {
-    node.fields.iter().find(|field| field.key == key)
-}
-
-struct SourceAnalysis {
-    status: SourceStatus,
-    expired: bool,
-    mismatch: bool,
-    snapshot_exists: bool,
-    snapshot_invalid: bool,
-    missing: Vec<&'static str>,
-    snapshot_field: bool,
-}
-
-fn digest_matches(digest: &str, computed_hex: &str) -> bool {
-    let digest = digest.trim();
-    let expected = match digest.split_once(':') {
-        Some((alg, rest)) if alg.eq_ignore_ascii_case("sha256") => rest.trim(),
-        Some(_) => return false,
-        None => digest,
-    };
-    !expected.is_empty() && expected.eq_ignore_ascii_case(computed_hex)
-}
-
-fn analyze_source(project: &LoadedProject, node: &Node, as_of: Option<&str>) -> SourceAnalysis {
-    let snapshot_raw = field_text(node, "snapshot");
-    let snapshot_path = snapshot_raw
-        .as_deref()
-        .and_then(|raw| resolve_under_root(&project.root_dir, raw));
-    let snapshot_exists = snapshot_path.is_some();
-    let snapshot_field = node.fields.iter().any(|field| field.key == "snapshot");
-    let snapshot_invalid = snapshot_field && !snapshot_exists;
-
-    let expired = match (field_text(node, "valid_until"), as_of) {
-        (Some(valid_until), Some(as_of)) if validate_date_literal(&valid_until) => {
-            valid_until.as_str() < as_of
-        }
-        _ => false,
-    };
-
-    let digest_raw = field_text(node, "digest");
-    let mut mismatch = false;
-    if let (Some(digest), Some(raw)) = (&digest_raw, snapshot_raw.as_deref()) {
-        if let Some(bytes) = read_under_root(&project.root_dir, raw) {
-            let computed = hex::encode(Sha256::digest(&bytes));
-            mismatch = !digest_matches(digest, &computed);
-        }
-    }
-
-    let mut missing = Vec::new();
-    if field_text(node, "version").is_none() {
-        missing.push("version");
-    }
-    if field_text(node, "checked_at").is_none() {
-        missing.push("checked_at");
-    }
-    if digest_raw.is_none() {
-        missing.push("digest");
-    }
-
-    let status = if expired {
-        SourceStatus::Expired
-    } else if mismatch {
-        SourceStatus::DigestChanged
-    } else if !snapshot_exists {
-        SourceStatus::NoSnapshot
-    } else if !missing.is_empty() {
-        SourceStatus::Pending
-    } else {
-        SourceStatus::Current
-    };
-
-    SourceAnalysis {
-        status,
-        expired,
-        mismatch,
-        snapshot_exists,
-        snapshot_invalid,
-        missing,
-        snapshot_field,
-    }
-}
-
-/// Derived status of an external `source` node.
-pub fn source_status(project: &LoadedProject, node: &Node, as_of: Option<&str>) -> SourceStatus {
-    if node.kind != STD_SOURCE_TYPE {
-        return SourceStatus::Pending;
-    }
-    analyze_source(project, node, as_of).status
-}
-
 fn value_matches(value: &Value, expected: &str) -> bool {
     match value {
         Value::String { value } | Value::Bare { value } | Value::Prose { value } => {
@@ -254,7 +140,7 @@ fn when_matches(node: &Node, rule: &CoverageRule) -> bool {
     }
 }
 
-fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Vec<Diagnostic> {
+fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let file_texts: HashMap<String, &str> = project
         .files
@@ -302,7 +188,8 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
 
     let mut seen_nids: HashMap<String, String> = HashMap::new();
 
-    scan_unresolved_mentions(&nodes, &first_by_id, &file_texts, &mut diagnostics);
+    let acks = AckIndex::build(project);
+    scan_unresolved_mentions(project, &nodes, &acks, &file_texts, &mut diagnostics);
 
     for node in &nodes {
         // Explicit identity and local semantic hash are checked before schema lookup.
@@ -421,120 +308,12 @@ fn validate_project_internal(project: &LoadedProject, as_of: Option<&str>) -> Ve
     collect_cycles(project, &first_by_id, &file_texts, &mut diagnostics);
 
     // Anti-rot acknowledgements (`_ack`) against the derived subtree hashes.
-    check_acknowledgements(project, &file_texts, &mut diagnostics);
+    check_acknowledgements(&acks, &file_texts, &mut diagnostics);
 
     // Coverage rules from the profile.
     let mut gaps = Vec::new();
     check_coverage(project, &nodes, &first_by_id, &file_texts, &mut gaps);
     diagnostics.extend(gaps.into_iter().map(|gap| gap.diagnostic));
-
-    // External source status and diagnostics.
-    for node in &nodes {
-        if node.kind != STD_SOURCE_TYPE {
-            continue;
-        }
-        let analysis = analyze_source(project, node, as_of);
-        if analysis.expired {
-            let span = get_field(node, "valid_until")
-                .map(|field| field.span)
-                .unwrap_or_else(|| node_span(node));
-            diagnostics.push(
-                make_diag(
-                    &file_texts,
-                    &node.file,
-                    span,
-                    "E-SOURCE-EXPIRED",
-                    Severity::Error,
-                    format!("Source '{}' is expired as of as_of", node.id),
-                )
-                .on_node(node.id.clone())
-                .on_field("valid_until"),
-            );
-        }
-        if analysis.mismatch {
-            let span = get_field(node, "digest")
-                .map(|field| field.span)
-                .unwrap_or_else(|| node_span(node));
-            diagnostics.push(
-                make_diag(
-                    &file_texts,
-                    &node.file,
-                    span,
-                    "E-SOURCE-DIGEST-MISMATCH",
-                    Severity::Error,
-                    format!("Source '{}' digest does not match the snapshot", node.id),
-                )
-                .on_node(node.id.clone())
-                .on_field("digest"),
-            );
-        }
-        if analysis.snapshot_invalid {
-            let already_reported = diagnostics.iter().any(|d| {
-                d.code == "E-ASSET"
-                    && d.node.as_deref() == Some(node.id.as_str())
-                    && d.field.as_deref() == Some("snapshot")
-            });
-            if !already_reported {
-                let span = get_field(node, "snapshot")
-                    .map(value_span)
-                    .unwrap_or_else(|| node_span(node));
-                diagnostics.push(
-                    make_diag(
-                        &file_texts,
-                        &node.file,
-                        span,
-                        "E-ASSET",
-                        Severity::Error,
-                        format!(
-                            "Source '{}' snapshot is not a valid existing path within the project",
-                            node.id
-                        ),
-                    )
-                    .on_node(node.id.clone())
-                    .on_field("snapshot"),
-                );
-            }
-        }
-        if !analysis.snapshot_exists {
-            let msg = if analysis.snapshot_field {
-                format!("Source '{}' has no snapshot available", node.id)
-            } else {
-                format!("Source '{}' does not declare a snapshot", node.id)
-            };
-            let span = get_field(node, "snapshot")
-                .map(|field| field.span)
-                .unwrap_or_else(|| node_span(node));
-            diagnostics.push(
-                make_diag(
-                    &file_texts,
-                    &node.file,
-                    span,
-                    "W-SOURCE-NO-SNAPSHOT",
-                    Severity::Warning,
-                    msg,
-                )
-                .on_node(node.id.clone())
-                .on_field("snapshot"),
-            );
-        }
-        if analysis.status == SourceStatus::Pending {
-            diagnostics.push(
-                make_diag(
-                    &file_texts,
-                    &node.file,
-                    node_span(node),
-                    "W-SOURCE-PENDING",
-                    Severity::Warning,
-                    format!(
-                        "Source '{}' is pending verification (missing {})",
-                        node.id,
-                        analysis.missing.join(", ")
-                    ),
-                )
-                .on_node(node.id.clone()),
-            );
-        }
-    }
 
     check_tests(project, &nodes, &file_texts, &mut diagnostics);
 
@@ -633,7 +412,26 @@ fn check_tests(
             let message = format!(
                 "No document links the test '{id}': read the one that describes this behavior, or create it, and add it to its _test (strategy {name})"
             );
-            diagnostics.push(warning("W-TEST-UNLINKED", message, &case.file).at_line_col(case.line, 1));
+            diagnostics.push(
+                warning(W_TEST_UNLINKED, message, &case.file)
+                    .at_line_col(case.line, 1)
+                    .on_field(format!("tests.{name}")),
+            );
+        }
+    }
+}
+
+/// Turn into errors the tests without a document of the strategies that ask
+/// for it with `unlinked = "error"`. Only `dall check` does it: as an error
+/// everywhere, a new test would prevent the very edit that links it.
+pub fn enforce_linked_tests(project: &LoadedProject, diagnostics: &mut [Diagnostic]) {
+    for diagnostic in diagnostics.iter_mut().filter(|found| found.code == W_TEST_UNLINKED) {
+        let strategy = diagnostic.field.as_deref().and_then(|field| field.strip_prefix("tests."));
+        if strategy
+            .and_then(|name| project.tests.get(name))
+            .is_some_and(|found| found.config.unlinked == Unlinked::Error)
+        {
+            diagnostic.severity = Severity::Error;
         }
     }
 }
@@ -918,11 +716,10 @@ fn validate_node_identity(
 /// Missing acknowledgements are `W-ACK-MISSING` and outdated ones `W-REF-STALE`
 /// (both warnings by default; `--strict` promotes them to errors).
 fn check_acknowledgements(
-    project: &LoadedProject,
+    index: &AckIndex,
     file_texts: &HashMap<String, &str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let index = AckIndex::build(project);
     for entry in index.entries() {
         // A malformed `_ack` is already an `E-ACK-INVALID` error; do not add a
         // staleness warning on top of it.
@@ -947,11 +744,25 @@ fn check_acknowledgements(
                 .collect();
             format!("incoming references: {}", listed.join(", "))
         };
+        // Once a target is acknowledged, only its hash remembers that it changed.
+        let ids = |changed: bool| -> Vec<&str> {
+            let all = entry.points_to.keys().map(String::as_str);
+            all.filter(|id| !changed || index.entry(id).is_some_and(|target| target.status != AckStatus::Ok))
+                .collect()
+        };
+        let (pending, all) = (ids(true), ids(false));
+        let cause = if !pending.is_empty() {
+            format!("; it points to {}, also pending", list_ids(&pending))
+        } else if !all.is_empty() {
+            format!("; it, or something that it points to, changed: {}", list_ids(&all))
+        } else {
+            String::new()
+        };
         match entry.status {
             AckStatus::Ok => {}
             AckStatus::Missing => {
                 let reason = match (entry.children, entry.incoming.len()) {
-                    (0, 0) => "it links tests".to_string(),
+                    (0, 0) => "it has a reference, a mention or a _test".to_string(),
                     (0, count) => format!("it is the target of {count} incoming reference(s)"),
                     (children, 0) => format!("it has {children} child(ren)"),
                     (children, count) => {
@@ -986,7 +797,7 @@ fn check_acknowledgements(
                         W_REF_STALE,
                         Severity::Warning,
                         format!(
-                            "Node '{}' acknowledgement is stale: '_ack' is '{}' but the current subtree hash is '{}'; affected {affected}; {}",
+                            "Node '{}' acknowledgement is stale: '_ack' is '{}' but the current subtree hash is '{}'{cause}; affected {affected}; {}",
                             entry.id,
                             entry.ack.clone().unwrap_or_default(),
                             entry.subtree_hash,
@@ -1001,53 +812,27 @@ fn check_acknowledgements(
     }
 }
 
-fn extract_mentions(text: &str) -> Vec<&str> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] != b'@' {
-            i += 1;
-            continue;
-        }
-        let start = i + 1;
-        let mut end = start;
-        while end < bytes.len()
-            && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'.' | b'-'))
-        {
-            end += 1;
-        }
-        let mut trimmed = end;
-        while trimmed > start && matches!(bytes[trimmed - 1], b'.' | b',' | b';' | b':') {
-            trimmed -= 1;
-        }
-        if trimmed > start {
-            out.push(&text[start..trimmed]);
-        }
-        i = end.max(i + 1);
+fn list_ids(ids: &[&str]) -> String {
+    const SHOWN: usize = 5;
+    let shown: Vec<String> = ids.iter().take(SHOWN).map(|id| format!("@{id}")).collect();
+    match ids.len().saturating_sub(SHOWN) {
+        0 => shown.join(", "),
+        more => format!("{} and {more} more", shown.join(", ")),
     }
-    out
 }
 
+/// Mentions without a node that no acknowledgement has accepted as text.
 fn scan_unresolved_mentions(
+    project: &LoadedProject,
     nodes: &[&Node],
-    first_by_id: &HashMap<&str, &Node>,
+    index: &AckIndex,
     file_texts: &HashMap<String, &str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let mut seen: HashSet<(String, String, String)> = HashSet::new();
-    for node in nodes {
-        for field in &node.fields {
-            let text = match &field.value {
-                Value::String { value } | Value::Prose { value } => value.as_str(),
-                _ => continue,
-            };
-            for target in extract_mentions(text) {
-                if first_by_id.contains_key(target) {
-                    continue;
-                }
-                let key = (node.id.clone(), field.key.clone(), target.to_string());
-                if !seen.insert(key) {
+    for (node, entry) in nodes.iter().zip(index.entries()) {
+        for target in &entry.unresolved {
+            for field in &node.fields {
+                if !field_mentions(project, node, field).contains(&target.as_str()) {
                     continue;
                 }
                 diagnostics.push(
@@ -1057,7 +842,7 @@ fn scan_unresolved_mentions(
                         value_span(field),
                         "W-MENTION-UNRESOLVED",
                         Severity::Warning,
-                        format!("Unresolved @{} mention in field '{}'", target, field.key),
+                        format!("Unresolved @{target} mention in field '{}': correct it, write it as `code`, or acknowledge it with --as-text @{target}", field.key),
                     )
                     .on_node(node.id.clone())
                     .on_field(field.key.clone()),
@@ -1067,8 +852,8 @@ fn scan_unresolved_mentions(
     }
 }
 
-pub fn validate_project(project: &LoadedProject, as_of: Option<&str>) -> Vec<Diagnostic> {
-    validate_project_internal(project, as_of)
+pub fn validate_project(project: &LoadedProject) -> Vec<Diagnostic> {
+    validate_project_internal(project)
 }
 
 fn validate_field_value(

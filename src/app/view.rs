@@ -32,7 +32,7 @@ use super::ack::{self, AckRequest};
 use super::edit::prepare_text;
 use super::export::load_bundle;
 use super::proposals::{Prepared, Proposals, State};
-use super::{prepare_as_of, prepare_root, ExitClass, Outcome};
+use super::{prepare_root, ExitClass, Outcome};
 
 /// Maximum number of operations or acknowledgements per request.
 const MAX_BATCH: usize = 500;
@@ -41,7 +41,6 @@ const MAX_BATCH: usize = 500;
 pub struct ViewRequest {
     pub port: u16,
     pub edit: bool,
-    pub as_of: Option<String>,
 }
 
 /// Address of a server that is ready to accept requests.
@@ -69,9 +68,6 @@ pub fn view(
     if !root.join(CONFIG_FILE).is_file() {
         return Outcome::io(format!("{CONFIG_FILE} not found in {}", root.display()));
     }
-    if let Err(outcome) = prepare_as_of(request.as_of.as_deref()) {
-        return outcome;
-    }
     let token = if request.edit {
         let mut bytes = [0u8; 32];
         if let Err(err) = getrandom::fill(&mut bytes) {
@@ -97,7 +93,6 @@ pub fn view(
     });
     let session = Session {
         root,
-        as_of: request.as_of.clone(),
         token,
         proposals: RefCell::default(),
     };
@@ -108,7 +103,6 @@ pub fn view(
 
 struct Session {
     root: PathBuf,
-    as_of: Option<String>,
     /// Present only in edit mode; without it no mutating route exists.
     token: Option<String>,
     /// Requests are handled one at a time, so this is never borrowed twice.
@@ -132,6 +126,8 @@ struct OpsBody {
 #[serde(deny_unknown_fields)]
 struct AckBody {
     targets: Vec<AckTarget>,
+    #[serde(default)]
+    as_text: Vec<String>,
     expect_revision: String,
     #[serde(default)]
     dry_run: bool,
@@ -227,11 +223,7 @@ impl Session {
     }
 
     fn export(&self) -> HttpResponse {
-        let as_of = match prepare_as_of(self.as_of.as_deref()) {
-            Ok(as_of) => as_of,
-            Err(outcome) => return outcome_response(outcome),
-        };
-        match load_bundle(&self.root, &as_of) {
+        match load_bundle(&self.root) {
             Ok(bundle) => HttpResponse::new(200, "application/x-ndjson", bundle.jsonl)
                 .with_header("X-Dall-Revision", bundle.context.revision),
             Err(outcome) => outcome_response(outcome),
@@ -260,7 +252,7 @@ impl Session {
         let Some(path) = http::percent_decode(raw) else {
             return not_found();
         };
-        let Ok(project) = workspace::load_project(&self.root, None) else {
+        let Ok(project) = workspace::load_project(&self.root) else {
             return not_found();
         };
         if !declared_assets(&project).contains(&path) {
@@ -372,7 +364,7 @@ impl Session {
     }
 
     fn current_revision(&self) -> Option<String> {
-        workspace::load_project(&self.root, None)
+        workspace::load_project(&self.root)
             .ok()
             .map(|project| project_revision(&project))
     }
@@ -385,12 +377,8 @@ impl Session {
                 format!("expected between 1 and {MAX_BATCH} operations"),
             );
         }
-        let as_of = match prepare_as_of(self.as_of.as_deref()) {
-            Ok(as_of) => as_of,
-            Err(outcome) => return outcome_response(outcome),
-        };
         let ops = json!({ "ops": body.ops }).to_string();
-        match prepare_text(&self.root, &ops, Some(&body.expect_revision), &as_of, false) {
+        match prepare_text(&self.root, &ops, Some(&body.expect_revision), false) {
             Ok(prepared) => self.finish(prepared, body.dry_run),
             Err(outcome) => outcome_response(outcome),
         }
@@ -411,6 +399,7 @@ impl Session {
                 .map(|target| format!("{}={}", target.id, target.at))
                 .collect(),
             at: None,
+            as_text: body.as_text,
             limit: None,
             dry_run: body.dry_run,
         };

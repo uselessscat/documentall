@@ -9,7 +9,7 @@ use crate::adapters::{fs_store, viewer_assets, workspace};
 use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl};
 
 use super::read::{load_for_read, ReadContext};
-use super::{prepare_as_of, prepare_root, Outcome};
+use super::{prepare_root, Outcome};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExportFormat {
@@ -28,29 +28,25 @@ pub(super) struct ExportBundle {
 }
 
 /// Load, validate (with the read policy) and serialize the export.
-pub(super) fn load_bundle(root: &Path, as_of: &str) -> Result<ExportBundle, Outcome> {
-    let context = load_for_read(root, as_of)?;
-    let jsonl = to_jsonl(&build_export(&context.project, as_of))
+pub(super) fn load_bundle(root: &Path) -> Result<ExportBundle, Outcome> {
+    let context = load_for_read(root)?;
+    let jsonl = to_jsonl(&build_export(&context.project))
         .map_err(|err| Outcome::io(format!("Could not serialize export: {err}")))?;
     Ok(ExportBundle { context, jsonl })
 }
 
-pub fn export(base_root: &Path, format: &ExportFormat, raw_as_of: Option<&str>) -> Outcome {
+pub fn export(base_root: &Path, format: &ExportFormat) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let as_of = match prepare_as_of(raw_as_of) {
-        Ok(value) => value,
-        Err(outcome) => return outcome,
-    };
-    let bundle = match load_bundle(&root, &as_of) {
+    let bundle = match load_bundle(&root) {
         Ok(bundle) => bundle,
         Err(outcome) => return outcome,
     };
     let data = match format {
         ExportFormat::Records => {
-            serde_json::to_value(build_export(&bundle.context.project, &as_of))
+            serde_json::to_value(build_export(&bundle.context.project))
                 .map(|records| json!({ "records": records }))
                 .map_err(|err| format!("Could not serialize export: {err}"))
         }

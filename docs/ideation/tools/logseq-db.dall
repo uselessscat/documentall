@@ -1,6 +1,7 @@
 selfdoc::ideation::tool logseq-db {
   _nid: n_b06ddff7f75c768cda78a64825dbb1ca
   _hash: h1_b95c6225af33b6aca469210a4e2d3422
+  _ack: h2_82ba93d81553d9e11e79433a1b51900a
   adopt: ```
 ## What to steal
 - **Tags as classes with a properties schema and inheritance**: a simple, proven model of "type = class, instance = block/page, field = typed property with cardinality".

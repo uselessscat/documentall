@@ -1,6 +1,7 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
   _hash: h1_23ad8582b9544fa642296f44b9052cf8
+  _ack: h2_e78ddf902cfd02c21674e69bc01cac9b
   description: ```
 The profile is written in `.dall` files with `_type` and `_coverage` nodes; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name.
 ```

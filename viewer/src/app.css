@@ -118,6 +118,9 @@ button.icon {
 button.quiet {
   color: var(--accent);
 }
+button.icon svg {
+  display: block;
+}
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -270,6 +273,11 @@ main {
 .banner.bad {
   background: var(--bad-bg);
 }
+.banner:has(> button.icon) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 .empty {
   padding: 2rem 0;
   color: var(--muted);
@@ -309,6 +317,9 @@ section {
   font-size: 0.85rem;
   color: var(--muted);
   white-space: nowrap;
+}
+.kind svg {
+  flex-shrink: 0;
 }
 .ref {
   font-family: var(--mono);
@@ -407,12 +418,21 @@ section {
   gap: 0;
 }
 .bar .window {
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
 }
 .heading > h2 {
   display: inline;
 }
-.heading > .row {
+.card .heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4rem;
+}
+.card .heading > .row {
+  flex-basis: 100%;
   margin-top: 0.4rem;
 }
 /* Small tools are always there for the card; on each field, when pointed at. */
@@ -462,6 +482,10 @@ section {
   flex: 0 1 auto;
 }
 .breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
   font-size: 0.85rem;
 }
 .actions {
@@ -473,6 +497,10 @@ section {
   gap: 0.5rem 1.25rem;
 }
 .fields dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.35rem;
   color: var(--muted);
 }
 .fields dd {
@@ -757,9 +785,8 @@ section {
   padding: 0;
 }
 .svelte-flow__controls-button svg {
-  width: 0.8rem;
-  height: 0.8rem;
-  fill: currentColor;
+  display: block;
+  fill: none;
 }
 .svelte-flow__attribution {
   font-size: 0.65rem;
@@ -816,7 +843,7 @@ section {
 .graph-node.focus svg {
   overflow: visible;
   stroke: var(--text);
-  stroke-width: 1;
+  stroke-width: 2;
 }
 .graph-label {
   position: absolute;
@@ -836,11 +863,24 @@ section {
   display: block;
   font-size: calc(9.5px / var(--zoom));
 }
-.graph-node:hover {
-  z-index: 1;
+/* The selected node stays above the rest; the one under the pointer, above it.
+   xyflow sets z-index inline on the wrapper, so this has to override it. */
+.graph .svelte-flow__node:has(.graph-node.focus) {
+  z-index: 1 !important;
+}
+.graph .svelte-flow__node:hover {
+  z-index: 2 !important;
 }
 .graph-node.focus .graph-label {
   font-weight: 650;
+}
+/* A solid backing keeps other labels from mixing with the one being read. */
+.graph-node:is(:hover, .focus) .graph-label {
+  translate: -50% 2px;
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  background: var(--surface);
+  text-shadow: none;
 }
 .graph-edge {
   transition: opacity 0.4s;
@@ -876,12 +916,25 @@ section {
   align-items: center;
   gap: 0.35rem;
 }
-.mouse rect {
-  fill: none;
-  stroke: currentColor;
+.mouse {
+  position: relative;
+  display: inline-flex;
 }
 .mouse .pressed {
+  position: absolute;
+  top: 1px;
+  color: currentColor;
   fill: currentColor;
+  stroke: none;
+}
+.mouse .pressed.left {
+  left: 3px;
+}
+.mouse .pressed.right {
+  left: 8px;
+}
+.legend .line.dashed {
+  stroke-dasharray: 5 3;
 }
 .box {
   position: relative;
@@ -1008,6 +1061,10 @@ section {
   margin-left: auto;
   font-weight: 650;
 }
+.box .face .already-open {
+  display: inline-flex;
+  align-items: center;
+}
 /* Boxes fade with visits or distance; pointing at one brings it back. */
 .box[data-fade] {
   transition: opacity 0.2s;
@@ -1058,8 +1115,11 @@ section {
   rotate: 180deg;
   padding: 0.3rem 0;
 }
-.matrix thead svg {
+.matrix thead .kind svg {
   rotate: 180deg;
+}
+.matrix .corner svg {
+  vertical-align: -0.08em;
 }
 .matrix tbody th {
   position: sticky;
@@ -1096,6 +1156,7 @@ section {
   overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.1rem 0.7rem;
 }
 
@@ -1160,6 +1221,9 @@ thead th {
   font-weight: 600;
 }
 thead button.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   color: inherit;
   font-weight: inherit;
   padding: 0;

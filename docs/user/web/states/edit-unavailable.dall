@@ -1,7 +1,7 @@
 selfdoc::user::web::state edit-unavailable {
   _nid: n_f5ec510fffaa1910477b99232302de19
   _hash: h1_46a3fd4898dd1b1b1ac017b8bf2d92a6
-  _ack: h2_34a5fc326b87a51b3f50642bb9a0a9a3
+  _ack: h2_ba05b0c681927bb0d00e5e787b9dcaa9
   _test: "viewer/tests/unit/editing/editor.test.ts::editor > leaves a static export alone when a confirmation ends %s after opening it"
   _test: "viewer/tests/unit/session/live.test.ts::live session > never reads the server again once a static export is open"
   description: ```

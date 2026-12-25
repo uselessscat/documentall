@@ -12,4 +12,10 @@ test("a card shows what its tests point to and their state", async ({ page, libr
   await page.goto(await library.view());
   await go(page, "#/n/CHECK-1");
   await expect(card(page, "CHECK-1").getByText("run: failed", { exact: true })).toBeVisible();
+
+  await go(page, "#/view/table?sort=id");
+  const table = page.getByRole("region", { name: "Nodes" });
+  await expect(table.getByRole("columnheader", { name: "_test" })).toBeVisible();
+  const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "CHECK-1", exact: true }) });
+  await expect(row).toContainText("loans::lends (run: failed)");
 });

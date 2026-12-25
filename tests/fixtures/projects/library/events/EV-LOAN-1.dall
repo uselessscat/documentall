@@ -4,7 +4,7 @@ use _std::docs::scenario
 _std::docs::event_contract EV-LOAN-1 {
   _nid: n_19ff25716127f9977aabe503a1f7688c
   _hash: h1_a0c7beb32647b5b4d96f058e21b0c101
-  _ack: h2_bf5e9e2fbb6bb9388ebd8a92267cea3b
+  _ack: h2_e43a709899d1c221f2d3d9d6c33323c7
   channel: "loans.updated"
   schema: "assets/contracts/loan-updated.schema.json"
   status: approved

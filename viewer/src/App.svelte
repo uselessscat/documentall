@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from "@lucide/svelte";
   import { app } from "./lib/app.svelte";
   import { NAVIGATION } from "./lib/navigation/menu";
   import { nodeHref, viewHref } from "./lib/navigation/router";
@@ -54,7 +55,6 @@
     </button>
     <dl class="provenance" data-testid="provenance">
       <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
-      <div><dt>As of</dt><dd>{manifest.as_of}</dd></div>
       <div><dt>Export</dt><dd>v{manifest.export_version}</dd></div>
       {#if app.source.kind === "server"}
         <div><dt>Sync</dt><dd class={{ "bad-text": live.failure !== null }} data-testid="sync">{sync}</dd></div>
@@ -97,7 +97,7 @@
       {/if}
       {#if editor.notice}
         <p class="banner good" role="status">
-          {editor.notice} <button class="icon" aria-label="Dismiss" onclick={() => (editor.notice = null)}>×</button>
+          {editor.notice} <button class="icon" aria-label="Dismiss" onclick={() => (editor.notice = null)}><X size={14} aria-hidden="true" /></button>
         </p>
       {/if}
       {#each lost as form (form)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowRight, Circle, Mouse } from "@lucide/svelte";
   import type { Model } from "../lib/app.svelte";
   import { edgeColor } from "../lib/presentation/colors";
   import { edgeLabel } from "../lib/model/graph";
@@ -26,10 +27,10 @@
 
 {#snippet mouse(button: "left" | "right", text: string)}
   <li>
-    <svg viewBox="0 0 12 16" width="11" height="15" aria-hidden="true" class="mouse">
-      <path class="pressed" d={button === "left" ? "M6 1A5 5 0 0 0 1 6V7H6Z" : "M6 1A5 5 0 0 1 11 6V7H6Z"} />
-      <rect x="1" y="1" width="10" height="14" rx="5" />
-    </svg>
+    <span class="mouse" aria-hidden="true">
+      <Mouse size={15} strokeWidth={1.5} />
+      <Circle class={`pressed ${button}`} size={4} fill="currentColor" strokeWidth={0} />
+    </span>
     {text}
   </li>
 {/snippet}
@@ -38,10 +39,7 @@
   {#each kinds as kind (kind)}<li><KindTag {kind} /></li>{/each}
   {#each lines as [name, { color, dashed }] (name)}
     <li>
-      <svg viewBox="0 0 30 8" width="30" height="8" aria-hidden="true">
-        <path d="M0 4H23" stroke={color} stroke-width="1.8" stroke-dasharray={dashed ? "5 3" : undefined} />
-        <path d="M22 0.5 30 4 22 7.5Z" fill={color} />
-      </svg>
+      <ArrowRight class={`line ${dashed ? "dashed" : ""}`} size={16} color={color} aria-hidden="true" />
       {name}
     </li>
   {/each}

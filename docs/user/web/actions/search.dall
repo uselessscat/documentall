@@ -1,7 +1,7 @@
 selfdoc::user::web::action search {
   _nid: n_3da5df11adf04289e33c6e6773d8bea0
   _hash: h1_ad45d5d8fb2cc2501d1eb50f292b75fc
-  _ack: h2_a9b977b46c46d5f13f0a2a06997e42d3
+  _ack: h2_aee2f20ca832aa83a67fbc390825af90
   _test: "viewer/tests/unit/search/search.test.ts::search > puts literal ID matches first and tolerates typos in text"
   description: ```
 Opens the Go to node or view palette to search by ID, title, text, type, folder, file, or view name and jump with the keyboard.

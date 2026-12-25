@@ -29,12 +29,12 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
             Err(message) => return Outcome::usage(message),
         }
     };
-    let project = match load_project(&root, None) {
+    let project = match load_project(&root) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
     let revision = query::project_revision(&project);
-    let validation = validate::validate_project(&project, None);
+    let validation = validate::validate_project(&project);
     let validation = ExitPolicy::apply_strict(validation, strict);
     if validation
         .iter()

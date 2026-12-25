@@ -332,7 +332,7 @@ pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
 }
 
 /// Load the profile and every `*.dall` file under `root`.
-pub fn load_project(root: &Path, _as_of: Option<&str>) -> Result<LoadedProject, Vec<Diagnostic>> {
+pub fn load_project(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     load_bundle(root)
 }
 

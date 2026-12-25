@@ -1,6 +1,6 @@
 selfdoc::user::cli view {
   _nid: n_65b4fa5746c29eb59281224d8ff06bc0
-  _hash: h1_ab42bd6e92f527c151cb73aa8dd738f8
+  _hash: h1_24d1c238f8dc40d5c00b5538957b328e
   arguments: "No positional arguments."
   command: "view"
   description: ```
@@ -23,8 +23,7 @@ dall --root docs view --edit --no-open
   options: "--edit: enables editing from the viewer and adds the write token to the URL."
   options: "--port N: local port; an ephemeral one is chosen by default."
   options: "--no-open: prints the URL without opening the browser."
-  options: "--as-of YYYY-MM-DD: reference date used by the viewer."
   options: "--json: emits the URL, port, edit mode, and token in `data`."
   title: "view command"
-  usage: "dall view [--edit] [--port N] [--no-open] [--as-of DATE]"
+  usage: "dall view [--edit] [--port N] [--no-open]"
 }

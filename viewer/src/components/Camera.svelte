@@ -1,12 +1,26 @@
 <script lang="ts">
   // Lives inside the flow to reach its viewport; also holds its controls.
-  import { Background, ControlButton, Controls, getViewportForBounds, useSvelteFlow, type Rect } from "@xyflow/svelte";
+  import {
+    Background,
+    ControlButton,
+    Controls,
+    getViewportForBounds,
+    useSvelteFlow,
+    useSvelteFlowStore,
+    useViewport,
+    type Rect,
+  } from "@xyflow/svelte";
+  import { GraphStar, Maximize, Minus, Plus } from "@lucide/svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import type { Size } from "../lib/canvas/geometry";
 
   let { onrearrange }: { onrearrange: () => void } = $props();
 
   const flow = useSvelteFlow();
+  const store = useSvelteFlowStore();
+  const viewport = useViewport();
+  const atMin = $derived(viewport.current.zoom <= store.minZoom);
+  const atMax = $derived(viewport.current.zoom >= store.maxZoom);
   const options = (duration: number) => ({ duration, ease: cubicInOut, interpolate: "linear" as const });
 
   export function fit(rect: Rect, area: Size, duration: number) {
@@ -46,11 +60,34 @@
 
 <Background gap={20} />
 <!-- Same look as every other button: only the layout comes from the library. -->
-<Controls showLock={false} fitViewOptions={{ duration: 400, maxZoom: 1, padding: 0.08 }}>
+<Controls showZoom={false} showFitView={false} showLock={false}>
+  <ControlButton
+    class="svelte-flow__controls-zoomin"
+    aria-label="Zoom In"
+    title="Zoom In"
+    onclick={() => flow.zoomIn()}
+    disabled={atMax}
+  >
+    <Plus size={14} aria-hidden="true" />
+  </ControlButton>
+  <ControlButton
+    class="svelte-flow__controls-zoomout"
+    aria-label="Zoom Out"
+    title="Zoom Out"
+    onclick={() => flow.zoomOut()}
+    disabled={atMin}
+  >
+    <Minus size={14} aria-hidden="true" />
+  </ControlButton>
+  <ControlButton
+    class="svelte-flow__controls-fitview"
+    aria-label="Fit View"
+    title="Fit View"
+    onclick={() => flow.fitView({ duration: 400, maxZoom: 1, padding: 0.08 })}
+  >
+    <Maximize size={14} aria-hidden="true" />
+  </ControlButton>
   <ControlButton aria-label="Rearrange" title="Rearrange" onclick={onrearrange}>
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="2.4" /><circle cx="8" cy="1.8" r="1.8" /><circle cx="2.4" cy="12.4" r="1.8" />
-      <circle cx="13.6" cy="12.4" r="1.8" /><path d="M8 8V2M8 8 2.4 12.4M8 8l5.6 4.4" stroke="currentColor" />
-    </svg>
+    <GraphStar size={16} aria-hidden="true" />
   </ControlButton>
 </Controls>

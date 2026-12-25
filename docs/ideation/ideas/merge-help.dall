@@ -1,0 +1,13 @@
+selfdoc::ideation::idea merge-help {
+  _nid: n_fe1b04b7d388178560f1f8560033c7fa
+  _hash: h1_c022d6824cf9a737842bd06c9006cff3
+  _ack: h2_dd8f3d0a0b84bec45efee03958f9ef84
+  description: ```
+A command that, after a Git merge, recomputes the `_hash` in conflict and leaves pending the `_ack` that nobody read in the merged version.
+```
+  rationale: ```
+Two branches that touch the same node always conflict in `_hash` and `_ack`, although their texts do not. Only the derived lines are resolved; merging the meaning remains a decision of people.
+```
+  status: proposed
+  title: "Help with merge conflicts"
+}

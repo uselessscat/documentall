@@ -59,6 +59,15 @@ impl StrategyKind {
 /// Target that stands for every result.
 const EVERYTHING: &str = "*";
 
+/// What `dall check` makes of a test that no document links.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Unlinked {
+    #[default]
+    Warning,
+    Error,
+}
+
 /// `[tests.<name>]` in `documentall.toml`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct StrategyConfig {
@@ -75,6 +84,8 @@ pub struct StrategyConfig {
     pub timeout: u64,
     /// Lowest percentage of executed lines, for `lcov`.
     pub min: f64,
+    /// Whether a test of `code` without a document fails `dall check`.
+    pub unlinked: Unlinked,
 }
 
 /// Strategy name: a lowercase word that may hold digits, `-` and `_`.
@@ -339,7 +350,7 @@ mod tests {
 
     fn strategy(kind: StrategyKind, min: f64) -> Strategy {
         let (paths, command) = (Vec::new(), Vec::new());
-        Strategy::new(StrategyConfig { kind, root: ".".into(), paths, command, timeout: 1, min })
+        Strategy::new(StrategyConfig { kind, root: ".".into(), paths, command, timeout: 1, min, unlinked: Unlinked::default() })
     }
 
     fn check(strategy: &Strategy, target: &str) -> (EvidenceStatus, String) {

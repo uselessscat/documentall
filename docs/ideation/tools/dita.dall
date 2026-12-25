@@ -1,7 +1,7 @@
 selfdoc::ideation::tool dita {
   _nid: n_29f6eb018aeec4273c3f7fb490e3d86f
   _hash: h1_7867afbb64df30795337a21ef6475398
-  _ack: h2_4b31ecdec7a7a0b245f959f823ab4d48
+  _ack: h2_92fd2dd1418d2a2deee6cee433a185ff
   adopt: ```
 ## What to steal
 - **Typed topics + maps as ordered composition separate from content**: exactly the separation documentall needs between nodes (content) and pages/collections (ordered views). The plan tests composition of topics and maps as derived views.

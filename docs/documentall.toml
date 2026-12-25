@@ -1,7 +1,38 @@
 name = "documentall-docs"
-start = "objective"
+start = "home"
 
+# A test without a document fails `dall check`, also without --strict.
 [tests.code]
 kind = "code"
 root = ".."
 paths = ["src", "tests", "viewer/tests"]
+unlinked = "error"
+
+# Reports of the last run: see docs/internal/quality.dall. One strategy for
+# each, so that a missing report is noticed.
+[tests.rust-tests]
+kind = "junit"
+root = ".."
+paths = ["target/reports/rust.xml"]
+
+[tests.viewer-unit]
+kind = "junit"
+root = ".."
+paths = ["target/reports/viewer-unit.xml"]
+
+[tests.viewer-e2e]
+kind = "junit"
+root = ".."
+paths = ["target/reports/viewer-e2e.xml"]
+
+[tests.rust-coverage]
+kind = "lcov"
+root = ".."
+paths = ["target/reports/rust.info"]
+min = 80
+
+[tests.viewer-coverage]
+kind = "lcov"
+root = ".."
+paths = ["target/reports/viewer-coverage/viewer.info"]
+min = 80

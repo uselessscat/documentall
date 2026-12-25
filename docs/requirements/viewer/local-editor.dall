@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
   _hash: h1_bd4c6fe67bd5375d9cc2b0471a709449
-  _ack: h2_a440bba73dde8c62fb462e8a3c2ec14c
+  _ack: h2_7262679ef1fe4fd23022c1320afbc96b
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
@@ -11,24 +11,24 @@ dall view serves an offline viewer embedded in the binary, bound only to 127.0.0
   priority: should
   relates: @export-jsonl as depends_on
   relates: @edit-apply as depends_on
-  relates: @edit-ack as depends_on
+  relates: @id-anti-rot as depends_on
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
   verification: demo
 
   selfdoc::requirements::ac viewer-local-1 {
     _nid: n_6ac9fc65dd14d1974091eccf68826bfc
-    _hash: h1_1987fbdfa1ef91cd1773919f6f3b8f98
+    _hash: h1_d5d40ee6d0412caf05a0aff2f3e2c38e
     _test: "tests/cli/view_server.rs::read_only_server_serves_the_viewer_and_the_export"
     description: ```
 dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by default, with no external network or database; the viewer reads export v1, does not reimplement the parser, serializer, hashes, or profile rules, and works without Node at runtime.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-2 {
     _nid: n_75fd2996fde08966807cd719b6ab7b7b
-    _hash: h1_daa8a7d194d633ee3654d5ef4c3c80f1
+    _hash: h1_c63bfdf8e3a0d4bdd0c1ce312c82c590
     _test: "src/adapters/http.rs::percent_decoding_is_strict"
     _test: "tests/cli/view_server.rs::confirming_has_the_protections_of_every_write"
     _test: "tests/cli/view_server.rs::foreign_hosts_are_rejected"
@@ -39,54 +39,55 @@ dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by def
     description: ```
 Without --edit the viewer exposes no mutating routes and hides editing controls. With --edit, each POST requires a per-run token, valid Origin or Referer, application/json, respects body and operation limits, applies strict CSP without CORS, confines assets and paths to the root, and does not allow directory listing.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-3 {
     _nid: n_a8e40fed9664b48cde345073bd6a0a2b
-    _hash: h1_f95855628b8e873af5f9d53f43e1343e
+    _hash: h1_527b97f5dec8b0f84fa54a54ebe8dd24
     _test: "tests/cli/view_server.rs::invalid_operations_keep_their_domain_codes"
     _test: "tests/cli/view_server.rs::ops_preview_write_and_conflict"
     description: ```
 Editing sends semantic operations set, add, remove, create, move, rename, flag, and delete to the engine; the dry_run preview shows the canonical diff, diagnostics, impact, stale_acks, and ack_needed before confirming; expect_revision is mandatory, a conflict is rejected with a reload message, and there is no silent merge, auto-ack, or auto-commit.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-4 {
     _nid: n_b9223452f0e7529cff20d296b981f9b1
-    _hash: h1_5e3f0ff6cc9cbd9f45bfe8bbc6a5948d
+    _hash: h1_825cb420b0291d56df41a1872108830c
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
     description: ```
 The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and coverage views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-5 {
     _nid: n_473dbc0986f464ef59d55d9d52cdd468
-    _hash: h1_0f7694c7755ea5bcb782a9c7f116b340
+    _hash: h1_db424a363208a02c5a0e9cfdb6466f99
     _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
     _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
+    _test: "tests/cli/view_server.rs::a_mention_without_a_node_is_accepted_by_name"
     description: ```
-Ack from the viewer uses the current subtree_hash and only runs through an explicit action; after a successful write the UI receives the new revision and reloads the local export. Git remains the history, review, and undo mechanism, with no persistent cache or Git access from the viewer.
+Ack from the viewer uses the current subtree_hash and only runs through an explicit action, which names the mentions without a node that it accepts as text; after a successful write the UI receives the new revision and reloads the local export. Git remains the history, review, and undo mechanism, with no persistent cache or Git access from the viewer.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-6 {
     _nid: n_23f955d9abfe0e40d36b41998e74072b
-    _hash: h1_ef1b47742dab9dcc4da2a433cecf58b4
+    _hash: h1_83e4f980017962cb462205603bbae7ba
     _test: "viewer/tests/unit/performance.test.ts::performance > handles 4,400 nodes and 8,400 relations interactively"
     description: ```
 A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and searched, summarized and traced in less than one, limits that catch quadratic work.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-7 {
     _nid: n_5cdf8e0bd5f4750da0e7c0915a0fb598
-    _hash: h1_08eeb5ba94464cad2e2ae434b0264edb
+    _hash: h1_6cacd7d4301fb1713e7cf46c85602753
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads blocks"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads marks, mentions and links inside each other"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads the documentation of the canonical format"
@@ -98,12 +99,12 @@ A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and
     description: ```
 Markdown prose is shown with its headings, lists, tables, quotes and code; mentions of existing nodes are links and the others stay as text. HTML and links with unsafe schemes are shown as written and never interpreted. The `text` and `code` formats keep marks and spaces, and an unknown format is shown as text.
 ```
-    status: approved
+    status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-8 {
     _nid: n_2d03972c551a451138db732d4730785c
-    _hash: h1_23b0da340f3d1d4c24e6fc7359f2417e
+    _hash: h1_90eaa71f2d25516c2d28f93dd6cd50bb
     _test: "viewer/tests/e2e/start.spec.ts::an explicit deep link wins over the start document"
     _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
     _test: "viewer/tests/unit/navigation/router.test.ts::routes > recognizes the landing address"
@@ -111,6 +112,6 @@ Markdown prose is shown with its headings, lists, tables, quotes and code; menti
     description: ```
 When the project names a `start` document, the viewer opens it instead of an empty Explore, Start here in the top bar goes back to it from any view, and Start over returns to it. An address that already names a node or a view wins.
 ```
-    status: approved
+    status: implemented
   }
 }

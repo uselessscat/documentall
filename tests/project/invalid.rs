@@ -10,7 +10,6 @@ use documentall::model::{Diagnostic, Node, ParsedFile, Severity};
 use documentall::syntax::parse_file_str;
 use documentall::validate::{load_project, validate_project};
 
-const AS_OF: &str = "2026-12-22";
 
 fn negative_fixture(name: &str) -> PathBuf {
     repo("tests/fixtures/negative").join(name)
@@ -61,7 +60,7 @@ fn write_negative_project(root: &Path, project: &str, docs: &[(&str, &str)]) {
 
 #[test]
 fn parser_negative_fixture_reports_syntax() {
-    let errors = load_project(&negative_fixture("parser"), Some(AS_OF))
+    let errors = load_project(&negative_fixture("parser"))
         .expect_err("broken parser fixture must not load");
     assert!(has_code(&errors, "E-SYNTAX"), "{errors:?}");
     assert!(errors.iter().all(|d| d.severity == Severity::Error));
@@ -70,8 +69,8 @@ fn parser_negative_fixture_reports_syntax() {
 #[test]
 fn schema_negative_fixture_reports_each_schema_error() {
     let project =
-        load_project(&negative_fixture("schema"), Some(AS_OF)).expect("schema fixture loads");
-    let diagnostics = validate_project(&project, Some(AS_OF));
+        load_project(&negative_fixture("schema")).expect("schema fixture loads");
+    let diagnostics = validate_project(&project);
     assert!(
         has_code_for(&diagnostics, "E-TYPE-UNKNOWN", "M-1"),
         "{diagnostics:?}"
@@ -112,9 +111,9 @@ fn schema_negative_fixture_reports_each_schema_error() {
 
 #[test]
 fn reference_negative_fixture_reports_each_reference_error() {
-    let project = load_project(&negative_fixture("references"), Some(AS_OF))
+    let project = load_project(&negative_fixture("references"))
         .expect("references fixture loads");
-    let diagnostics = validate_project(&project, Some(AS_OF));
+    let diagnostics = validate_project(&project);
     assert!(
         has_code_for(&diagnostics, "E-REF-NOT-FOUND", "FR-BROKEN-REF"),
         "{diagnostics:?}"
@@ -142,8 +141,8 @@ fn reference_negative_fixture_reports_each_reference_error() {
 #[test]
 fn diagram_negative_fixture_reports_refs_and_missing_fields() {
     let project =
-        load_project(&negative_fixture("diagrams"), Some(AS_OF)).expect("diagrams fixture loads");
-    let diagnostics = validate_project(&project, Some(AS_OF));
+        load_project(&negative_fixture("diagrams")).expect("diagrams fixture loads");
+    let diagnostics = validate_project(&project);
     assert!(
         has_code_for(&diagnostics, "E-REF-NOT-FOUND", "D-BROKEN"),
         "{diagnostics:?}"
@@ -177,8 +176,8 @@ fn diagram_negative_fixture_reports_refs_and_missing_fields() {
 #[test]
 fn coverage_negative_fixture_reports_requires_child_and_incoming_excluding_self_refs() {
     let project =
-        load_project(&negative_fixture("coverage"), Some(AS_OF)).expect("coverage fixture loads");
-    let diagnostics = validate_project(&project, Some(AS_OF));
+        load_project(&negative_fixture("coverage")).expect("coverage fixture loads");
+    let diagnostics = validate_project(&project);
     assert!(
         diagnostics.iter().any(|d| {
             d.code == "E-COVERAGE-REQUIRES_CHILD"
@@ -197,37 +196,6 @@ fn coverage_negative_fixture_reports_requires_child_and_incoming_excluding_self_
             "missing incoming coverage gap for {id}: {diagnostics:?}"
         );
     }
-}
-
-#[test]
-fn source_negative_fixture_reports_expiry_digest_snapshot_and_pending() {
-    let project = load_project(&negative_fixture("sources"), Some("2026-06-01"))
-        .expect("sources fixture loads");
-    let diagnostics = validate_project(&project, Some("2026-06-01"));
-    assert!(
-        has_code_for(&diagnostics, "E-SOURCE-EXPIRED", "S-EXPIRED"),
-        "{diagnostics:?}"
-    );
-    assert!(
-        diagnostics.iter().any(|d| {
-            d.code == "W-SOURCE-NO-SNAPSHOT"
-                && d.node.as_deref() == Some("S-NO-SNAPSHOT")
-                && d.severity == Severity::Warning
-        }),
-        "{diagnostics:?}"
-    );
-    assert!(
-        has_code_for(&diagnostics, "E-SOURCE-DIGEST-MISMATCH", "S-BAD-DIGEST"),
-        "{diagnostics:?}"
-    );
-    assert!(
-        diagnostics.iter().any(|d| {
-            d.code == "W-SOURCE-PENDING"
-                && d.node.as_deref() == Some("S-PENDING")
-                && d.severity == Severity::Warning
-        }),
-        "{diagnostics:?}"
-    );
 }
 
 #[test]
@@ -279,7 +247,7 @@ fn missing_std_import_is_a_load_error() {
             "_std::docs::fr FR-07 {\n  title: \"No import\"\n  status: draft\n  statement: \"Body.\"\n}\n",
         )],
     );
-    let errors = load_project(root, None).expect_err("std type without import must not load");
+    let errors = load_project(root).expect_err("std type without import must not load");
     assert!(has_code(&errors, "E-IMPORT-REQUIRED"), "{errors:?}");
 
     // A bare name that no import provides is simply an unknown type.
@@ -292,8 +260,8 @@ fn missing_std_import_is_a_load_error() {
             "fr FR-07 {\n  title: \"No import\"\n  status: draft\n  statement: \"Body.\"\n}\n",
         )],
     );
-    let project = load_project(dir.path(), None).expect("unknown kinds still load");
-    let diagnostics = validate_project(&project, None);
+    let project = load_project(dir.path()).expect("unknown kinds still load");
+    let diagnostics = validate_project(&project);
     assert!(has_code(&diagnostics, "E-TYPE-UNKNOWN"), "{diagnostics:?}");
 }
 
@@ -320,7 +288,7 @@ fn body_format(attributes: &str) -> Result<Option<String>, Vec<Diagnostic>> {
         ),
     )
     .unwrap();
-    load_project(root, None)
+    load_project(root)
         .map(|loaded| loaded.profile.types["item"].fields["body"].format.clone())
 }
 

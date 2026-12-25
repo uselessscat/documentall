@@ -991,24 +991,6 @@ fn get_refs_impact_apply_hash_and_identity_change() {
             "Person who mentions @FR-07.",
         )
     });
-    let get_adr = parse_json(&run(
-        root,
-        &["get", "ADR-CARD-2", "--as-of", "2026-12-22", "--json"],
-    ));
-    assert!(get_adr["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "current"));
-    let refs_adr = parse_json(&run(
-        root,
-        &["refs", "ADR-CARD-2", "--as-of", "2026-12-22", "--json"],
-    ));
-    assert!(refs_adr["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "current"));
     let impact = run(root, &["impact", "FR-07", "--json"]);
     let impact_json = parse_json(&impact);
     let deps = impact_json["data"]["dependents"].as_array().unwrap();
@@ -1397,4 +1379,32 @@ fn apply_add_first_value_remove_field_and_remove_mismatch() {
     assert!(!fs::read_to_string(&fr_path).unwrap().contains("owner:"));
     let check = run(root, &["check", "--json"]);
     assert_eq!(exit_code(&check), 0);
+}
+
+#[test]
+fn rename_updates_mentions_but_not_code_or_addresses() {
+    let dir = TempDir::empty();
+    let root = dir.path();
+    dir.write("documentall.toml", "name = \"p\"\n");
+    dir.write(
+        "types.dall",
+        "_type note {\n  _field body {\n    kind: prose\n  }\n\n  _field sample {\n    format: code\n    kind: prose\n  }\n}\n",
+    );
+    write_doc(root, "A.dall", "note A {\n}\n");
+    write_doc(
+        root,
+        "B.dall",
+        "note B {\n  body: ```\nSee @A, `@A`, @A-1 and me@A.\n```\n  sample: ```\n@A()\n```\n}\n",
+    );
+    // Only the ID without a node is reported: not code nor addresses.
+    let mut found = parse_json(&run(root, &["check", "--json"]))["diagnostics"].clone();
+    found.as_array_mut().unwrap().retain(|item| item["code"] == "W-MENTION-UNRESOLVED");
+    assert_eq!(found.as_array().unwrap().len(), 1, "{found}");
+    assert!(found[0]["message"].as_str().unwrap().contains("@A-1"));
+
+    let ops = write_ops(root, "ops.json", json!({"ops": [{"op": "rename", "id": "A", "new_id": "Z"}]}));
+    let written = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    assert_eq!(exit_code(&written), 0);
+    let text = fs::read_to_string(root.join("B.dall")).unwrap();
+    assert!(text.contains("See @Z, `@A`, @A-1 and me@A.") && text.contains("\n@A()\n"), "{text}");
 }

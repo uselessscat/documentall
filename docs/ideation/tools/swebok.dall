@@ -1,7 +1,7 @@
 selfdoc::ideation::tool swebok {
   _nid: n_b434db0dbb492fa0247c9f8f03e290fc
   _hash: h1_bc2eb51ee4b44f86a818dd3f174f7f5d
-  _ack: h2_5c91158cb78807dcc5788b3d7eab3e0d
+  _ack: h2_7de91516377748fc6a9eb4c5e483f272
   adopt: ```
 ## What to steal
 - **Area vocabulary** to formulate acceptance cases independent per area and evaluate their dependencies.

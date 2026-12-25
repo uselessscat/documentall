@@ -384,10 +384,10 @@ fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
         "requirements/FR-1.dall",
         "library::fr FR-1 {\n  _nid: n_00000000000000000000000000000001\n  _hash: h1_00000000000000000000000000000000\n\n  library::fr::local_ac AC-1 {\n    _nid: n_00000000000000000000000000000002\n    _hash: h1_00000000000000000000000000000000\n    statement: \"Local criterion.\"\n  }\n}\n",
     );
-    let project = load_project(dir.path(), None).expect("valid local usage loads");
+    let project = load_project(dir.path()).expect("valid local usage loads");
     let child = project.find_node("AC-1").expect("local child exists");
     assert_eq!(child.kind, "library::fr::local_ac");
-    let diagnostics = validate_project(&project, None);
+    let diagnostics = validate_project(&project);
     assert!(
         !has_code(&diagnostics, "E-LOCAL-TYPE-OUTSIDE") && !has_code(&diagnostics, "E-CHILD-TYPE"),
         "{diagnostics:?}"
@@ -404,7 +404,7 @@ fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
         "requirements/AC.dall",
         "library::fr::local_ac AC-1 {\n  _nid: n_00000000000000000000000000000003\n  _hash: h1_00000000000000000000000000000000\n  statement: \"Outside.\"\n}\n",
     );
-    let errors = load_project(outside.path(), None).expect_err("local root must fail");
+    let errors = load_project(outside.path()).expect_err("local root must fail");
     assert!(has_code(&errors, "E-LOCAL-TYPE-OUTSIDE"), "{errors:?}");
 }
 
@@ -440,10 +440,10 @@ fn canonical_kind_participates_in_the_hash() {
     let text = documentall::format::serialize_file(&parsed).unwrap();
     dir.write("requirements/FR-1.dall", &text);
 
-    let project = load_project(dir.path(), None).expect("loads");
+    let project = load_project(dir.path()).expect("loads");
     let loaded = project.find_node("FR-1").expect("node exists");
     assert_eq!(loaded.kind, "_std::docs::fr");
-    let diagnostics = validate_project(&project, None);
+    let diagnostics = validate_project(&project);
     assert!(
         !has_code(&diagnostics, "E-HASH-MISMATCH"),
         "{diagnostics:?}"
@@ -497,7 +497,7 @@ fn definitions_are_discovered_without_a_reserved_folder() {
         "scan::req R-1 {\n  _nid: n_00000000000000000000000000000011\n  _hash: h1_00000000000000000000000000000000\n  title: \"A requirement\"\n}\n",
     );
 
-    let project = load_project(dir.path(), None).expect("loads");
+    let project = load_project(dir.path()).expect("loads");
     assert!(project.profile.types.contains_key("scan::req"));
     assert!(project
         .profile
@@ -518,7 +518,7 @@ fn reserved_profile_kinds_inside_documents_are_rejected() {
         "docs/D.dall",
         "use _std::docs::fr\n\nfr D {\n  _nid: n_00000000000000000000000000000021\n  _hash: h1_00000000000000000000000000000000\n\n  _field bogus {\n    kind: string\n  }\n}\n",
     );
-    let errors = load_project(dir.path(), None).expect_err("reserved kind in document must fail");
+    let errors = load_project(dir.path()).expect_err("reserved kind in document must fail");
     assert!(has_code(&errors, "E-RESERVED-NAME"), "{errors:?}");
 }
 
@@ -592,7 +592,7 @@ fn document_ids_and_roles_cannot_use_the_reserved_prefix() {
         "docs/D.dall",
         "use _std::docs::fr\n\nfr _D {\n  title: \"x\"\n}\n",
     );
-    let errors = load_project(dir.path(), None).expect_err("reserved id must fail");
+    let errors = load_project(dir.path()).expect_err("reserved id must fail");
     assert!(has_code(&errors, "E-RESERVED-NAME"), "{errors:?}");
 
     let dir = TempDir::empty();
@@ -601,7 +601,7 @@ fn document_ids_and_roles_cannot_use_the_reserved_prefix() {
         "docs/D.dall",
         "use _std::docs::adr\nuse _std::docs::fr\n\nfr D {\n  _nid: n_00000000000000000000000000000031\n  _hash: h1_00000000000000000000000000000000\n  relates: @A as _role\n}\n",
     );
-    let errors = load_project(dir.path(), None).expect_err("reserved role must fail");
+    let errors = load_project(dir.path()).expect_err("reserved role must fail");
     assert!(has_code(&errors, "E-RESERVED-NAME"), "{errors:?}");
 }
 

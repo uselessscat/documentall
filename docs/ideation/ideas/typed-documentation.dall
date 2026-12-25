@@ -1,7 +1,7 @@
 selfdoc::ideation::idea typed-documentation {
   _nid: n_fbea311e1e4aec23076035985a3e89ac
   _hash: h1_212f4b7abbf096b0fba6a6625405b44a
-  _ack: h2_8ead7b78266bba8b45d79556658f48df
+  _ack: h2_7165a15befa7383a1ac7b910eaacfbf8
   description: ```
 Intent, requirements, decisions, processes, diagrams, and sources are modeled as typed nodes and relationships with stable identity, a declarative profile in `.dall`, and validated internal references. The power lies in the profile's type system, not in special per-domain syntax.
 ```

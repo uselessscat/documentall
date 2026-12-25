@@ -1,7 +1,7 @@
 selfdoc::user::web::element draft-panel {
   _nid: n_407bf69716b0e05b9abd1cde704cad0b
   _hash: h1_93428ab255302a4bf4fbb276a71718c4
-  _ack: h2_2d016987d109c96c4745563092ab37ca
+  _ack: h2_d053dbe8c3628516aa2951ef7a760fb7
   _test: "viewer/tests/e2e/sync.spec.ts::a draft follows other fields while typing"
   _test: "viewer/tests/e2e/sync.spec.ts::a draft outlives the name and even the node it belongs to"
   _test: "viewer/tests/e2e/sync.spec.ts::two changes of one field need a decision"

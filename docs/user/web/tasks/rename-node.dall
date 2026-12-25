@@ -1,9 +1,9 @@
 selfdoc::user::web::task rename-node {
   _nid: n_2385600ffab15d4d6516ce6286a5397f
-  _hash: h1_d1d2cb8386731b73511af76e07d49cdd
-  _ack: h2_1c6b03789ae7de6c2c6d65667481bc3d
+  _hash: h1_514374528bd69da488b64b41e125ffbd
+  _ack: h2_731bcd3da43dc820f87ce52988c26d7d
   goal: ```
-Change the visible ID of a node and update all typed references pointing to it in the same change.
+Change the visible ID of a node and update all the references and mentions that point to it in the same change.
 ```
   prerequisites: ```
 Be in `dall view --edit` with a token and be clear on the new ID, which must be unique and valid.
@@ -11,20 +11,20 @@ Be in `dall view --edit` with a token and be clear on the new ID, which must be 
   related: @edit-node-fields
   related: @delete-node
   result: ```
-The node has the new ID, typed references point to it, its `_nid` is preserved, and the view opens it at the new hash; free mentions in prose are not rewritten.
+The node has the new ID, references and mentions point to it, its `_nid` is preserved, and the view opens it at the new hash.
 ```
   start: @explore
   title: "Rename a node"
   troubleshooting: ```
-An empty ID, one equal to the current one, or one already in use keeps the preview disabled. If the diff shows unexpected references, review the impact before confirming. Text strings that mention the old ID must be reviewed by hand.
+An empty ID, one equal to the current one, or one already in use keeps the preview disabled. If the diff shows unexpected references, review the impact before confirming. The old ID written as `code` must be reviewed by hand.
 ```
 
   selfdoc::user::web::step rename-open-panel {
     _nid: n_a6875c56881ae1d918a1dcf70d50c359
-    _hash: h1_980c8e9c1934659989ef2391d446f462
+    _hash: h1_49058c5598ba82bbe4f3e39e3bcc7d25
     action: @rename
     expected: ```
-The New ID field is shown with a note that typed references are re-pointed and prose mentions are not.
+The New ID field is shown with a note that references and mentions follow the new ID.
 ```
     instruction: "Open the node card and click Rename."
     screen: @explore

@@ -1,7 +1,7 @@
 selfdoc::ideation::tool sdd-tools {
   _nid: n_c180372d839c7e3a0e425eb0a089440a
   _hash: h1_2e2f275f27966223d754e56c0c5913e1
-  _ack: h2_003892ed2203a770e9c1877c0a0302a2
+  _ack: h2_cecb6b38d4cbc168f48d09e47bf86e65
   adopt: ```
 ## What to steal
 - **EARS for acceptance criteria**: `WHEN ... THE SYSTEM SHALL ...` structure for ACs; documentall can use it as a writing convention or form validation (warning, not error).

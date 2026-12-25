@@ -1,7 +1,7 @@
 selfdoc::ideation::tool operations-runbooks {
   _nid: n_44a21ac033525f2dd77ebac6d4bc19b5
   _hash: h1_3e448135fe5e6a0d1ff81f05cbbfeab7
-  _ack: h2_44934bbae740a7a38509244b20b79c23
+  _ack: h2_8abceeb3b47c0874a09c8c1df81a5cf8
   adopt: ```
 ## What to steal
 - **Operation as verifiable data:** nodes with owner, state, last-verified date and, if applicable, fingerprint; a runbook rehearsed (game day) or derived from IaC.

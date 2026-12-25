@@ -33,7 +33,7 @@
 //! whitespace trimmed). Field order in the source is editorial; values repeated
 //! for the same key keep their file order.
 //!
-//! ## Derived subtree hash (`documentall:subtree:v1`)
+//! ## Derived subtree hash (`documentall:subtree:v2`)
 //!
 //! `_hash` is local: it cannot see children or references, so it cannot detect
 //! rot in what a node *depends on*. The engine therefore derives a second hash,
@@ -42,19 +42,38 @@
 //! project, after children and reference targets are resolved.
 //!
 //! ```text
-//! b"documentall:subtree:v1\0"
+//! b"documentall:subtree:v2\0"
 //! b"h1:" h1_bytes b"\0"                 # the node's own local hash (kind, ID, own fields)
 //! b"children:" decimal(child_count) b"\0"
 //! for each child in document order:
 //!     b"c:" child_nid b"\0" child_h2 b"\0"
 //! b"refs:" decimal(ref_count) b"\0"
 //! for each outgoing typed reference, ordered by (field key, occurrence):
-//!     b"r:" field_key b"\0" role_or_empty b"\0" target_nid b"\0"
+//!     b"r:" field_key b"\0" role_or_empty b"\0" target b"\0"
+//! # only when its texts mention an ID:
+//! b"mentions:" decimal(mention_count) b"\0"
+//! for each mentioned ID, sorted and once:
+//!     b"m:" target b"\0"
 //! # only when the node has `_test`:
 //! b"tests:" decimal(test_count) b"\0"
 //! for each `_test` in document order:
 //!     b"t:" strategy b"\0" target b"\0" digest b"\0"  # digest of code or file, else empty
+//!
+//! target  := target_nid [ ":" target_content ] | "?"   # "?": it is not a node
+//!
+//! # content of a node, for whoever points to it
+//! b"documentall:content:v1\0" kind_and_fields_as_in_h1_without_the_id
+//! b"children:" decimal(child_count) b"\0"
+//! for each child in document order:
+//!     b"c:" child_nid b"\0" child_content b"\0"
 //! ```
+//!
+//! The content of a target is its texts and those of its children. It leaves out
+//! its own references and evidence, so a change is noticed one hop away: whoever
+//! points to the node reviews it, and only if that review changes something do
+//! others have to look. That also keeps the computation finite when documents
+//! point to each other. A target in the same branch, above or below, contributes
+//! only its `_nid`: the acknowledgement of the upper one already covers both.
 //!
 //! Properties that follow from the preimage:
 //!
@@ -62,10 +81,11 @@
 //!   (children are hashed in document order, with their `_nid` and their own
 //!   `h2_`, so moving a child changes the `h2_` of both parents).
 //! - Changing a child's content changes its `h2_` and therefore every ancestor's.
-//! - References contribute only `field key + role + target _nid`, never the
-//!   textual target ID nor any inline hash: `rename` does **not** invalidate the
-//!   referrer's `h2_`, while re-pointing a reference to another node (different
-//!   `_nid`) or changing its role does.
+//! - Changing the content of a node changes the `h2_` of those that refer to it
+//!   or mention it. Its visible ID does not count: `rename` does **not**
+//!   invalidate a typed referrer, while a mention is text and does change.
+//! - Pointing to another node (different `_nid`) or changing the role changes it.
+//! - A mention that stops having a node, or starts to have one, changes it.
 //! - Reference entries are ordered by field key and then by occurrence inside
 //!   that key, so `fmt` (which sorts keys and keeps repeated values grouped)
 //!   never changes a `h2_`.
@@ -75,9 +95,9 @@
 //!   changes any hash.
 //! - `_flag` is excluded from both as well: flagging a node for review is not a
 //!   content change and never invalidates an acknowledgement.
-//! - A missing `_nid` or an unresolved reference target contributes the literal
-//!   placeholder `?` instead of panicking; such a project is invalid anyway and
-//!   structural diagnostics are reported independently of `h2_`.
+//! - A missing `_nid`, or a target that is not a node, contributes the literal
+//!   placeholder `?`. For a typed reference such a project is invalid anyway; for a
+//!   mention it means text, once it is acknowledged as such.
 //! - The node's own `_nid` is not part of its `h2_` (identity is immutable and
 //!   `_nid` is already excluded from `h1_`); a child's `_nid` *is* part of the
 //!   parent's `h2_`.
@@ -119,7 +139,9 @@ pub const HASH_VERSION_TAG: &[u8] = b"documentall:hash:v2\0";
 /// Prefix of the derived subtree hash (`h2_` + 32 lowercase hex digits).
 pub const SUBTREE_PREFIX: &str = "h2_";
 /// Versioned preimage tag of the derived subtree hash.
-pub const SUBTREE_VERSION_TAG: &[u8] = b"documentall:subtree:v1\0";
+pub const SUBTREE_VERSION_TAG: &[u8] = b"documentall:subtree:v2\0";
+/// Versioned preimage tag of the content that others point to.
+const CONTENT_VERSION_TAG: &[u8] = b"documentall:content:v1\0";
 /// Placeholder hashed for an `_nid` that is missing or a reference target that
 /// cannot be resolved. Such a project is invalid; the placeholder only keeps
 /// the computation total and panic-free.
@@ -223,6 +245,37 @@ fn value_for_hash(field: &Field) -> Option<HashedValue<'_>> {
 
 /// Local semantic hash (`h1_` + 32 lowercase hex digits) of a node.
 pub fn node_hash(node: &Node) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(HASH_VERSION_TAG);
+    hash_local(&mut hasher, node, true);
+    format!("{HASH_PREFIX}{}", hex::encode(&hasher.finalize()[..16]))
+}
+
+/// What a node says, with its children and without its ID, references or
+/// evidence, for `root` and every descendant in pre-order.
+pub fn content_hashes(root: &Node) -> Vec<String> {
+    let mut nodes = Vec::new();
+    root.walk(&mut nodes);
+    let mut out = vec![String::new(); nodes.len()];
+    // Backwards, the children of a node are ready before it; those still
+    // without a parent are the ones on top.
+    let mut ready: Vec<usize> = Vec::new();
+    for (position, node) in nodes.iter().enumerate().rev() {
+        let mut hasher = Sha256::new();
+        hasher.update(CONTENT_VERSION_TAG);
+        hash_local(&mut hasher, node, false);
+        hasher.update(format!("children:{}\0", node.children.len()));
+        for child in &node.children {
+            let content = ready.pop().map_or("", |index| out[index].as_str());
+            hasher.update(format!("c:{}\0{content}\0", nid_or_marker(child)));
+        }
+        out[position] = hex::encode(&hasher.finalize()[..16]);
+        ready.push(position);
+    }
+    out
+}
+
+fn hash_local(hasher: &mut Sha256, node: &Node, with_id: bool) {
     let mut by_key: BTreeMap<&str, Vec<(&str, Vec<u8>)>> = BTreeMap::new();
     for field in &node.fields {
         let Some(value) = value_for_hash(field) else {
@@ -239,14 +292,14 @@ pub fn node_hash(node: &Node) -> String {
             .push((tag, bytes));
     }
 
-    let mut hasher = Sha256::new();
-    hasher.update(HASH_VERSION_TAG);
     hasher.update(b"kind:");
     hasher.update(node.kind.as_bytes());
     hasher.update(b"\0");
-    hasher.update(b"id:");
-    hasher.update(node.id.as_bytes());
-    hasher.update(b"\0");
+    if with_id {
+        hasher.update(b"id:");
+        hasher.update(node.id.as_bytes());
+        hasher.update(b"\0");
+    }
     hasher.update(b"fields:");
     hasher.update(by_key.len().to_string().as_bytes());
     hasher.update(b"\0");
@@ -264,8 +317,6 @@ pub fn node_hash(node: &Node) -> String {
             hasher.update(b"\0");
         }
     }
-    let digest = hasher.finalize();
-    format!("{HASH_PREFIX}{}", hex::encode(&digest[..16]))
 }
 
 /// Outgoing typed references of a node in the canonical order used by the
@@ -295,12 +346,31 @@ fn nid_or_marker(node: &Node) -> &str {
     explicit_nid(node).unwrap_or(UNRESOLVED_MARKER)
 }
 
+/// What the hash of a node needs to know of the rest of the project.
+pub trait Surroundings {
+    /// State of the target of a typed reference: its `_nid` and its content.
+    /// `None` when it is not a node.
+    fn target(&self, from: &Node, id: &str) -> Option<String>;
+    /// State of every ID that its texts mention, sorted by ID.
+    fn mentions(&self, _node: &Node) -> Vec<Option<String>> {
+        Vec::new()
+    }
+    fn tests(&self, _node: &Node) -> Vec<Evidence> {
+        Vec::new()
+    }
+}
+
+/// Only the identity of the targets.
+struct ByNid<'f, 'a>(&'f dyn Fn(&str) -> Option<&'a str>);
+
+impl Surroundings for ByNid<'_, '_> {
+    fn target(&self, _from: &Node, id: &str) -> Option<String> {
+        (self.0)(id).map(str::to_string)
+    }
+}
+
 /// Hash one node against the already computed subtree hashes of its children.
-fn hash_subtree<'a, F, T>(node: &Node, child_hashes: &[String], nid_of: &F, tests_of: &T) -> String
-where
-    F: Fn(&str) -> Option<&'a str>,
-    T: Fn(&Node) -> Vec<Evidence>,
-{
+fn hash_subtree(node: &Node, child_hashes: &[String], around: &dyn Surroundings) -> String {
     let mut hasher = Sha256::new();
     hasher.update(SUBTREE_VERSION_TAG);
     hasher.update(b"h1:");
@@ -329,10 +399,17 @@ where
         hasher.update(b"\0");
         hasher.update(role.unwrap_or("").as_bytes());
         hasher.update(b"\0");
-        hasher.update(nid_of(target).unwrap_or(UNRESOLVED_MARKER).as_bytes());
+        hasher.update(around.target(node, target).as_deref().unwrap_or(UNRESOLVED_MARKER));
         hasher.update(b"\0");
     }
-    let tests = tests_of(node);
+    let mentions = around.mentions(node);
+    if !mentions.is_empty() {
+        hasher.update(format!("mentions:{}\0", mentions.len()));
+        for target in mentions {
+            hasher.update(format!("m:{}\0", target.as_deref().unwrap_or(UNRESOLVED_MARKER)));
+        }
+    }
+    let tests = around.tests(node);
     if !tests.is_empty() {
         hasher.update(b"tests:");
         hasher.update(tests.len().to_string().as_bytes());
@@ -371,15 +448,11 @@ pub fn subtree_hashes<'a, F>(root: &Node, nid_of: &F) -> Vec<String>
 where
     F: Fn(&str) -> Option<&'a str>,
 {
-    subtree_hashes_with_tests(root, nid_of, &|_| Vec::new())
+    subtree_hashes_in(root, &ByNid(nid_of))
 }
 
-/// [`subtree_hashes`] with the evidence of each node.
-pub fn subtree_hashes_with_tests<'a, F, T>(root: &Node, nid_of: &F, tests_of: &T) -> Vec<String>
-where
-    F: Fn(&str) -> Option<&'a str>,
-    T: Fn(&Node) -> Vec<Evidence>,
-{
+/// [`subtree_hashes`] with everything that the rest of the project contributes.
+pub fn subtree_hashes_in(root: &Node, around: &dyn Surroundings) -> Vec<String> {
     let mut out: Vec<String> = vec![String::new()];
     let mut next_index = 1usize;
     let mut stack: Vec<SubtreeFrame<'_>> = vec![SubtreeFrame {
@@ -408,7 +481,7 @@ where
             let Some(frame) = stack.pop() else {
                 break;
             };
-            let hash = hash_subtree(frame.node, &frame.child_hashes, nid_of, tests_of);
+            let hash = hash_subtree(frame.node, &frame.child_hashes, around);
             out[frame.index] = hash.clone();
             if let Some(parent) = stack.last_mut() {
                 parent.child_hashes.push(hash);
@@ -886,20 +959,20 @@ mod tests {
         assert_eq!(node_hash(&leaf), "h1_7b8e4bb508ba3acce9d0b9e76d0ce366");
         assert_eq!(
             compute_h2(&leaf, &golden_resolver),
-            "h2_587008b6f9a41a6373507771116761c7"
+            "h2_b6e0716b9267a839caca54f076590653"
         );
 
         let parent = golden_parent();
         assert_eq!(node_hash(&parent), "h1_b2944e14acf2d007dc8c0019edd4aee9");
         assert_eq!(
             compute_h2(&parent, &golden_resolver),
-            "h2_0152886c0f687cebdfc9a5873832dc6f"
+            "h2_880ae190a69d165aa0e9c62de00dc1d7"
         );
         let hashes = subtree_hashes(&parent, &golden_resolver);
         assert_eq!(hashes.len(), 3, "pre-order: root then children");
-        assert_eq!(hashes[0], "h2_0152886c0f687cebdfc9a5873832dc6f");
-        assert_eq!(hashes[1], "h2_5a00aa65499bc4fa71d3c680723b70b2");
-        assert_eq!(hashes[2], "h2_4ef352287cd7568573436208cbdca58a");
+        assert_eq!(hashes[0], "h2_880ae190a69d165aa0e9c62de00dc1d7");
+        assert_eq!(hashes[1], "h2_9256836cdbd023a1c78aea0dee67a2ac");
+        assert_eq!(hashes[2], "h2_af3d8688207a6fe6c56c8647d526d2d7");
         for hash in &hashes {
             assert!(is_valid_subtree_hash(hash), "{hash}");
             assert_eq!(hash.len(), 35);
@@ -942,7 +1015,7 @@ mod tests {
         reordered.children.swap(0, 1);
         assert_eq!(
             compute_h2(&reordered, &golden_resolver),
-            "h2_4c17b43828f776a0eeda60fca4d9e998"
+            "h2_8df687de6d9f842c7aa03b72661894a9"
         );
         assert_ne!(compute_h2(&reordered, &golden_resolver), base_hash);
 
@@ -954,7 +1027,7 @@ mod tests {
         };
         assert_eq!(
             compute_h2(&role_changed, &golden_resolver),
-            "h2_eec938d3a43f8ec1840f23dc1f470bae"
+            "h2_cc0a2bd7cbf07d78d6fb41488a5f9af0"
         );
 
         // Re-pointing a reference to another node (different _nid).
@@ -1066,7 +1139,7 @@ mod tests {
         );
         assert_eq!(
             compute_h2(&ordered, &golden_resolver),
-            "h2_4013602156e4dd49c0cdbf19a826d45f"
+            "h2_f233389e1dfa942ed4beecef6dc8d77a"
         );
 
         // Values repeated for the same key keep their file order.
@@ -1093,7 +1166,7 @@ mod tests {
         repeated_swapped.fields.swap(1, 2);
         assert_eq!(
             compute_h2(&repeated, &golden_resolver),
-            "h2_dd200278771b60a47a96ceaf0d7a0981"
+            "h2_db2cff29ef579263d25e974fc7728e39"
         );
         assert_ne!(
             compute_h2(&repeated, &golden_resolver),
@@ -1110,12 +1183,46 @@ mod tests {
         let unresolved = compute_h2(&parent, &|_: &str| None);
         assert!(is_valid_subtree_hash(&unresolved), "{unresolved}");
         assert_eq!(
-            unresolved, "h2_7bbc9c62aad66bfe2bfb37fcf8f5e8bf",
+            unresolved, "h2_eebb95768bca9c670c7d684cd2a468c8",
             "missing nids and unresolved targets hash the '?' placeholder"
         );
         assert!(is_valid_subtree_hash(&compute_h2(
             &golden_parent(),
             &golden_resolver
         )));
+    }
+
+    #[test]
+    fn a_hash_covers_the_content_of_what_the_node_points_to() {
+        struct Around(String);
+        impl Surroundings for Around {
+            fn target(&self, _from: &Node, id: &str) -> Option<String> {
+                (id == "FR-1").then(|| self.0.clone())
+            }
+            fn mentions(&self, node: &Node) -> Vec<Option<String>> {
+                ["FR-1", "someone"].iter().map(|id| self.target(node, id)).collect()
+            }
+        }
+        let parent = golden_parent();
+        let contents = content_hashes(&parent);
+        assert_eq!(contents[0], "2b2a1f905a4028e053c89aa74dfa8175");
+        assert_eq!(contents[1], "538d5544545d9d8d34dbe7b395dc57c5");
+        let mut note = node_with(vec![
+            nid_field("n_33333333333333333333333333333333"),
+            field("title", Value::String { value: "See".into() }),
+            field("relates", Value::Ref { id: "FR-1".into(), role: None }),
+        ]);
+        note.kind = "note".into();
+        note.id = "N-1".into();
+        let around = Around(format!("{}:{}", nid_or_marker(&parent), contents[0]));
+        assert_eq!(subtree_hashes_in(&note, &around)[0], "h2_8c3e8296e33aff8e91cd574a4446de01");
+
+        // Neither its ID nor what it points to is content, but its children are.
+        let mut other = parent.clone();
+        other.id = "FR-2".into();
+        other.fields.retain(|field| field.key != "relates");
+        assert_eq!(content_hashes(&other)[0], contents[0]);
+        other.children[1].fields[1].value = Value::String { value: "Changed".into() };
+        assert_ne!(content_hashes(&other)[0], contents[0]);
     }
 }

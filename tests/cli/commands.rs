@@ -282,60 +282,6 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
 }
 
 #[test]
-fn sources_report_current_expired_and_digest_changed() {
-    let project = TempDir::copy_of("demo");
-    let root = project.path();
-    let current = run(root, &["sources", "--json"]);
-    assert_eq!(exit_code(&current), 0);
-    let json = parse_json(&current);
-    let source = json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|s| s["id"] == "RFC-9110")
-        .unwrap();
-    assert_eq!(source["status"], "current");
-
-    let expired = run(root, &["sources", "--as-of", "2027-12-31", "--json"]);
-    assert_eq!(exit_code(&expired), 1);
-    let expired_json = parse_json(&expired);
-    assert_eq!(expired_json["ok"], false);
-    let source = expired_json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|s| s["id"] == "RFC-9110")
-        .unwrap();
-    assert_eq!(source["status"], "expired");
-    assert!(expired_json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-SOURCE-EXPIRED"));
-
-    fs::write(
-        root.join("assets/external/rfc9110.txt"),
-        "altered content that no longer matches the digest",
-    )
-    .unwrap();
-    let modified = run(root, &["sources", "--json"]);
-    assert_eq!(exit_code(&modified), 1);
-    let modified_json = parse_json(&modified);
-    let source = modified_json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|s| s["id"] == "RFC-9110")
-        .unwrap();
-    assert_eq!(source["status"], "digest_changed");
-    assert!(modified_json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-SOURCE-DIGEST-MISMATCH"));
-}
-
-#[test]
 fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
@@ -431,11 +377,6 @@ fn refs_filters_mentions_and_trims_trailing_punctuation() {
     assert_eq!(exit_code(&rfc), 0);
     let rfc_json = parse_json(&rfc);
     assert!(rfc_json["data"]["mentions"].as_array().unwrap().is_empty());
-    assert!(rfc_json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "current"));
 
     let fr = run(root, &["refs", "FR-07", "--json"]);
     assert_eq!(exit_code(&fr), 0);
@@ -465,85 +406,9 @@ fn refs_filters_mentions_and_trims_trailing_punctuation() {
 }
 
 #[test]
-fn as_of_validation_and_source_expiry_block_check() {
+fn read_commands_ignore_coverage_errors_but_block_broken_graph() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
-    let ops = write_ops(
-        root,
-        "ops.json",
-        json!({"ops": [{"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "bare", "value": "should"}}]}),
-    );
-    let ops_arg = ops.to_string_lossy().into_owned();
-    for args in [
-        vec!["check", "--as-of", "2027-02-30", "--json"],
-        vec!["check", "--as-of=2027-13-01", "--json"],
-        vec!["get", "FR-07", "--as-of", "2027-1-1", "--json"],
-        vec!["refs", "FR-07", "--as-of", "0000-01-01", "--json"],
-        vec!["impact", "FR-07", "--as-of", "2027-04-31", "--json"],
-        vec!["context", "FR-07", "--as-of", "abc", "--json"],
-        vec!["trace", "--gaps", "--as-of", "2027-00-10", "--json"],
-        vec!["sources", "--as-of", "2027-12-32", "--json"],
-        vec![
-            "apply",
-            "--dry-run",
-            "--ops",
-            ops_arg.as_str(),
-            "--as-of",
-            "2027-02-29",
-            "--json",
-        ],
-    ] {
-        let output = run(root, &args);
-        assert_eq!(exit_code(&output), 2, "args={args:?}");
-        let json = parse_json(&output);
-        assert_eq!(json["ok"], false, "args={args:?}");
-        assert_eq!(json["revision"], Value::Null);
-        assert!(json["diagnostics"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|d| d["code"] == "E-USAGE"));
-    }
-
-    rewrite_doc(root, "sources/RFC-9110.dall", |t| {
-        t.replace("2027-06-01", "2020-01-01")
-    });
-    let expired = run(root, &["check", "--json"]);
-    assert_eq!(exit_code(&expired), 1);
-    let expired_json = parse_json(&expired);
-    assert!(expired_json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-SOURCE-EXPIRED"));
-    let explicit = run(root, &["check", "--as-of", "2019-12-31", "--json"]);
-    assert_eq!(exit_code(&explicit), 0);
-    assert_eq!(parse_json(&explicit)["ok"], true);
-}
-
-#[test]
-fn read_commands_ignore_source_and_coverage_errors_but_block_broken_graph() {
-    let project = TempDir::copy_of("demo");
-    let root = project.path();
-    rewrite_doc(root, "sources/RFC-9110.dall", |t| {
-        t.replace("2027-06-01", "2020-01-01")
-    });
-    for args in [
-        vec!["get", "FR-07", "--json"],
-        vec!["refs", "FR-07", "--json"],
-        vec!["impact", "FR-07", "--json"],
-        vec!["context", "FR-07", "--json"],
-    ] {
-        let output = run(root, &args);
-        assert_eq!(exit_code(&output), 0, "args={args:?}");
-        let json = parse_json(&output);
-        assert_eq!(json["ok"], true, "args={args:?}");
-        assert!(json["diagnostics"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|d| d["code"] == "E-SOURCE-EXPIRED"));
-    }
     write_doc(
         root,
         "obligations/OBL-1.dall",
@@ -579,130 +444,6 @@ fn read_commands_ignore_source_and_coverage_errors_but_block_broken_graph() {
     }
     let trace = run(root, &["trace", "--gaps", "--json"]);
     assert_eq!(exit_code(&trace), 1);
-    let sources = run(root, &["sources", "--json"]);
-    assert_eq!(exit_code(&sources), 1);
-}
-
-#[test]
-fn context_and_get_report_source_status_with_effective_as_of() {
-    let project = TempDir::copy_of("demo");
-    let root = project.path();
-    rewrite_doc(root, "decisions/ADR-CARD-2.dall", |t| {
-        t.replace(
-            "  relates: @FR-07 as relates_to\n",
-            "  relates: @FR-07 as relates_to\n  source: @RFC-9110\n",
-        )
-    });
-    let context = run(
-        root,
-        &["context", "ADR-CARD-2", "--as-of", "2027-12-31", "--json"],
-    );
-    assert_eq!(exit_code(&context), 0);
-    let context_json = parse_json(&context);
-    let text = context_json["data"]["text"].as_str().unwrap();
-    assert!(text.contains("source RFC-9110: expired"), "{text}");
-    let get = run(
-        root,
-        &["get", "ADR-CARD-2", "--as-of", "2027-12-31", "--json"],
-    );
-    let get_json = parse_json(&get);
-    assert!(get_json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "expired"));
-    let get_current = run(
-        root,
-        &["get", "ADR-CARD-2", "--as-of", "2026-12-22", "--json"],
-    );
-    let current_json = parse_json(&get_current);
-    assert!(current_json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "current"));
-}
-
-#[test]
-fn sources_reports_five_states_with_exit_codes() {
-    let current = TempDir::copy_of("demo");
-    let out = run(current.path(), &["sources", "--json"]);
-    assert_eq!(exit_code(&out), 0);
-    let json = parse_json(&out);
-    assert_eq!(
-        json["data"]["sources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|s| s["id"] == "RFC-9110")
-            .unwrap()["status"],
-        "current"
-    );
-
-    let expired = TempDir::copy_of("demo");
-    let out = run(
-        expired.path(),
-        &["sources", "--as-of", "2027-12-31", "--json"],
-    );
-    assert_eq!(exit_code(&out), 1);
-    assert!(parse_json(&out)["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-SOURCE-EXPIRED"));
-
-    let modified = TempDir::copy_of("demo");
-    fs::write(
-        modified.path().join("assets/external/rfc9110.txt"),
-        "alterado",
-    )
-    .unwrap();
-    let out = run(modified.path(), &["sources", "--json"]);
-    assert_eq!(exit_code(&out), 1);
-    let json = parse_json(&out);
-    assert!(json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "digest_changed"));
-
-    let no_snapshot = TempDir::copy_of("demo");
-    rewrite_doc(no_snapshot.path(), "sources/RFC-9110.dall", |t| {
-        t.replace("  snapshot: \"assets/external/rfc9110.txt\"\n", "")
-    });
-    let out = run(no_snapshot.path(), &["sources", "--json"]);
-    assert_eq!(exit_code(&out), 0);
-    let json = parse_json(&out);
-    assert_eq!(json["ok"], true, "{json}");
-    assert!(json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "no_snapshot"));
-    assert!(json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "W-SOURCE-NO-SNAPSHOT"));
-
-    let pending = TempDir::copy_of("demo");
-    rewrite_doc(pending.path(), "sources/RFC-9110.dall", |t| {
-        t.replace("  version: \"RFC 9110\"\n", "")
-    });
-    let out = run(pending.path(), &["sources", "--json"]);
-    assert_eq!(exit_code(&out), 0);
-    let json = parse_json(&out);
-    assert_eq!(json["ok"], true, "{json}");
-    assert!(json["data"]["sources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["id"] == "RFC-9110" && s["status"] == "pending"));
-    assert!(json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "W-SOURCE-PENDING"));
 }
 
 #[test]
@@ -797,7 +538,6 @@ fn help_and_version_json_envelopes_and_fmt_help() {
             "impact",
             "context",
             "trace",
-            "sources",
             "schema",
             "fmt",
             "apply",
@@ -830,13 +570,13 @@ fn parse_and_domain_usage_errors_honor_json_and_exit_code() {
         &["get", "--json"],
         &["context", "FR-07", "--max-bytes", "nope", "--json"],
         &["trace", "--json"],
-        &["sources", "extra", "--json"],
         &["schema", "extra", "--json"],
         &["fmt", "--json"],
         &["fmt", "--check", "--write", "--json"],
         &["apply", "--json"],
         &["apply", "--dry-run", "--write", "--json"],
-        &["check", "--as-of", "--json"],
+        &["check", "--as-of=2026-01-01", "--json"],
+        &["sources", "--json"],
     ];
     for args in json_cases {
         let output = run(root, args);
@@ -877,15 +617,6 @@ fn global_root_json_and_equals_forms_work_before_or_after_subcommand() {
         &["--root", &root_arg, "schema", "--json"],
         &["schema", "--json", "--root", &root_arg],
         &[&root_equals, "check", "--json"],
-        &["check", "--as-of=2019-12-31", "--json"],
-        &[
-            "check",
-            "--as-of",
-            "2019-12-31",
-            "--root",
-            &root_arg,
-            "--json",
-        ],
         &["context", "FR-07", "--max-bytes", "200", "--json"],
         &["context", "FR-07", "--max-bytes=200", "--json"],
         &["--json", "get", "FR-07"],
@@ -913,7 +644,6 @@ fn load_errors_exit_with_usage_io_code() {
     for args in [
         vec!["check", "--json"],
         vec!["get", "FR-07", "--json"],
-        vec!["sources", "--json"],
         vec!["schema", "--json"],
         vec!["fmt", "--check", "--json"],
     ] {
@@ -1091,7 +821,6 @@ fn commands_are_byte_deterministic() {
         vec!["impact", "MEMBER", "--json"],
         vec!["context", "FR-07", "--max-bytes", "600", "--json"],
         vec!["trace", "--gaps", "--json"],
-        vec!["sources", "--json"],
         vec!["schema", "--json"],
         vec!["fmt", "--check", "--json"],
         vec!["apply", "--dry-run", "--ops", ops_arg.as_str(), "--json"],
@@ -1107,4 +836,49 @@ fn commands_are_byte_deterministic() {
             "args={args:?}"
         );
     }
+}
+
+#[test]
+fn context_and_its_list_of_omitted_parts_share_the_budget() {
+    let project = TempDir::copy_of("demo");
+    let root = project.path();
+    let size = |limit: usize| {
+        let limit = limit.to_string();
+        let json = parse_json(&run(root, &["context", "FR-07", "--max-bytes", &limit, "--json"]));
+        let omitted: Vec<String> = json["data"]["omitted"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|label| label.as_str().unwrap().to_string())
+            .collect();
+        let text = json["data"]["text"].as_str().unwrap().len();
+        assert_eq!(json["data"]["incomplete"], !omitted.is_empty());
+        (text, omitted)
+    };
+    let (whole, omitted) = size(1_000_000);
+    assert!(omitted.is_empty());
+    assert_eq!(size(whole), (whole, Vec::new()));
+    for limit in [0, 10, 100, 400, 600, whole - 1] {
+        let (text, omitted) = size(limit);
+        let last = omitted.last().unwrap();
+        // Only the count of what is not even named goes beyond the limit.
+        let count = if last.ends_with(" more") { last.len() } else { 0 };
+        let used = text + omitted.join(", ").len() - count;
+        assert!(used <= limit, "{used} bytes with a limit of {limit}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_reader_that_stops_early_does_not_change_the_result() {
+    let project = TempDir::copy_of("demo");
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+        .args(["schema", "--json"])
+        .current_dir(project.path())
+        .stdout(writer)
+        .output()
+        .unwrap();
+    assert_eq!((output.status.code(), output.stderr), (Some(0), Vec::new()));
 }

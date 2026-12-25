@@ -13,7 +13,7 @@ pub fn schema(base_root: &Path) -> Outcome {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let project = match load_project(&root, None) {
+    let project = match load_project(&root) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };

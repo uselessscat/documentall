@@ -1,4 +1,4 @@
-// Shapes of `documentall.export/v1`.
+// Shapes of `documentall.export/v2`.
 
 export interface Span {
   start: number;
@@ -11,7 +11,6 @@ export interface Manifest {
   profile_version: number;
   project: string;
   revision: string;
-  as_of: string;
   generator: { name: string; version: string };
   counts: { files: number; nodes: number; relations: number; diagnostics: number; gaps: number };
   noncanonical_files: string[];
@@ -88,7 +87,6 @@ export interface Profile {
   flag_values: string[];
   types: Record<string, TypeDef>;
   coverage: CoverageRule[];
-  inverse_roles: Record<string, string>;
 }
 
 export type ValueKind = "string" | "bare" | "prose" | "ref";
@@ -110,7 +108,6 @@ export interface Asset {
 }
 
 export type AckStatus = "ok" | "stale" | "missing";
-export type SourceStatus = "current" | "expired" | "no_snapshot" | "digest_changed" | "pending";
 export type Severity = "error" | "warning";
 
 export interface ModelNode {
@@ -132,7 +129,8 @@ export interface ModelNode {
   fields: FieldValue[];
   assets: Asset[];
   mentions: { field: string; target: string }[];
-  source_status: SourceStatus | null;
+  /** Mentioned IDs that are not nodes and nobody accepted as text. Absent when there are none. */
+  unresolved?: string[];
   /** Absent when the node has no `_test`. */
   tests?: Evidence[];
 }
@@ -145,7 +143,6 @@ export interface Relation {
   to: string;
   to_nid: string;
   target_kind: string;
-  inverse_role: string | null;
   occurrence: number;
 }
 

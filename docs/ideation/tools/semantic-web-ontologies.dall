@@ -1,6 +1,7 @@
 selfdoc::ideation::tool semantic-web-ontologies {
   _nid: n_b315236c5a3d9e7295e621df974d2eb2
   _hash: h1_3204602c545fb6b31f2356859bcda9b0
+  _ack: h2_b3689141f58cd7ea8561d02854d87b84
   adopt: ```
 ## What to steal
 - **Explicit vocabulary with identity and roles** (already in the `documentall` model, lighter than OWL): types, fields, typed relations with role and cardinality.

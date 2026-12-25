@@ -1,7 +1,7 @@
 selfdoc::user::web::element matrix-grid {
   _nid: n_434fca154a756e05d3378e6056f1e27b
   _hash: h1_3e46112f8a8b1fe57a3e5dc41b859a92
-  _ack: h2_30ccab74bff3403804cf1c92b638a082
+  _ack: h2_b69792119334088f5d3fa0cc691585ae
   _test: "viewer/tests/unit/model/connections.test.ts::connections > summarizes relations by type"
   description: ```
 Table whose rows and columns are profile types. Each cell shows the percentage of nodes of the source type that link to the destination type, or is left empty if that link does not exist; the numbers do not round to 0% or 100% what is not.

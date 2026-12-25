@@ -1,7 +1,7 @@
 selfdoc::user::web::action select-matrix-cell {
   _nid: n_6eb4f016df531f1f95415eb3e1644104
   _hash: h1_739dc450d41dd6081843c4c5358b336f
-  _ack: h2_b87f703eb75e1a5610709f8bcf5b039c
+  _ack: h2_3285526ea46aeeac63ac57e9094a79cc
   _test: "viewer/tests/e2e/matrix.spec.ts::the matrix shows which nodes of a type lack a link"
   description: ```
 Opens the detail of an origin-destination cell with the proportion of nodes of the origin type that link to the destination type and the list of those that do and those that do not have that link.

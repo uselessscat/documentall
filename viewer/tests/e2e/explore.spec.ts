@@ -4,8 +4,8 @@ import { AC, at, card, FR, layer, symbol } from "./support/page";
 test("opens types, instances and references as connected boxes", async ({ page, library }) => {
   const methods = new Set<string>();
   page.on("request", (request) => methods.add(request.method()));
-  await page.goto(await library.view("--as-of", "2026-12-24"));
-  await expect(page.getByTestId("provenance")).toContainText("2026-12-24");
+  await page.goto(await library.view());
+  await expect(page.getByTestId("provenance")).toContainText("v2");
   // Nothing is open at first, on either side.
   await expect(page.locator(".box.open")).toHaveCount(0);
   await expect(symbol(page, "FR-07")).toHaveCount(0);

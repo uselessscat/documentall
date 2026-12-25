@@ -1,0 +1,8 @@
+# `cargo nextest run --profile ci`: every failure, and a JUnit report that the
+# documentation reads (docs/documentall.toml).
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+# Relative to target/nextest/ci.
+path = "../../reports/rust.xml"

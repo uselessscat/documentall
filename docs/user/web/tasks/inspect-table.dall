@@ -1,7 +1,7 @@
 selfdoc::user::web::task inspect-table {
   _nid: n_99139f4e5db561ef5d5c46166065f78f
   _hash: h1_e591927c826c1959a30e94053e6c966e
-  _ack: h2_79f87ca8e55ff928e5704c14232c7922
+  _ack: h2_dbdaf518a562af2c86c808898767ed46
   goal: ```
 View all filtered nodes as rows, sort them by a column, and read the card of the node of interest beside them.
 ```

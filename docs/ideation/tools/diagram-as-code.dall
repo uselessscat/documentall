@@ -1,7 +1,7 @@
 selfdoc::ideation::tool diagram-as-code {
   _nid: n_d3be2f27b9e9e0d46a241c3ffad20f1b
   _hash: h1_542fce3fbeaa7a3f598500b366457193
-  _ack: h2_e671901c34db375c0ba281d8e0ea21a7
+  _ack: h2_7dc5e48fde3134e377650cf13f5737a4
   adopt: ```
 ## What to steal
 - **Versioned, diffable, and reviewable text in PR:** the real advantage over XMI/binaries; the diagram changes in the same commit as the code when maintained.

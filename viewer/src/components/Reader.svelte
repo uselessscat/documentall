@@ -1,5 +1,6 @@
 <script lang="ts">
   // One field of a node over all the space of the cards.
+  import { X } from "@lucide/svelte";
   import { setContext, tick } from "svelte";
   import type { FieldValue, ModelNode } from "../lib/model/types";
   import CopyButton from "./CopyButton.svelte";
@@ -44,7 +45,7 @@
       <span class="muted">{name}</span>
       <CopyButton text={values.map((value) => value.value).join("\n")} label={`Copy ${name}`} />
     </div>
-    <button class="icon" aria-label={`Close ${name}`} title="Close" onclick={close}>×</button>
+    <button class="icon" aria-label={`Close ${name}`} title="Close" onclick={close}><X size={14} aria-hidden="true" /></button>
   </header>
   <div class="body">
     {#each values as value, index (index)}

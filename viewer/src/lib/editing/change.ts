@@ -54,7 +54,7 @@ export interface Envelope<T> {
 /** What the person is about to write: semantic operations or acknowledgements. */
 export type Change =
   | { type: "ops"; ops: Op[] }
-  | { type: "ack"; targets: { id: string; at: string }[] };
+  | { type: "ack"; targets: { id: string; at: string }[]; as_text: string[] };
 
 /** Port to whatever applies changes. Rejections are thrown as `ApiError`. */
 export interface ChangeWriter {

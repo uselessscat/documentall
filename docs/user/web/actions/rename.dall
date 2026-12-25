@@ -1,17 +1,17 @@
 selfdoc::user::web::action rename {
   _nid: n_3bafac9870f22c6844f55647b818c415
-  _hash: h1_81c7cb80bb17f2dce67d87f7bd504edb
-  _ack: h2_bfe09e6cdefb46a7b5964ea83439dcc6
+  _hash: h1_d174fe9ea9577e7c55eb094970293094
+  _ack: h2_805b3d95c590b1b5c87b4a80fda77ec3
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > tells why an ID cannot be used"
   _test: "viewer/tests/unit/navigation/router.test.ts::routes > follows renamed nodes, keeping the other parameters"
   description: ```
-Changes a node's visible ID while preserving its `_nid` and repointing all typed references.
+Changes a node's visible ID while preserving its `_nid` and repointing all its references and mentions.
 ```
   effect: ```
-The preview shows rewritten references and the impact; on confirmation the node opens at its new hash and free mentions in prose are not modified.
+The preview shows rewritten references and the impact; on confirmation the node opens at its new hash and the documents whose text changed need to be acknowledged again.
 ```
   failure: ```
-Collisions and invalid IDs are rejected; mention text is not rewritten and can become outdated.
+Collisions and invalid IDs are rejected; what is written as `code` is not rewritten and can become outdated.
 ```
   input: ```
 New non-empty ID different from the current one.

@@ -1,12 +1,12 @@
 selfdoc::ideation::idea inline-anti-rot {
   _nid: n_229d49389d52cac1b66a5cf7d1ae5561
-  _hash: h1_e366fd1e90fa6666973d19ea6425cf3a
-  _ack: h2_1f7c534fee161f11d7e4768b70e04e99
+  _hash: h1_e71f9d829a93210932ca63af557fcf16
+  _ack: h2_4ba56c034faa4a04742fac424e0afe61
   description: ```
-Each node carries an explicit, immutable `_nid` and a local semantic `_hash`; the engine derives an `h2_` subtree hash covering content, children, and references, and the node stores `_ack` with the last `h2_` read and accepted. The warnings `W-ACK-MISSING` and `W-REF-STALE` become a gate with `--strict`.
+Each node carries an explicit, immutable `_nid` and a local semantic `_hash`; the engine derives an `h2_` subtree hash covering content, children, and what the node points to, and the node stores `_ack` with the last `h2_` read and accepted. The warnings `W-ACK-MISSING` and `W-REF-STALE` become a gate with `--strict`.
 ```
   rationale: ```
-Fingerprints and suspicious links must live in the reviewed node and travel with the diff, without a separate lockfile that gets out of sync. Renaming preserves identity; changing a reference or a child invalidates the acknowledgement.
+Fingerprints and suspicious links must live in the reviewed node and travel with the diff, without a separate lockfile that gets out of sync. Renaming preserves identity; changing a child, a reference or what it points to invalidates the acknowledgement.
 ```
   status: accepted
   title: "Inline anti-rot without a lockfile"

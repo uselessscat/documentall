@@ -14,7 +14,7 @@ Commands:\n\
 Options:\n\
 {options}\n\
 \n\
-If --as-of is omitted, the current UTC date is used. --ops paths are confined to the root.\n\
+--ops paths are confined to the root.\n\
 `ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
 `ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
 `export` needs --jsonl, --html [DIR] or the global --json (records in the envelope).\n\
@@ -51,40 +51,28 @@ pub(super) struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub(super) enum Command {
-    /// Validate profile, syntax, links, sources and coverage
+    /// Validate profile, syntax, links, `_test` and coverage
     Check {
         #[arg(value_name = "PATHS")]
         paths: Vec<String>,
         /// Run the programs that the project declares to check its `_test`
         #[arg(long)]
         run: bool,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
-    /// Show a node (fields, children, nid, hash, span, sources)
+    /// Show a node (fields, children, nid, hash, span)
     Get {
         #[arg(value_name = "ID")]
         id: String,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
-    /// Outgoing, incoming/inverse references, mentions and sources
+    /// Outgoing, incoming/inverse references and mentions
     Refs {
         #[arg(value_name = "ID")]
         id: String,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Nodes dependent via references and mentions
     Impact {
         #[arg(value_name = "ID")]
         id: String,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Minimal deterministic node context
     Context {
@@ -93,24 +81,12 @@ pub(super) enum Command {
         /// Maximum output size in bytes
         #[arg(long, value_name = "N")]
         max_bytes: Option<usize>,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Profile coverage gaps
     Trace {
         /// Report coverage gaps (required)
         #[arg(long)]
         gaps: bool,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
-    },
-    /// External sources and their derived status
-    Sources {
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Profile schema (types, fields, roles, coverage)
     Schema,
@@ -140,9 +116,6 @@ pub(super) enum Command {
         /// Require the current project revision to match HASH
         #[arg(long, value_name = "HASH")]
         expect_revision: Option<String>,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Record that a node was read at its current subtree hash (writes `_ack`)
     Ack {
@@ -152,6 +125,9 @@ pub(super) enum Command {
         /// Subtree hash read from `get`/`context`; required for the single-ID form
         #[arg(long, value_name = "H2")]
         at: Option<String>,
+        /// Accept a mention without a node as text, such as a user name; repeatable
+        #[arg(long, value_name = "NAME")]
+        as_text: Vec<String>,
         /// Override the project `ack_limit` for this invocation
         #[arg(long, value_name = "N")]
         limit: Option<u64>,
@@ -159,7 +135,7 @@ pub(super) enum Command {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Export the versioned read model (documentall.export/v1)
+    /// Export the versioned read model (documentall.export/v2)
     Export {
         /// Write JSON Lines, one record per line
         #[arg(long, conflicts_with = "html")]
@@ -170,9 +146,6 @@ pub(super) enum Command {
         /// Destination of --jsonl (defaults to stdout)
         #[arg(long, value_name = "FILE", requires = "jsonl")]
         out: Option<PathBuf>,
-        /// Evaluation date (defaults to today UTC)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
     /// Browse the model in a local viewer on 127.0.0.1
     View {
@@ -185,8 +158,5 @@ pub(super) enum Command {
         /// Print the URL without opening a browser
         #[arg(long)]
         no_open: bool,
-        /// Evaluation date (defaults to today UTC on every load)
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        as_of: Option<String>,
     },
 }

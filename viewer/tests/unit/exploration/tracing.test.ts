@@ -20,7 +20,7 @@ describe("tracing", () => {
     expect([...(found.only ?? [])]).toEqual(["FR-07"]);
     expect([...found.nearest.keys()]).toEqual(["OBL-07", "ADR-CARD-2", "FR-07"]);
     expect([found.reached, found.truncated]).toEqual([1, false]);
-    expect(stepLabel(world.graph, found.nearest.get("ADR-CARD-2")!)).toBe("satisfied by →");
+    expect(stepLabel(world.graph, found.nearest.get("ADR-CARD-2")!)).toBe("← satisfies");
   });
 
   it("says when the cap leaves something out, and skips what was closed", () => {

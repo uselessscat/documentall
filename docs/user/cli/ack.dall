@@ -1,11 +1,11 @@
 selfdoc::user::cli ack {
   _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
-  _hash: h1_9b515df51aa383a2df0f377e32f01d5a
+  _hash: h1_7fdaa302c72206b64d9b7b4b8161b458
   arguments: "ID: identifier of the node to acknowledge individually with `--at`."
   arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "ack"
   description: ```
-Records the reserved field `_ack` with the node's current `h2_`, without modifying `_nid`, `_hash`, references, or other files. The value of `--at` or of each pair must match the current `subtree_hash`; otherwise it fails with `E-ACK-HASH-MISMATCH` without writing. Exceeding `ack_limit` or `--limit` produces `E-ACK-LIMIT`; `--limit 0` is a usage error. Accepting an already up-to-date node is a no-op with empty `changed_files`. Validation is deterministic and does not depend on the date, so `--strict` and `--as-of` do not apply. Returns `acked`, `changed_files`, `diff`, `dry_run`, and `limit`. Exit codes: 0 success; 1 wrong hash or limit exceeded; 2 usage or I/O.
+Records the reserved field `_ack` with the node's current `h2_`, without modifying `_nid`, `_hash`, references, or other files. The value of `--at` or of each pair must match the current `subtree_hash`; otherwise it fails with `E-ACK-HASH-MISMATCH` without writing. If the text of the node or of its children mentions something that is not a node, it fails with `E-ACK-UNRESOLVED` and names it: correct it or, if it is only text, repeat with `--as-text`. Exceeding `ack_limit` or `--limit` produces `E-ACK-LIMIT`; `--limit 0` is a usage error. Accepting an already up-to-date node is a no-op with empty `changed_files`. Validation is deterministic, and `--strict` does not apply. Returns `acked`, `changed_files`, `diff`, `dry_run`, and `limit`. Exit codes: 0 success; 1 wrong hash, mention without a node or limit exceeded; 2 usage or I/O.
 ```
   examples: ````
 Acknowledge a node after reading its context:
@@ -22,10 +22,18 @@ Acknowledge several nodes in a batch:
 dall --root docs ack A=h2_0123456789abcdef0123456789abcdef B=h2_fedcba9876543210fedcba9876543210 --json
 ```
 ````
+  examples: ````
+Accept a node whose text names a person:
+
+```bash
+dall --root docs ack objective --at h2_0123456789abcdef0123456789abcdef --as-text @someone --json
+```
+````
   options: "--at <h2_...>: current subtree hash of the node; mandatory in the single-ID form."
   options: "--limit N: maximum number of nodes acknowledged in this invocation; overrides `ack_limit` from the TOML."
   options: "--dry-run: shows the canonical diff without writing."
   options: "--json: emits the uniform JSON envelope."
+  options: "--as-text <NAME>: accepts a mention without a node as text, such as a user name; repeatable, and applies to every node of the invocation."
   title: "ack command"
-  usage: "dall ack <ID> --at <h2_...> | dall ack <ID1>=<h2_...> <ID2>=<h2_...> ..."
+  usage: "dall ack <ID> --at <h2_...> [--as-text <NAME>] | dall ack <ID1>=<h2_...> <ID2>=<h2_...> ..."
 }

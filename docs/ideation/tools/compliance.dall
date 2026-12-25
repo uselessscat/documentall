@@ -1,7 +1,7 @@
 selfdoc::ideation::tool compliance {
   _nid: n_15e8340e03147dc74f5bd4ff38479b3c
   _hash: h1_973ae2f850909ae4e067d56cda329630
-  _ack: h2_36fbafe45b35fea2402e38ea66a83da4
+  _ack: h2_3e075a27ab50331e78fe8faad2c71d39
   adopt: ```
 ## What to steal
 - **Evidence as a byproduct of normal work:** markers in tests, links in the spec, JUnit in CI; not a parallel matrix filled in at the last moment.

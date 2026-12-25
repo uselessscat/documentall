@@ -1,6 +1,7 @@
 selfdoc::ideation::tool siyuan {
   _nid: n_ab3defc02f93e6b4dc23cc4dbc0e188d
   _hash: h1_ab6d427a27e0ffaad56675f259661c2e
+  _ack: h2_8d28978e499672b8fb8e36f93716978e
   adopt: ```
 ## What to steal
 - **Block IDs + references + backlinks**: stable identity everywhere and derived bidirectional navigation.

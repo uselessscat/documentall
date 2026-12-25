@@ -1,7 +1,7 @@
 selfdoc::internal::parser parser {
   _nid: n_34f2e5285feba420d4693e215d3ed071
   _hash: h1_aab2c672ad98fa8f4f17e291a114990d
-  _ack: h2_dd7e74416f2cbe82fc8fc1c640cd772c
+  _ack: h2_3855ac50d697afb2cd250dc2e67273b2
   _test: "tests/language/properties.rs::generated_v0_documents_roundtrip_losslessly_and_have_in_bounds_spans"
   _test: "tests/language/syntax.rs::accepts_inline_bodies_and_rejects_trailing_junk"
   _test: "tests/language/syntax.rs::cst_is_lossless_including_crlf_prose_and_all_trivia"

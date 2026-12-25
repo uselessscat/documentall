@@ -3,7 +3,7 @@
 //! Syntax accepted by the CLI:
 //!
 //! ```text
-//! documentall ack <ID> --at <h2_...> [--limit N] [--dry-run]
+//! documentall ack <ID> --at <h2_...> [--as-text @NAME] [--limit N] [--dry-run]
 //! documentall ack <ID1>=<h2_...> <ID2>=<h2_...> ... [--limit N] [--dry-run]
 //! ```
 //!
@@ -12,9 +12,7 @@
 //! against the node's current derived subtree hash is `E-ACK-HASH-MISMATCH`
 //! (exit 1) and nothing is written.
 //!
-//! `ack` validates structure and identity with `as_of = None`, so it is
-//! deterministic and never blocked by date-dependent source expiry (`check`
-//! still reports it). Exceeding the effective limit is `E-ACK-LIMIT` (exit 1,
+//! Exceeding the effective limit is `E-ACK-LIMIT` (exit 1,
 //! nothing written) and a non-positive `--limit` is a usage error (exit 2).
 
 use std::collections::BTreeSet;
@@ -35,6 +33,8 @@ pub struct AckRequest {
     pub targets: Vec<String>,
     /// Subtree hash the agent read; required by the single-ID form.
     pub at: Option<String>,
+    /// Mentions without a node that are only text.
+    pub as_text: Vec<String>,
     /// Per-invocation override of `documentall.toml`'s `ack_limit`.
     pub limit: Option<u64>,
     /// Preview the canonical rewrite without writing.
@@ -123,7 +123,7 @@ pub fn ack(base_root: &Path, request: &AckRequest) -> Outcome {
     }
     let mut outcome = prepared.write(&root);
     if outcome.ok {
-        outcome.revision = load_project(&root, None)
+        outcome.revision = load_project(&root)
             .ok()
             .map(|project| project_revision(&project));
     }
@@ -149,7 +149,7 @@ pub(super) fn prepare(
         .and_then(|profile| profile.ack_limit);
     let limit = request.limit.or(config_limit).unwrap_or(DEFAULT_ACK_LIMIT);
 
-    let (change, result) = prepare_ack(root, &pairs, limit, expect_revision)
+    let (change, result) = prepare_ack(root, &pairs, &request.as_text, limit, expect_revision)
         .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
     let data = serde_json::json!({
         "acked": result.acked,

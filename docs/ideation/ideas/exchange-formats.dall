@@ -1,0 +1,13 @@
+selfdoc::ideation::idea exchange-formats {
+  _nid: n_55bf95aaa5549417f71e9e158c74401d
+  _hash: h1_72a0c6f1d8b4c080381fd3b761cf1e7a
+  _ack: h2_4c3277910a92543217b260c4e9cbf0c8
+  description: ```
+Import and export between the model and formats of others: JSON Schema of the profile, SpecIF, CTRF results as one more kind of `_test`, StrictDoc and reStructuredText, OpenAPI and AsyncAPI contracts, and PDF. Each one is a converter over the versioned export or the operations of `apply`, never a second model.
+```
+  rationale: ```
+Nobody uses them today, which does not mean that nobody will. Each format enters when a real project needs it, and the export already gives it a stable base.
+```
+  status: proposed
+  title: "Exchange with other formats"
+}

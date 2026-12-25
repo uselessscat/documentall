@@ -1,7 +1,7 @@
 selfdoc::ideation::tool doorstop {
   _nid: n_ac4caa0c45b3cd85b3305064e0267fe4
   _hash: h1_9ac6fe3fd781570ebdc4bd1a9b4089ac
-  _ack: h2_1abb12264f4b76b6eba2def8a18f79a9
+  _ack: h2_4159527462ef148c98c89ff8bc78c81a
   adopt: ```
 ## What to steal
 - **One item per file, named by ID**: basis of documentall's layout and clean diffs.

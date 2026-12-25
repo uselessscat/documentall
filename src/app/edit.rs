@@ -7,7 +7,7 @@ use crate::adapters::workspace::load_project;
 use crate::operations::{edit, query};
 
 use super::proposals::Prepared;
-use super::{prepare_as_of, prepare_root, Outcome};
+use super::{prepare_root, Outcome};
 
 /// Apply a batch of semantic operations.
 ///
@@ -20,15 +20,10 @@ pub fn apply(
     write: bool,
     ops_path: Option<&str>,
     expect_revision: Option<&str>,
-    raw_as_of: Option<&str>,
     strict: bool,
 ) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let as_of = match prepare_as_of(raw_as_of) {
-        Ok(value) => value,
         Err(outcome) => return outcome,
     };
 
@@ -43,7 +38,7 @@ pub fn apply(
         }
     };
 
-    apply_text(&root, &ops_text, write, expect_revision, &as_of, strict)
+    apply_text(&root, &ops_text, write, expect_revision, strict)
 }
 
 /// Apply already read operations JSON over a resolved root.
@@ -52,10 +47,9 @@ pub(super) fn apply_text(
     ops_text: &str,
     write: bool,
     expect_revision: Option<&str>,
-    as_of: &str,
     strict: bool,
 ) -> Outcome {
-    match prepare_text(root, ops_text, expect_revision, as_of, strict) {
+    match prepare_text(root, ops_text, expect_revision, strict) {
         Ok(prepared) if write => prepared.write(root),
         Ok(prepared) => prepared.outcome,
         Err(outcome) => outcome,
@@ -67,12 +61,11 @@ pub(super) fn prepare_text(
     root: &Path,
     ops_text: &str,
     expect_revision: Option<&str>,
-    as_of: &str,
     strict: bool,
 ) -> Result<Prepared, Outcome> {
-    let (change, result) = edit::prepare_ops(root, ops_text, Some(as_of), expect_revision, strict)
+    let (change, result) = edit::prepare_ops(root, ops_text, expect_revision, strict)
         .map_err(|diagnostics| {
-            let revision = load_project(root, Some(as_of))
+            let revision = load_project(root)
                 .ok()
                 .map(|project| query::project_revision(&project));
             Outcome::load_failure(diagnostics, revision)

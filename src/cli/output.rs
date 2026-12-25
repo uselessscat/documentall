@@ -15,7 +15,6 @@ pub(super) enum View {
     Impact,
     Context,
     Trace,
-    Sources,
     Schema,
     Fmt,
     Apply,
@@ -54,7 +53,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             contract::print_diagnostics(&diagnostics);
             if data.get("errors").is_some() {
                 let status = if ok { "OK" } else { "FAILED" };
-                println!(
+                outln!(
                     "{status}: {} nodes, {} files, {} typed refs, {} errors, {} warnings",
                     data["nodes"],
                     data["files"],
@@ -82,13 +81,13 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             if ok {
                 if let Some(dependents) = data["dependents"].as_array() {
                     if dependents.is_empty() {
-                        println!("no dependents");
+                        outln!("no dependents");
                     } else {
                         for item in dependents {
                             let via_field = item["via_field"].as_str().unwrap_or("");
                             let mention = item["mention"].as_bool().unwrap_or(false);
-                            println!(
-                                "{} ({}) distancia={} via_field={}{}",
+                            outln!(
+                                "{} ({}) distance={} via_field={}{}",
                                 item["id"].as_str().unwrap_or(""),
                                 item["kind"].as_str().unwrap_or(""),
                                 item["distance"],
@@ -105,13 +104,13 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
         View::Context => {
             if ok {
                 let text = data["text"].as_str().unwrap_or("");
-                print!("{text}");
+                out!("{text}");
                 if data["incomplete"].as_bool().unwrap_or(false) {
                     let omitted: Vec<&str> = data["omitted"]
                         .as_array()
                         .map(|items| items.iter().filter_map(Value::as_str).collect())
                         .unwrap_or_default();
-                    println!("[incomplete; omitted: {}]", omitted.join(", "));
+                    outln!("[incomplete; omitted: {}]", omitted.join(", "));
                 }
             } else {
                 contract::print_diagnostics(&diagnostics);
@@ -121,30 +120,13 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             contract::print_diagnostics(&diagnostics);
             if let Some(gaps) = data.get("gaps").and_then(Value::as_array) {
                 if gaps.is_empty() {
-                    println!("no coverage gaps");
-                }
-            }
-        }
-        View::Sources => {
-            contract::print_diagnostics(&diagnostics);
-            if let Some(sources) = data.get("sources").and_then(Value::as_array) {
-                if sources.is_empty() {
-                    println!("no external sources");
-                } else {
-                    for source in sources {
-                        println!(
-                            "{}  {}  {}",
-                            source["id"].as_str().unwrap_or(""),
-                            source["status"].as_str().unwrap_or(""),
-                            source["url"].as_str().unwrap_or("-")
-                        );
-                    }
+                    outln!("no coverage gaps");
                 }
             }
         }
         View::Schema => {
             if ok {
-                println!("{}", contract::pretty_json(&data));
+                outln!("{}", contract::pretty_json(&data));
             } else {
                 contract::print_diagnostics(&diagnostics);
             }
@@ -153,9 +135,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             contract::print_diagnostics(&diagnostics);
             if let Some(diff) = data.get("diff").and_then(Value::as_str) {
                 if !diff.is_empty() {
-                    print!("{diff}");
+                    out!("{diff}");
                     if !diff.ends_with('\n') {
-                        println!();
+                        outln!();
                     }
                 }
             }
@@ -167,23 +149,23 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             let mode = data.get("mode").and_then(Value::as_str).unwrap_or("");
             if mode == "check" {
                 if changed.is_empty() {
-                    println!("canonical");
+                    outln!("canonical");
                 } else {
-                    println!("not canonical: {}", changed.join(", "));
+                    outln!("not canonical: {}", changed.join(", "));
                 }
             } else if changed.is_empty() {
-                println!("already canonical");
+                outln!("already canonical");
             } else {
-                println!("written: {}", changed.join(", "));
+                outln!("written: {}", changed.join(", "));
             }
         }
         View::Apply => {
             if ok {
                 if let Some(diff) = data.get("diff").and_then(Value::as_str) {
                     if !diff.is_empty() {
-                        print!("{diff}");
+                        out!("{diff}");
                         if !diff.ends_with('\n') {
-                            println!();
+                            outln!();
                         }
                     }
                 }
@@ -207,7 +189,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 let stale = pending_ids("stale_acks");
                 let needed = pending_ids("ack_needed");
                 if !stale.is_empty() || !needed.is_empty() {
-                    println!(
+                    outln!(
                         "pending acknowledgements: stale [{}] missing [{}] (run `dall ack <ID> --at <subtree_hash>`)",
                         stale.join(", "),
                         needed.join(", ")
@@ -219,14 +201,14 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     .unwrap_or(false);
                 if dry_run {
                     if changed.is_empty() {
-                        println!("not written (dry-run; no changes)");
+                        outln!("not written (dry-run; no changes)");
                     } else {
-                        println!("not written (dry-run): {}", changed.join(", "));
+                        outln!("not written (dry-run): {}", changed.join(", "));
                     }
                 } else if changed.is_empty() {
-                    println!("written: (no changes)");
+                    outln!("written: (no changes)");
                 } else {
-                    println!("written: {}", changed.join(", "));
+                    outln!("written: {}", changed.join(", "));
                 }
             } else {
                 contract::print_diagnostics(&diagnostics);
@@ -238,9 +220,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 // A closed pipe (`export --jsonl | head`) is not an error.
                 let _ = std::io::stdout().write_all(content.as_bytes());
             } else if let Some(path) = data.get("path").and_then(Value::as_str) {
-                println!("written: {path} ({} bytes)", data["bytes"]);
+                outln!("written: {path} ({} bytes)", data["bytes"]);
                 for asset in data["copied_assets"].as_array().into_iter().flatten() {
-                    println!("copied asset: {}", asset.as_str().unwrap_or(""));
+                    outln!("copied asset: {}", asset.as_str().unwrap_or(""));
                 }
             } else {
                 // stdout is reserved for records, so a pipe never reads prose.
@@ -254,9 +236,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             if ok {
                 if let Some(diff) = data.get("diff").and_then(Value::as_str) {
                     if !diff.is_empty() {
-                        print!("{diff}");
+                        out!("{diff}");
                         if !diff.ends_with('\n') {
-                            println!();
+                            outln!();
                         }
                     }
                 }
@@ -276,7 +258,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
                 if dry_run {
-                    println!(
+                    outln!(
                         "not written (dry-run): {acked} acknowledged; changed: {}",
                         if changed.is_empty() {
                             "(none)".to_string()
@@ -285,9 +267,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                         }
                     );
                 } else if changed.is_empty() {
-                    println!("acknowledged: {acked} (already up to date)");
+                    outln!("acknowledged: {acked} (already up to date)");
                 } else {
-                    println!("acknowledged: {acked}; written: {}", changed.join(", "));
+                    outln!("acknowledged: {acked}; written: {}", changed.join(", "));
                 }
             } else {
                 contract::print_diagnostics(&diagnostics);

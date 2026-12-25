@@ -1,0 +1,33 @@
+selfdoc::internal::quality quality {
+  _nid: n_0f795ee6222eab6a8913aa888ddfc6ed
+  _hash: h1_fc10e482a98f049b2cbd649fc3933650
+  _ack: h2_b1b1fa72f4cfe0a80cbb733cc7c4eb32
+  _test: "rust-tests:*"
+  _test: "rust-coverage:*"
+  _test: "viewer-unit:*"
+  _test: "viewer-e2e:*"
+  _test: "viewer-coverage:*"
+  commands: ````
+From the root of the repository, with `cargo-nextest`, `cargo-llvm-cov` and the dependencies of the viewer installed:
+
+```bash
+cargo llvm-cov nextest --profile ci --lcov --output-path target/reports/rust.info
+cargo build
+npm --prefix viewer run coverage
+npm --prefix viewer run e2e:report
+cargo run -- --root docs check --strict
+```
+
+Only these commands write the reports: the others, which may run a part of a suite, leave them as they are.
+````
+  description: ```
+Every test of the engine and of the viewer passes, and the tests execute a minimum of the lines. Each `_test` of this document reads one report of the last run, and one that is missing is noticed because it has its own strategy in `documentall.toml`, where the minimums are too.
+
+- `rust-tests` and `rust-coverage`: the whole Rust suite, including the lines that the `dall` binary executes when a test runs it.
+- `viewer-unit` and `viewer-coverage`: the unit tests of the viewer and the lines of `viewer/src/lib` that they execute.
+- `viewer-e2e`: the tests in a browser. They drive the build embedded in the binary, so the coverage of the components is not measured.
+
+In CI, the `rust` and `viewer` jobs keep their reports as artifacts, and the `docs` job puts them together and runs `dall --root docs check --strict`. The documentation is published only after it passes. The reports are not committed: without them, `dall check` warns with `W-TEST-NO-RESULT` and `--strict` fails.
+```
+  title: "Tests and coverage"
+}

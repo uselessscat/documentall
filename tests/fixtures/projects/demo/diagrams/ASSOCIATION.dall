@@ -3,7 +3,7 @@ use _std::docs::association
 _std::docs::association MEMBER-CARD {
   _nid: n_970f0098e2778a4326afa2eacc66dc4e
   _hash: h1_c9f33b973da6aa1c6319bbfd9c676a7c
-  _ack: h2_ffc07e635ad53887b88ff73e8961cebf
+  _ack: h2_ee5a7025285f9b4534e2817e968901ef
   from: @MEMBER
   multiplicity_from: "1"
   multiplicity_to: "0..*"

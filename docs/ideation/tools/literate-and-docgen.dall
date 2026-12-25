@@ -1,7 +1,7 @@
 selfdoc::ideation::tool literate-and-docgen {
   _nid: n_c8bb8eef036c282bc2dc28487fcd5a3b
   _hash: h1_3ffc11ffcbebf31a41783f5bd5e22028
-  _ack: h2_8d147842072f9c9e473867edb4d85e60
+  _ack: h2_731ac063921cce7750ecf172610e5658
   adopt: ```
 ## What to steal
 - **Prose and code in the same verifiable place:** executable blocks (doctests, Org-babel) are documentation that cannot lie without a test failing. It is the closest antecedent to "executable examples + Living Documentation".

@@ -1,6 +1,7 @@
 selfdoc::ideation::history agentic-era {
   _nid: n_1deee8db3659e5654c12b24612a08095
   _hash: h1_032baa1e747332d2c32216670d291b8e
+  _ack: h2_12bc906d0067ae8f0948b44a5be1a184
   context: ```
 The 2026 SDD study finds implementation detail and aging; METR and DORA show that time saved writing is spent again on reviewing. The lesson is selectivity, bounded context, independent verification, and a narrow CLI/JSON/MCP interface, with specs treated as untrusted data.
 ```

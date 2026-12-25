@@ -24,6 +24,20 @@ test("edits with a preview and writes only on confirmation", async ({ page, libr
   library.run("check", "--strict");
 });
 
+test("acknowledging names the mentions that are only text", async ({ page, library }) => {
+  await page.goto(await library.view("--edit"));
+  await go(page, "#/n/FR-07");
+  await page.getByRole("button", { name: "Edit fields" }).click();
+  await page.getByRole("textbox", { name: "title" }).fill("Asked by @someone");
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  await writeButton(page).click();
+  await expect(card(page, "FR-07")).toContainText("ack stale");
+  await page.getByRole("button", { name: "Acknowledge with @someone as text" }).click();
+  await writeButton(page).click();
+  await expect(card(page, "FR-07")).toContainText("ack ok");
+  library.run("check", "--strict");
+});
+
 test("shows domain errors and writes nothing", async ({ page, library }) => {
   const before = library.read(FILE);
   await page.goto(await library.view("--edit"));

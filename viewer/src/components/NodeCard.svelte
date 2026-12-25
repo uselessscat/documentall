@@ -48,10 +48,22 @@
     const change = { type: "ops" as const, ops: [{ op: "flag" as const, id: node.id, flag }] };
     void app.editor.propose(() => ({ title, change }));
   }
+  /** What acknowledging this node accepts as text: its children count too. */
+  const onlyText = $derived.by(() => {
+    const names = new Set<string>();
+    const pending = [node.id];
+    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+      const found = model.byId.get(id);
+      found?.unresolved?.forEach((name) => names.add(name));
+      pending.push(...(found?.children ?? []));
+    }
+    return [...names].sort();
+  });
+
   function acknowledge() {
     // The hash that was read, also when previewed again over another revision:
     // if the node changed since, the engine asks to read it first.
-    const change = { type: "ack" as const, targets: [{ id: node.id, at: node.subtree_hash }] };
+    const change = { type: "ack" as const, targets: [{ id: node.id, at: node.subtree_hash }], as_text: onlyText };
     const title = `Acknowledge ${node.id}`;
     void app.editor.propose(() => ({ title, change }));
   }
@@ -80,7 +92,11 @@
         {/if}
       {/each}
       {#if node.ack_status !== "ok"}
-        <button onclick={acknowledge}>Acknowledge as read</button>
+        <button onclick={acknowledge}>
+          {onlyText.length > 0
+            ? `Acknowledge with ${onlyText.map((name) => `@${name}`).join(", ")} as text`
+            : "Acknowledge as read"}
+        </button>
       {/if}
     </div>
     {#if form}{#key form}<NodePanel {model} {form} />{/key}{/if}

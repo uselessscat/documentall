@@ -4,7 +4,7 @@ use std::fs;
 use std::time::{Duration, Instant};
 
 use crate::common::{
-    dall, dall_ok, export, node, project_dir, records, repo, write_doc, TempDir, AS_OF,
+    dall, dall_ok, export, node, project_dir, records, repo, write_doc, TempDir,
 };
 use serde_json::Value;
 
@@ -40,8 +40,7 @@ fn export_starts_with_manifest_and_profile_and_counts_agree() {
     let records = records(&export(&project_dir("library")));
     assert_eq!(records[0]["record"], "manifest");
     assert_eq!(records[0]["format"], "documentall.export");
-    assert_eq!(records[0]["export_version"], 1);
-    assert_eq!(records[0]["as_of"], AS_OF);
+    assert_eq!(records[0]["export_version"], 2);
     assert_eq!(records[1]["record"], "profile");
     let count = |kind: &str| records.iter().filter(|r| r["record"] == kind).count();
     let counts = &records[0]["counts"];
@@ -70,26 +69,11 @@ fn export_does_not_depend_on_location_and_never_mentions_it() {
 }
 
 #[test]
-fn as_of_drives_the_source_status() {
-    let demo = project_dir("demo");
-    let status = |as_of: &str| {
-        let output = dall_ok(&demo, &["export", "--jsonl", "--as-of", as_of]);
-        records(&output)
-            .iter()
-            .filter(|r| r["record"] == "node" && !r["source_status"].is_null())
-            .map(|r| r["source_status"].as_str().unwrap().to_string())
-            .collect::<Vec<_>>()
-    };
-    assert_ne!(status(AS_OF), status("2099-01-01"));
-    assert!(status("2099-01-01").contains(&"expired".to_string()));
-}
-
-#[test]
 fn out_writes_the_same_bytes_and_refuses_model_files() {
     let copy = TempDir::copy_of("library");
     let out = TempDir::empty();
     let file = out.path().join("model.jsonl");
-    let args = ["export", "--jsonl", "--as-of", AS_OF, "--out"];
+    let args = ["export", "--jsonl", "--out"];
     dall_ok(
         copy.path(),
         &[&args[..], &[file.to_str().unwrap()]].concat(),
@@ -110,7 +94,7 @@ fn out_writes_the_same_bytes_and_refuses_model_files() {
 fn json_envelope_carries_the_same_records() {
     let library = project_dir("library");
     let envelope: Value =
-        serde_json::from_str(&dall_ok(&library, &["--json", "export", "--as-of", AS_OF])).unwrap();
+        serde_json::from_str(&dall_ok(&library, &["--json", "export"])).unwrap();
     assert_eq!(envelope["ok"], true);
     let expected = records(&export(&library));
     assert_eq!(envelope["data"]["records"].as_array().unwrap(), &expected);
@@ -262,5 +246,4 @@ fn unused_standard_definitions_are_never_shown() {
         assert_eq!(types, ["note"]);
         assert_eq!(shown["coverage"], serde_json::json!([]));
     }
-    assert_eq!(profile["inverse_roles"], serde_json::json!({}));
 }

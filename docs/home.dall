@@ -1,0 +1,37 @@
+selfdoc::home::home home {
+  _nid: n_598deb8ed1c98e15d7758b322d0efbcd
+  _hash: h1_d8faabb65ce8588da6319c9d96aaea86
+  _ack: h2_863108933ff2e4024ee0ad89d48e31b1
+  description: ```
+documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
+
+Documents are typed nodes with declarative fields, children, validated references, explicit identity (`_nid`) and semantic hash (`_hash`), inline anti-rot acknowledgements (`h2_` and `_ack`), and evidence tied to tests with `_test`. The project's own rules are written with documentall itself; this node is the entry point to each part of the docs.
+
+## User documentation
+
+- Language and format: @language covers `.dall` syntax, @profile the declarative profile, @canonical-format the canonical writer and `dall fmt`, and @identity-anti-rot identity, hashes, and acknowledgements.
+- Configuration: @project documents `documentall.toml` and its test strategies.
+- CLI reference: @check, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @ack, @view, and @export describe each command.
+- Web viewer: @manual is the user manual for exploring the model, filtering, reviewing coverage, and editing locally.
+
+## Requirements and acceptance criteria
+
+Approved requirements define the expected behavior and link to their acceptance criteria and tests, grouped by area:
+
+- Language: @lang-syntax, @lang-profile, @lang-composition, @lang-imports, @lang-canonical.
+- Identity and editing: @id-identity, @id-anti-rot, @id-flag, @edit-apply.
+- Validation and queries: @val-refs, @val-gates, @val-coverage, @val-tests, @query-read, @query-context.
+- Viewer, export, and scope: @viewer-local, @export-jsonl, @export-html, @scope-nogo.
+
+## Internal design
+
+@architecture explains the hexagonal layers and dependency rules, @parser documents the lexer and parser, @cli describes the CLI internals, and @quality says which test results and coverage every change needs.
+
+## Ideation and research
+
+@objective states the original objective and lists the accepted ideas that started the project. @synthesis summarizes the research on what documentation rots and what survives, with the broader research and criteria in @research and @criteria, and prior-art studies such as @adr, @minisearch, and @strictdoc.
+
+The profile types for these documents live in the `types/` directory.
+```
+  title: "documentall documentation"
+}

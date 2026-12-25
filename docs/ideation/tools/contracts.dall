@@ -1,7 +1,7 @@
 selfdoc::ideation::tool contracts {
   _nid: n_602c4a6a4ae88cbc5c409d2de61afd72
   _hash: h1_94ec277c7b21ddd02ff144ddfc766dd3
-  _ack: h2_9d6a522f596a429134fc6942718c3e11
+  _ack: h2_eb4112ef9660931789143ebf5f211089
   adopt: ```
 ## What to steal
 - **Closed schema + validator at point of use + evolution rules:** this is the model to imitate by `documentall` (`specs schema`, `validate`, `apply`, `mv`). The contract of a spec with an agent is `specs context <ID> --json`: deterministic, versioned, and validated.

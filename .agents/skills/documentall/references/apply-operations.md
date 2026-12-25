@@ -16,7 +16,7 @@ The `--ops` input (default stdin, `-` for stdin, otherwise a project-relative fi
 - `expect_revision` is optional; `--expect-revision HASH` is an alternative. If the current project revision differs, the command fails without writing.
 - Operations execute in order in memory. The complete candidate project is validated after all operations; any failure writes nothing.
 - Without `--write`, `--dry-run` reports the planned changes without writing; it never creates files or directories. Exactly one of `--dry-run` or `--write` is required.
-- `apply` never writes `_ack`. Nodes needing acknowledgement or holding stale acknowledgements are reported in `ack_needed` and `stale_acks` as findings.
+- `apply` never writes `_ack`. Nodes needing acknowledgement or holding stale acknowledgements are reported in `ack_needed` and `stale_acks` as findings; `changed` lists the nodes it points to that made each one stale.
 
 ## Value objects
 
@@ -40,16 +40,16 @@ Values are validated against the effective project schema (`dall schema --json`)
 | `remove` | `id`, `field` | `value` | With `value`, remove exactly one matching occurrence (zero or multiple matches rejected). Without `value`, remove the whole field. |
 | `create` | canonical `type`, unique `id`, and either `parent` or `file` | `fields`, `after`, `file` | Create a node with fresh `_nid` and materialized `_hash`, and generate needed built-in imports. With `parent`, create a child under that node (optional sibling `after`). Without `parent`, require a relative `.dall` file path that does not exist; missing directories are created on `--write`. `parent` and `file` are mutually exclusive. Never creates `_ack`. |
 | `move` | `id`, `parent` | `after`, `position` | Move an existing child under `parent` at `position` `"start"`/`"end"` (default end) or after sibling `after`. Preserves subtree identity; rejects moves into self/descendants. |
-| `rename` | `id`, `new_id` | — | Change the visible ID, preserve `_nid`, rewrite typed `@old` references, recalculate `_hash`; rejects collisions; does not rewrite free text mentions. |
+| `rename` | `id`, `new_id` | — | Change the visible ID, preserve `_nid`, rewrite typed `@old` references and `@old` mentions in texts, recalculate `_hash`; rejects collisions. A document whose text changes needs to be acknowledged again. |
 | `flag` | `id`, `flag` | — | Set `_flag` to the accepted review value, or clear it with explicit `null`. The `flag` key is mandatory. No hash changes. |
 | `delete` | `id` | — | Delete the node and cascade descendants. Deleting a root removes its `.dall` file; deleting a file created earlier in the same batch cancels it. Surviving incoming typed references reject deletion unless removed/deleted in the same batch. Profile nodes cannot be deleted. |
 
 ## Effects on identity, hashes, and acknowledgements
 
 - **Creation:** `create` generates a new random `_nid` and materialized `_hash`. A dry-run preview uses provisional identities/hashes for new nodes; the values materialized by `--write` differ. Never copy hashes/identities from a dry-run preview into source or acknowledgement commands. Re-read the node after `--write`.
-- **Rename:** preserves `_nid` and retargets typed references to the new ID. Because the visible ID participates in `_hash`, the renamed node's `_hash` and derived `subtree_hash` change; its existing `_ack` becomes stale. Other nodes whose references were retargeted do not become stale solely from the ID rewrite because reference hashing uses the target's `_nid`.
+- **Rename:** preserves `_nid` and retargets typed references to the new ID. Because the visible ID participates in `_hash`, the renamed node's `_hash` and derived `subtree_hash` change; its existing `_ack` becomes stale. Other nodes whose references were retargeted do not become stale solely from the ID rewrite because reference hashing uses the target's `_nid` and its content without the ID; those with rewritten mentions do.
 - **Move/reorder:** changes children order or parentage, so affected parents' derived subtree hashes change and their acknowledgements may become stale.
-- **Content edits:** `set`/`add`/`remove` and child changes recalculate `_hash` on touched nodes and propagate new subtree hashes to ancestors; affected acknowledgements may become stale.
+- **Content edits:** `set`/`add`/`remove` and child changes recalculate `_hash` on touched nodes and propagate new subtree hashes to ancestors and, one hop away, to the nodes that refer to them or mention them; affected acknowledgements may become stale.
 - **Delete:** removes the node/subtree (and possibly a file); surviving nodes that referenced it must be adjusted in the same batch.
 - **Flag:** excluded from hashes; never stales an acknowledgement, though it changes the project revision.
 

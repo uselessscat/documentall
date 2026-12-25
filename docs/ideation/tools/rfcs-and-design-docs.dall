@@ -1,7 +1,7 @@
 selfdoc::ideation::tool rfcs-and-design-docs {
   _nid: n_a7401d2f455a87872f9241886f6b11e6
   _hash: h1_f807ab306db4a615ab3cc17b67eec1fb
-  _ack: h2_70dc3270a6c3573a546917b4547d5a7d
+  _ack: h2_7c1339b922da2f18604bd6fbaf38da51
   adopt: ```
 ## What to steal
 - **Explicit state and transitions** (Oxide/Rust): validated states, `supersedes`/`superseded_by`, immutability on publish. In `documentall`: state machine + `E-ADR-IMMUTABLE` + `E-CYCLE`.

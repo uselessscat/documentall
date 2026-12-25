@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowDown, ArrowRight, X } from "@lucide/svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
   import { connections, type Connection } from "../lib/model/connections";
@@ -43,7 +44,7 @@
     <table>
       <thead>
         <tr>
-          <th class="corner">from ↓ to →</th>
+          <th class="corner">from <ArrowDown size={12} aria-hidden="true" /> to <ArrowRight size={12} aria-hidden="true" /></th>
           {#each columns as kind (kind)}
             <th scope="col" class={{ lit: chosen?.to === kind }}><span><KindTag {kind} /></span></th>
           {/each}
@@ -86,8 +87,8 @@
       {#snippet second()}
         <section class="card links" data-testid="links">
           <div class="row spread">
-            <h2 class="row"><KindTag kind={chosen.from} /> → <KindTag kind={chosen.to} /></h2>
-            <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}>×</button>
+            <h2 class="row"><KindTag kind={chosen.from} /> <ArrowRight size={14} aria-hidden="true" /> <KindTag kind={chosen.to} /></h2>
+            <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}><X size={14} aria-hidden="true" /></button>
           </div>
           <p class="muted">{chosen.names.join(", ").replaceAll("_", " ")}</p>
           <p>
@@ -99,7 +100,7 @@
           <h3>{chosen.links.size} linked</h3>
           <ul>
             {#each [...chosen.links].slice(0, MAX) as [from, targets] (from)}
-              <li class="ids"><RefLink id={from} /> → {#each targets as to (to)}<RefLink id={to} />{/each}</li>
+              <li class="ids"><RefLink id={from} /> <ArrowRight size={12} aria-hidden="true" /> {#each targets as to (to)}<RefLink id={to} />{/each}</li>
             {/each}
           </ul>
           {#if chosen.links.size > MAX}<span class="muted">and {chosen.links.size - MAX} more</span>{/if}

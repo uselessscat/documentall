@@ -1,7 +1,7 @@
 selfdoc::ideation::tool uml-sysml-bpmn {
   _nid: n_125c398de95009900789379787c91a88
   _hash: h1_6a5ee89ca0be2ff9890d586d18eaba55
-  _ack: h2_82b4211f80b1651f686eafbc9fa0a460
+  _ack: h2_689442fb6d102f7360b99be6cb91b206
   adopt: ```
 ## What to steal
 - **Metamodel and ordered containment + typed references:** the base of `documentall`'s model is a child of UML/Ecore; it is kept small on purpose.

@@ -1,0 +1,13 @@
+selfdoc::ideation::idea mcp-server {
+  _nid: n_6dc4b778d9c6fe46b0b176542c7064d6
+  _hash: h1_1f6bf86ffde7a745bf0e29d73d8f57ea
+  _ack: h2_c487d988eb4e17919daf9eb12b6f4058
+  description: ```
+`get`, `refs`, `impact`, `context` and `trace` as tools of a local MCP server without network, over the same use cases as the CLI.
+```
+  rationale: ```
+Agents that can run a shell already have the CLI and `--json`. This serves those that only speak MCP.
+```
+  status: proposed
+  title: "Read-only local MCP server"
+}

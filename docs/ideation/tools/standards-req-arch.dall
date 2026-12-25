@@ -1,7 +1,7 @@
 selfdoc::ideation::tool standards-req-arch {
   _nid: n_78885842ccb0e7040a9af074a9a98999
   _hash: h1_956e77876d17eda3c1a65474ba1fc067
-  _ack: h2_5c4fc26dd9cf6d45dc82076addc57ac3
+  _ack: h2_02500d3fc0695c800af1d3c7e46ae9cc
   adopt: ```
 ## What to steal
 - **Requirement attributes as typed fields:** origin, priority, status, and verification method (`verification: test|analysis|inspection|demo`). It is exactly documentall's schema.

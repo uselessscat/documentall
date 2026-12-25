@@ -1,7 +1,7 @@
 selfdoc::ideation::tool s1000d {
   _nid: n_19858ccef956923d8e7d01dc30c8d183
   _hash: h1_dad4903a46af86ae987b11da9c32f9bb
-  _ack: h2_ec4ebd88af8e3fb77ccb99747a2fe45d
+  _ack: h2_3cba977b260e41d495ab1062022269e8
   adopt: ```
 ## What to steal
 - **Data module as a self-contained, identified information unit**: direct antecedent of "one file per unit, named by ID".

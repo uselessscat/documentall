@@ -3,7 +3,7 @@ use _std::docs::adr
 _std::docs::adr ADR-CARD-1 {
   _nid: n_d3b95237e4e3437f5a525a60f540a640
   _hash: h1_bb69a827f3a6fea0c0d8ba0cb05104ea
-  _ack: h2_382e247e2d6d7201b9b6664e26e15f06
+  _ack: h2_c5b85daecb8069ebcb8e49940b6679ed
   area: lending
   chosen: global
   consequences: "Cancelling it applies to every branch."

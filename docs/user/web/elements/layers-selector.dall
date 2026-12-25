@@ -1,7 +1,7 @@
 selfdoc::user::web::element layers-selector {
   _nid: n_0fc46ea3d5624fedc978379e0e6ae07e
   _hash: h1_e8d167b38c41eb3cd0759466c743935c
-  _ack: h2_e0eb8b09089b62b6a9f98b50f7c4eec1
+  _ack: h2_c7e21fe0ea2908cf2e8924aacdc23600
   description: ```
 Segmented group with the Types, Nodes, and Folders buttons that decides which element classes show boxes and graph. It reflects state with `aria-pressed`.
 ```

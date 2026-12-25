@@ -1,7 +1,7 @@
 selfdoc::user::web::state proposal-gone {
   _nid: n_e92c5ceb3d58c2eb4bd3f3979c506518
   _hash: h1_8b796b158c3f8f11a3c3809bdf2fd924
-  _ack: h2_a9c48b1c1ae81a1c4f78a641e32ba9f0
+  _ack: h2_c1d6f30242ac2c74be205a0d553385a1
   _test: "src/app/proposals.rs::proposals_expire_and_settling_renews_them"
   _test: "src/app/proposals.rs::the_oldest_proposals_make_room"
   description: ```

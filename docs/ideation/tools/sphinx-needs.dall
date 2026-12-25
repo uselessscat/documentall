@@ -1,7 +1,7 @@
 selfdoc::ideation::tool sphinx-needs {
   _nid: n_fc8062bb42383de48724b188ad457250
   _hash: h1_d2fedb8de5d56ec650cca4e9f382bc73
-  _ack: h2_800fbd1122ee80c63bc2e4fb21bba70a
+  _ack: h2_f2829c15c69732f45d90d1928e2ed0c9
   adopt: ```
 ## What to steal
 - **Conditional links**: "this link is only valid if the target is `approved`" is a real traceability rule and cheap to express. Documentall can support it as `[role: ..., if: status==approved]` or validate it in `trace`.

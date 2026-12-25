@@ -35,6 +35,26 @@ test("the graph opens with the left button, removes with the right one and can b
   await expect(page.getByRole("button", { name: "Restore closed (2)" })).toBeVisible();
 });
 
+test("the selected and hovered nodes stay above the rest with a readable label", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const opaque = (locator: ReturnType<typeof symbol>) =>
+    expect(locator.locator(".graph-label")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  for (const [hash, selectedId, hoveredId] of [
+    ["#/n/FR-07", "FR-07", "ADR-CARD-2"],
+    ["#/view/trace?from=OBL-07&depth=2", "OBL-07", "ADR-CARD-2"],
+  ] as const) {
+    await go(page, hash);
+    const selected = symbol(page, selectedId);
+    await expect(selected.locator(".graph-node")).toHaveClass(/focus/);
+    await expect(selected).toHaveCSS("z-index", "1");
+    await opaque(selected);
+    const hovered = symbol(page, hoveredId);
+    await hovered.hover();
+    await expect(hovered).toHaveCSS("z-index", "2");
+    await opaque(hovered);
+  }
+});
+
 test("the graph moves smoothly to its new arrangement", async ({ page, library }) => {
   await page.goto(await library.view());
   await go(page, "#/n/FR-07");

@@ -1,7 +1,7 @@
 selfdoc::ideation::tool reqmd {
   _nid: n_88c63b5d903ecc352e6b4d78ef463c18
   _hash: h1_62ce1e1abac6dafab847362e6dc2e0bd
-  _ack: h2_89b3aacdcc43b02da2a1402ad032d73e
+  _ack: h2_9516981cea34de79ccd3c23c38fb56d1
   adopt: ```
 ## What to steal
 - **Single binary and speed**: the goal of millisecond startup so an agent can call it hundreds of times.

@@ -1,6 +1,7 @@
 selfdoc::user::web::navigation coverage-open-source {
   _nid: n_1832af1ec44161fcd97c598a9699d016
   _hash: h1_401760c02bec48cf95e2636763755138
+  _ack: h2_d22ad02eb5a2d246289b7450a6cdee11
   description: ```
 Each Coverage gap links the source node that violates the rule; following it opens its card in Explore to fix the node or review why the child or reference is missing.
 ```

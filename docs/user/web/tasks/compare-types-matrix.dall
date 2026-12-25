@@ -1,7 +1,7 @@
 selfdoc::user::web::task compare-types-matrix {
   _nid: n_d30478de5b94ca6eb30b4650d5e184a8
   _hash: h1_3573fc3938b2e7342358f76c1ef22f87
-  _ack: h2_bef38eb41fe131d6c1484ef495c63182
+  _ack: h2_8b03736e531b8122609405437c735d89
   goal: ```
 See what proportion of nodes of one type link to another type and open the detail of a cell to distinguish linked nodes from unlinked ones.
 ```

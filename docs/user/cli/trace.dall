@@ -1,6 +1,6 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_333831bd7c9a9b7d1ca7c5d16c0a73f1
+  _hash: h1_4246e09ee4ab859ad1210d289dfb4ba9
   arguments: "No positional arguments."
   command: "trace"
   description: ```
@@ -14,9 +14,8 @@ dall --root docs trace --gaps --strict --json
 ```
 ````
   options: "--gaps (mandatory): lists the coverage gaps required by the profile."
-  options: "--as-of YYYY-MM-DD: reference date for external sources."
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: promotes validation warnings to errors."
   title: "trace command"
-  usage: "dall trace --gaps [--as-of DATE]"
+  usage: "dall trace --gaps"
 }

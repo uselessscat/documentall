@@ -4,7 +4,7 @@ import type { Relation } from "./types";
 
 export type EdgeAttributes =
   | { type: "contains"; field: "contains" | "instance" | "defines"; role: null; inverse: "part_of" | "type" | "defined_in" }
-  | { type: "ref"; field: string; role: string | null; inverse: string | null };
+  | { type: "ref"; field: string; role: string | null };
 
 export type SemanticGraph = MultiDirectedGraph<{ kind: string }, EdgeAttributes>;
 
@@ -36,7 +36,6 @@ export function buildGraph(bundle: Bundle): SemanticGraph {
       type: "ref",
       field: relation.field,
       role: relation.role,
-      inverse: relation.inverse_role,
     });
   }
   return graph;

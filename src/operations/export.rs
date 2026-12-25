@@ -1,9 +1,9 @@
-//! Versioned export (`documentall.export/v1`): a deterministic, complete
+//! Versioned export (`documentall.export/v2`): a deterministic, complete
 //! projection of a loaded project for read-only consumers such as the viewer.
 //!
 //! The canonical surface is JSONL: one self-describing record per line, in a
 //! fixed order (`manifest`, `profile`, `node`*, `relation`*, `diagnostic`*,
-//! `gap`*). The same project and the same `as_of` always produce the same
+//! `gap`*). The same project always produces the same
 //! bytes, so the export carries no wall-clock timestamp.
 //!
 //! Compatibility: adding records or keys is allowed within version 1;
@@ -22,17 +22,17 @@ use crate::domain::identity::{
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{
-    CoverageKind, CoverageRule, FieldDef, FieldType, Profile, TypeDef, DEFAULT_ACK_LIMIT, STD_SOURCE_TYPE,
+    CoverageKind, CoverageRule, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
 };
 use crate::operations::ack::AckIndex;
 use crate::operations::fmt::plan_format;
 use crate::operations::query::{
-    display_value, extract_mentions, field_text, source_status_label, value_kind,
+    display_value, field_mentions, field_text, value_kind,
 };
-use crate::operations::validate::{coverage_gaps, source_status, validate_project};
+use crate::operations::validate::{coverage_gaps, validate_project};
 
 pub const EXPORT_FORMAT: &str = "documentall.export";
-pub const EXPORT_VERSION: u32 = 1;
+pub const EXPORT_VERSION: u32 = 2;
 /// Version of the profile language (`_type`/`_field`/`_coverage`).
 pub const PROFILE_VERSION: u32 = 2;
 
@@ -58,7 +58,6 @@ pub struct ManifestRecord {
     pub profile_version: u32,
     pub project: String,
     pub revision: String,
-    pub as_of: String,
     pub generator: Generator,
     pub counts: Counts,
     /// Files `fmt --check` would report.
@@ -77,8 +76,6 @@ pub struct ProfileRecord {
     pub flag_values: &'static [&'static str],
     pub types: BTreeMap<String, TypeDef>,
     pub coverage: Vec<CoverageRule>,
-    /// Reading of a standard-library role (or role-less field) from its target.
-    pub inverse_roles: BTreeMap<&'static str, &'static str>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -133,8 +130,9 @@ pub struct NodeRecord {
     pub assets: Vec<AssetRecord>,
     /// Resolved free-text `@ID` mentions; not typed relations.
     pub mentions: Vec<MentionRecord>,
-    /// Derived status of external source nodes; `null` for any other node.
-    pub source_status: Option<&'static str>,
+    /// Mentioned IDs that are not nodes and nobody has accepted as text.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unresolved: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -146,8 +144,6 @@ pub struct RelationRecord {
     pub to: String,
     pub to_nid: String,
     pub target_kind: String,
-    /// Name of the relation read from its target, when the vocabulary has one.
-    pub inverse_role: Option<&'static str>,
     /// Zero-based position among the values of `field` in `from`.
     pub occurrence: usize,
 }
@@ -178,66 +174,6 @@ pub enum Record {
     Relation(RelationRecord),
     Diagnostic(Diagnostic),
     Gap(GapRecord),
-}
-
-/// Inverse reading of the standard-library vocabulary, by role or (for
-/// references without role) by field name.
-const INVERSE_ROLES: &[(&str, &str)] = &[
-    ("actor", "performs"),
-    ("actors", "participates_in"),
-    ("applies_to", "governed_by"),
-    ("constrained_by", "constrains"),
-    ("depends_on", "required_by"),
-    ("derives_from", "derives"),
-    ("evidence", "evidence_for"),
-    ("follows", "followed_by"),
-    ("from", "origin_of"),
-    ("next", "preceded_by"),
-    ("outgoing", "reached_from"),
-    ("provided_interfaces", "provided_by"),
-    ("refines", "refined_by"),
-    ("relates", "related_to"),
-    ("relates_to", "related_to"),
-    ("represents", "represented_by"),
-    ("required_interfaces", "required_by"),
-    ("satisfies", "satisfied_by"),
-    ("shows", "shown_in"),
-    ("source", "source_of"),
-    ("supersedes", "superseded_by"),
-    ("testcase", "testcase_for"),
-    ("to", "destination_of"),
-    ("verifies", "verified_by"),
-];
-
-/// Only fields declared by the standard library have a known inverse; project
-/// fields export `null` rather than a guess.
-fn inverse_role(def: Option<&FieldDef>, field: &str, role: Option<&str>) -> Option<&'static str> {
-    if !def?.origin.starts_with("_std::") {
-        return None;
-    }
-    let name = role.unwrap_or(field);
-    INVERSE_ROLES
-        .iter()
-        .find(|(candidate, _)| *candidate == name)
-        .map(|(_, inverse)| *inverse)
-}
-
-/// The part of the vocabulary that belongs to the types in use.
-fn inverse_roles(profile: &Profile) -> BTreeMap<&'static str, &'static str> {
-    let fields = || {
-        profile
-            .types
-            .values()
-            .flat_map(|def| &def.fields)
-            .filter(|(_, def)| def.field_type == FieldType::Ref && def.origin.starts_with("_std::"))
-    };
-    INVERSE_ROLES
-        .iter()
-        .copied()
-        .filter(|(name, _)| {
-            fields().any(|(field, def)| field == name || def.roles.iter().any(|role| role == name))
-        })
-        .collect()
 }
 
 /// Conservative media type by extension. Active content (HTML, scripts) is
@@ -312,20 +248,17 @@ fn asset_records(project: &LoadedProject, node: &Node) -> Vec<AssetRecord> {
         .collect()
 }
 
-fn mention_records(node: &Node, by_id: &HashMap<&str, &Node>) -> Vec<MentionRecord> {
+fn mention_records(project: &LoadedProject, node: &Node, by_id: &HashMap<&str, &Node>) -> Vec<MentionRecord> {
     let mut out: Vec<MentionRecord> = Vec::new();
     for field in &node.fields {
-        let (Value::String { value } | Value::Prose { value }) = &field.value else {
-            continue;
-        };
-        for target in extract_mentions(value) {
+        for target in field_mentions(project, node, field) {
             let repeated = out
                 .iter()
                 .any(|seen| seen.field == field.key && seen.target == target);
-            if !repeated && by_id.contains_key(target.as_str()) {
+            if !repeated && by_id.contains_key(target) {
                 out.push(MentionRecord {
                     field: field.key.clone(),
-                    target,
+                    target: target.to_string(),
                 });
             }
         }
@@ -379,7 +312,7 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
 }
 
 /// Build every export record in canonical order.
-pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
+pub fn build_export(project: &LoadedProject) -> Vec<Record> {
     let nodes = project.all_nodes();
     let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
     let mut parents: HashMap<&str, &str> = HashMap::with_capacity(nodes.len());
@@ -417,11 +350,6 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
                 target_kind: target_node
                     .map(|node| node.kind.clone())
                     .unwrap_or_default(),
-                inverse_role: inverse_role(
-                    field_def(project, node, &field.key),
-                    &field.key,
-                    role.as_deref(),
-                ),
                 occurrence: *occurrence,
             });
             *occurrence += 1;
@@ -450,13 +378,12 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
                 .map(field_record)
                 .collect(),
             assets: asset_records(project, node),
-            mentions: mention_records(node, &by_id),
-            source_status: (node.kind == STD_SOURCE_TYPE)
-                .then(|| source_status_label(&source_status(project, node, Some(as_of)))),
+            mentions: mention_records(project, node, &by_id),
+            unresolved: ack.unresolved.clone(),
         });
     }
 
-    let diagnostics = validate_project(project, Some(as_of));
+    let diagnostics = validate_project(project);
     let gaps = gap_records(project, &by_id);
     let noncanonical_files = plan_format(project, None)
         .map(|changes| changes.into_iter().map(|change| change.path).collect())
@@ -470,7 +397,6 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
         profile_version: PROFILE_VERSION,
         project: project.profile.project.clone(),
         revision: project_revision(project),
-        as_of: as_of.to_string(),
         generator: Generator {
             name: "dall",
             version: env!("CARGO_PKG_VERSION"),
@@ -495,7 +421,6 @@ pub fn build_export(project: &LoadedProject, as_of: &str) -> Vec<Record> {
         start: project.config.start.clone(),
         reserved_fields: RESERVED_FIELDS,
         flag_values: FLAG_VALUES,
-        inverse_roles: inverse_roles(&profile),
         types: profile.types,
         coverage: profile.coverage,
     }));

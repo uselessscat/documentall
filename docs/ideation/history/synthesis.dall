@@ -1,6 +1,7 @@
 selfdoc::ideation::history synthesis {
   _nid: n_b2a5e52d6fb0df91e93ff24aa8c6281b
   _hash: h1_a6c50178cee3d5e954ab6dc6f7d466f1
+  _ack: h2_b849a3fb06d13b443fdb9c13aae86630
   context: ```
 What survives is textual, versioned, with stable identity and automatic verification: contracts with parser and validator, executable tests, coverage as a gate, immutable decisions with supersession, and context bounded by ID. Neither complete detail nor instantaneous operational state can be captured cheaply.
 ```

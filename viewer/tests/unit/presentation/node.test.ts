@@ -9,7 +9,7 @@ describe("card of a node", () => {
       { label: "constrained_by", hint: "relates", ids: ["ADR-CARD-2"] },
       { label: "derives_from", hint: "", ids: ["BOOK-LOAN"] },
     ]);
-    expect(backlinks(bundle, "OBL-07")).toMatchObject([{ label: "satisfied_by", ids: ["ADR-CARD-2"] }]);
+    expect(backlinks(bundle, "OBL-07")).toMatchObject([{ label: "relates as satisfies (incoming)", ids: ["ADR-CARD-2"] }]);
   });
 
   it("leaves title and references out of the fields", () => {

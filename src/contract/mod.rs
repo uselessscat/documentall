@@ -24,7 +24,7 @@ pub fn envelope(
 
 pub fn output_json(ok: bool, data: Value, diagnostics: &[Diagnostic], revision: Option<&str>) {
     let value = envelope(ok, data, diagnostics, revision);
-    println!(
+    outln!(
         "{}",
         serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
     );
@@ -46,7 +46,7 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 
 pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
     for diagnostic in diagnostics {
-        println!("{}", format_diagnostic(diagnostic));
+        outln!("{}", format_diagnostic(diagnostic));
     }
 }
 
@@ -70,4 +70,15 @@ pub fn profile_schema_json(profile: &Profile) -> Value {
 
 pub fn pretty_json(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| "{}".to_string())
+}
+
+/// Any other failure to write, such as a full disk, is an I/O error.
+pub(crate) fn write_stdout(text: std::fmt::Arguments) {
+    use std::io::{ErrorKind, Write};
+    if let Err(err) = std::io::stdout().write_fmt(text) {
+        if err.kind() != ErrorKind::BrokenPipe {
+            eprintln!("could not write to stdout: {err}");
+            std::process::exit(2);
+        }
+    }
 }

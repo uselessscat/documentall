@@ -79,6 +79,7 @@ _type selfdoc::requirements::ac {
     kind: enum
     values: draft
     values: approved
+    values: implemented
     values: rejected
   }
 }

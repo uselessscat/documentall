@@ -1,7 +1,7 @@
 selfdoc::user::web::element search-palette {
   _nid: n_4be050e038d2efe2b0c4d66dc2a4063d
   _hash: h1_399d4289ccbdb4379bf07fdea62efaf0
-  _ack: h2_bb8e9fd38db679eebca7b1e33722cb7a
+  _ack: h2_d54fc68625e07aa5203efaa8aa7672cf
   description: ```
 Modal dialog Go to node or view with a search field and a results list. Searches structures, nodes, and view names; without a query it shows recent destinations in memory.
 ```

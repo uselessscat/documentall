@@ -1,7 +1,7 @@
 selfdoc::user::web::action discard-change {
   _nid: n_da0da04ef29c4f3d0db9c68fbedd21fa
   _hash: h1_ebe671e87d828be93ded339333eaed74
-  _ack: h2_d27e6854181898075e37810020d3227f
+  _ack: h2_3d09463299a7fe67dbd5ca5c8498a1b9
   description: ```
 Closes the change dialog without writing, or discards the draft of a node that is no longer in the model.
 ```
