@@ -12,9 +12,12 @@ describe("card of a node", () => {
     expect(backlinks(bundle, "OBL-07")).toMatchObject([{ label: "relates as satisfies (incoming)", ids: ["ADR-CARD-2"] }]);
   });
 
-  it("leaves title and references out of the fields", () => {
+  it("keeps the fields in the order of their type, without references", () => {
     const keys = fieldGroups(node("FR-07"), typeOf(bundle, "FR-07")).map(([key]) => key);
-    expect(keys).not.toContain("title");
+    const declared = Object.keys(typeOf(bundle, "FR-07").fields);
+    expect(declared[0]).toBe("title");
+    expect(keys).toEqual(declared.filter((key) => keys.includes(key)));
+    expect(keys).toContain("title");
     expect(keys).not.toContain("derives_from");
     expect(new Set(keys).size).toBe(keys.length);
   });

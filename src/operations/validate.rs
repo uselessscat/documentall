@@ -2,17 +2,18 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use serde::Serialize;
 
 use crate::adapters::clock::validate_date_literal;
 use crate::adapters::workspace::{asset_exists_under_root};
-use crate::domain::evidence::{parse_link, EvidenceStatus, StrategyKind, Unlinked};
+use crate::domain::evidence::{parse_link, Evidence, EvidenceStatus, StrategyKind, Unlinked};
 use crate::domain::identity::{
     is_reserved_field, is_valid_flag, is_valid_hash, is_valid_nid, is_valid_subtree_hash,
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
     RESERVED_NID, RESERVED_TEST,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
-use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType};
+use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType, TypeDef};
 use crate::operations::ack::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
 
 use crate::operations::query::field_mentions;
@@ -1235,6 +1236,138 @@ pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
     gaps
 }
 
+/// What a check says of a document of its type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnswerStatus {
+    Met,
+    /// The document does not have what is asked.
+    Missing,
+    /// It has evidence, which does not support it.
+    Failed,
+    /// Not asked, or not yet at the stage of the document.
+    NotApplicable,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CheckAnswer {
+    pub node: String,
+    pub status: AnswerStatus,
+    /// State of its evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+/// A check of a type and what it says of each of its documents.
+#[derive(Clone, Debug)]
+pub struct CheckAnswers<'p> {
+    pub kind: &'p str,
+    pub name: &'p str,
+    pub answers: Vec<CheckAnswer>,
+}
+
+/// Every check of the types that have documents, by type and name. Evidence
+/// counts at any stage and also when it is optional: once given, it has to
+/// support its document.
+pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
+    let nodes = project.all_nodes();
+    let mut first_by_id: HashMap<&str, &Node> = HashMap::new();
+    for node in &nodes {
+        first_by_id.entry(node.id.as_str()).or_insert(node);
+    }
+    let documents = Documents::new(project, &nodes, &first_by_id);
+    let mut out = Vec::new();
+    for (kind, def) in &project.profile.types {
+        let own = documents.of(kind);
+        if own.is_empty() || def.checks.is_empty() {
+            continue;
+        }
+        let evidence: Vec<Vec<Evidence>> = own.iter().map(|node| project.evidence(node)).collect();
+        for (name, check) in &def.checks {
+            let answers = own.iter().zip(&evidence).map(|(node, evidence)| {
+                let given: Vec<&Evidence> = evidence
+                    .iter()
+                    .filter(|found| check.kind == CheckKind::Test && found.strategy == check.strategy)
+                    .collect();
+                let against: Vec<&Evidence> = given.iter().copied().filter(|found| !found.status.supports()).collect();
+                let status = if !against.is_empty() {
+                    AnswerStatus::Failed
+                } else if !given.is_empty() {
+                    AnswerStatus::Met
+                } else if check.optional || !when_matches(node, check) {
+                    AnswerStatus::NotApplicable
+                } else if documents.meets(node, def, check) {
+                    AnswerStatus::Met
+                } else {
+                    AnswerStatus::Missing
+                };
+                let told = if against.is_empty() { given } else { against };
+                let detail = told.iter().map(|found| found.describe()).collect::<Vec<_>>().join("; ");
+                CheckAnswer { node: node.id.clone(), status, detail: (!detail.is_empty()).then_some(detail) }
+            });
+            out.push(CheckAnswers { kind, name, answers: answers.collect() });
+        }
+    }
+    out
+}
+
+/// The documents of a project, as its checks look at them.
+struct Documents<'a> {
+    project: &'a LoadedProject,
+    first_by_id: &'a HashMap<&'a str, &'a Node>,
+    by_kind: HashMap<&'a str, Vec<&'a Node>>,
+    /// Type and field of the references to each document from others.
+    incoming: HashMap<&'a str, Vec<(&'a str, &'a str)>>,
+}
+
+impl<'a> Documents<'a> {
+    fn new(project: &'a LoadedProject, nodes: &[&'a Node], first_by_id: &'a HashMap<&'a str, &'a Node>) -> Self {
+        let mut incoming: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+        let mut by_kind: HashMap<&str, Vec<&Node>> = HashMap::new();
+        for node in nodes {
+            by_kind.entry(node.kind.as_str()).or_default().push(node);
+            for field in &node.fields {
+                if let Value::Ref { id, .. } = &field.value {
+                    if id != &node.id {
+                        incoming.entry(id.as_str()).or_default().push((&node.kind, &field.key));
+                    }
+                }
+            }
+        }
+        Self { project, first_by_id, by_kind, incoming }
+    }
+
+    fn of(&self, kind: &str) -> &[&'a Node] {
+        self.by_kind.get(kind).map_or(&[][..], Vec::as_slice)
+    }
+
+    /// Whether a document has what a check of its type asks, at any stage.
+    fn meets(&self, node: &Node, def: &TypeDef, check: &CheckDef) -> bool {
+        let profile = &self.project.profile;
+        match check.kind {
+            CheckKind::Field => node.fields.iter().filter(|field| Some(&field.key) == check.field.as_ref()).any(
+                |field| match &field.value {
+                    Value::Ref { id, .. } => self.first_by_id.contains_key(id.trim()),
+                    Value::String { value } | Value::Bare { value } | Value::Prose { value } => !value.trim().is_empty(),
+                },
+            ),
+            CheckKind::Child => {
+                node.children.iter().any(|child| check.child.as_ref().is_some_and(|wanted| profile.accepts(wanted, &child.kind)))
+            }
+            CheckKind::Incoming => self.incoming.get(node.id.as_str()).is_some_and(|sources| {
+                sources.iter().any(|(source, field)| {
+                    (check.from.is_empty() || check.from.iter().any(|from| profile.accepts(from, source)))
+                        && check.field.as_ref().is_none_or(|wanted| wanted == field)
+                })
+            }),
+            CheckKind::Test => node.fields.iter().filter(|field| field.key == RESERVED_TEST).any(|field| {
+                matches!(&field.value, Value::String { value }
+                    if parse_link(value, &def.tests).is_ok_and(|(strategy, _)| strategy == check.strategy))
+            }),
+        }
+    }
+}
+
 fn run_checks<'p>(
     project: &'p LoadedProject,
     nodes: &[&Node],
@@ -1242,46 +1375,11 @@ fn run_checks<'p>(
     file_texts: &HashMap<String, &str>,
     gaps: &mut Vec<CheckGap<'p>>,
 ) {
-    let mut incoming: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
-    let mut by_kind: HashMap<&str, Vec<&Node>> = HashMap::new();
-    for node in nodes {
-        by_kind.entry(node.kind.as_str()).or_default().push(node);
-        for field in &node.fields {
-            if let Value::Ref { id, .. } = &field.value {
-                if id != &node.id {
-                    incoming.entry(id.as_str()).or_default().push((&node.kind, &field.key));
-                }
-            }
-        }
-    }
+    let documents = Documents::new(project, nodes, first_by_id);
     for (kind, def) in &project.profile.types {
-        let documents = by_kind.get(kind.as_str()).map_or(&[][..], Vec::as_slice);
         for (name, check) in def.checks.iter().filter(|(_, check)| !check.optional) {
-            for node in documents.iter().filter(|node| when_matches(node, check)) {
-                let met = match check.kind {
-                    CheckKind::Field => node.fields.iter().filter(|field| Some(&field.key) == check.field.as_ref()).any(
-                        |field| match &field.value {
-                            Value::Ref { id, .. } => first_by_id.contains_key(id.trim()),
-                            Value::String { value } | Value::Bare { value } | Value::Prose { value } => {
-                                !value.trim().is_empty()
-                            }
-                        },
-                    ),
-                    CheckKind::Child => {
-                        node.children.iter().any(|child| check.child.as_ref().is_some_and(|wanted| project.profile.accepts(wanted, &child.kind)))
-                    }
-                    CheckKind::Incoming => incoming.get(node.id.as_str()).is_some_and(|sources| {
-                        sources.iter().any(|(source, field)| {
-                            (check.from.is_empty() || check.from.iter().any(|from| project.profile.accepts(from, source)))
-                                && check.field.as_ref().is_none_or(|wanted| wanted == field)
-                        })
-                    }),
-                    CheckKind::Test => node.fields.iter().filter(|field| field.key == RESERVED_TEST).any(|field| {
-                        matches!(&field.value, Value::String { value }
-                            if parse_link(value, &def.tests).is_ok_and(|(strategy, _)| strategy == check.strategy))
-                    }),
-                };
-                if !met {
+            for node in documents.of(kind).iter().filter(|node| when_matches(node, check)) {
+                if !documents.meets(node, def, check) {
                     let diagnostic = unmet(name, check, node, file_texts);
                     gaps.push(CheckGap { name, check, diagnostic });
                 }

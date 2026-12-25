@@ -9,7 +9,7 @@
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).
-//! - `export.rs`: versioned export (`export --jsonl|--html`).
+//! - `export.rs`: export (`export --jsonl|--html`).
 //! - `view.rs`: local viewer server (`view`, `view --edit`).
 //! - `proposals.rs`: changes previewed in the viewer, waiting for confirmation.
 //! - `fmt.rs`: canonical formatting (`fmt --check|--write`).

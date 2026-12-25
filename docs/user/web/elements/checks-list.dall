@@ -1,19 +1,20 @@
 selfdoc::user::web::element checks-list {
   _nid: n_e7659a1da4ae6122c8871128d4d04978
-  _hash: h1_9fb9ae39d62ade818b54ef2b0b83c0eb
-  _ack: h2_c14853639712e08f10c774e3bb793fa9
-  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
+  _hash: h1_44b8c25acc82d29c785503b6e8afc915
+  _ack: h2_3bfebd20b4987c9e93d03454c4931a32
   _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
-  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > finds the documents that do not meet one, not those of another type"
   _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
-  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > fails when the evidence does not support its document, also if it was not asked for"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows what the engine answered, what fails first"
+  _test: "tests/cli/test_links.rs::the_export_answers_each_check_for_each_document_of_its_type"
   description: ```
-One line for each type with its checks as marks: green when it passes, red when it fails. The types with a red one come first. Below its marks, a red check says what it asks and links the documents that make it fail, with the state of their evidence when that is the reason. After twelve documents, the rest unfold.
+Table with a row for each check of each type that has documents: its mark, its type, why it is asked, how many of the documents asked meet it and its severity. The mark is green when it passes, red when it fails and grey when it asks no document; the red ones come first and the grey ones last.
+
+The card of a check says its rule in words, how many documents of the type it asks, the strategy of its evidence, its severity and, when it is inherited, the type that declares it. Below, the documents that fail, those that meet it and those that it does not ask yet, with their title and the state of their evidence. After twelve documents in a list, the rest unfold.
 ```
   interaction: ```
-The type opens its card, which says in words what each check asks; pointing at a mark shows it too. The link of a document opens it in Explore.
+Headers sort ascending, descending, and then return to the first order. A click anywhere on a row, or the link of its check, opens its card at the side and marks the row. The link of a type or a document in the card opens it in the same place, with an arrow that goes back to the check.
 ```
   kind: list
   location: "Body of the Checks view."
-  title: "Checks list"
+  title: "Checks table"
 }

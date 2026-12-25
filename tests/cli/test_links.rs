@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::common::{dall, dall_ok, exit_code, parse_json, repo, write_doc, TempDir};
+use crate::common::{dall, dall_ok, exit_code, export, parse_json, records, repo, write_doc, TempDir};
 
 const CODE: &str = "#[test]\nfn adds() {\n    assert_eq!(1 + 1, 2);\n}\n";
 
@@ -325,6 +325,56 @@ fn a_check_asks_for_evidence_of_its_strategy_only_at_a_stage() {
     types("warning");
     assert!(!status("implemented", ""));
     assert!(codes(&dir).contains(&"W-CHECK-TEST".to_string()));
+}
+
+#[test]
+fn the_export_answers_each_check_for_each_document_of_its_type() {
+    let dir = project();
+    dir.write(
+        "docs/types.dall",
+        "_type req {\n  _field status {\n    kind: enum\n    values: draft\n    values: done\n  }\n\n  _check may {\n    strategy: code\n    optional: true\n  }\n\n  _check named {\n    strategy: field\n    field: status\n    when_field: status\n  }\n\n  _check tested {\n    strategy: code\n    when_field: status\n    when_value: done\n  }\n}\n\n_type unused {\n  _check cited {\n    strategy: incoming\n  }\n}\n",
+    );
+    let link = |target: &str| format!("  _test: \"code/math.rs::{target}\"\n");
+    let documents = [
+        ("BAD", "draft", link("gone")),
+        ("BARE", "done", String::new()),
+        ("DRAFT", "draft", String::new()),
+        ("EARLY", "draft", link("adds")),
+        ("GOOD", "done", link("adds")),
+    ];
+    for (id, status, test) in &documents {
+        write_doc(&dir, &format!("docs/{id}.dall"), &format!("req {id} {{\n{test}  status: {status}\n}}\n"));
+    }
+    let records = records(&export(&dir.path().join("docs")));
+    let answers = |name: &str| {
+        let found = records.iter().find(|record| record["record"] == "check" && record["check"] == name).unwrap();
+        assert_eq!(found["kind"], "req");
+        let mut all: Vec<String> = found["answers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|answer| format!("{} {}", answer["node"].as_str().unwrap(), answer["status"].as_str().unwrap()))
+            .collect();
+        all.sort();
+        (found["state"].as_str().unwrap().to_string(), all.join(", "))
+    };
+    // Evidence counts at any stage, for and against.
+    let (state, tested) = answers("tested");
+    assert_eq!(state, "fails");
+    assert_eq!(tested, "BAD failed, BARE missing, DRAFT not_applicable, EARLY met, GOOD met");
+    let (state, may) = answers("may");
+    assert_eq!(state, "fails");
+    assert_eq!(may, "BAD failed, BARE not_applicable, DRAFT not_applicable, EARLY met, GOOD met");
+    assert_eq!(answers("named").0, "passes");
+    // A type without documents has nothing to answer.
+    assert!(records.iter().all(|record| record["check"] != "cited"));
+    let details: Vec<&str> = records
+        .iter()
+        .filter(|record| record["record"] == "check" && record["check"] == "tested")
+        .flat_map(|record| record["answers"].as_array().unwrap())
+        .filter_map(|answer| answer["detail"].as_str())
+        .collect();
+    assert!(details.iter().any(|detail| detail.starts_with("code/math.rs::gone not found")), "{details:?}");
 }
 
 #[test]

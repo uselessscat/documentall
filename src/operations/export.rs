@@ -1,14 +1,14 @@
-//! Versioned export (`documentall.export/v3`): a deterministic, complete
+//! Export (`documentall.export`): a deterministic, complete
 //! projection of a loaded project for read-only consumers such as the viewer.
 //!
 //! The canonical surface is JSONL: one self-describing record per line, in a
 //! fixed order (`manifest`, `profile`, `node`*, `relation`*, `diagnostic`*,
-//! `gap`*). The same project always produces the same
+//! `gap`*, `check`*). The same project always produces the same
 //! bytes, so the export carries no wall-clock timestamp.
 //!
-//! Compatibility: adding records or keys is allowed within version 1;
-//! removing or changing the meaning of one requires bumping
-//! [`EXPORT_VERSION`]. Consumers must reject unknown major versions.
+//! It has no version of its own: the viewer travels in the same binary, and
+//! `generator` says which `dall` wrote it. Consumers ignore what they do not
+//! know.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -29,10 +29,9 @@ use crate::operations::fmt::plan_format;
 use crate::operations::query::{
     display_value, field_mentions, field_text, value_kind,
 };
-use crate::operations::validate::{check_gaps, validate_project};
+use crate::operations::validate::{check_answers, check_gaps, validate_project, AnswerStatus, CheckAnswer};
 
 pub const EXPORT_FORMAT: &str = "documentall.export";
-pub const EXPORT_VERSION: u32 = 3;
 /// Version of the profile language (`_type`/`_field`/`_check`).
 pub const PROFILE_VERSION: u32 = 3;
 
@@ -49,12 +48,12 @@ pub struct Counts {
     pub relations: usize,
     pub diagnostics: usize,
     pub gaps: usize,
+    pub checks: usize,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ManifestRecord {
     pub format: &'static str,
-    pub export_version: u32,
     pub profile_version: u32,
     pub project: String,
     pub revision: String,
@@ -166,6 +165,25 @@ pub struct GapRecord {
     pub message: String,
 }
 
+/// A check fails when some document does, and says nothing without documents
+/// at its stage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckState {
+    Fails,
+    Passes,
+    NotApplicable,
+}
+
+/// A check of a type that has documents, answered for each of them.
+#[derive(Clone, Debug, Serialize)]
+pub struct CheckRecord {
+    pub kind: String,
+    pub check: String,
+    pub state: CheckState,
+    pub answers: Vec<CheckAnswer>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "record", rename_all = "snake_case")]
 pub enum Record {
@@ -175,6 +193,7 @@ pub enum Record {
     Relation(RelationRecord),
     Diagnostic(Diagnostic),
     Gap(GapRecord),
+    Check(CheckRecord),
 }
 
 /// Conservative media type by extension. Active content (HTML, scripts) is
@@ -303,6 +322,23 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
         .collect()
 }
 
+fn check_records(project: &LoadedProject) -> Vec<CheckRecord> {
+    check_answers(project)
+        .into_iter()
+        .map(|found| {
+            let any = |wanted: &[AnswerStatus]| found.answers.iter().any(|answer| wanted.contains(&answer.status));
+            let state = if any(&[AnswerStatus::Missing, AnswerStatus::Failed]) {
+                CheckState::Fails
+            } else if any(&[AnswerStatus::Met]) {
+                CheckState::Passes
+            } else {
+                CheckState::NotApplicable
+            };
+            CheckRecord { kind: found.kind.to_string(), check: found.name.to_string(), state, answers: found.answers }
+        })
+        .collect()
+}
+
 /// Build every export record in canonical order.
 pub fn build_export(project: &LoadedProject) -> Vec<Record> {
     let nodes = project.all_nodes();
@@ -377,6 +413,7 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
 
     let diagnostics = validate_project(project);
     let gaps = gap_records(project, &by_id);
+    let checks = check_records(project);
     let noncanonical_files = plan_format(project, None)
         .map(|changes| changes.into_iter().map(|change| change.path).collect())
         .unwrap_or_else(|errors| errors.into_iter().map(|error| error.file).collect());
@@ -385,7 +422,6 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
         Vec::with_capacity(2 + node_records.len() + relations.len() + diagnostics.len());
     records.push(Record::Manifest(ManifestRecord {
         format: EXPORT_FORMAT,
-        export_version: EXPORT_VERSION,
         profile_version: PROFILE_VERSION,
         project: project.profile.project.clone(),
         revision: project_revision(project),
@@ -399,6 +435,7 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
             relations: relations.len(),
             diagnostics: diagnostics.len(),
             gaps: gaps.len(),
+            checks: checks.len(),
         },
         noncanonical_files,
     }));
@@ -419,6 +456,7 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
     records.extend(relations.into_iter().map(Record::Relation));
     records.extend(diagnostics.into_iter().map(Record::Diagnostic));
     records.extend(gaps.into_iter().map(Record::Gap));
+    records.extend(checks.into_iter().map(Record::Check));
     records
 }
 

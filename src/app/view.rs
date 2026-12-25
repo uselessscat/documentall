@@ -1,6 +1,6 @@
 //! View scope: the local viewer server (`view`, `view --edit`).
 //!
-//! The viewer is a consumer of the versioned export. Reads serve the embedded
+//! The viewer is a consumer of the export. Reads serve the embedded
 //! build, `/api/export` and `/api/model` (the same export, cheap to poll);
 //! writes exist only with `--edit` and are limited to the semantic operations
 //! of `apply` and to `ack`, both executed by the engine.

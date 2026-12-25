@@ -1,10 +1,10 @@
 selfdoc::user::web::navigation checks-open-source {
   _nid: n_1832af1ec44161fcd97c598a9699d016
-  _hash: h1_c11e81f2b4732b762ca4f71d9c5046ec
-  _ack: h2_097c065cb110bc84d01e51fbc71629ab
+  _hash: h1_3782f1ca7fb857adff58df8a9295f854
+  _ack: h2_e0e24e08114207f7dc24c659c20d7b94
   _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
   description: ```
-Each check links the documents that do not meet it; following one opens its card in Explore to add what is missing.
+The card of each check links the documents that do not meet it; following one opens its card in the same place, at the side of the table, to see or add what is missing.
 ```
   fallback: @checks
   from: @checks
@@ -12,10 +12,10 @@ Each check links the documents that do not meet it; following one opens its card
   path: "Unmet check"
   path: "Document link"
   title: "Go from an unmet check to its document"
-  to: @explore
+  to: @checks
   trigger: "Click the node ID of a document or diagnostic."
   url_behavior: ```
-The hash changes to `#/n/<ID>`, which is shown in Explore with the node card open.
+A row adds `check=<type>.<name>` to the hash and a document adds `open=<ID>`, so Back returns to the check. The × button removes both; Open in Explore goes to `#/n/<ID>`.
 ```
   via: @open
 }

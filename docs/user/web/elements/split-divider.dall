@@ -1,7 +1,7 @@
 selfdoc::user::web::element split-divider {
   _nid: n_54dfca0ab80e4ecf5a203ad2b74e6c1f
-  _hash: h1_29b948c6e7854e6374f6897071a893b6
-  _ack: h2_1aded9a5176d432b5bc740850b5cb175
+  _hash: h1_f1c8c7ecae918f2a15208f25f9ea6836
+  _ack: h2_e8bdbf5ce754fb861bbabe0665681dbe
   _test: "viewer/tests/e2e/canvas.spec.ts::both sides have the same controls and share the space as wanted"
   description: ```
 Draggable divider between the two zones of a workspace, such as boxes and graph, matrix and detail, or table and card. It exposes the ARIA separator pattern with current value and range from 12% to 88%.
@@ -10,7 +10,7 @@ Draggable divider between the two zones of a workspace, such as boxes and graph,
 Dragging distributes the space; double-clicking restores the initial value of 58%; with focus, the left/right or up/down arrows move 4 points. Below 760 px the zones stack and the divider changes orientation.
 ```
   kind: other
-  location: "Between columns of Explore, Traceability, Matrix, and Table."
+  location: "Between columns of Explore, Traceability, Matrix, Table, and Checks."
   shortcuts: "ArrowLeft"
   shortcuts: "ArrowRight"
   shortcuts: "ArrowUp"

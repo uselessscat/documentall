@@ -1,7 +1,7 @@
 selfdoc::user::web::screen traceability {
   _nid: n_e326374802b30474af1d88312a64c8fa
   _hash: h1_146bcc5e85881f07630b06a3f753a379
-  _ack: h2_fe9ca02436b331e442e25fcbcc8dbd46
+  _ack: h2_61e0b519f61c759b968b39fd79005bcf
   _test: "viewer/tests/e2e/trace.spec.ts::a trace fades with distance, shows structure and keeps its links"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > hangs each traced node from the one that led to it"
   _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > says when the cap leaves something out, and skips what was closed"

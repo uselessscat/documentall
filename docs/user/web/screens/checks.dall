@@ -1,34 +1,38 @@
 selfdoc::user::web::screen checks {
   _nid: n_1c1372c9d94763c3160ca3f80af86977
-  _hash: h1_50da933014a97532ac9bb55a9bfeef14
-  _ack: h2_bd7d91ed737538f110cdff1691ad2eb3
+  _hash: h1_821d20b5cc06b06a110659c5092cd9c9
+  _ack: h2_2e4fe764cbe3becfa6c6e2eb813be027
   access: ```
-Available for reading in all modes; node links open their card in Explore.
+Available for reading in all modes; node links open their card at the side of the table.
 ```
   accessibility: ```
-Marks combine color, an icon and a text for screen readers; each document and diagnostic is presented as linkable text. The navigation counter has a text label and headings order the page hierarchically.
+The table uses row and column headers with `aria-sort` on each column, and the link of a check opens the same card as a click on its row. Marks combine color, an icon and a text for screen readers. The navigation counter has a text label and headings order the page hierarchically.
 ```
   actions: @open
   actions: @reload
   actions: @switch-view
   actions: @search
   actions: @copy
+  actions: @sort-table
   elements: @provenance-bar
   elements: @checks-list
   elements: @search-palette
   elements: @hover-card
   elements: @attention-badge
+  elements: @node-card
+  elements: @reader
+  elements: @split-divider
   layout: ```
-Title Checks; one line for each type with its checks as green or red marks, the types with a red one first, and below each red check why it fails and the documents. Below, if present, Findings outside any node and Files not in canonical format with the suggestion `dall fmt --write`.
+Title Checks and how many fail; table of checks, and below it, if present, Findings outside any node and Files not in canonical format with the suggestion `dall fmt --write`. When a check or a document is open, its card takes the side of the table, with a divider between both and a × button.
 ```
   primary_action: @open
   purpose: ```
 Shows at a glance which checks of each type pass and which fail (@val-checks), and leads to the documents that make them fail, in addition to diagnostics that do not belong to any node and files that are not in canonical format. The navigation shows how many checks fail.
 ```
   responsive: ```
-On a narrow screen the marks go below their type, and long texts wrap without hiding links.
+The table scrolls horizontally inside its container. Below 760 px the card stacks under the table.
 ```
-  route: "#/view/checks"
+  route: "#/view/checks?sort=...&dir=desc&check=<type>.<name>&open=<ID>"
   states: @needs-attention
   states: @empty-model
   states: @invalid-model

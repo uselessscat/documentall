@@ -131,3 +131,41 @@ test("a node renamed on disk stays where it was in the graph", async ({ page, li
     expect(await Promise.all([to, ...others].map(place))).toEqual(before);
   }
 });
+
+test("visiting a node puts it in the middle, and only Explore zooms to its links", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const zoom = () =>
+    page.locator(".graph .svelte-flow__viewport").evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a);
+  /** Distance from the symbol to the middle of the graph. */
+  const off = async (id: string) => {
+    const [area, box] = await Promise.all([
+      page.locator(".graph .svelte-flow").boundingBox(),
+      symbol(page, id).locator(".graph-node").boundingBox(),
+    ]);
+    if (!area || !box) throw new Error(`${id} is not visible`);
+    return Math.hypot(area.x + area.width / 2 - box.x - box.width / 2, area.y + area.height / 2 - box.y - box.height / 2);
+  };
+  await go(page, "#/n/FR-07");
+  await expect.poll(() => off("FR-07")).toBeLessThan(12);
+  await symbol(page, "ADR-CARD-2").click();
+  await expect.poll(() => off("ADR-CARD-2")).toBeLessThan(12);
+  await page.waitForTimeout(700);
+  for (const id of ["FR-07", "OBL-07"]) await expect(symbol(page, id)).toBeInViewport({ ratio: 1 });
+  // Also the names that are always there.
+  await expect(page.locator(".graph-label", { hasText: "Architecture decision" })).toBeInViewport({ ratio: 0.99 });
+  // Lost after zooming in, another click brings it all back.
+  const near = await zoom();
+  await page.locator(".map .svelte-flow__controls-zoomin").click();
+  await expect.poll(zoom).toBeGreaterThan(near);
+  await page.waitForTimeout(300);
+  await symbol(page, "ADR-CARD-2").click();
+  await expect.poll(async () => Math.abs((await zoom()) - near)).toBeLessThan(0.01);
+
+  await go(page, "#/view/trace?from=OBL-07&depth=2");
+  await page.waitForTimeout(700);
+  const before = await zoom();
+  await symbol(page, "FR-07").click();
+  await expect.poll(() => off("FR-07")).toBeLessThan(12);
+  await page.waitForTimeout(700);
+  expect(await zoom()).toBeCloseTo(before, 3);
+});

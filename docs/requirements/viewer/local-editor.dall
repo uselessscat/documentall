@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_c82c40184b89da057d7fb4f4ab469960
-  _ack: h2_2abbfae44ce857afad058d6ed17fd041
+  _hash: h1_a6bdac25f8727f915da262b92b252b26
+  _ack: h2_2b1616634177c285ac35bd364c329d88
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
@@ -11,7 +11,7 @@ selfdoc::requirements::requirement viewer-local {
   relates: @id-anti-rot as depends_on
   relates: @val-checks as relates_to
   statement: ```
-dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
@@ -118,24 +118,26 @@ When the project names a `start` document, the viewer opens it instead of an emp
 
   selfdoc::requirements::ac viewer-local-9 {
     _nid: n_71831ac028c5ae5874a4420aa991109d
-    _hash: h1_9a01d89f5e3e8685e93d870c9dd06c52
-    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
+    _hash: h1_e49003ae166b5b193121179cd2b66662
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
-    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > finds the documents that do not meet one, not those of another type"
     _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
-    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > fails when the evidence does not support its document, also if it was not asked for"
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows what the engine answered, what fails first"
+    _test: "tests/cli/test_links.rs::the_export_answers_each_check_for_each_document_of_its_type"
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > gives a document the answers of its checks, what needs work first"
     statement: ```
-The Checks view has one line for each type in use, with its checks in green or red. A check is red when a document does not meet it or when its evidence does not support it: a test that failed, that is missing or that has no result, or a coverage below the minimum. Only a red one takes more space, to say why and lead to those documents.
+The Checks view has a row for each check of each type that has documents, in green or red, or grey when it asks no document. A check is red when a document does not meet it or when its evidence does not support it: a test that failed, that is missing or that has no result, or a coverage below the minimum. Its card, at the side, says why it is asked and leads to its documents. The engine decides the answers; the viewer only shows them.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac viewer-local-10 {
     _nid: n_1736c7ef51347b295b91fff75d24cdd9
-    _hash: h1_bff7132092acc764ea73c238718ebfb9
+    _hash: h1_f172a73db1eca1c66501d6722b8dcc79
+    _test: "tests/cli/test_links.rs::the_export_answers_each_check_for_each_document_of_its_type"
+    _test: "viewer/tests/e2e/views.spec.ts::the card of a check tells apart what is met, missing and not asked yet"
     statement: ```
-For a chosen type, Matrix shows its documents against its checks, and tells apart what is met, what is missing and what does not apply yet at the stage of the document. The engine decides each cell; the viewer only draws it.
+The card of a check, in Checks, lists the documents of its type and tells apart those that meet it, those that do not and those that it does not ask yet, at their stage. The engine decides each answer; the viewer only shows it.
 ```
-    status: approved
+    status: implemented
   }
 }

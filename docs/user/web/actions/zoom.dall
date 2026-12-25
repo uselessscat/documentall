@@ -1,13 +1,13 @@
 selfdoc::user::web::action zoom {
   _nid: n_d05e490125c1631e6ee28b254cfb3d33
-  _hash: h1_b96466a6c0ec6908bbcb2f1f3377600c
-  _ack: h2_8e3d31e1285ccb9d16db5294614bc82c
+  _hash: h1_53afa2b8c77df92013596a450df5f313
+  _ack: h2_5316cf7d27bf0d2d790df9cdff143f95
   _test: "viewer/tests/e2e/canvas.spec.ts::the boxes move and zoom like a canvas, without opening anything"
   description: ```
 Changes the zoom and framing of the visible canvas without altering the model, the selection, or the hash.
 ```
   effect: ```
-Adjusts the canvas viewport: frames what is drawn with maximum zoom 1 and minimum 0.15, or zooms in and out with the wheel. It also does not move what is open: it only changes the camera.
+Adjusts the canvas viewport: frames what is drawn with maximum zoom 1 and minimum 0.15, or zooms in and out with the wheel. It also does not move what is open: it only changes the camera. Visiting a node in the graph also moves the camera, as its canvas says.
 ```
   failure: ```
 No domain error; the canvas requires at least one drawn element to frame.

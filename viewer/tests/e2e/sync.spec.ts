@@ -11,7 +11,7 @@ test("previews again after a conflict and keeps both edits", async ({ page, libr
   await listen();
   await retryButton(page).click();
   await writeButton(page).click();
-  await expect(card(page, "FR-07").getByRole("heading", { level: 2 })).toHaveText("Mine");
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Mine");
   expect(library.read(FILE)).toContain("priority: could");
   expect(library.read(FILE)).toContain('title: "Mine"');
 });
@@ -34,7 +34,7 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
   expect((await page.waitForResponse("**/api/model")).status()).toBe(304);
 
   library.apply(setTitle("From the CLI"));
-  await expect(card(page, "FR-07").getByRole("heading", { level: 2 })).toHaveText("From the CLI", { timeout: 4000 });
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("From the CLI", { timeout: 4000 });
   await expect(side).toContainText("From the CLI", { timeout: 4000 });
   expect(other.url()).toContain("#/view/table?q=FR-07&sort=id");
   expect(await page.locator(".boxes .svelte-flow__viewport").getAttribute("style")).toBe(place);
@@ -43,11 +43,11 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
   await page.getByRole("button", { name: "Fold FR-07" }).click();
   library.apply(setTitle("Folded"));
   await expect(side).toContainText("Folded", { timeout: 4000 });
-  await expect(page.locator(".box.current")).toContainText("Folded", { timeout: 4000 });
   await expect(card(page, "FR-07")).toHaveCount(0);
 
   // What one tab writes shows in the other.
   await page.locator(".box.current .face").click();
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Folded", { timeout: 4000 });
   await page.getByRole("button", { name: "Edit fields" }).click();
   await title(page).fill("From the other tab");
   await page.getByRole("button", { name: "Preview changes" }).click();
@@ -157,7 +157,7 @@ test("a write is not repeated when only loading it failed", async ({ page, libra
   expect(library.read(FILE)).toContain('title: "Mine"');
   await page.unroute("**/api/model");
   await page.getByRole("button", { name: "Retry loading" }).click();
-  await expect(card(page, "FR-07").getByRole("heading", { level: 2 })).toHaveText("Mine");
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Mine");
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(writes).toEqual([expect.stringMatching(/^\/api\/changes\/[0-9a-f]+\/confirm$/)]);
 });
@@ -181,6 +181,6 @@ test("a draft outlives the name and even the node it belongs to", async ({ page,
   await expect(kept).toHaveCount(0, { timeout: 4000 });
   await card(page, "FR-08").getByRole("button", { name: "Preview changes" }).click();
   await writeButton(page).click();
-  await expect(card(page, "FR-08").getByRole("heading", { level: 2 })).toHaveText("Mine");
+  await expect(card(page, "FR-08").getByRole("group", { name: "Fields" })).toContainText("Mine");
   expect(library.read(FILE)).toContain('title: "Mine"');
 });

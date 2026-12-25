@@ -1,7 +1,7 @@
 selfdoc::user::web::task filter-model {
   _nid: n_d17b25e8c5a60f3cf906c35541fb1920
   _hash: h1_00c7f6e0b0ce2da4270b6748f83b3436
-  _ack: h2_019bcb96733fcfd315f1096e96460bb5
+  _ack: h2_1e5c3374bd6ffbf6ad7e1a7fa0690ed2
   goal: ```
 Narrow what boxes, graph, or table show using text and type, folder, and attention facets, and return to the full state by clearing the filters.
 ```
@@ -21,12 +21,12 @@ If nothing appears, the no-results state is shown; clearing the text or clicking
 
   selfdoc::user::web::step filter-type-text {
     _nid: n_0da45926439124b26577e6ab6ebed467
-    _hash: h1_33f1293c094bf095aa4d8c2f50db7dca
+    _hash: h1_1bd3748f2b6efe1b027b3df4787ba652
     action: @filter
     expected: ```
 The box list and graph narrow to matching nodes and the counter shows `N of M nodes`; `q` appears in the hash.
 ```
-    instruction: "Type an ID, title, or prose fragment in the filter field."
+    instruction: "Type an ID or a fragment of text in the filter field."
     screen: @explore
   }
 

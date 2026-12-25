@@ -1,4 +1,4 @@
-//! Export scope: `export --jsonl|--html` over the versioned export contract.
+//! Export scope: `export --jsonl|--html` over the export contract.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

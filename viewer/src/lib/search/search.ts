@@ -5,24 +5,23 @@ import type { ModelNode } from "../model/types";
 
 export type Search = (query: string) => ModelNode[];
 
-/** Full-text index over ID, title, kind and every text value. */
+/** Full-text index over ID, kind and every text value. */
 export function createSearch(bundle: Bundle): Search {
-  const index = new MiniSearch<{ id: string; title: string; kind: string; text: string }>({
-    fields: ["id", "title", "kind", "text"],
+  const index = new MiniSearch<{ id: string; kind: string; text: string }>({
+    fields: ["id", "kind", "text"],
     searchOptions: {
       prefix: true,
       fuzzy: (term) => (term.length > 4 ? 0.2 : false),
       combineWith: "AND",
-      boost: { id: 6, title: 3 },
+      boost: { id: 6 },
     },
   });
   index.addAll(
     bundle.nodes.map((node) => ({
       id: node.id,
-      title: node.title ?? "",
       kind: `${node.kind} ${kindLabel(bundle.profile, node.kind)}`,
       text: node.fields
-        .filter((field) => field.value_kind !== "ref" && field.key !== "title")
+        .filter((field) => field.value_kind !== "ref")
         .map((field) => field.value)
         .join("\n"),
     })),

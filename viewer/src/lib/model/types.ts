@@ -1,4 +1,4 @@
-// Shapes of `documentall.export/v3`.
+// Shapes of `documentall.export`.
 
 export interface Span {
   start: number;
@@ -7,12 +7,11 @@ export interface Span {
 
 export interface Manifest {
   format: string;
-  export_version: number;
   profile_version: number;
   project: string;
   revision: string;
   generator: { name: string; version: string };
-  counts: { files: number; nodes: number; relations: number; diagnostics: number; gaps: number };
+  counts: { files: number; nodes: number; relations: number; diagnostics: number; gaps: number; checks: number };
   noncanonical_files: string[];
 }
 
@@ -173,4 +172,20 @@ export interface Gap {
   scope: string | null;
   file: string;
   message: string;
+}
+
+/** What a check says of one document. Failed: its evidence does not support it. */
+export interface CheckAnswer {
+  node: string;
+  status: "met" | "missing" | "failed" | "not_applicable";
+  /** State of its evidence. */
+  detail?: string;
+}
+
+/** A check of a type that has documents, answered by the engine for each one. */
+export interface CheckRecord {
+  kind: string;
+  check: string;
+  state: "fails" | "passes" | "not_applicable";
+  answers: CheckAnswer[];
 }

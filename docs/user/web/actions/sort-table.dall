@@ -1,9 +1,9 @@
 selfdoc::user::web::action sort-table {
   _nid: n_7ea63211f9d19a476d3d574648b2b7aa
-  _hash: h1_c103d52482439e66eb28f3b4ddde5d53
-  _ack: h2_c6cd56f548a5677a17164f40b3e056ed
+  _hash: h1_b3dee0d6175eca75316b1b4822b1a90b
+  _ack: h2_1c9c6cdc9f2d22710926dfedd58d1e3c
   description: ```
-Sorts the rows of Table by the chosen column using numeric comparison and then returns them to the export's natural order.
+Sorts the rows of Table or Checks by the chosen column using numeric comparison and then returns them to their first order.
 ```
   effect: ```
 First click sorts ascending, second descending, and third removes the sort. Writes or clears `sort` and `dir` in the hash and keeps filters active.
@@ -13,5 +13,5 @@ No domain error; empty cells are sorted as empty text.
 ```
   title: "Sort table by column"
   trigger: "Click the button in a column header."
-  where: "Table header in the Table view."
+  where: "Table header in the Table and Checks views."
 }

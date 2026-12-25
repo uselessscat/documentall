@@ -1,7 +1,7 @@
 selfdoc::user::web::task review-checks {
   _nid: n_5105e6da3dd1804c8381f609a0670098
-  _hash: h1_5c46e6acd765dd1e15daf0915a4be86a
-  _ack: h2_67a3b5053db31913369b1fbd8826670a
+  _hash: h1_0706811ba1492a727f8e46f524aa4c09
+  _ack: h2_be23e76b2b978537b905e934f546bcce
   goal: ```
 Read what each type asks, find the documents that do not meet it and open them, and also review diagnostics without a node and non-canonical files.
 ```
@@ -11,7 +11,7 @@ Have the viewer loaded with a project whose types declare checks.
   related: @explore-node
   related: @edit-node-fields
   result: ```
-Each check is green or red, and each document that makes one fail is one click away; findings outside a node are listed separately.
+Each check is green, red or grey, and each document that makes one fail is two clicks away; findings outside a node are listed separately.
 ```
   start: @checks
   title: "Review checks and findings"
@@ -21,10 +21,10 @@ If every check is green but the navigation counter still shows a number, check t
 
   selfdoc::user::web::step checks-open-view {
     _nid: n_1b7da73c25ae96a9819ecdd9535c9398
-    _hash: h1_881c9ad86bf67aaae2389694fccbdd87
+    _hash: h1_a7bfbf36afa033fd38f19cdf2aa05cd5
     action: @switch-view
     expected: ```
-Each type has one line with its checks in green or red, and the types with something red come first.
+Each check has a row, green, red, or grey when it asks no document, and the red ones come first.
 ```
     instruction: "Choose Checks in the view bar or click its counter."
     screen: @checks
@@ -32,20 +32,20 @@ Each type has one line with its checks in green or red, and the types with somet
 
   selfdoc::user::web::step checks-read-check {
     _nid: n_97f3d8a4b21e06ec7429c805297cb370
-    _hash: h1_bd442dc1c957f9ec5ed306305ed9d96b
+    _hash: h1_f149a920febaae9c382ebee21a208679
     expected: ```
-Below the marks, the red check says why it is asked and names the documents that make it fail, with the state of their evidence.
+Its card opens at the side of the table: it says why it is asked, its rule and its severity, and names the documents that fail and those that meet it, with the state of their evidence.
 ```
-    instruction: "Read a red check and its documents."
+    instruction: "Click the row of a red check."
     screen: @checks
   }
 
   selfdoc::user::web::step checks-open-gap {
     _nid: n_3d4636124716b3ae499d2f65ad116004
-    _hash: h1_6a801647e02768686f6b0fdd935463d4
+    _hash: h1_a9434b1d56dfd757d36725ea0bdaf22f
     action: @open
     expected: ```
-The hash changes to `#/n/<ID>` and the node card opens in Explore to review or fix what is missing.
+The card of the node opens at the side of the table to review or fix what is missing, with an arrow to go back to the check.
 ```
     instruction: "Click the link of a document that makes it fail."
     screen: @checks

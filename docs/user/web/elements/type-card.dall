@@ -1,12 +1,17 @@
 selfdoc::user::web::element type-card {
   _nid: n_e9ac8a429a0a1d885d8f89cc651a70b1
-  _hash: h1_d638fd7563ba9282f094da391ff9302c
-  _ack: h2_e0cacd63a06b2f894859b9205433c49e
+  _hash: h1_ece0d2bd2f4a77cc31e038f79be742ae
+  _ack: h2_22b1c84d7bfab076bdf8e5178d282ef0
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens types and folders as it opens nodes"
   _test: "viewer/tests/unit/model/kinds.test.ts::kinds > knows composed types"
-  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > tells which types ask something of another"
   description: ```
-Card for a profile type definition with its fields, checks, also those of other types that its documents can answer, and links to other types. It opens the same way as a node when the Types layer is visible.
+Card for a profile type. Its header says its label and its full name. It has the sections of the card of a node, but it defines what a node answers:
+
+- Identity, folded: file, the type that it is local to, its components and how many nodes it holds.
+- Fields: what each one accepts, in the order in which they were declared.
+- Checks, folded and without results: the rule, the severity, the evidence and who declares it, with a link to its documents in Checks.
+- Links: the types that hold it, its subtypes, those that it is linked to, and those with a check that its documents help to meet (asked by).
 ```
   interaction: ```
 Opens the card in place, dims what is already open, and connects to related types. Text and lists are selectable.

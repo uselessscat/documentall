@@ -1,18 +1,27 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
-  _hash: h1_bfa6bbf993d371471af6f3074fb9018a
-  _ack: h2_5c5d134639cf85abdcdb2bb8bc677e17
+  _hash: h1_63d956474da8e24e54d51f84d68cf3ac
+  _ack: h2_47e9765f7bde500b2866ac8d8349db60
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
-  _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > leaves title and references out of the fields"
   _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
   _test: "viewer/tests/e2e/explore.spec.ts::a card opens its element in Traceability and in Table"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > gives a document the answers of its checks, what needs work first"
+  _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > keeps the fields in the order of their type, without references"
   description: ```
-Main reading unit for a node. Shows a header with type, ID, copy button, links to open the element in the other views, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, what its `_test` point to with their state, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack, each with its own copy button.
+Main reading unit for a node. Its header says the type and the ID, with a copy button, links to the other views and, only when something needs attention, the flag, the acknowledgement and the errors.
+
+The viewer knows no field by its name: a title is one more field, which may not exist. The sections are the same in every card, and fold:
+
+- Identity, folded: location, type, `_nid`, hashes and ack, each with its copy button.
+- Checks, folded: a mark for each check of its type, with the answer of the engine for this node; unfolded, why it is asked and the evidence of its `_test`.
+- Diagnostics, when there are some.
+- Fields: their values, in the order in which the type declares them.
+- Links: what it is part of, its references, what refers to it or mentions it, and what it contains, by ID.
 ```
   interaction: ```
-It is resized from the edges, moved from the header, and text can be selected. Reference, backlink, and breadcrumb links open their destination. In edit mode it shows the node's action bar.
+It is resized from the edges, moved from the header, and text can be selected. The links of Links and of the location open their destination, and the name of a check opens its type. In edit mode it shows the node's action bar.
 ```
   kind: card
-  location: "Boxes and graph of Explore and Traceability; side of Table; card opened by link or palette."
+  location: "Boxes and graph of Explore and Traceability; side of Table and Checks; card opened by link or palette."
   title: "Node card"
 }

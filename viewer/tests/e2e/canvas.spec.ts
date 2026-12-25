@@ -26,9 +26,9 @@ test("text can be selected and copied", async ({ page, context, library }) => {
   expect(await pasted()).toBe(await page.evaluate(() => navigator.clipboard.readText()));
   expect((await pasted()).length).toBeGreaterThan(20);
   await fr.getByRole("button", { name: "Copy card as Markdown" }).click();
-  expect(await pasted()).toMatch(/^# FR-07 Require a library card\n\n\*\*/);
+  expect(await pasted()).toMatch(/^# FR-07\n\n\*\*/);
 
-  const identity = fr.locator(".identity");
+  const identity = fr.getByRole("group", { name: "Identity" });
   await identity.locator("summary").click();
   await identity.getByRole("button", { name: "Copy nid" }).click();
   expect(await pasted()).toMatch(/^n_/);
@@ -157,6 +157,8 @@ test("both sides have the same controls and share the space as wanted", async ({
 });
 
 test("the boxes move and zoom like a canvas, without opening anything", async ({ page, library }) => {
+  const long = Array.from({ length: 40 }, (_, line) => `Paragraph ${line}.`).join("\n\n");
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", text: long } }]);
   await page.goto(await library.view());
   const type = at(page, FR);
   const rect = async () => {

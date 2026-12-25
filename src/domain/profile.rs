@@ -19,7 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 
 use crate::domain::evidence::{is_strategy_name, StrategyConfig, StrategyKind, Unlinked};
 use crate::domain::identity::RESERVED_TEST;
@@ -97,6 +97,17 @@ pub struct FieldDef {
     pub acyclic: bool,
     /// Canonical name of the type that declared this field.
     pub origin: String,
+    /// Place among the fields of its type: those of its components first, and
+    /// each group as it was written.
+    #[serde(skip)]
+    pub position: usize,
+}
+
+/// Fields in the order in which they were declared, which is how they are read.
+fn in_declared_order<S: Serializer>(fields: &BTreeMap<String, FieldDef>, serializer: S) -> Result<S::Ok, S::Error> {
+    let mut ordered: Vec<_> = fields.iter().collect();
+    ordered.sort_by_key(|(_, field)| field.position);
+    serializer.collect_map(ordered)
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -104,6 +115,7 @@ pub struct TypeDef {
     pub label: Option<String>,
     /// Canonical component types, lexicographically sorted.
     pub components: Vec<String>,
+    #[serde(serialize_with = "in_declared_order")]
     pub fields: BTreeMap<String, FieldDef>,
     /// Allowed child types (canonical, sorted, deduplicated). Empty means the
     /// type accepts no children.
@@ -1670,6 +1682,7 @@ pub fn assemble_profile(
                     roles: field.roles.clone(),
                     acyclic: field.acyclic,
                     origin: def.name.clone(),
+                    position: field.span.start,
                 },
             );
         }
@@ -1921,6 +1934,22 @@ fn compose_type(
 
     if failed {
         return;
+    }
+
+    let mut order: Vec<(usize, usize, String)> = Vec::new();
+    for (field_name, field) in &fields {
+        let from = def.components.iter().enumerate().find_map(|(index, component)| {
+            let inherited = out.get(component)?.fields.get(field_name)?;
+            Some((index, inherited.position))
+        });
+        let (group, position) = from.unwrap_or((def.components.len(), field.position));
+        order.push((group, position, field_name.clone()));
+    }
+    order.sort();
+    for (position, (_, _, field_name)) in order.into_iter().enumerate() {
+        if let Some(field) = fields.get_mut(&field_name) {
+            field.position = position;
+        }
     }
 
     out.insert(

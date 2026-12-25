@@ -1,7 +1,7 @@
 selfdoc::user::web::task edit-node-fields {
   _nid: n_ec64e8e72172e314e5a1e15f3e58ddf6
   _hash: h1_8e9bc5a64079bd850f61ea4b1138fe69
-  _ack: h2_50fd33bfb6ef5d1399ab2f17ad2c5084
+  _ack: h2_5983707613a9be44117cbef2d491f61b
   goal: ```
 Change one or more fields of a node with profile validation, preview the canonical diff, and write only after confirming it.
 ```

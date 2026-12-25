@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { summary } from "../lib/model/nodes";
   import type { ModelNode } from "../lib/model/types";
+  import KindTag from "./KindTag.svelte";
 
   let {
     model,
@@ -55,7 +55,7 @@
     onblur={() => (open = false)}
     {onkeydown}
   />
-  {#if target && !open}<span class="muted clip small">{summary(target)}</span>{/if}
+  {#if target && !open}<KindTag kind={target.kind} />{/if}
   <ul id={listId} role="listbox" aria-label={`${label} options`} hidden={options.length === 0}>
     {#each options as node, index (node.id)}
       <li
@@ -67,7 +67,7 @@
           choose(node);
         }}
       >
-        <strong>{node.id}</strong> <span class="muted">{summary(node)}</span>
+        <strong>{node.id}</strong> <KindTag kind={node.kind} />
       </li>
     {/each}
   </ul>

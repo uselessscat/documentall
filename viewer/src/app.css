@@ -480,39 +480,42 @@ section {
 .id {
   overflow-wrap: anywhere;
 }
-/* One line for each type; only what fails takes more. */
-.checks {
+.check-mark svg {
+  vertical-align: -0.1em;
+}
+.check-link {
+  color: inherit;
+  text-decoration: none;
+}
+.check-link:hover .check-mark {
+  text-decoration: underline;
+}
+.answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.answer.met {
+  color: var(--good);
+}
+.answer.missing,
+.answer.failed {
+  color: var(--bad);
+}
+.answers {
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow-wrap: anywhere;
 }
-.checks > li {
-  display: grid;
-  grid-template-columns: minmax(8rem, 14rem) 1fr;
-  gap: 0.25rem 1rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
-}
-.checks .marks,
-.checks .failure,
-.checks .failure details[open] {
+.answers li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.6rem;
-  min-width: 0;
-}
-.checks .failure {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-.checks .chip svg {
-  vertical-align: -0.1em;
-}
-@media (max-width: 40rem) {
-  .checks > li {
-    grid-template-columns: 1fr;
-  }
+  gap: 0 0.6rem;
+  padding: 0.1rem 0;
 }
 
 .rows {
@@ -550,6 +553,7 @@ section {
 .fields dt {
   display: flex;
   flex-wrap: wrap;
+  align-self: start;
   align-items: center;
   gap: 0.3rem 0.35rem;
   color: var(--muted);
@@ -657,14 +661,6 @@ section {
   max-width: 100%;
   max-height: 24rem;
 }
-.relation-group li {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-.relation-group .ref {
-  flex-shrink: 0;
-}
 .children {
   display: flex;
   flex-direction: column;
@@ -684,13 +680,32 @@ section {
 .diagnostics .warning code {
   color: var(--warn);
 }
-.identity summary {
+/* Sections of a card: folded ones keep to one line. */
+.part > summary {
   cursor: pointer;
-  color: var(--muted);
 }
-.identity dl {
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
+.part > summary > h3 {
+  display: inline;
+}
+.part > summary > .brief {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.part > .content,
+.links-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.part > .content {
+  margin-top: 0.6rem;
+}
+.bar h2 {
+  font-size: 1rem;
+  margin: 0;
 }
 
 /* Workspace: two resizable sides */
@@ -887,6 +902,10 @@ section {
   left: 50%;
   right: auto;
   top: 50%;
+}
+/* However faint it is, the node under the pointer is seen in full; its links, once opened. */
+.graph-node:hover {
+  opacity: 1 !important;
 }
 .graph-node:hover svg {
   filter: brightness(1.15);
@@ -1299,6 +1318,14 @@ td.wrap {
 /* The table, with the card of its open row at its side. */
 .listing .table-scroll {
   max-height: 100%;
+}
+/* What follows the table scrolls with it. */
+.listing .findings {
+  overflow: auto;
+}
+.listing .findings .table-scroll {
+  flex-shrink: 0;
+  max-height: none;
 }
 .listing tbody tr {
   cursor: pointer;

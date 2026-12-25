@@ -1,48 +1,33 @@
 <script lang="ts">
   import type { Model } from "../lib/app.svelte";
-  import { summary } from "../lib/model/nodes";
   import type { ModelNode } from "../lib/model/types";
-  import { backlinks, references, type RelationGroup } from "../lib/presentation/node";
-  import RefLink from "./RefLink.svelte";
+  import { backlinks, references } from "../lib/presentation/node";
+  import LinkGroup from "./LinkGroup.svelte";
+  import Part from "./Part.svelte";
 
   let { node, model }: { node: ModelNode; model: Model } = $props();
 
   const outgoing = $derived(references(model, node.id));
   const incoming = $derived(backlinks(model, node.id));
-  const mentions = $derived([
-    ...new Set((model.mentionedBy.get(node.id) ?? []).map((mention) => mention.from)),
-  ]);
+  const mentions = $derived(new Set((model.mentionedBy.get(node.id) ?? []).map((mention) => mention.from)));
+  const parent = $derived(node.parent && model.byId.has(node.parent) ? [node.parent] : []);
+  const some = $derived(outgoing.length + incoming.length + mentions.size + parent.length + node.children.length > 0);
 </script>
 
-{#snippet list(groups: RelationGroup[])}
-  {#each groups as { label, hint, ids } (label + hint)}
-    <div class="relation-group">
-      <h4>{label.replaceAll("_", " ")} {#if hint}<span class="muted">{hint}</span>{/if}</h4>
-      <ul>
-        {#each ids as id, index (index)}
-          {const target = $derived(model.byId.get(id))}
-          <li>
-            <RefLink {id} />
-            <span class="muted clip">{target ? summary(target) : ""}</span>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  {/each}
-{/snippet}
-
-{#if outgoing.length > 0}
-  <section data-testid="outgoing">
-    <h3>References</h3>
-    {@render list(outgoing)}
-  </section>
-{/if}
-{#if incoming.length > 0 || mentions.length > 0}
-  <section data-testid="incoming">
-    <h3>Backlinks</h3>
-    {@render list(incoming)}
-    {#if mentions.length > 0}
-      {@render list([{ label: "mentioned in", hint: "free text", ids: mentions }])}
+{#if some}
+  <Part title="Links" open>
+    <LinkGroup label="part of" ids={parent} />
+    {#if outgoing.length > 0}
+      <div class="links-side" data-testid="outgoing">
+        {#each outgoing as group (group.label + group.hint)}<LinkGroup {...group} />{/each}
+      </div>
     {/if}
-  </section>
+    {#if incoming.length > 0 || mentions.size > 0}
+      <div class="links-side" data-testid="incoming">
+        {#each incoming as group (group.label + group.hint)}<LinkGroup {...group} />{/each}
+        <LinkGroup label="mentioned in" hint="free text" ids={mentions} />
+      </div>
+    {/if}
+    <LinkGroup label="contains" ids={node.children} />
+  </Part>
 {/if}

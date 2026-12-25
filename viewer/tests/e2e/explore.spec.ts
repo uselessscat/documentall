@@ -5,14 +5,14 @@ test("opens types, instances and references as connected boxes", async ({ page, 
   const methods = new Set<string>();
   page.on("request", (request) => methods.add(request.method()));
   await page.goto(await library.view());
-  await expect(page.getByTestId("provenance")).toContainText("v3");
+  await expect(page.getByTestId("provenance")).toContainText("read-only");
   // Nothing is open at first, on either side.
   await expect(page.locator(".box.open")).toHaveCount(0);
   await expect(symbol(page, "FR-07")).toHaveCount(0);
   await expect(at(page, FR)).toContainText("Functional requirement");
   await at(page, FR).locator(".face").click();
   // A type opens as a node does: its card, and what it holds next to it.
-  await expect(card(page, FR).locator(".fields").first()).toContainText("prose · required");
+  await expect(card(page, FR).getByRole("group", { name: "Fields" })).toContainText("prose · required");
   await expect(at(page, AC)).toBeVisible();
   await expect(symbol(page, "FR-07")).toBeVisible();
   await page.locator('.box[data-key="t:library::fr/n:FR-07"] .face').click();
@@ -56,7 +56,7 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
   await alive("ADR-CARD-2", "FR-07");
   await card(page, "ADR-CARD-2").getByRole("link", { name: "FR-07", exact: true }).first().click();
   await alive("FR-07", "ADR-CARD-2");
-  await card(page, "ADR-CARD-2").locator(".fields dt").first().click({ position: { x: 5, y: 5 } });
+  await card(page, "ADR-CARD-2").getByRole("group", { name: "Fields" }).locator("dt").first().click({ position: { x: 5, y: 5 } });
   await alive("ADR-CARD-2", "FR-07");
 });
 
@@ -93,7 +93,7 @@ test("every node has one place, and any link or box leads to it", async ({ page,
   await at(page, `${AC}/n:AC-LOAN-1`).locator(".face").click();
   const child = card(page, "AC-LOAN-1");
   // Up to the container: it opens in its own place, not under its child.
-  await child.getByRole("navigation").getByRole("link", { name: "FR-07", exact: true }).click();
+  await child.getByRole("group", { name: "Links" }).getByRole("link", { name: "FR-07", exact: true }).click();
   await expect(page.locator(".box.current")).toHaveAttribute("data-key", "t:library::fr/n:FR-07");
   // Among its children, the open one is marked and leads back to its card.
   const twin = page.locator('.box.elsewhere[data-key="t:library::fr/n:FR-07/n:AC-LOAN-1"]');

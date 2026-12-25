@@ -21,11 +21,27 @@
   const viewport = useViewport();
   const atMin = $derived(viewport.current.zoom <= store.minZoom);
   const atMax = $derived(viewport.current.zoom >= store.maxZoom);
+  /** Zoom that a movement still going on will end with. */
+  let aim = { zoom: 1, until: 0 };
   const options = (duration: number) => ({ duration, ease: cubicInOut, interpolate: "linear" as const });
 
-  export function fit(rect: Rect, area: Size, duration: number) {
+  /** See all of `rect`, with `margin` pixels at its sides whatever the zoom. */
+  export function fit(rect: Rect, area: Size, margin: number, duration: number) {
     if (area.width === 0 || area.height === 0) return;
-    void flow.setViewport(getViewportForBounds(rect, area.width, area.height, 0.15, 1, 0.08), options(duration));
+    const side = Math.min(margin, area.width / 4);
+    const inner = getViewportForBounds(rect, area.width - 2 * side, area.height, 0.15, 1, 0.04);
+    const next = { ...inner, x: inner.x + side };
+    aim = { zoom: next.zoom, until: performance.now() + duration };
+    void flow.setViewport(next, options(duration));
+  }
+
+  /** Put the middle of `rect` in the middle of the canvas, as near as it is now. */
+  export function center(rect: Rect, area: Size, duration: number) {
+    if (area.width === 0 || area.height === 0) return;
+    const zoom = performance.now() < aim.until ? aim.zoom : flow.getViewport().zoom;
+    const x = area.width / 2 - (rect.x + rect.width / 2) * zoom;
+    const y = area.height / 2 - (rect.y + rect.height / 2) * zoom;
+    void flow.setViewport({ x, y, zoom }, options(duration));
   }
 
   /** Move only as far as needed to see `rect`; its start wins when it does not fit. */

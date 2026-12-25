@@ -5,6 +5,7 @@
   import { FADE } from "../lib/exploration/fade";
   import { FILE, layerOf } from "../lib/model/ids";
   import { edgeLabel } from "../lib/model/graph";
+  import type { Follow } from "../lib/canvas/geometry";
   import { arrange, extend } from "../lib/canvas/arrange";
   import { renames } from "../lib/session/model";
   import type { GraphView } from "../lib/exploration/workspace";
@@ -15,11 +16,14 @@
   let {
     model,
     view,
+    visits,
     drawing,
     onedge,
   }: {
     model: Model;
     view: GraphView;
+    /** Grows when a node is visited, also when it is the same one. */
+    visits: number;
     /** Another value is another drawing: everything is laid out again. */
     drawing: string;
     onedge: (edge: string) => void;
@@ -92,8 +96,11 @@
         if (place && !before.has(id) && !origins.has(id)) origins.set(id, place);
       }
     }
+    const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
     return selection.nodes.map((id): Item => ({
       id,
+      // Half of its name, at about six pixels each letter.
+      overhang: named(id) ? 3 * label(id).length : 0,
       type: "symbol",
       origin: [0.5, 0.5],
       position: places.get(id) ?? { x: 0, y: 0 },
@@ -106,7 +113,7 @@
         radius: radius(id),
         opacity: opacity(id),
         focus: id === view.focus,
-        named: id === view.focus || large(id) || (view.named?.has(id) ?? false),
+        named: named(id),
       },
     }));
   });
@@ -143,6 +150,13 @@
     });
   });
 
+  const follow = $derived.by((): Follow | null => {
+    const { focus, following: mode } = view;
+    if (!focus) return null;
+    const linked = selection.edges.map((key) => graph.extremities(key)).filter((ends) => ends.includes(focus));
+    return { id: focus, mode, visit: visits, around: [...new Set(linked.flat())] };
+  });
+
   function place(id: string, position: Point) {
     known.set(id, position);
     fixed.add(id);
@@ -165,6 +179,8 @@
     {onedge}
     onplace={place}
     onrearrange={rearrange}
-    visits={round}
+    overview
+    arrangement={round}
+    {follow}
   />
 </div>

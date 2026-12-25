@@ -28,11 +28,12 @@
     const found = nodes.flatMap((item) => model.world.elements.get(typeof item === "string" ? item : item.id) ?? []);
     const views = NAVIGATION.filter(({ label }) => label.toLowerCase().includes(text));
     return [
-      ...found.map(({ id, name, detail, kind }) => ({
+      ...found.map(({ id, name, detail, kind, layer }) => ({
         key: `n:${id}`,
         href: nodeHref(id),
         title: name,
-        detail,
+        // The symbol next to it already says the type of a node.
+        detail: layer === "nodes" ? "" : detail,
         kind,
       })),
       ...views.map(({ view, label }) => ({ key: `v:${view}`, href: viewHref(view), title: label, detail: "View" })),
@@ -74,7 +75,7 @@
     aria-expanded="true"
     aria-controls="palette-list"
     aria-activedescendant={items[active] ? `palette-${active}` : undefined}
-    placeholder="ID, title or text"
+    placeholder="ID or text"
     bind:value={query}
     oninput={() => (active = 0)}
     {onkeydown}

@@ -4,6 +4,12 @@ import { parseHash, renamedHref, type Route } from "./router";
 export class Navigator {
   route = $state.raw<Route>(parseHash(location.hash));
 
+  /** Column that orders the table on screen; an empty key keeps its own order. */
+  get sort(): { key: string; descending: boolean } {
+    const { params } = this.route;
+    return { key: params.get("sort") ?? "", descending: params.get("dir") === "desc" };
+  }
+
   /** Read the address again. Returns the route it replaces. */
   sync(): Route {
     const previous = this.route;

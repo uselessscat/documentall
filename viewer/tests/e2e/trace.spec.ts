@@ -45,3 +45,18 @@ test("a trace fades with distance, shows structure and keeps its links", async (
   await page.getByRole("spinbutton").press("Enter");
   await expect(at(page, "n:AC-LOAN-1")).toContainText("3 steps away");
 });
+
+test("pointing at a node outside the path shows it, and only it", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=2&to=ADR-CARD-2");
+  const seen = (id: string, opacity: string) =>
+    expect(symbol(page, id).locator(".graph-node")).toHaveCSS("opacity", opacity);
+  const lines = page.locator('.graph .graph-edge:not([style*="0.15"])');
+  await seen("ADR-CARD-1", "0.15");
+  await symbol(page, "ADR-CARD-1").hover();
+  await seen("ADR-CARD-1", "1");
+  await seen("FR-07", "0.15");
+  await expect(lines).toHaveCount(1);
+  await symbol(page, "OBL-07").hover();
+  await seen("ADR-CARD-1", "0.15");
+});

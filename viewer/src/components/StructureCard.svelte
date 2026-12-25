@@ -2,16 +2,20 @@
   // The card of a type, a folder or a file.
   import type { Snippet } from "svelte";
   import type { Model } from "../lib/app.svelte";
-  import { shortKind } from "../lib/model/kinds";
   import { typeText } from "../lib/presentation/markdown";
+  import { viewHref } from "../lib/navigation/router";
   import { kindOf, layerOf, pathOf, typeId } from "../lib/model/ids";
   import type { Element } from "../lib/model/world";
   import { contentGroups, kindCounts, typeLinks } from "../lib/presentation/structure";
-  import { checksAbout, describeCheck } from "../lib/presentation/checks";
+  import { askedBy, typeChecks } from "../lib/presentation/checks";
   import type { FieldDef } from "../lib/model/types";
   import { formats } from "../lib/presentation/formats/index";
   import Card from "./Card.svelte";
-  import RefLink from "./RefLink.svelte";
+  import CheckRule from "./CheckRule.svelte";
+  import LinkGroup from "./LinkGroup.svelte";
+  import Location from "./Location.svelte";
+  import Part from "./Part.svelte";
+  import TypeLink from "./TypeLink.svelte";
 
   let { model, element, via, controls }: { model: Model; element: Element; via?: string | undefined; controls: Snippet } =
     $props();
@@ -20,13 +24,21 @@
   const isType = $derived(element.layer === "types");
   const name = $derived(isType ? kindOf(element.id) : pathOf(element.id));
   const type = $derived(isType ? model.profile.types[name] : undefined);
-  const checks = $derived(isType ? checksAbout(model.profile, name) : []);
+  const checks = $derived(isType ? typeChecks(model.profile).filter(({ kind }) => kind === name) : []);
+  /** Those that the Checks view has: the type has documents. */
+  const answered = $derived(new Set(model.checks.filter(({ kind }) => kind === name).map(({ check }) => check)));
+  const asking = $derived(
+    (isType ? askedBy(model.profile, name) : []).map(typeId).filter((id) => world.elements.has(id)),
+  );
   const holders = $derived((world.holders.get(element.id) ?? []).filter((id) => layerOf(id) === element.layer));
   const groups = $derived(contentGroups(world, element));
   const links = $derived(isType ? typeLinks(world, element.id) : new Map<string, Set<string>>());
   const byKind = $derived(isType ? [] : kindCounts(model, name));
   const nodes = $derived(isType ? (element.count ?? 0) : byKind.reduce((sum, [, count]) => sum + count, 0));
   const types = $derived(isType ? 0 : (element.count ?? 0) - nodes);
+  const some = $derived(
+    holders.length + links.size + asking.length + byKind.length > 0 || groups.some(([, ids]) => ids.length > 0),
+  );
   const markdown = $derived(isType ? typeText(model.profile, name) : `# ${name}\n`);
   const traits = (field: FieldDef) =>
     [
@@ -40,24 +52,33 @@
       .join(" · ");
 </script>
 
-{#snippet kind(value: string)}
-  {#if value === "*"}any type{:else if world.elements.has(typeId(value))}<RefLink id={typeId(value)} />{:else}<code>{shortKind(value)}</code>{/if}
-{/snippet}
-
-<Card {element} {name} title={element.name} {markdown} path={holders} file={type?.file ?? ""} {via} {controls}>
-  {#snippet badges()}
-    {#if nodes > 0 || isType}<span class="chip">{nodes} {nodes === 1 ? "node" : "nodes"}</span>{/if}
-    {#if types > 0}<span class="chip">{types} {types === 1 ? "type" : "types"}</span>{/if}
+<Card {element} name={isType ? name : element.name} copy={name} {markdown} {via} {controls}>
+  {#snippet alerts()}
     {#if model.manifest.noncanonical_files.includes(name)}<span class="chip warn">not in canonical format</span>{/if}
-    {#if element.pending.length > 0}<span class="chip warn">{element.pending.length} need attention</span>{/if}
+    {#if element.pending.length > 0}<span class="chip warn">{element.pending.length} {element.pending.length === 1 ? "needs" : "need"} attention</span>{/if}
   {/snippet}
 
-  {#if type}
-    {#if type.components.length > 0}
-      <p>Composed from {#each type.components as component, index (component)}{index > 0 ? ", " : ""}{@render kind(component)}{/each}</p>
-    {/if}
-    <section>
-      <h3>Fields</h3>
+  <Part title="Identity">
+    <dl class="fields">
+      {#if type}
+        <dt>location</dt>
+        <dd>{#if type.file}<Location path={holders} file={type.file} />{:else}standard library{/if}</dd>
+        {#if type.owner}<dt>local to</dt><dd><TypeLink {model} kind={type.owner} /></dd>{/if}
+        {#if type.components.length > 0}
+          <dt>composed from</dt>
+          <dd class="options">{#each type.components as component (component)}<span><TypeLink {model} kind={component} /></span>{/each}</dd>
+        {/if}
+      {:else}
+        <dt>location</dt>
+        <dd><Location path={[...holders, element.id]} /></dd>
+      {/if}
+      <dt>holds</dt>
+      <dd>{nodes} {nodes === 1 ? "node" : "nodes"}{#if types > 0}, {types} {types === 1 ? "type" : "types"}{/if}</dd>
+    </dl>
+  </Part>
+
+  {#if type && Object.keys(type.fields).length > 0}
+    <Part title="Fields" open>
       <dl class="fields">
         {#each Object.entries(type.fields) as [key, field] (key)}
           <dt>{key.replaceAll("_", " ")}</dt>
@@ -67,47 +88,44 @@
               <div class="row">{#each field.values as value (value)}<span class="chip">{value}</span>{/each}</div>
             {/if}
             {#if field.targets.length > 0}
-              <div class="options">{#each field.targets as target (target)}<span>{@render kind(target)}</span>{/each}</div>
+              <div class="options">{#each field.targets as target (target)}<span><TypeLink {model} kind={target} /></span>{/each}</div>
             {/if}
             {#if field.roles.length > 0}<div class="small">as {field.roles.join(", ").replaceAll("_", " ")}</div>{/if}
           </dd>
-        {:else}
-          <dd class="muted">It declares no fields.</dd>
         {/each}
       </dl>
-    </section>
+    </Part>
   {/if}
+
   {#if checks.length > 0}
-    <section>
-      <h3>Checks</h3>
-      <ul>{#each checks as item (`${item.kind} ${item.name}`)}<li>{describeCheck(model.profile, item)}</li>{/each}</ul>
-    </section>
+    <Part title="Checks">
+      {#snippet brief()}<span class="muted">({checks.length})</span>{/snippet}
+      {#each checks as item (item.name)}
+        <section>
+          <h4>
+            {#if answered.has(item.name)}
+              <a href={viewHref("checks", { check: `${name}.${item.name}` })}>{item.name.replaceAll("_", " ")}</a>
+            {:else}{item.name.replaceAll("_", " ")}{/if}
+          </h4>
+          {#if item.check.message}<p>{item.check.message}</p>{/if}
+          <CheckRule {model} {item} />
+        </section>
+      {/each}
+    </Part>
   {/if}
-  {#if links.size > 0}
-    <section>
-      <h3>Links with other types</h3>
-      <dl class="fields">
-        {#each links as [label, ids] (label)}
-          <dt>{label}</dt>
-          <dd class="options">{#each ids as id (id)}<span><RefLink {id} /></span>{/each}</dd>
-        {/each}
-      </dl>
-    </section>
-  {/if}
-  {#each groups as [heading, ids] (heading)}
-    {#if ids.length > 0}
-      <section>
-        <h3>{heading}</h3>
-        <p class="options">{#each ids as id (id)}<span><RefLink {id} /></span>{/each}</p>
-      </section>
-    {/if}
-  {/each}
-  {#if byKind.length > 0}
-    <section>
-      <h3>Nodes by type</h3>
-      <dl class="fields">
-        {#each byKind as [value, count] (value)}<dt>{@render kind(value)}</dt><dd>{count}</dd>{/each}
-      </dl>
-    </section>
+
+  {#if some}
+    <Part title="Links" open>
+      <LinkGroup label="part of" ids={holders.slice(-1)} />
+      {#each groups as [heading, ids] (heading)}<LinkGroup label={heading} {ids} />{/each}
+      {#each links as [label, ids] (label)}<LinkGroup {label} {ids} />{/each}
+      <LinkGroup label="asked by" hint="checks that its documents help to meet" ids={asking} />
+      {#if byKind.length > 0}
+        <div class="relation-group">
+          <h4>Nodes by type</h4>
+          <ul class="ids">{#each byKind as [value, count] (value)}<li><TypeLink {model} kind={value} /> <span class="muted">{count}</span></li>{/each}</ul>
+        </div>
+      {/if}
+    </Part>
   {/if}
 </Card>

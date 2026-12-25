@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation table-open-node {
   _nid: n_fac2c16d8dac2dad5d45b02852b7c92e
   _hash: h1_a9c5be47b1bb088e74b0fa1d1577c060
-  _ack: h2_15ebdcbf5c41970ed07720af1a15582e
+  _ack: h2_a029650b345d48ab62993307de390277
   _test: "viewer/tests/e2e/table.spec.ts::a row opens its card at the side of the table"
   description: ```
 A click on a row, or on its ID link, opens the card of that node at the side of the table without leaving it. Links in the card open other cards in the same place, and Open in Explore continues there.

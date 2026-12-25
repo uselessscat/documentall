@@ -9,7 +9,7 @@ Routes:
 | Route | Purpose |
 |---|---|
 | `GET /api/session` | Whether editing is enabled. |
-| `GET /api/export` | The `documentall.export/v3` JSONL export. |
+| `GET /api/export` | The `documentall.export` JSONL export. |
 | `GET /asset/<path>` | A declared asset under the project root. |
 | `POST /api/ops` | `{ops, expect_revision, dry_run}` (all required); same operations and result as `apply`. |
 | `POST /api/ack` | `{targets: [{id, at}], expect_revision, dry_run?}`; same rules as `ack`. |

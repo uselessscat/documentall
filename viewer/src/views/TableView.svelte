@@ -1,18 +1,16 @@
 <script lang="ts">
-  import { ArrowDown, ArrowUp, X } from "@lucide/svelte";
+  import { X } from "@lucide/svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
   import { applyFilters, filtersFromParams } from "../lib/search/filters";
-  import { readField } from "../lib/model/nodes";
   import type { ModelNode } from "../lib/model/types";
   import CreateNode from "../components/CreateNode.svelte";
   import FilterBar from "../components/FilterBar.svelte";
   import KindTag from "../components/KindTag.svelte";
-  import NodeCard from "../components/NodeCard.svelte";
-  import Reader from "../components/Reader.svelte";
   import RefLink from "../components/RefLink.svelte";
+  import SideCard from "../components/SideCard.svelte";
+  import SortableHead from "../components/SortableHead.svelte";
   import Split from "../components/Split.svelte";
-  import StructureCard from "../components/StructureCard.svelte";
 
   let { model }: { model: Model } = $props();
 
@@ -41,8 +39,6 @@
   ]);
 
   const opened = $derived(model.world.elements.get(app.navigator.route.params.get("open") ?? ""));
-  const node = $derived(opened && model.byId.get(opened.id));
-  const reading = $derived(readField(model, app.reading));
 
   /** The whole row opens its card; links and selected text keep their use. */
   function open(event: MouseEvent, id: string) {
@@ -52,8 +48,7 @@
   }
   const close = () => app.navigator.setParams({ open: null });
 
-  const sortKey = $derived(app.navigator.route.params.get("sort") ?? "");
-  const descending = $derived(app.navigator.route.params.get("dir") === "desc");
+  const sort = $derived(app.navigator.sort);
 
   function cell(node: ModelNode, column: string): string {
     if (column === "id") return node.id;
@@ -69,17 +64,12 @@
     return "";
   }
   const rows = $derived.by(() => {
-    if (!sortKey) return matches;
-    const direction = descending ? -1 : 1;
+    if (!sort.key) return matches;
+    const direction = sort.descending ? -1 : 1;
     const collator = new Intl.Collator("en", { numeric: true });
-    return matches.toSorted((a, b) => direction * collator.compare(cell(a, sortKey), cell(b, sortKey)));
+    return matches.toSorted((a, b) => direction * collator.compare(cell(a, sort.key), cell(b, sort.key)));
   });
   const visible = $derived(rows.slice(0, limit));
-
-  function sortBy(column: string) {
-    const next = sortKey !== column ? [column, null] : descending ? [null, null] : [column, "desc"];
-    app.navigator.setParams({ sort: next[0] ?? null, dir: next[1] ?? null });
-  }
 </script>
 
 <div class="row spread">
@@ -104,20 +94,7 @@
     {:else}
       <div class="table-scroll">
         <table>
-          <thead>
-            <tr>
-              {#each columns as column (column)}
-                <th aria-sort={sortKey !== column ? "none" : descending ? "descending" : "ascending"}>
-                  <button class="quiet" onclick={() => sortBy(column)}>
-                    {column}
-                    {#if sortKey === column}
-                      {#if descending}<ArrowDown size={13} aria-hidden="true" />{:else}<ArrowUp size={13} aria-hidden="true" />{/if}
-                    {/if}
-                  </button>
-                </th>
-              {/each}
-            </tr>
-          </thead>
+          <SortableHead {columns} />
           <tbody>
             {#each visible as item (item.id)}
               <!-- With the keyboard, the link of its ID does the same. -->
@@ -150,18 +127,7 @@
 
 {#snippet side()}
   <section class="side" aria-label="Card">
-    {#if opened}
-      <div class="under" inert={reading !== null}>
-        {#key opened.id}
-          {#if node}
-            <NodeCard {model} {node} {controls} />
-          {:else}
-            <StructureCard {model} element={opened} {controls} />
-          {/if}
-        {/key}
-      </div>
-      {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
-    {/if}
+    {#if opened}<SideCard {model} element={opened} {controls} />{/if}
   </section>
 {/snippet}
 

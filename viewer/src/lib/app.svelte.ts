@@ -134,11 +134,11 @@ class App {
   /** Where links lead: to another place of the same view. */
   href(id: string): string {
     const { route } = this.navigator;
-    if (route.name !== "view" || (route.view !== "trace" && route.view !== "table")) return nodeHref(id);
+    if (route.name !== "view" || route.view === "explore" || route.view === "matrix") return nodeHref(id);
     const params = new URLSearchParams(route.params);
-    if (route.view === "table") {
+    if (route.view !== "trace") {
       params.set("open", id);
-      return viewHref("table", params);
+      return viewHref(route.view, params);
     }
     // Out of reach, the trace continues from there.
     params.delete("to");

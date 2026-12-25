@@ -6,7 +6,6 @@ import type { Bundle } from "./bundle";
 import type { SemanticGraph } from "./graph";
 import { FILE, FOLDER, folderOf, kindOf, layerOf, pathId, pathOf, typeId, type Layer } from "./ids";
 import { kindLabel } from "./kinds";
-import { summary } from "./nodes";
 
 export interface Element {
   id: string;
@@ -124,7 +123,7 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     const layer = layerOf(id);
     const node = bundle.byId.get(id);
     if (node) {
-      elements.set(id, { id, layer, kind, name: id, detail: summary(node), pending: reasons.get(id) ?? [] });
+      elements.set(id, { id, layer, kind, name: id, detail: kindLabel(bundle.profile, kind), pending: reasons.get(id) ?? [] });
       return;
     }
     const own = [...(contents.get(id) ?? [])].map((other) => graph.getNodeAttribute(other, "kind"));

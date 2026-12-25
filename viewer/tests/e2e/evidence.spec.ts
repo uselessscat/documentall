@@ -11,7 +11,12 @@ test("a card shows what its tests point to and their state", async ({ page, libr
   ]);
   await page.goto(await library.view());
   await go(page, "#/n/CHECK-1");
-  await expect(card(page, "CHECK-1").getByText("run: failed", { exact: true })).toBeVisible();
+  const checks = card(page, "CHECK-1").getByRole("group", { name: "Checks" });
+  // Folded, it already says what fails.
+  await expect(checks.locator("summary")).toContainText("run: evidence fails");
+  await expect(checks.getByText("loans::lends")).toBeHidden();
+  await checks.locator("summary").click();
+  await expect(checks.getByText("run: failed", { exact: true })).toBeVisible();
 
   await go(page, "#/view/table?sort=id");
   const table = page.getByRole("region", { name: "Nodes" });

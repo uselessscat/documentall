@@ -20,7 +20,6 @@
     style:bottom={above ? `${innerHeight - app.hover.rect.top + 6}px` : "auto"}
   >
     <div class="row"><strong>{element.name}</strong> <KindTag kind={element.kind} /></div>
-    <p>{element.detail}</p>
-    {#if node}<div class="row"><Badges {node} compact /></div>{/if}
+    {#if node}<div class="row"><Badges {node} /></div>{:else}<p>{element.detail}</p>{/if}
   </div>
 {/if}

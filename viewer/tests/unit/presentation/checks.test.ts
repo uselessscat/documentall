@@ -1,17 +1,35 @@
 import { describe, expect, it } from "vitest";
-import type { CheckDef } from "../../../src/lib/model/types";
-import { checkResults, checksAbout, describeCheck, failingChecks, failuresOf, typeChecks } from "../../../src/lib/presentation/checks";
+import type { CheckAnswer, CheckDef, CheckRecord } from "../../../src/lib/model/types";
+import { askedBy, checkResults, describeCheck, failingChecks, nodeChecks, typeChecks } from "../../../src/lib/presentation/checks";
 import { bundle } from "../support/library";
 
 const { profile } = bundle;
 const OBLIGATION = "_std::docs::obligation";
 
 describe("checks of the types", () => {
-  it("shows a check in its type and in those that can answer it", () => {
-    const names = (kind: string) => checksAbout(profile, kind).map(({ name }) => name);
-    expect(names(OBLIGATION)).toContain("active_is_covered");
-    expect(names("_std::docs::fr")).toEqual(expect.arrayContaining(["approved_has_ac", "active_is_covered"]));
-    expect(names("_std::docs::ac")).toContain("approved_has_ac");
+  it("tells which types ask something of another", () => {
+    expect(askedBy(profile, "library::fr")).toContain(OBLIGATION);
+    expect(askedBy(profile, "_std::docs::ac")).toContain("library::fr");
+    // Its own checks are not somebody else's.
+    expect(askedBy(profile, OBLIGATION)).toEqual([]);
+  });
+
+  it("gives a document the answers of its checks, what needs work first", () => {
+    const [first] = bundle.nodes;
+    const type = profile.types[OBLIGATION];
+    if (!first || !type) throw new Error("no node");
+    const check = (strategy: string): CheckDef => ({ kind: "test", strategy, severity: "error", origin: OBLIGATION });
+    const evidence = (strategy: string) => ({ strategy, target: "a", kind: "junit", status: "failed", detail: "" });
+    const doc = { ...first, id: "O", kind: OBLIGATION, tests: [evidence("run"), evidence("other")] };
+    const types = { [OBLIGATION]: { ...type, checks: { a: check("none"), b: { ...check("run"), message: "Because" } } } };
+    const record = (name: string, status: CheckAnswer["status"]): CheckRecord => ({
+      kind: OBLIGATION, check: name, state: "fails", answers: [{ node: "O", status }, { node: "P", status: "met" }],
+    });
+    const found = nodeChecks({ profile: { ...profile, types }, checks: [record("a", "met"), record("b", "failed")] }, doc);
+    expect(found).toMatchObject([
+      { name: "b", status: "failed", text: "Because", evidence: [{ strategy: "run" }] },
+      { name: "a", status: "met", evidence: [] },
+    ]);
   });
 
   it("says in words what each strategy asks", () => {
@@ -34,35 +52,25 @@ describe("checks of the types", () => {
     expect(say({ kind: "test", strategy: "unit", optional: true })).toBe("Obligation can have evidence of unit");
   });
 
-  it("finds the documents that do not meet one, not those of another type", () => {
-    const item = typeChecks(profile).find(({ kind }) => kind === OBLIGATION);
-    if (!item) throw new Error("no check");
-    const gap = {
-      check: item.name, origin: OBLIGATION, kind: "incoming" as const, severity: "error" as const, source: "O-1",
-      source_kind: OBLIGATION, missing: [], field: null, scope: null, file: "o.dall", message: "",
-    };
-    const gaps = [gap, { ...gap, source: "O-2", source_kind: "other" }];
-    expect(failuresOf({ gaps, nodes: [] }, item)).toEqual([{ id: "O-1" }]);
-    const types = checkResults({ ...bundle, gaps });
-    expect(types[0]?.kind).toBe(OBLIGATION);
-    expect(types.slice(1).flatMap(({ checks }) => checks.flatMap(({ failures }) => failures))).toEqual([]);
-    expect(failingChecks({ ...bundle, gaps })).toBe(1);
-  });
-
-  it("fails when the evidence does not support its document, also if it was not asked for", () => {
-    const [first] = bundle.nodes;
-    if (!first) throw new Error("no node");
-    const evidence = (strategy: string, status: string) => ({ strategy, target: "a", kind: "junit", status, detail: "" });
-    const node = (id: string, ...tests: ReturnType<typeof evidence>[]) => ({ ...first, id, kind: "k", tests });
-    const nodes = [
-      node("BAD", evidence("run", "failed"), evidence("run", "passed")),
-      node("LOW", { ...evidence("run", "low_coverage"), target: "*", detail: "70%" }),
-      node("GOOD", evidence("run", "passed"), evidence("other", "failed")),
+  it("shows what the engine answered, what fails first", () => {
+    const answer = (node: string, status: CheckAnswer["status"]) => ({ node, status });
+    const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
+    if (!first) throw new Error("no check");
+    const checks: CheckRecord[] = [
+      { kind: "library::fr", check: "approved_has_ac", state: "not_applicable", answers: [answer("A", "not_applicable")] },
+      { kind: OBLIGATION, check: first.name, state: "fails", answers: [
+        answer("B", "met"), answer("C", "missing"), answer("D", "failed"), answer("E", "not_applicable"),
+      ] },
+      { kind: "gone", check: "gone", state: "fails", answers: [] },
     ];
-    const check: CheckDef = { kind: "test", strategy: "run", optional: true, severity: "error", origin: "k" };
-    expect(failuresOf({ gaps: [], nodes }, { kind: "k", name: "x", check })).toEqual([
-      { id: "BAD", reason: "a failed" },
-      { id: "LOW", reason: "low coverage: 70%" },
-    ]);
+    const results = checkResults({ profile, checks });
+    expect(results.map(({ state }) => state)).toEqual(["fails", "not_applicable"]);
+    const ids = (list: CheckAnswer[] = []) => list.map(({ node }) => node);
+    expect(ids(results[0]?.failures)).toEqual(["C", "D"]);
+    expect(ids(results[0]?.passes)).toEqual(["B"]);
+    expect(ids(results[0]?.others)).toEqual(["E"]);
+    expect(failingChecks({ checks: checks.slice(0, 2) })).toBe(1);
+    // The example, as exported: a standard type that nobody writes has no answers.
+    expect(checkResults(bundle).map(({ kind }) => kind)).not.toContain("_std::docs::fr");
   });
 });

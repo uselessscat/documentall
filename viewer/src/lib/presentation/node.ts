@@ -4,12 +4,10 @@ import type { Bundle } from "../model/bundle";
 import { kindLabel } from "../model/kinds";
 import type { FieldValue, ModelNode, Relation, TypeDef } from "../model/types";
 
-const LEAD = ["statement", "description"];
-
-/** Values by field. Title and references are elsewhere in the card; statement-like prose reads first. */
+/** Values by field, in the order in which the type declares them. References are links. */
 export function fieldGroups(node: ModelNode, type: TypeDef | undefined): [string, FieldValue[]][] {
-  const shown = node.fields.filter((field) => field.key !== "title" && field.value_kind !== "ref");
-  const order = [...LEAD, ...Object.keys(type?.fields ?? {})];
+  const shown = node.fields.filter((field) => field.value_kind !== "ref");
+  const order = Object.keys(type?.fields ?? {});
   const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
   return [...Map.groupBy(shown, (field) => field.key)].sort(([a], [b]) => rank(a) - rank(b));
 }

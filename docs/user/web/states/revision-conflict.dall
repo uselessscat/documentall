@@ -1,7 +1,7 @@
 selfdoc::user::web::state revision-conflict {
   _nid: n_ad0bfc46c90b948ffc588da85f2202ce
   _hash: h1_a741b9bef7b628d4333eebaa4ca68542
-  _ack: h2_262e95d84a77fab292cafb664c0e74f3
+  _ack: h2_b9452e8ba83d450c9ea069d60245d841
   _test: "tests/cli/view_server.rs::a_stale_proposal_is_rejected_for_good"
   _test: "viewer/tests/e2e/sync.spec.ts::a change after the preview needs another preview"
   _test: "viewer/tests/e2e/sync.spec.ts::previews again after a conflict and keeps both edits"

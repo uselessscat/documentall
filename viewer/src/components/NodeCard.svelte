@@ -1,19 +1,23 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { ancestors, summary } from "../lib/model/nodes";
+  import { ancestors } from "../lib/model/nodes";
   import { nodeText } from "../lib/presentation/markdown";
   import { fieldGroups } from "../lib/presentation/node";
+  import { ANSWER_LABELS, nodeChecks } from "../lib/presentation/checks";
   import type { Panel } from "../lib/editing/editor.svelte";
   import type { ModelNode } from "../lib/model/types";
-  import { pathId, typeId } from "../lib/model/ids";
+  import { typeId } from "../lib/model/ids";
   import Badges from "./Badges.svelte";
   import Card from "./Card.svelte";
+  import CheckMark from "./CheckMark.svelte";
   import CopyButton from "./CopyButton.svelte";
   import DiagnosticList from "./DiagnosticList.svelte";
   import ExpandButton from "./ExpandButton.svelte";
   import FieldValueView from "./FieldValueView.svelte";
+  import Location from "./Location.svelte";
   import NodePanel from "./NodePanel.svelte";
+  import Part from "./Part.svelte";
   import RefLink from "./RefLink.svelte";
   import Relations from "./Relations.svelte";
 
@@ -39,6 +43,7 @@
   const diagnostics = $derived(model.diagnosticsByNode.get(node.id) ?? []);
   const canEdit = $derived(app.source.canEdit);
 
+  const checks = $derived(nodeChecks(model, node));
   const groups = $derived(fieldGroups(node, type));
 
   const toggle = (next: Panel) => app.editor.toggle(model, node, next);
@@ -70,8 +75,8 @@
 </script>
 
 {#if element}
-<Card {element} name={node.id} title={node.title} markdown={nodeText(node)} {path} file={node.file} {via} {controls}>
-  {#snippet badges()}<Badges {node} />{/snippet}
+<Card {element} name={node.id} markdown={nodeText(node)} {via} {controls}>
+  {#snippet alerts()}<Badges {node} />{/snippet}
 
   {#if canEdit}
     <div class="row actions" role="toolbar" aria-label="Node actions">
@@ -102,67 +107,13 @@
     {#if form}{#key form}<NodePanel {model} {form} />{/key}{/if}
   {/if}
 
-  {#if groups.length > 0}
+  <Part title="Identity">
     <dl class="fields">
-      {#each groups as [key, values] (key)}
-        <dt>
-          {key.replaceAll("_", " ")}
-          <CopyButton text={values.map((field) => field.value).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
-          {#if type?.fields[key]?.type === "prose"}
-            <ExpandButton label={`Expand ${key.replaceAll("_", " ")}`} onclick={() => (app.reading = { id: node.id, field: key })} />
-          {/if}
-        </dt>
-        <dd>
-          {#each values as field, index (index)}
-            <div><FieldValueView {node} {field} /></div>
-          {/each}
-        </dd>
-      {/each}
-    </dl>
-  {/if}
-
-  {#if diagnostics.length > 0}
-    <section>
-      <h3>Diagnostics</h3>
-      <DiagnosticList items={diagnostics} showNode={false} />
-    </section>
-  {/if}
-
-  <Relations {node} {model} />
-
-  {#if node.tests}
-    <section>
-      <h3>Tests</h3>
-      <ul class="relation-group">
-        {#each node.tests as test, index (index)}
-          <li>
-            {#if test.kind === "url"}
-              <a href={test.target} target="_blank" rel="noreferrer">{test.target}</a>
-            {:else}
-              <code class="path">{test.target}</code>
-            {/if}
-            <span class="muted" title={test.detail}>{test.strategy}: {test.status.replaceAll("_", " ")}</span>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
-
-  {#if node.children.length > 0}
-    <section>
-      <h3>Contains</h3>
-      <ol class="relation-group">
-        {#each node.children as id (id)}
-          {const child = $derived(model.byId.get(id))}
-          <li><RefLink {id} /> <span class="muted clip">{child ? summary(child) : ""}</span></li>
-        {/each}
-      </ol>
-    </section>
-  {/if}
-
-  <details class="identity">
-    <summary>Identity</summary>
-    <dl class="fields">
+      <dt>
+        location
+        <CopyButton text={`${node.file} bytes ${node.span.start}–${node.span.end}`} label="Copy source" />
+      </dt>
+      <dd><Location {path} file={node.file} /> <span class="muted small">bytes {node.span.start}–{node.span.end}</span></dd>
       <dt>
         type
         <CopyButton text={node.kind} label="Copy type" />
@@ -188,13 +139,63 @@
         ack
         <CopyButton text={node.ack ?? "none"} label="Copy ack" />
       </dt>
-      <dd><code>{node.ack ?? "none"}</code></dd>
-      <dt>
-        source
-        <CopyButton text={`${node.file} bytes ${node.span.start}–${node.span.end}`} label="Copy source" />
-      </dt>
-      <dd><RefLink id={pathId(node.file)} label={node.file} /> bytes {node.span.start}–{node.span.end}</dd>
+      <dd>
+        <code>{node.ack ?? "none"}</code>
+        <div class="muted small">{!node.needs_ack ? "ack not required: nothing refers to it, or its parent covers it" : `ack ${node.ack_status}`}</div>
+      </dd>
     </dl>
-  </details>
+  </Part>
+
+  {#if checks.length > 0}
+    <Part title="Checks">
+      {#snippet brief()}{#each checks as { name, status } (name)}<CheckMark {name} {status} />{/each}{/snippet}
+      <dl class="fields">
+        {#each checks as { name, status, text, evidence } (name)}
+          <dt><RefLink id={typeId(node.kind)} label={name.replaceAll("_", " ")} /></dt>
+          <dd>
+            <div><span class={["answer", status]}>{ANSWER_LABELS[status]}</span> · {text}</div>
+            {#each evidence as test, index (index)}
+              <div>
+                {#if test.kind === "url"}
+                  <a href={test.target} target="_blank" rel="noreferrer">{test.target}</a>
+                {:else}
+                  <code class="path">{test.target}</code>
+                {/if}
+                <span class="muted">{test.strategy}: {test.status.replaceAll("_", " ")}</span>
+                {#if test.detail}<span class="muted small">{test.detail}</span>{/if}
+              </div>
+            {/each}
+          </dd>
+        {/each}
+      </dl>
+    </Part>
+  {/if}
+
+  {#if diagnostics.length > 0}
+    <Part title="Diagnostics" open><DiagnosticList items={diagnostics} showNode={false} /></Part>
+  {/if}
+
+  {#if groups.length > 0}
+    <Part title="Fields" open>
+    <dl class="fields">
+      {#each groups as [key, values] (key)}
+        <dt>
+          {key.replaceAll("_", " ")}
+          <CopyButton text={values.map((field) => field.value).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
+          {#if type?.fields[key]?.type === "prose"}
+            <ExpandButton label={`Expand ${key.replaceAll("_", " ")}`} onclick={() => (app.reading = { id: node.id, field: key })} />
+          {/if}
+        </dt>
+        <dd>
+          {#each values as field, index (index)}
+            <div><FieldValueView {node} {field} /></div>
+          {/each}
+        </dd>
+      {/each}
+    </dl>
+    </Part>
+  {/if}
+
+  <Relations {node} {model} />
 </Card>
 {/if}

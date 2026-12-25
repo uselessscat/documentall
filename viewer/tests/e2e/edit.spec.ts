@@ -13,7 +13,7 @@ test("edits with a preview and writes only on confirmation", async ({ page, libr
   expect(library.read(FILE)).toBe(before);
 
   await page.getByRole("button", { name: "Write to working tree" }).click();
-  await expect(card(page, "FR-07").getByRole("heading", { level: 2 })).toHaveText("Require a valid card");
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Require a valid card");
   expect(library.read(FILE)).toContain('title: "Require a valid card"');
 
   // Writing never acknowledges; that is a separate, explicit action.

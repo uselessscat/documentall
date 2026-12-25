@@ -2,8 +2,11 @@
   import type { Edge, Node } from "@xyflow/svelte";
   import type { Point, Size } from "../lib/canvas/geometry";
 
-  /** A node where it should end up; `from` is where a new one appears. */
-  export type Item = Node & { from?: Point | undefined };
+  /**
+   * A node where it should end up; `from` is where a new one appears, and
+   * `overhang` the pixels that its name takes at each side, whatever the zoom.
+   */
+  export type Item = Node & { from?: Point | undefined; overhang?: number };
   export type { Edge, Point, Size };
 </script>
 
@@ -15,6 +18,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { untrack } from "svelte";
   import { app } from "../lib/app.svelte";
+  import { centered, type Follow, type Rect } from "../lib/canvas/geometry";
   import Camera from "./Camera.svelte";
 
   let {
@@ -23,11 +27,11 @@
     nodeTypes,
     edgeTypes = {},
     label,
-    reveal = null,
     sizes = $bindable(new Map()),
-    visits = 0,
     pin = null,
-    beside = 0,
+    follow = null,
+    overview = false,
+    arrangement = 0,
     start = "",
     instant = false,
     draggable = false,
@@ -42,12 +46,12 @@
     nodeTypes: NodeTypes;
     edgeTypes?: EdgeTypes;
     label: string;
-    /** Node to keep in view. Without it, everything is kept in view. */
-    reveal?: string | null;
-    /** A change asks to see the revealed node again. */
-    visits?: number;
-    /** Room to show next to the revealed node, when both fit. */
-    beside?: number;
+    /** Node being visited, and what the camera does with it. */
+    follow?: Follow | null;
+    /** Everything is seen at first and when what is drawn changes without a visit. */
+    overview?: boolean;
+    /** A change is another arrangement, to be seen whole. */
+    arrangement?: number;
     /** Bring this node to the top once: the list continues after it. */
     pin?: { id: string } | null;
     /** A change goes back to the beginning, where the new content is. */
@@ -77,6 +81,8 @@
   let nodes = $state.raw<Node[]>([]);
   let lines = $state.raw<Edge[]>([]);
   let frame = 0;
+  /** Where nodes were dropped since they were last laid out. */
+  let dropped = new Map<string, Point>();
   /** The person moved the canvas since the last automatic framing. */
   let moved = false;
 
@@ -99,7 +105,7 @@
       const progress = total === 0 ? 1 : Math.min(1, elapsed / total);
       const eased = cubicInOut(progress);
       const known = new Map(nodes.map((node) => [node.id, node]));
-      nodes = targets.map(({ from: _from, ...item }, index) => {
+      nodes = targets.map(({ from: _from, overhang: _overhang, ...item }, index) => {
         const start = starts[index] ?? item.position;
         const position = {
           x: start.x + (item.position.x - start.x) * eased,
@@ -113,31 +119,57 @@
     step(last);
   }
 
-  function rectOf(item: Item) {
+  function rectOf(item: Item): Rect {
     const size = sizes.get(item.id) ?? { width: item.initialWidth ?? 0, height: item.initialHeight ?? 0 };
     const [ox, oy] = item.origin ?? [0, 0];
-    return { x: item.position.x - ox * size.width, y: item.position.y - oy * size.height, ...size };
+    const { x, y } = dropped.get(item.id) ?? item.position;
+    return { x: x - ox * size.width, y: y - oy * size.height, ...size };
   }
 
+  // Labels reach further than the symbols they belong to.
+  const labelled = ({ x, y, width, height }: Rect) => ({ x: x - 40, y, width: width + 80, height: height + 16 });
+  const area = () => ({ width: pane.clientWidth, height: pane.clientHeight });
+
+  const overhang = (framed: Item[]) => Math.max(MARGIN, ...framed.map((item) => item.overhang ?? 0));
+
   function frameAll(time: number) {
+    refit = frameAll;
     if (items.length === 0) return;
     const rects = items.map(rectOf);
     const x = Math.min(...rects.map((rect) => rect.x));
     const y = Math.min(...rects.map((rect) => rect.y));
     const width = Math.max(...rects.map((rect) => rect.x + rect.width)) - x;
     const height = Math.max(...rects.map((rect) => rect.y + rect.height)) - y;
-    // Labels reach further than the symbols they belong to.
-    camera.fit({ x: x - 40, y, width: width + 80, height: height + 16 }, { width: pane.clientWidth, height: pane.clientHeight }, time);
+    camera.fit(labelled({ x, y, width, height }), area(), overhang(items), time);
     moved = false;
   }
+
+  /** Whether there was a node to put in the middle. */
+  function frameFollowed(time: number): boolean {
+    const item = follow && items.find((other) => other.id === follow.id);
+    if (!follow || !item) return false;
+    refit = (later) => void (frameFollowed(later) || frameAll(later));
+    const rect = rectOf(item);
+    if (follow.mode === "fit") {
+      const around = new Set(follow.around);
+      const seen = [item, ...items.filter((other) => around.has(other.id))];
+      camera.fit(centered(rect, seen.map((other) => labelled(rectOf(other)))), area(), overhang(seen), time);
+    } else {
+      camera.center(rect, area(), time);
+    }
+    moved = false;
+    return true;
+  }
+  /** The last automatic framing, to repeat it when the space changes. */
+  let refit: (time: number) => void = frameAll;
 
   function show(id: string) {
     const item = items.find((other) => other.id === id);
     if (item) {
-      const area = { width: pane.clientWidth, height: pane.clientHeight };
       const rect = rectOf(item);
-      const extra = id === reveal && (rect.width + beside) * zoom <= area.width - 2 * MARGIN ? beside : 0;
-      camera.show({ ...rect, width: rect.width + extra }, area, MARGIN, duration());
+      const beside = follow?.id === id ? (follow.beside ?? 0) : 0;
+      const extra = (rect.width + beside) * zoom <= area().width - 2 * MARGIN ? beside : 0;
+      camera.show({ ...rect, width: rect.width + extra }, area(), MARGIN, duration());
     }
   }
 
@@ -164,15 +196,15 @@
   $effect(() => {
     const [targets, next] = [items, edges];
     untrack(() => {
+      dropped = new Map();
       travel(targets);
       lines = next;
     });
     return () => cancelAnimationFrame(frame);
   });
 
-  // Follow the revealed node when it changes or grows, not when it is moved.
   // A prop is read again with every change of its owner; these only when they do.
-  const visit = $derived(visits);
+  const visit = $derived(follow?.visit ?? 0);
   const beginning = $derived(start);
   const pinned = $derived(pin);
   /** Visit that was on screen when the content was replaced. */
@@ -183,8 +215,8 @@
     if (!ready || beginning === begun) return;
     begun = beginning;
     untrack(() => {
-      left = visits;
-      if (!onplace) reset();
+      left = visit;
+      if (!overview) reset();
     });
   });
   $effect(() => {
@@ -194,30 +226,39 @@
       if (item) camera.top(rectOf(item), MARGIN, duration());
     });
   });
-  const watched = $derived(reveal === null ? undefined : sizes.get(reveal));
-  const watchedKey = $derived(watched ? `${reveal} ${watched.width} ${watched.height}` : null);
+  // `show` also follows the node when it grows, not when it is moved.
+  const shown = $derived(follow?.mode === "show" ? follow.id : null);
+  const watched = $derived(shown === null ? undefined : sizes.get(shown));
+  const watchedKey = $derived(watched ? `${shown} ${watched.width} ${watched.height}` : null);
   $effect(() => {
     if (!ready || watchedKey === null || visit === left) return;
-    untrack(() => reveal !== null && !instant && show(reveal));
+    untrack(() => shown !== null && !instant && show(shown));
   });
 
   let framed = false;
+  /** Visit that the camera already went to. */
+  let gone = 0;
   const members = $derived(items.map((item) => item.id).join("\n"));
   $effect(() => {
     void members;
+    void arrangement;
     void visit;
-    if (!ready || reveal !== null) return;
+    if (!ready || !overview) return;
     untrack(() => {
-      if (onplace) frameAll(framed ? duration() : 0);
+      const time = framed ? duration() : 0;
+      // At first, only `fit` knows how near to be: the others see it all.
+      const visiting = visit > 0 && visit !== gone && (framed || follow?.mode === "fit");
+      gone = visit;
       framed = true;
+      if (!(visiting && frameFollowed(time))) frameAll(time);
     });
   });
   $effect(() => {
-    if (!ready || !onplace) return;
+    if (!ready || !overview) return;
     // Use the space gained by resizing, unless somebody chose what to see.
     let first = true;
     const observer = new ResizeObserver(() => {
-      if (!first && !moved) frameAll(0);
+      if (!first && !moved) refit(0);
       first = false;
     });
     observer.observe(pane);
@@ -287,8 +328,11 @@
       onremove(node.id);
     }}
     onnodedragstart={() => cancelAnimationFrame(frame)}
-    onnodedragstop={({ nodes: dropped }) => {
-      for (const node of dropped) onplace?.(node.id, node.position);
+    onnodedragstop={({ nodes: released }) => {
+      for (const node of released) {
+        dropped.set(node.id, node.position);
+        onplace?.(node.id, node.position);
+      }
     }}
     onedgeclick={({ edge }) => onedge?.(edge.id)}
   >

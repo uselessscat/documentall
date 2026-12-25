@@ -1,4 +1,4 @@
-import type { Size } from "../canvas/geometry";
+import type { Following, Size } from "../canvas/geometry";
 import type { Selection } from "../model/graph";
 import type { MoreBoxData } from "./boxes";
 import type { BoxKey } from "./explorer";
@@ -20,6 +20,8 @@ export interface GraphView {
   selection: Selection;
   /** Node drawn larger, usually the one being read. */
   focus?: string | null;
+  /** What visiting a node does to the camera; `fit` shows all its links. */
+  following: Following;
   /** Fading level of each node; without one it is seen in full. */
   fade?: ReadonlyMap<string, number>;
   /** When set, everything outside it is dimmed. */

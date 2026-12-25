@@ -135,7 +135,7 @@ pub(super) enum Command {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Export the versioned read model (documentall.export/v3)
+    /// Export the read model (documentall.export)
     Export {
         /// Write JSON Lines, one record per line
         #[arg(long, conflicts_with = "html")]

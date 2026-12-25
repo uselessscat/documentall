@@ -21,7 +21,7 @@
 <div class="filters" role="search">
   <input
     type="search"
-    placeholder="Filter by ID, title or text"
+    placeholder="Filter by ID or text"
     aria-label="Filter"
     value={filters.q}
     oninput={(event) => app.navigator.setParams({ q: event.currentTarget.value })}

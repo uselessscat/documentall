@@ -120,7 +120,7 @@
     {/snippet}
     {#snippet second()}
       <section class="map" aria-label="Graph">
-        <GraphCanvas {model} {view} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
+        <GraphCanvas {model} {view} visits={exploration.visits} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
         {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
       </section>
     {/snippet}

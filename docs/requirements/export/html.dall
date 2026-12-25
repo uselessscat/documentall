@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement export-html {
   _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
   _hash: h1_69f51fdd2f3583a028681fa2b575318b
-  _ack: h2_d657cbb87a10210f3ca9c15061868a40
+  _ack: h2_2cd2d2ddb377bb1fef6b6d7ee76f0599
   category: functional
   derives_from: @derived-viewer
   priority: should
@@ -31,10 +31,10 @@ selfdoc::requirements::requirement export-html {
 
   selfdoc::requirements::ac export-html-2 {
     _nid: n_96181db4d1d956bf8ef957e1a5644a41
-    _hash: h1_739297c7f3071729077d2c1b9e85ac02
+    _hash: h1_49e06ca2f9837c69b32408b652432461
     _test: "viewer/tests/e2e/offline.spec.ts::the exported folder works from file:// without network"
     statement: ```
-The exported HTML is strictly read-only: it has no backend or mutating routes, does not rewrite .dall from JavaScript, and shows revision and export version.
+The exported HTML is strictly read-only: it has no backend or mutating routes, does not rewrite .dall from JavaScript, and shows the revision.
 ```
     status: implemented
   }

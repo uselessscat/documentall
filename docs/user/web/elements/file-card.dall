@@ -1,15 +1,15 @@
 selfdoc::user::web::element file-card {
   _nid: n_73c98d93c9ef343adcdb3e9fd06aa554
-  _hash: h1_7eccdeff6a14d48d00b324cc7107f6f8
-  _ack: h2_4e8c05872208bf52236f3ba6ccc6b36b
+  _hash: h1_cd5c9d813874cff482fdf1e336379af8
+  _ack: h2_47e27d671912b152397dd398659dd260
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens what holds a card in its own place"
   description: ```
-Card for a `.dall` file that lists the types and nodes it defines, including profile definition files. It is the bridge between folder navigation and the model.
+Card for a `.dall` file, with the sections of a folder: its Links are the types and nodes that it defines, including those of profile definition files. It is the bridge between folder navigation and the model.
 ```
   interaction: ```
-Opens the file in place and links each node or type it contains; a card's breadcrumbs also lead to its file.
+Opens the file in place and links each node or type it contains; the location in the Identity of a card also leads to its file.
 ```
   kind: card
-  location: "Folders layer and file breadcrumbs of a card."
+  location: "Folders layer and location in the Identity of a card."
   title: "File card"
 }

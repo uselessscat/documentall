@@ -19,13 +19,57 @@ test("Checks shows what a type asks and leads to the documents that do not meet 
   library.apply([{ op: "create", type: "pledge", id: "PLEDGE-1", file: "PLEDGE-1.dall", fields: {} }]);
   await page.goto(await library.view());
   await go(page, "#/view/checks");
-  // What passes is only a mark; what fails says why and where.
-  const types = page.getByRole("list", { name: "Checks by type" }).getByRole("listitem");
-  await expect(types.first()).toContainText("owned: fails");
-  await expect(types.filter({ hasText: "Functional requirement" }).first()).toContainText("approved has ac: passes");
+  const table = page.getByRole("region", { name: "Checks", exact: true });
+  const row = (name: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) }).first();
+  const check = page.getByTestId("check-card");
+  // What fails comes first, and nothing is open until a row is chosen.
+  await expect(table.getByRole("row").nth(1)).toContainText("owned: fails");
+  await expect(row("owned")).toContainText("0 of 1");
+  await expect(row("approved has ac")).toContainText("approved has ac: passes");
   await expect(page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Checks" })).toContainText("1");
-  const failure = page.getByRole("group", { name: "owned" });
-  await expect(failure).toContainText("Somebody answers for it");
-  await failure.getByRole("link", { name: "PLEDGE-1" }).click();
+  await expect(check).toHaveCount(0);
+  // Only the type with documents, not the standard one it comes from.
+  await expect(table.getByRole("rowheader", { name: "approved has ac" })).toHaveCount(1);
+
+  await row("approved has ac").getByRole("cell").last().click();
+  await expect(check.getByRole("link", { name: "FR-07" })).toBeVisible();
+  await row("owned").getByRole("link").click();
+  await expect(row("owned")).toHaveAttribute("aria-current", "true");
+  await expect(check).toContainText("Somebody answers for it");
+  await expect(check).toContainText("must have owner");
+
+  // Its documents open in the same place, and lead back to the check.
+  await check.getByRole("link", { name: "PLEDGE-1" }).click();
   await expect(card(page, "PLEDGE-1")).toBeVisible();
+  await expect(row("owned")).toHaveAttribute("aria-current", "true");
+  await page.getByRole("link", { name: "Back to owned" }).click();
+  await expect(check).toBeVisible();
+  await page.getByRole("button", { name: "Close owned" }).click();
+  await expect(check).toHaveCount(0);
+
+  await table.getByRole("button", { name: "check", exact: true }).click();
+  await expect(table.getByRole("row").nth(1)).toContainText("active is covered");
+});
+
+test("the card of a check tells apart what is met, missing and not asked yet", async ({ page, library }) => {
+  library.write(
+    "types/pledge.dall",
+    "_type pledge {\n  _field status {\n    kind: enum\n    values: draft\n    values: active\n  }\n\n  _field owner {\n    kind: string\n  }\n\n  _check owned {\n    strategy: field\n    field: owner\n    when_field: status\n    when_value: active\n    severity: warning\n  }\n}\n",
+  );
+  const pledge = (id: string, status: string, owner?: string) => ({
+    op: "create", type: "pledge", id, file: `${id}.dall`,
+    fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", text: owner } } : {}) },
+  });
+  library.apply([pledge("P-DRAFT", "draft"), pledge("P-LATE", "active"), pledge("P-OWNED", "active", "Ana")]);
+  await page.goto(await library.view());
+  // The card of the type has its rules, and each leads to its documents.
+  await go(page, "#/n/t%3Apledge");
+  const type = page.getByRole("group", { name: "Checks" });
+  await type.getByText("Checks", { exact: true }).click();
+  await type.getByRole("link", { name: "owned" }).click();
+  const check = page.getByTestId("check-card");
+  for (const [heading, id] of [["Fail (1)", "P-LATE"], ["Meet it (1)", "P-OWNED"], ["Does not apply yet (1)", "P-DRAFT"]] as const) {
+    const list = check.locator("section").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
+    await expect(list.getByRole("link")).toHaveText([id]);
+  }
 });

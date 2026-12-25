@@ -1,6 +1,4 @@
-import type { Diagnostic, Gap, Manifest, ModelNode, Profile, Relation } from "./types";
-
-export const SUPPORTED_EXPORT_VERSION = 3;
+import type { CheckRecord, Diagnostic, Gap, Manifest, ModelNode, Profile, Relation } from "./types";
 
 export interface Mention {
   from: string;
@@ -20,6 +18,7 @@ export interface Bundle {
   diagnostics: Diagnostic[];
   diagnosticsByNode: Map<string, Diagnostic[]>;
   gaps: Gap[];
+  checks: CheckRecord[];
 }
 
 export class ExportError extends Error {}
@@ -37,6 +36,7 @@ export function parseExport(text: string): Bundle {
   const relations: Relation[] = [];
   const diagnostics: Diagnostic[] = [];
   const gaps: Gap[] = [];
+  const checks: CheckRecord[] = [];
 
   for (const [index, line] of text.split("\n").entries()) {
     if (line.trim() === "") continue;
@@ -50,12 +50,6 @@ export function parseExport(text: string): Bundle {
       manifest = record as unknown as Manifest;
       if (record.record !== "manifest" || manifest.format !== "documentall.export") {
         throw new ExportError("This is not a documentall export: it must start with a manifest record.");
-      }
-      if (manifest.export_version !== SUPPORTED_EXPORT_VERSION) {
-        throw new ExportError(
-          `Export version ${manifest.export_version} is not supported by this viewer ` +
-            `(expected ${SUPPORTED_EXPORT_VERSION}). Use the viewer of the dall version that created it.`,
-        );
       }
       continue;
     }
@@ -75,7 +69,10 @@ export function parseExport(text: string): Bundle {
       case "gap":
         gaps.push(record as unknown as Gap);
         break;
-      // Unknown records are additive changes within the same major version.
+      case "check":
+        checks.push(record as unknown as CheckRecord);
+        break;
+      // Records that it does not know are not for this viewer.
     }
   }
   if (!manifest) throw new ExportError("The export is empty.");
@@ -112,5 +109,6 @@ export function parseExport(text: string): Bundle {
     diagnostics,
     diagnosticsByNode,
     gaps,
+    checks,
   };
 }

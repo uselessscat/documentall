@@ -124,7 +124,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
 | `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
-| `dall export --jsonl\|--html [DIR]` | Export the versioned read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
+| `dall export --jsonl\|--html [DIR]` | Export the read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 
 Global flags: `--root DIR`, `--json`, and `--strict`.
 
@@ -144,7 +144,7 @@ The viewer lives in `viewer/` and its build is committed, so building or install
 
 ## Status
 
-The language, the inline anti-rot (`h2_`/`_ack`), the evidence of `_test`, the versioned export and the local viewer/editor are implemented. What may come next is in [`docs/ideation/ideas/`](https://github.com/uselessscat/documentall/tree/main/docs/ideation/ideas), as ideas with status `proposed`.
+The language, the inline anti-rot (`h2_`/`_ack`), the evidence of `_test`, the export and the local viewer/editor are implemented. What may come next is in [`docs/ideation/ideas/`](https://github.com/uselessscat/documentall/tree/main/docs/ideation/ideas), as ideas with status `proposed`.
 
 ## License
 

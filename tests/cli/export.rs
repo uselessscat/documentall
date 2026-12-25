@@ -9,8 +9,7 @@ use crate::common::{
 use serde_json::Value;
 
 /// `UPDATE_GOLDEN=1 cargo test --test cli export` rewrites the files. Any
-/// difference is a contract change: additive ones keep the version, the rest
-/// need a new `export_version`.
+/// difference is a change for whoever reads the export.
 fn check_golden(example: &str, golden: &str) {
     let path = repo(&format!("tests/fixtures/export/{golden}"));
     let version = format!(r#""version":"{}""#, env!("CARGO_PKG_VERSION"));
@@ -40,7 +39,6 @@ fn export_starts_with_manifest_and_profile_and_counts_agree() {
     let records = records(&export(&project_dir("library")));
     assert_eq!(records[0]["record"], "manifest");
     assert_eq!(records[0]["format"], "documentall.export");
-    assert_eq!(records[0]["export_version"], 3);
     assert_eq!(records[1]["record"], "profile");
     let count = |kind: &str| records.iter().filter(|r| r["record"] == kind).count();
     let counts = &records[0]["counts"];
@@ -48,6 +46,7 @@ fn export_starts_with_manifest_and_profile_and_counts_agree() {
     assert_eq!(counts["relations"], count("relation"));
     assert_eq!(counts["diagnostics"], count("diagnostic"));
     assert_eq!(counts["gaps"], count("gap"));
+    assert_eq!(counts["checks"], count("check"));
     let ids: BTreeSet<&str> = records
         .iter()
         .filter(|r| r["record"] == "node")
@@ -57,6 +56,20 @@ fn export_starts_with_manifest_and_profile_and_counts_agree() {
         assert!(ids.contains(relation["from"].as_str().unwrap()));
         assert!(ids.contains(relation["to"].as_str().unwrap()));
     }
+}
+
+#[test]
+fn fields_of_a_type_keep_the_order_in_which_they_were_declared() {
+    let dir = TempDir::empty();
+    dir.write("documentall.toml", "name = \"p\"\n");
+    let field = |name: &str| format!("  _field {name} {{\n    kind: string\n  }}\n");
+    let base = format!("_type base {{\n{}\n{}}}\n", field("zeta"), field("alpha"));
+    let own = format!("_type own + base {{\n{}\n{}}}\n", field("omega"), field("beta"));
+    dir.write("types.dall", &format!("{base}\n{own}"));
+    let text = export(dir.path());
+    let own = &text[text.find("\"own\":").unwrap()..];
+    let places: Vec<usize> = ["zeta", "alpha", "omega", "beta"].iter().map(|name| own.find(&format!("\"{name}\":")).unwrap()).collect();
+    assert!(places.is_sorted(), "{own}");
 }
 
 #[test]

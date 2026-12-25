@@ -1,7 +1,7 @@
 selfdoc::user::web::task explore-node {
   _nid: n_815b912c76707844aa33e12b78907357
   _hash: h1_dede421e114efdbed7d65c700cf1ad53
-  _ack: h2_24bc2eeca477d14ef27f52127539b381
+  _ack: h2_cb5e42dc29c2e2f439673b6bdd494c3d
   goal: ```
 Find a node in the viewer, read its card, and traverse its outgoing references, backlinks, and contents without opening the `.dall` files.
 ```
@@ -32,12 +32,12 @@ The provenance bar shows the project, revision, and mode, and Explore presents b
 
   selfdoc::user::web::step explore-palette {
     _nid: n_58f8e9d016a1a2d3427702676835cc24
-    _hash: h1_182df47e4a64d773c60b6bd45566a8bb
+    _hash: h1_57ed165ba041c3e0ec836d93aba94ff2
     action: @search
     expected: ```
 The palette lists the node and, on confirmation, the hash changes to `#/n/<ID>` and the node card appears open.
 ```
-    instruction: "Press ⌘K or Ctrl+K, type the node ID or part of its title, and press Enter."
+    instruction: "Press ⌘K or Ctrl+K, type the node ID or part of its text, and press Enter."
     screen: @explore
   }
 

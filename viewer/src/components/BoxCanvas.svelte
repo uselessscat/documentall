@@ -62,10 +62,10 @@
   {nodeTypes}
   {edgeTypes}
   {label}
-  reveal={reveal ?? ""}
-  {visits}
+  follow={reveal === null
+    ? null
+    : { id: reveal, mode: "show", visit: visits, beside: boxes.some((box) => box.parent === reveal) ? GAP_X + BOX_WIDTH : 0 }}
   {pin}
-  beside={boxes.some((box) => box.parent === reveal) ? GAP_X + BOX_WIDTH : 0}
   {start}
   instant={resizing}
   onrearrange={() => {

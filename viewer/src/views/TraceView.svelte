@@ -44,6 +44,7 @@
     label: `Trace from ${start}`,
     selection,
     focus: goal && steps.nearest.has(goal) ? goal : start,
+    following: "center",
     named: new Set([start, ...onPath, ...app.tracer.state.history]),
     fade: new Map([...steps.nearest.values()].map((step) => [step.id, depthStep(step.depth)])),
     highlight:

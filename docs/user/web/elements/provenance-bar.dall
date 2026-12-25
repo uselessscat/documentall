@@ -1,9 +1,9 @@
 selfdoc::user::web::element provenance-bar {
   _nid: n_8bd952e9d4eb375b684cc0ccdfbacb69
-  _hash: h1_4b20e48ccd3f5451492d7460258762e5
+  _hash: h1_3ca7144362e5e49fcf6af5bee156a9dc
   _ack: h2_51c65dca3704aa51b65e2ed8e27b86d5
   description: ```
-Provenance header with the project, palette button, and `manifest` data: abbreviated revision, export version, sync state, and mode (read-only, edit, or static file).
+Provenance header with the project, palette button, and `manifest` data: abbreviated revision, sync state, and mode (read-only, edit, or static file).
 ```
   interaction: ```
 Read-only; the Reload button appears when the source is the local server. In an offline HTML export the mode indicates `static file` and there is no editing or server reload.

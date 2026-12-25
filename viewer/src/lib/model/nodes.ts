@@ -17,16 +17,6 @@ export function readField(
   return values.length > 0 ? { node, field, values } : null;
 }
 
-export function summary(node: ModelNode): string {
-  const text =
-    node.title ??
-    fieldValue(node, "statement") ??
-    node.fields.find((field) => field.value_kind === "prose")?.value ??
-    "";
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > 180 ? `${flat.slice(0, 179)}…` : flat;
-}
-
 /** Containment path from the document root down to the node's parent. */
 export function ancestors(bundle: Bundle, node: ModelNode): ModelNode[] {
   const path: ModelNode[] = [];

@@ -1,11 +1,11 @@
 selfdoc::user::web::element folder-card {
   _nid: n_fd19f4e32179ba34de6c86dc33e149b8
-  _hash: h1_da624626aca0d100257dae9bf7f3272e
-  _ack: h2_ad1f23af189adca43c6a890e81c2db7d
+  _hash: h1_413a2ae0702ffcbfc92217b77ea77f46
+  _ack: h2_e83daf52e815ec56484eb5ca19f88cb1
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > expands folders and files one by one, like everything else"
   _test: "viewer/tests/unit/presentation/structure.test.ts::card of a structure > says what a folder holds"
   description: ```
-Card for a project folder that shows its folders and files. It is part of the Folders layer and lets you browse the structure without opening the file system.
+Card for a project folder. Its header says folder and its name; Identity, folded, has its path and how many nodes and types it holds; Links has the folder that holds it, its folders and files, and its nodes by type. It is part of the Folders layer and lets you browse the structure without opening the file system.
 ```
   interaction: ```
 When opened it shows what it contains; files open their file card. Assets do not appear as files but in the nodes that declare them.

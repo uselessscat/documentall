@@ -47,6 +47,7 @@
     selection: shown,
     fade: new Map([...shown.ages].map(([id, age]) => [id, fadeStep(age)])),
     focus,
+    following: "fit",
     named: new Set([...shown.ages.keys(), ...(filtering ? roots : [])]),
     // Something already listed opens where it is.
     onopen: (id) => app.openNode(id, boxes.find((box) => box.type === "element" && box.id === id)?.key),

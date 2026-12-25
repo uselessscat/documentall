@@ -57,7 +57,6 @@
     </button>
     <dl class="provenance" data-testid="provenance">
       <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
-      <div><dt>Export</dt><dd>v{manifest.export_version}</dd></div>
       {#if app.source.kind === "server"}
         <div><dt>Sync</dt><dd class={{ "bad-text": live.failure !== null }} data-testid="sync">{sync}</dd></div>
       {/if}

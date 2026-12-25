@@ -131,6 +131,14 @@ pub enum EvidenceStatus {
 }
 
 impl EvidenceStatus {
+    /// Whether it supports its document, or at least says nothing against it.
+    pub fn supports(self) -> bool {
+        match self {
+            Self::Found | Self::Passed | Self::Covered | Self::Unchecked => true,
+            Self::NotFound | Self::Failed | Self::NoResult | Self::LowCoverage => false,
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Found => "found",
@@ -157,6 +165,15 @@ pub struct Evidence {
     /// nothing for results.
     #[serde(skip)]
     pub digest: Option<String>,
+}
+
+impl Evidence {
+    /// Its state in words. `*` is a whole report: only its result says something.
+    pub fn describe(&self) -> String {
+        let target = if self.target == EVERYTHING { String::new() } else { format!("{} ", self.target) };
+        let detail = if self.detail.is_empty() { String::new() } else { format!(": {}", self.detail) };
+        format!("{target}{}{detail}", self.status.label())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]

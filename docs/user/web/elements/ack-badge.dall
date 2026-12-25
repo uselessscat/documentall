@@ -1,7 +1,7 @@
 selfdoc::user::web::element ack-badge {
   _nid: n_aff0c06e013bb00c27c2636405891c9a
-  _hash: h1_cd0db8921a6465be13124be0479b1abd
-  _ack: h2_4e9a81cfec6c67e920d7ec2f7d3c9366
+  _hash: h1_4b235bb4f111e5eb0a8579cdc6d0233d
+  _ack: h2_0b8dc2fcd65474991c15d08c3fc58c4d
   description: ```
 Indicator of a node's `_ack` state: `ack ok`, `ack stale`, or `ack missing`, and `ack not required` when nothing refers to the node, or when the acknowledgement of its parent covers it. Shows the ack identifier in the identity details.
 ```
@@ -9,6 +9,6 @@ Indicator of a node's `_ack` state: `ack ok`, `ack stale`, or `ack missing`, and
 Informational only; in edit mode, the action bar offers Acknowledge as read when the state is not ok. It is never updated automatically after an edit.
 ```
   kind: label
-  location: "Header of the node card and status field list."
+  location: "Header of the node card when it is stale or missing, and always in its Identity."
   title: "Acknowledgements badge"
 }

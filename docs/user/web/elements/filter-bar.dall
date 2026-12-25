@@ -1,11 +1,11 @@
 selfdoc::user::web::element filter-bar {
   _nid: n_ba2413ab1bd21734f093d59a98f118a2
-  _hash: h1_a941a6294cc09b684e0f0fcc374d855b
-  _ack: h2_486056ffa5280b8c4988066f3018a30b
+  _hash: h1_39f6f32ee55db9988940647c6033e7ca
+  _ack: h2_7c8400814e7b0a5943df996efb59bc6e
   _test: "viewer/tests/unit/search/filters.test.ts::filters > filters only by what every model has"
   _test: "viewer/tests/unit/search/filters.test.ts::filters > matches any value of a facet and every facet"
   description: ```
-Shared search and facets control: text field by ID, title, or prose; collapsible facets for type, folder, and what requires attention with a count per option; Clear button when filters are active and counter `N of M nodes`.
+Shared search and facets control: text field by ID or text; collapsible facets for type, folder, and what requires attention with a count per option; Clear button when filters are active and counter `N of M nodes`.
 ```
   interaction: ```
 Typing or checking options updates the hash without reloading; values of one facet add up as alternatives and distinct facets are required together. It is a `role=search` with accessible labels.

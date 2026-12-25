@@ -1,7 +1,7 @@
 selfdoc::user::web::action reload {
   _nid: n_09f553ac20e3b6ae2de1db5f44745d49
-  _hash: h1_4275e84709f9bfbe1965ac191fa48763
-  _ack: h2_6972c658fe846d32c5386fa272596559
+  _hash: h1_bb0151ef1c02f618d1ccb300df78c094
+  _ack: h2_9738875b34d556bcadcde705c983b72f
   _test: "tests/cli/view_server.rs::the_model_is_read_from_disk_and_revalidated"
   _test: "viewer/tests/e2e/sync.spec.ts::two tabs follow the files, in the state each one is in"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > follows a renamed node wherever it is mentioned"
@@ -13,7 +13,7 @@ selfdoc::user::web::action reload {
 Re-reads the export from the local server without moving what is open or discarding drafts. The visible tab also polls the sources every two seconds.
 ```
   effect: ```
-Requests `GET /api/model` with ETag; if the revision changed it updates cards, table, matrix, checks, and editing capability while preserving drafts, open boxes, and filters. The revision, the export version, and the mode are always shown in the provenance bar.
+Requests `GET /api/model` with ETag; if the revision changed it updates cards, table, matrix, checks, and editing capability while preserving drafts, open boxes, and filters. The revision and the mode are always shown in the provenance bar.
 ```
   failure: ```
 If the files stop being valid, it keeps the last valid model on screen and shows diagnostics in a banner; if it could never be loaded, it shows `The model cannot be shown`. A change made by another tab, the CLI, or an editor appears only when Git and the disk reflect it in this checkout.
