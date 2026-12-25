@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax {
   _nid: n_8d764157c2169e6425bc62e29450994b
   _hash: h1_f0b1c536c567ed190c3ebae48a5af07e
-  _ack: h2_627b70f0c803fcc8024e098cf95b1d23
+  _ack: h2_bfb50423e8446d33a5c0c12f30b526bd
   category: functional
   derives_from: @typed-documentation
   description: ```
@@ -55,12 +55,12 @@ Values respect their lexical form: strings with only `\"` and `\\`, bare scalars
 
   selfdoc::requirements::ac lang-syntax-4 {
     _nid: n_420e8200cf3bd36fb314f6e316480279
-    _hash: h1_2cbbd97b9fa6beadc0517e2de600248f
+    _hash: h1_7891cc13292198afbf138dfb550b1b12
     _test: "tests/language/syntax.rs::accepts_only_reserved_underscore_names"
     _test: "tests/language/types.rs::document_ids_and_roles_cannot_use_the_reserved_prefix"
     _test: "tests/language/types.rs::reserved_names_are_rejected_in_profile_positions"
     description: ```
-Only known reserved names are accepted (`_type`, `_field`, `_coverage`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`, `_test`); any other name with a `_` prefix fails with E-RESERVED-NAME.
+Only known reserved names are accepted (`_type`, `_field`, `_check`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`, `_test`); any other name with a `_` prefix fails with E-RESERVED-NAME.
 ```
     status: implemented
   }

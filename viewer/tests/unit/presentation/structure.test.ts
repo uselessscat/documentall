@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pathId } from "../../../src/lib/model/ids";
-import { contentGroups, kindCounts, rulesAbout } from "../../../src/lib/presentation/structure";
+import { contentGroups, kindCounts } from "../../../src/lib/presentation/structure";
 import { bundle, world } from "../support/library";
 
 describe("card of a structure", () => {
@@ -11,8 +11,5 @@ describe("card of a structure", () => {
     expect(kindCounts(bundle, "processes/lending")[0]).toEqual(["_std::docs::activity", 3]);
     // Not a prefix of the name: a folder.
     expect(kindCounts(bundle, "processes/lend")).toEqual([]);
-    expect(rulesAbout(bundle.profile, "_std::docs::obligation").map(({ name }) => name)).toContain(
-      "_std::coverage::obligation_active_covered",
-    );
   });
 });

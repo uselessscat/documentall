@@ -5,7 +5,7 @@
 //! The module is split by ámbito (scope of responsibility):
 //! - `policy.rs`: shared outcome type, exit classes and diagnostic policy.
 //! - `read.rs`: node inspection commands (`get`, `refs`, `impact`, `context`).
-//! - `validation.rs`: verification and coverage commands (`check`, `trace --gaps`).
+//! - `validation.rs`: verification commands (`check`, `trace --gaps`).
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).

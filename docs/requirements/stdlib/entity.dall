@@ -1,0 +1,32 @@
+selfdoc::requirements::requirement std-entity {
+  _nid: n_d00da2e4f77c9bbdeb7c710eee33353a
+  _hash: h1_a8ea082d6409defff4ac32c1849cd971
+  _ack: h2_853f4c00e4da20d9836698afad7cf9a3
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::entity` template from `src/domain/stdlib/modeling.dall`.
+
+A name and attribute strings capture the core of an ER entity. Keys, attribute domains, and participation constraints are beyond the record. This is a general data-modeling convention. [IBM entity–relationship modeling guide](https://www.ibm.com/think/topics/entity-relationship-diagram)
+```
+  status: approved
+  title: "Standard template for entity"
+  verification: test
+
+  selfdoc::requirements::ac std-entity-structure {
+    _nid: n_f0cc46e3a22c449f420c91af90842c6a
+    _hash: h1_1977f8fcc0489492ba846dae1825648f
+    _test: "tests/std/templates.rs::entity"
+    description: ````
+The effective `_std::docs::entity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/entity.dall`.
+
+```toml
+[fields]
+attributes = { many = true, type = "string" }
+statement = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

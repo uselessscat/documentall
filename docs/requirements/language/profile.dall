@@ -1,11 +1,11 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
-  _hash: h1_d3e3568cd9bd4b49b7cb372f3b554195
-  _ack: h2_05863b3e41b7f5a72046931ef7d384a5
+  _hash: h1_ce9111366374f76aa686c2e733c4ee59
+  _ack: h2_e681892dff70700f6c8dc3db05303347
   category: functional
   derives_from: @typed-documentation
   description: ```
-The project profile is declared with `_type`, `_field`, and `_coverage` nodes written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`, the `start` document and the strategies of `_test` (@val-tests); it never declares types, fields, or coverage. Profile definitions carry no reserved document fields, except `_test` in a type.
+The project profile is declared with `_type` nodes, with `_field` and `_check` inside, written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`, the `start` document and the strategies of `_test` (@val-tests); it never declares types, fields, or checks (@val-checks). Profile definitions carry no reserved document fields.
 ```
   priority: must
   relates: @lang-syntax as depends_on
@@ -27,24 +27,24 @@ The project profile is declared with `_type`, `_field`, and `_coverage` nodes wr
 
   selfdoc::requirements::ac lang-profile-2 {
     _nid: n_b9ed851c0a56226d9e2007bef3819f07
-    _hash: h1_42b5f26d7afe1cd9cdc2714e214bda0e
+    _hash: h1_4be232b0c6f0dcbac9777f94e921352b
     _test: "tests/language/types.rs::definitions_are_discovered_without_a_reserved_folder"
     _test: "tests/language/types.rs::reserved_profile_kinds_inside_documents_are_rejected"
-    _test: "tests/project/validation.rs::accepts_several_types_and_coverage_in_one_definition_file"
     _test: "tests/project/validation.rs::profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collide"
+    _test: "tests/project/validation.rs::accepts_several_types_with_checks_in_one_definition_file"
     description: ```
-A file does not mix profile definitions with document nodes and does not require a reserved folder to locate types or coverage.
+A file does not mix profile definitions with document nodes and does not require a reserved folder to locate types.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac lang-profile-3 {
     _nid: n_6599bf43ba9b7188d414cd74380eb9a0
-    _hash: h1_6badb5f21f1c148000d3429d3768ce98
+    _hash: h1_ffc8cda75d290815bc9f52a7cdb878e2
     _test: "tests/project/validation.rs::parses_custom_dall_profile_without_stdlib"
     _test: "tests/project/validation.rs::profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes"
     description: ```
-Types declare `label`, repeatable `child:` and `_test:`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
+Types declare `label`, repeatable `child:`, checks via `_check`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
 ```
     status: implemented
   }

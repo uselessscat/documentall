@@ -1,4 +1,4 @@
-// Shapes of `documentall.export/v2`.
+// Shapes of `documentall.export/v3`.
 
 export interface Span {
   start: number;
@@ -55,6 +55,8 @@ export interface TypeDef {
   components: string[];
   fields: Record<string, FieldDef>;
   children: string[];
+  /** What its nodes must have, by name. */
+  checks?: Record<string, CheckDef>;
   /** Strategies that the `_test` of its nodes can use. */
   tests?: string[];
   local_types: string[];
@@ -63,18 +65,21 @@ export interface TypeDef {
   file?: string | null;
 }
 
-export interface CoverageRule {
-  name: string;
-  kind: string;
-  source_type: string | null;
-  target_type: string | null;
-  when_field: string | null;
-  when_value: string | null;
-  child_type: string | null;
-  field: string | null;
-  from_types: string[];
+/** A question of a type to each of its documents. */
+export interface CheckDef {
+  kind: "field" | "child" | "incoming" | "test";
+  strategy: string;
+  field?: string;
+  child?: string;
+  from?: string[];
+  /** Evidence that is allowed, not asked for. */
+  optional?: boolean;
+  when_field?: string;
+  when_value?: string[];
   severity: Severity;
-  message: string | null;
+  message?: string;
+  /** Type that declares it. */
+  origin: string;
 }
 
 export interface Profile {
@@ -86,7 +91,6 @@ export interface Profile {
   reserved_fields: string[];
   flag_values: string[];
   types: Record<string, TypeDef>;
-  coverage: CoverageRule[];
 }
 
 export type ValueKind = "string" | "bare" | "prose" | "ref";
@@ -158,8 +162,9 @@ export interface Diagnostic {
 }
 
 export interface Gap {
-  rule: string;
-  kind: string;
+  check: string;
+  origin: string;
+  kind: CheckDef["kind"];
   severity: Severity;
   source: string;
   source_kind: string;

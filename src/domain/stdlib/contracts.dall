@@ -1,0 +1,194 @@
+_type _std::docs::contract {
+  label: "Contract"
+  source: "https://spec.openapis.org/oas/v3.1.1.html#openapi-object"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field party {
+    kind: string
+  }
+
+  _field source {
+    kind: ref
+    many: true
+    target: _std::docs::source
+  }
+
+  _field artifact {
+    kind: asset
+  }
+}
+
+_type _std::docs::event_contract {
+  label: "Event contract"
+  source: "https://www.asyncapi.com/docs/reference/specification/v3.0.0"
+  child: _std::docs::scenario
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: deprecated
+  }
+
+  _field channel {
+    kind: string
+  }
+
+  _field schema {
+    kind: asset
+  }
+}
+
+_type _std::docs::legal {
+  label: "Legal framework"
+  source: "https://eur-lex.europa.eu/eli-register/what_is_eli.html"
+  child: _std::docs::obligation
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field source {
+    kind: asset
+  }
+}
+
+_type _std::docs::obligation {
+  label: "Obligation"
+  source: "https://docs.oasis-open.org/legalruleml/legalruleml-core-spec/v1.0/legalruleml-core-spec-v1.0.html"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: draft
+    values: active
+    values: superseded
+    values: deprecated
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field source {
+    kind: ref
+    many: true
+    target: _std::docs::source
+  }
+
+  _field valid_from {
+    kind: date
+  }
+
+  _field valid_until {
+    kind: date
+  }
+
+  _check active_is_covered {
+    strategy: incoming
+    from: _std::docs::fr
+    from: _std::docs::adr
+    when_field: status
+    when_value: active
+    message: "An active obligation must be referenced by a requirement or a decision"
+  }
+}
+
+_type _std::docs::source {
+  label: "External source"
+  source: "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+  source: "https://www.w3.org/TR/vocab-dcat-3/#Property:distribution_checksum"
+
+  _field url {
+    kind: external
+    required: true
+  }
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field publisher {
+    kind: string
+  }
+
+  _field version {
+    kind: string
+  }
+
+  _field checked_at {
+    kind: date
+  }
+
+  _field valid_until {
+    kind: date
+  }
+
+  _field digest {
+    kind: string
+  }
+
+  _field snapshot {
+    kind: asset
+  }
+
+  _field notes {
+    kind: prose
+  }
+}
+
+_type _std::docs::term {
+  label: "Glossary term"
+  source: "https://www.w3.org/TR/skos-reference/"
+
+  _field term {
+    kind: string
+    required: true
+  }
+
+  _field definition {
+    kind: prose
+    required: true
+  }
+
+  _field synonyms {
+    kind: string
+    many: true
+  }
+}

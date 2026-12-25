@@ -1,0 +1,374 @@
+_type _std::docs::fr {
+  label: "Functional requirement"
+  source: "https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso-iec-ieee%3A29148%3Aed-2%3Av1%3Aen"
+  source: "https://www.nasa.gov/reference/system-engineering-handbook-appendix/"
+  child: _std::docs::ac
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: draft
+    values: approved
+    values: rejected
+    values: deprecated
+  }
+
+  _field priority {
+    kind: enum
+    values: must
+    values: should
+    values: could
+  }
+
+  _field verification {
+    kind: enum
+    values: test
+    values: analysis
+    values: inspection
+    values: demo
+    values: property
+    values: formal
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field derives_from {
+    kind: ref
+    target: _std::docs::process
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    target: _std::docs::adr
+    target: _std::docs::obligation
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::process
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    role: constrained_by
+    role: satisfies
+    role: refines
+    role: depends_on
+    role: relates_to
+  }
+
+  _field bpmn {
+    kind: asset
+  }
+
+  _field url {
+    kind: external
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _check approved_has_ac {
+    strategy: child
+    child: _std::docs::ac
+    when_field: status
+    when_value: approved
+    message: "An approved requirement needs at least one acceptance criterion"
+  }
+}
+
+_type _std::docs::ac {
+  label: "Acceptance criterion"
+  source: "https://cdn.standards.iteh.ai/samples/71952/6289cd982a154c1d8fa0b10b52e0f8a8/ISO-IEC-IEEE-24765-2017.pdf#page=11"
+  source: "https://cucumber.io/docs/gherkin/reference/"
+  source: "https://www.volere.org/ten-tests-for-requirements/"
+
+  _field title {
+    kind: string
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: rejected
+  }
+
+  _field verifies {
+    kind: ref
+    target: _std::docs::fr
+    target: _std::docs::nfr
+  }
+
+  _field evidence {
+    kind: ref
+    many: true
+    target: _std::docs::evidence
+    target: _std::docs::testcase
+  }
+}
+
+_type _std::docs::nfr {
+  label: "Non-functional requirement"
+  source: "https://www.iso.org/standard/78176.html"
+  source: "https://www.nasa.gov/reference/system-engineering-handbook-appendix/"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: draft
+    values: approved
+    values: rejected
+    values: deprecated
+  }
+
+  _field category {
+    kind: enum
+    values: performance
+    values: security
+    values: usability
+    values: reliability
+    values: maintainability
+    values: other
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field metric {
+    kind: string
+  }
+
+  _field target {
+    kind: string
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    target: _std::docs::adr
+    target: _std::docs::obligation
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::process
+    role: constrained_by
+    role: satisfies
+    role: refines
+    role: depends_on
+    role: relates_to
+  }
+}
+
+_type _std::docs::adr {
+  label: "Architecture decision"
+  source: "https://adr.github.io/madr/#full-template"
+  source: "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: proposed
+    values: accepted
+    values: rejected
+    values: superseded
+    values: deprecated
+  }
+
+  _field statement {
+    kind: prose
+  }
+
+  _field context {
+    kind: prose
+  }
+
+  _field area {
+    kind: scalar
+  }
+
+  _field options {
+    kind: scalar
+    many: true
+  }
+
+  _field chosen {
+    kind: scalar
+  }
+
+  _field outcome {
+    kind: prose
+  }
+
+  _field decision {
+    kind: prose
+  }
+
+  _field consequences {
+    kind: prose
+  }
+
+  _field date {
+    kind: date
+  }
+
+  _field supersedes {
+    kind: ref
+    target: _std::docs::adr
+    acyclic: true
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    target: _std::docs::obligation
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::risk
+    target: _std::docs::contract
+    target: _std::docs::adr
+    role: constrained_by
+    role: satisfies
+    role: refines
+    role: depends_on
+    role: relates_to
+  }
+
+  _field source {
+    kind: ref
+    many: true
+    target: _std::docs::source
+  }
+}
+
+_type _std::docs::scenario {
+  label: "Scenario"
+  source: "https://cucumber.io/docs/gherkin/reference/"
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: deprecated
+  }
+}
+
+_type _std::docs::testcase {
+  label: "Test case"
+  source: "https://swehb.nasa.gov/pages/viewpage.action?pageId=22938721"
+  source: "https://www.iso.org/standard/79429.html"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field kind {
+    kind: enum
+    values: unit
+    values: integration
+    values: e2e
+    values: manual
+    values: other
+  }
+
+  _field verifies {
+    kind: ref
+    many: true
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::ac
+  }
+
+  _field evidence {
+    kind: ref
+    many: true
+    target: _std::docs::evidence
+  }
+}
+
+_type _std::docs::evidence {
+  label: "Evidence"
+  source: "https://pages.nist.gov/OSCAL/learn/concepts/layer/assessment/assessment-results/"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field kind {
+    kind: enum
+    values: test_report
+    values: review
+    values: screenshot
+    values: document
+    values: other
+  }
+
+  _field date {
+    kind: date
+  }
+
+  _field artifact {
+    kind: asset
+  }
+
+  _field digest {
+    kind: string
+  }
+
+  _field source {
+    kind: ref
+    many: true
+    target: _std::docs::source
+  }
+
+  _field testcase {
+    kind: ref
+    many: true
+    target: _std::docs::testcase
+  }
+}

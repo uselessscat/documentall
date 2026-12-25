@@ -1,0 +1,35 @@
+selfdoc::requirements::requirement std-event_contract {
+  _nid: n_b5e72881557189ae0589307166065066
+  _hash: h1_b80f0072322ddd1982c0810a8ce30023
+  _ack: h2_4db129ceb396fff6473b1174115f36e5
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::event_contract` template from `src/domain/stdlib/contracts.dall`.
+
+`channel` and `schema` can record an address and point to an external schema. AsyncAPI distinguishes channels, messages, payload schemas, and send/receive operations. Those distinctions and schema conformance are outside the built-in checks. [AsyncAPI 3.0.0, Channel, Operation and Message Objects](https://www.asyncapi.com/docs/reference/specification/v3.0.0)
+```
+  status: approved
+  title: "Standard template for event contract"
+  verification: test
+
+  selfdoc::requirements::ac std-event_contract-structure {
+    _nid: n_c78179b87c4d37477eb5d70ecf77d4b3
+    _hash: h1_a1a5c72221e266e267847cbdf4ef86c4
+    _test: "tests/std/templates.rs::event_contract"
+    description: ````
+The effective `_std::docs::event_contract` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/event_contract.dall`.
+
+```toml
+children = ["_std::docs::scenario"]
+
+[fields]
+channel = { type = "string" }
+schema = { type = "asset" }
+status = { type = "enum", values = ["draft", "approved", "deprecated"] }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

@@ -1,0 +1,33 @@
+selfdoc::requirements::requirement std-diagram {
+  _nid: n_23cb1fce1850037bd2bca281be0db3e2
+  _hash: h1_dc118379c84a0b1a4600b1866aa1f20d
+  _ack: h2_8879fe6037e233800b9ebc5f4553a942
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::diagram` template from `src/domain/stdlib/modeling.dall`.
+
+The local `kind` enum names several familiar UML views and a process view. `shows` accepts any node type and does not constrain the selected semantics or notation. [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1), [OMG BPMN 2.0.2](https://www.omg.org/spec/BPMN/2.0.2)
+```
+  status: approved
+  title: "Standard template for diagram"
+  verification: test
+
+  selfdoc::requirements::ac std-diagram-structure {
+    _nid: n_94de0564b27b5d8788bff2373dcbaefe
+    _hash: h1_a0b213cb6c46eacfb85a1c714a523e52
+    _test: "tests/std/templates.rs::diagram"
+    description: ````
+The effective `_std::docs::diagram` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/diagram.dall`.
+
+```toml
+[fields]
+kind = { type = "enum", values = ["class", "component", "sequence", "activity", "state", "usecase", "process"] }
+shows = { many = true, targets = ["*"], type = "ref" }
+statement = { format = "markdown", type = "prose" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

@@ -12,7 +12,7 @@ use crate::domain::identity::{
     RESERVED_NID, RESERVED_TEST,
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
-use crate::domain::profile::{CoverageKind, CoverageRule, FieldDef, FieldType};
+use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType};
 use crate::operations::ack::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
 
 use crate::operations::query::field_mentions;
@@ -121,8 +121,8 @@ fn value_matches(value: &Value, expected: &str) -> bool {
     }
 }
 
-fn when_matches(node: &Node, rule: &CoverageRule) -> bool {
-    let Some(when_field) = rule.when_field.as_deref() else {
+fn when_matches(node: &Node, check: &CheckDef) -> bool {
+    let Some(when_field) = check.when_field.as_deref() else {
         return true;
     };
     let values: Vec<&Value> = node
@@ -134,10 +134,8 @@ fn when_matches(node: &Node, rule: &CoverageRule) -> bool {
     if values.is_empty() {
         return false;
     }
-    match rule.when_value.as_deref() {
-        None => true,
-        Some(expected) => values.iter().any(|value| value_matches(value, expected)),
-    }
+    check.when_value.is_empty()
+        || values.iter().any(|value| check.when_value.iter().any(|expected| value_matches(value, expected)))
 }
 
 fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
@@ -310,9 +308,9 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     // Anti-rot acknowledgements (`_ack`) against the derived subtree hashes.
     check_acknowledgements(&acks, &file_texts, &mut diagnostics);
 
-    // Coverage rules from the profile.
+    // What each type asks of its documents.
     let mut gaps = Vec::new();
-    check_coverage(project, &nodes, &first_by_id, &file_texts, &mut gaps);
+    run_checks(project, &nodes, &first_by_id, &file_texts, &mut gaps);
     diagnostics.extend(gaps.into_iter().map(|gap| gap.diagnostic));
 
     check_tests(project, &nodes, &file_texts, &mut diagnostics);
@@ -1205,47 +1203,23 @@ fn collect_cycles(
     }
 }
 
-fn coverage_code(rule: &CoverageRule, kind: &str) -> String {
-    let prefix = match rule.severity {
-        Severity::Error => "E",
-        Severity::Warning => "W",
-    };
-    format!("{prefix}-COVERAGE-{kind}")
+/// Whether a diagnostic says that a document does not meet a check of its
+/// type: it is unfinished, but it can be read.
+pub fn is_unmet_check(diagnostic: &Diagnostic) -> bool {
+    diagnostic.code.starts_with("E-CHECK-") || diagnostic.code.starts_with("W-CHECK-")
 }
 
-fn coverage_diag(
-    rule: &CoverageRule,
-    node: &Node,
-    file_texts: &HashMap<String, &str>,
-    kind: &str,
-    field: Option<&str>,
-    message: String,
-) -> Diagnostic {
-    let mut diagnostic = make_diag(
-        file_texts,
-        &node.file,
-        node_span(node),
-        &coverage_code(rule, kind),
-        rule.severity,
-        message,
-    )
-    .on_node(node.id.clone());
-    if let Some(field) = field {
-        diagnostic = diagnostic.on_field(field.to_string());
-    }
-    diagnostic
-}
-
-/// One unmet coverage rule on one node, keeping the rule that produced it.
+/// A check that a document does not meet.
 #[derive(Clone, Debug)]
-pub struct CoverageGap<'p> {
-    pub rule: &'p CoverageRule,
+pub struct CheckGap<'p> {
+    pub name: &'p str,
+    pub check: &'p CheckDef,
     pub diagnostic: Diagnostic,
 }
 
-/// Unmet coverage rules of the project, in the same order and with the same
-/// diagnostics reported by [`validate_project`] before its global sort.
-pub fn coverage_gaps(project: &LoadedProject) -> Vec<CoverageGap<'_>> {
+/// Unmet checks of the project, with the same diagnostics that
+/// [`validate_project`] reports, by type, check and document.
+pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
     let file_texts: HashMap<String, &str> = project
         .files
         .iter()
@@ -1257,178 +1231,95 @@ pub fn coverage_gaps(project: &LoadedProject) -> Vec<CoverageGap<'_>> {
         first_by_id.entry(node.id.as_str()).or_insert(node);
     }
     let mut gaps = Vec::new();
-    check_coverage(project, &nodes, &first_by_id, &file_texts, &mut gaps);
+    run_checks(project, &nodes, &first_by_id, &file_texts, &mut gaps);
     gaps
 }
 
-fn check_coverage<'a, 'p>(
+fn run_checks<'p>(
     project: &'p LoadedProject,
-    nodes: &'a [&'a Node],
+    nodes: &[&Node],
     first_by_id: &HashMap<&str, &Node>,
     file_texts: &HashMap<String, &str>,
-    gaps: &mut Vec<CoverageGap<'p>>,
+    gaps: &mut Vec<CheckGap<'p>>,
 ) {
-    let mut incoming: HashMap<&str, Vec<(&Node, &Field)>> = HashMap::new();
+    let mut incoming: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+    let mut by_kind: HashMap<&str, Vec<&Node>> = HashMap::new();
     for node in nodes {
-        let node_ref = *node;
-        for field in &node_ref.fields {
+        by_kind.entry(node.kind.as_str()).or_default().push(node);
+        for field in &node.fields {
             if let Value::Ref { id, .. } = &field.value {
-                if id != &node_ref.id {
-                    incoming
-                        .entry(id.as_str())
-                        .or_default()
-                        .push((node_ref, field));
+                if id != &node.id {
+                    incoming.entry(id.as_str()).or_default().push((&node.kind, &field.key));
                 }
             }
         }
     }
-
-    for rule in &project.profile.coverage {
-        match rule.kind {
-            CoverageKind::RequiresChild => {
-                let (Some(source_type), Some(child_type)) =
-                    (rule.source_type.as_deref(), rule.child_type.as_deref())
-                else {
-                    continue;
-                };
-                for node in nodes {
-                    if node.kind != source_type || !when_matches(node, rule) {
-                        continue;
-                    }
-                    let has_child = node.children.iter().any(|child| child.kind == child_type);
-                    if !has_child {
-                        let message = rule.message.clone().unwrap_or_else(|| {
-                            format!(
-                                "Node '{}' ({}) requires at least one child of type '{}'",
-                                node.id, node.kind, child_type
-                            )
-                        });
-                        gaps.push(CoverageGap {
-                            rule,
-                            diagnostic: coverage_diag(
-                                rule,
-                                node,
-                                file_texts,
-                                "REQUIRES_CHILD",
-                                None,
-                                message,
-                            ),
-                        });
-                    }
-                }
-            }
-            CoverageKind::RequiresRef => {
-                let (Some(source_type), Some(field_name)) =
-                    (rule.source_type.as_deref(), rule.field.as_deref())
-                else {
-                    continue;
-                };
-                let expects_ref = project
-                    .profile
-                    .types
-                    .get(source_type)
-                    .and_then(|type_def| type_def.fields.get(field_name))
-                    .map(|def| def.field_type == FieldType::Ref)
-                    .unwrap_or(false);
-                for node in nodes {
-                    if node.kind != source_type || !when_matches(node, rule) {
-                        continue;
-                    }
-                    let has_field = node.fields.iter().any(|field| {
-                        if field.key != field_name {
-                            return false;
-                        }
-                        match &field.value {
-                            Value::Ref { id, .. } => {
-                                let id = id.trim();
-                                if id.is_empty() {
-                                    false
-                                } else {
-                                    !expects_ref || first_by_id.contains_key(id)
-                                }
+    for (kind, def) in &project.profile.types {
+        let documents = by_kind.get(kind.as_str()).map_or(&[][..], Vec::as_slice);
+        for (name, check) in def.checks.iter().filter(|(_, check)| !check.optional) {
+            for node in documents.iter().filter(|node| when_matches(node, check)) {
+                let met = match check.kind {
+                    CheckKind::Field => node.fields.iter().filter(|field| Some(&field.key) == check.field.as_ref()).any(
+                        |field| match &field.value {
+                            Value::Ref { id, .. } => first_by_id.contains_key(id.trim()),
+                            Value::String { value } | Value::Bare { value } | Value::Prose { value } => {
+                                !value.trim().is_empty()
                             }
-                            Value::String { value }
-                            | Value::Bare { value }
-                            | Value::Prose { value } => !expects_ref && !value.trim().is_empty(),
-                        }
-                    });
-                    if !has_field {
-                        let message = rule.message.clone().unwrap_or_else(|| {
-                            format!(
-                                "Node '{}' ({}) requires field '{}'",
-                                node.id, node.kind, field_name
-                            )
-                        });
-                        gaps.push(CoverageGap {
-                            rule,
-                            diagnostic: coverage_diag(
-                                rule,
-                                node,
-                                file_texts,
-                                "REQUIRES_REF",
-                                Some(field_name),
-                                message,
-                            ),
-                        });
+                        },
+                    ),
+                    CheckKind::Child => {
+                        node.children.iter().any(|child| check.child.as_ref().is_some_and(|wanted| wanted == "*" || *wanted == child.kind))
                     }
-                }
-            }
-            CoverageKind::RequiresIncoming => {
-                let Some(target_type) = rule.target_type.as_deref() else {
-                    continue;
-                };
-                for node in nodes {
-                    if node.kind != target_type || !when_matches(node, rule) {
-                        continue;
-                    }
-                    let has_incoming = incoming
-                        .get(node.id.as_str())
-                        .map(|sources| {
-                            sources.iter().any(|(source, field)| {
-                                if !rule.from_types.is_empty()
-                                    && !rule
-                                        .from_types
-                                        .iter()
-                                        .any(|kind| kind == "*" || kind == &source.kind)
-                                {
-                                    return false;
-                                }
-                                if let Some(required_field) = rule.field.as_deref() {
-                                    if field.key != required_field {
-                                        return false;
-                                    }
-                                }
-                                true
-                            })
+                    CheckKind::Incoming => incoming.get(node.id.as_str()).is_some_and(|sources| {
+                        sources.iter().any(|(source, field)| {
+                            (check.from.is_empty() || check.from.iter().any(|from| from == "*" || from == source))
+                                && check.field.as_ref().is_none_or(|wanted| wanted == field)
                         })
-                        .unwrap_or(false);
-                    if !has_incoming {
-                        let message = rule.message.clone().unwrap_or_else(|| {
-                            format!(
-                                "Node '{}' ({}) requires an incoming reference{}",
-                                node.id,
-                                node.kind,
-                                if rule.from_types.is_empty() {
-                                    String::new()
-                                } else {
-                                    format!(" from {}", rule.from_types.join(" or "))
-                                }
-                            )
-                        });
-                        gaps.push(CoverageGap {
-                            rule,
-                            diagnostic: coverage_diag(
-                                rule,
-                                node,
-                                file_texts,
-                                "REQUIRES_INCOMING",
-                                rule.field.as_deref(),
-                                message,
-                            ),
-                        });
-                    }
+                    }),
+                    CheckKind::Test => node.fields.iter().filter(|field| field.key == RESERVED_TEST).any(|field| {
+                        matches!(&field.value, Value::String { value }
+                            if parse_link(value, &def.tests).is_ok_and(|(strategy, _)| strategy == check.strategy))
+                    }),
+                };
+                if !met {
+                    let diagnostic = unmet(name, check, node, file_texts);
+                    gaps.push(CheckGap { name, check, diagnostic });
                 }
             }
         }
+    }
+}
+
+fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String, &str>) -> Diagnostic {
+    let prefix = if check.severity == Severity::Error { "E" } else { "W" };
+    let (suffix, field, asked) = match check.kind {
+        CheckKind::Field => {
+            let field = check.field.as_deref().unwrap_or_default();
+            ("FIELD", Some(field), format!("the field '{field}'"))
+        }
+        CheckKind::Child => ("CHILD", None, format!("a child '{}'", check.child.as_deref().unwrap_or_default())),
+        CheckKind::Incoming => {
+            let from = if check.from.is_empty() { String::new() } else { format!(" from {}", check.from.join(" or ")) };
+            let field = check.field.as_ref().map_or(String::new(), |field| format!(" in '{field}'"));
+            ("INCOMING", None, format!("a reference to it{from}{field}"))
+        }
+        CheckKind::Test => ("TEST", Some(RESERVED_TEST), format!("a '_test' of {}", check.strategy)),
+    };
+    let reason = check.message.clone().unwrap_or_else(|| {
+        let stage = check.scope().map_or(String::new(), |scope| format!(" with {scope}"));
+        format!("'{}'{stage} needs {asked}", node.id)
+    });
+    let diagnostic = make_diag(
+        file_texts,
+        &node.file,
+        node_span(node),
+        &format!("{prefix}-CHECK-{suffix}"),
+        check.severity,
+        format!("{reason} (check {name} of {})", check.origin),
+    )
+    .on_node(node.id.clone());
+    match field {
+        Some(field) => diagnostic.on_field(field),
+        None => diagnostic,
     }
 }

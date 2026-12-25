@@ -1,8 +1,9 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
-  _hash: h1_804ca32c4ebd0bb8152c4ad2d771a994
+  _hash: h1_63c2c634d0e56292226c8df442a995c5
+  _ack: h2_f2574fc044dd5df5f5bf2d7f4d22b904
   description: ```
-`documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, coverage rules, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
+`documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
 ```
   example: ````
 Minimal example at the project root:
@@ -27,7 +28,7 @@ command = ["./lint.sh", "{target}"]
 
 `start` is optional: the ID of the document that the viewer opens first.
 
-`[tests.<name>]` is optional and repeatable: a strategy that types use with `_test: <name>`. All of them accept `root`, relative to the project, which is its default. The `kind` decides the rest:
+`[tests.<name>]` is optional and repeatable: a strategy that types use in a `_check` (@profile). It cannot be called `field`, `child` or `incoming`, which belong to the engine. All of them accept `root`, relative to the project, which is its default. The `kind` decides the rest:
 
 | `kind` | Keys | Target of `_test` | What is checked |
 |---|---|---|---|

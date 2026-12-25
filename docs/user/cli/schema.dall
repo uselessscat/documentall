@@ -1,10 +1,10 @@
 selfdoc::user::cli schema {
   _nid: n_5cf6b7c93082f4fa647ef14ac8d31766
-  _hash: h1_94999f74b39c21a88525d51b21c0d9e9
+  _hash: h1_0ff2097ee946309f45d1cd7ade0e87aa
   arguments: "No positional arguments."
   command: "schema"
   description: ```
-Returns the effective profile: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces`, and `types` indexed by canonical name with `label`, `components`, `fields` (each with `origin`), `children`, `local_types`, `owner`, and `file` (`null` for the standard library), plus `coverage` rules. Standard definitions that nothing in the project uses are left out. Imports do not appear because they resolve to the canonical name. It is the discovery query for types, roles, and child rules. Exit codes: 0 success; 1 profile error; 2 usage or I/O.
+Returns the effective profile: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces`, and `types` indexed by canonical name with `label`, `components`, `fields` (each with `origin`), `children`, `checks` (each with `origin`), `tests` (the strategies that its `_test` can use), `local_types`, `owner`, and `file` (`null` for the standard library). Standard definitions that nothing in the project uses are left out. Imports do not appear because they resolve to the canonical name. It is the discovery query for types, roles, and child rules. Exit codes: 0 success; 1 profile error; 2 usage or I/O.
 ```
   examples: ````
 Inspect the available types and their fields:

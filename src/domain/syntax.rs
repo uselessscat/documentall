@@ -16,14 +16,14 @@
 //! node        := header body
 //! header      := kind ws name [ ws "+" ws type-ref+ ] ws "{"
 //! kind        := qualified-name | profile-kind
-//! name        := id (documents) | qualified-name (_type/_coverage) | field-key (_field)
+//! name        := id (documents) | qualified-name (_type) | field-key (_field/_check)
 //! body        := ( field | node | "}" )*
 //! field       := key ws? ":" ws? value
 //! ```
 //!
 //! Reserved names: a name that starts with `_` in a name position belongs to
 //! the engine. The only accepted reserved kinds are `_type`, `_field` and
-//! `_coverage`; the only accepted reserved namespace segment is `_std`; the
+//! `_check`; the only accepted reserved namespace segment is `_std`; the
 //! only accepted reserved document field keys are `_nid`, `_hash`, `_ack` and
 //! `_flag`.
 //! Every other `_`-prefixed name (kind, namespace segment, type name, field
@@ -53,8 +53,8 @@ pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
 /// Reserved profile kinds (engine-owned node kinds).
 pub const PROFILE_KIND_TYPE: &str = "_type";
 pub const PROFILE_KIND_FIELD: &str = "_field";
-pub const PROFILE_KIND_COVERAGE: &str = "_coverage";
-pub const PROFILE_KINDS: &[&str] = &[PROFILE_KIND_TYPE, PROFILE_KIND_FIELD, PROFILE_KIND_COVERAGE];
+pub const PROFILE_KIND_CHECK: &str = "_check";
+pub const PROFILE_KINDS: &[&str] = &[PROFILE_KIND_TYPE, PROFILE_KIND_FIELD, PROFILE_KIND_CHECK];
 
 /// Reserved namespace root segment.
 pub const RESERVED_NAMESPACE: &str = "_std";
@@ -894,12 +894,13 @@ impl<'a> Parser<'a> {
         }
 
         let id = match kind.as_str() {
-            PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE => {
+            PROFILE_KIND_TYPE => {
                 let (name, _) = self.parse_qualified_name("type name", NameMode::Canonical)?;
                 name
             }
-            PROFILE_KIND_FIELD => {
-                let (name, _) = self.parse_qualified_name("field name", NameMode::FieldKey)?;
+            PROFILE_KIND_FIELD | PROFILE_KIND_CHECK => {
+                let what = if kind == PROFILE_KIND_FIELD { "field name" } else { "check name" };
+                let (name, _) = self.parse_qualified_name(what, NameMode::FieldKey)?;
                 name
             }
             _ => {

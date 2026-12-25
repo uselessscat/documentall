@@ -163,18 +163,36 @@
   <details class="identity">
     <summary>Identity</summary>
     <dl class="fields">
-      <dt>type</dt>
+      <dt>
+        type
+        <CopyButton text={node.kind} label="Copy type" />
+      </dt>
       <dd><RefLink id={typeId(node.kind)} /> <code>{node.kind}</code></dd>
 
-      <dt>nid</dt>
+      <dt>
+        nid
+        <CopyButton text={node.nid} label="Copy nid" />
+      </dt>
       <dd><code>{node.nid}</code></dd>
-      <dt>hash</dt>
+      <dt>
+        hash
+        <CopyButton text={node.hash} label="Copy hash" />
+      </dt>
       <dd><code>{node.hash}</code></dd>
-      <dt>subtree hash</dt>
+      <dt>
+        subtree hash
+        <CopyButton text={node.subtree_hash} label="Copy subtree hash" />
+      </dt>
       <dd><code>{node.subtree_hash}</code></dd>
-      <dt>ack</dt>
+      <dt>
+        ack
+        <CopyButton text={node.ack ?? "none"} label="Copy ack" />
+      </dt>
       <dd><code>{node.ack ?? "none"}</code></dd>
-      <dt>source</dt>
+      <dt>
+        source
+        <CopyButton text={`${node.file} bytes ${node.span.start}–${node.span.end}`} label="Copy source" />
+      </dt>
       <dd><RefLink id={pathId(node.file)} label={node.file} /> bytes {node.span.start}–{node.span.end}</dd>
     </dl>
   </details>

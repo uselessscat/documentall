@@ -1,11 +1,12 @@
 selfdoc::user::web::element type-card {
   _nid: n_e9ac8a429a0a1d885d8f89cc651a70b1
-  _hash: h1_95beaa8eaea26e52a1f550e6a76e8c81
-  _ack: h2_66299e4f1d4b17061b6ae260ebaf319a
+  _hash: h1_d638fd7563ba9282f094da391ff9302c
+  _ack: h2_e0cacd63a06b2f894859b9205433c49e
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens types and folders as it opens nodes"
   _test: "viewer/tests/unit/model/kinds.test.ts::kinds > knows composed types"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
   description: ```
-Card for a profile type definition with its fields, coverage rules, and links to other types. It opens the same way as a node when the Types layer is visible.
+Card for a profile type definition with its fields, checks, also those of other types that its documents can answer, and links to other types. It opens the same way as a node when the Types layer is visible.
 ```
   interaction: ```
 Opens the card in place, dims what is already open, and connects to related types. Text and lists are selectable.

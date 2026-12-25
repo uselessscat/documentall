@@ -38,7 +38,6 @@ _type selfdoc::user::web::manual {
 }
 
 _type selfdoc::user::web::screen {
-  _test: code
   label: "Screen"
 
   _field title {
@@ -93,10 +92,14 @@ _type selfdoc::user::web::screen {
   _field responsive {
     kind: prose
   }
+
+  _check tests {
+    optional: true
+    strategy: code
+  }
 }
 
 _type selfdoc::user::web::action {
-  _test: code
   label: "UI action"
 
   _field title {
@@ -133,10 +136,14 @@ _type selfdoc::user::web::action {
     kind: string
     many: true
   }
+
+  _check tests {
+    optional: true
+    strategy: code
+  }
 }
 
 _type selfdoc::user::web::navigation {
-  _test: code
   label: "Navigation path"
 
   _field title {
@@ -187,10 +194,14 @@ _type selfdoc::user::web::navigation {
   _field url_behavior {
     kind: prose
   }
+
+  _check tests {
+    optional: true
+    strategy: code
+  }
 }
 
 _type selfdoc::user::web::element {
-  _test: code
   label: "UI element"
 
   _field title {
@@ -234,10 +245,14 @@ _type selfdoc::user::web::element {
     kind: string
     many: true
   }
+
+  _check tests {
+    optional: true
+    strategy: code
+  }
 }
 
 _type selfdoc::user::web::state {
-  _test: code
   label: "UI state"
 
   _field title {
@@ -270,6 +285,11 @@ _type selfdoc::user::web::state {
 
   _field recovery {
     kind: prose
+  }
+
+  _check tests {
+    optional: true
+    strategy: code
   }
 }
 

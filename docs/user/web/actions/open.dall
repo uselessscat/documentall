@@ -1,7 +1,7 @@
 selfdoc::user::web::action open {
   _nid: n_d6be75b4138847fe9be55588090076ac
-  _hash: h1_7ab40720dd64048888c119702f1a68da
-  _ack: h2_115003b0d2748ba2d9f5729fdbbe1658
+  _hash: h1_dd3d5da7a6093865c3d8bb9ad2bb92aa
+  _ack: h2_96df45517b46baff5c1b517256966989
   _test: "viewer/tests/e2e/explore.spec.ts::every node has one place, and any link or box leads to it"
   _test: "viewer/tests/e2e/explore.spec.ts::selecting a faded card again brings it back to life"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > keeps one place per element and moves revisits to the front"
@@ -21,5 +21,5 @@ Identifier of the node or structure to open. In Traceability a link outside the 
   shortcuts: "Enter"
   title: "Open card or destination"
   trigger: "Left-click a box, graph node, link, or result; Enter on the focused element."
-  where: "Boxes, graph, references and backlinks, table, matrix detail, coverage, and palette."
+  where: "Boxes, graph, references and backlinks, table, matrix detail, checks, and palette."
 }

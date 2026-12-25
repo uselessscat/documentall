@@ -1,0 +1,34 @@
+selfdoc::requirements::requirement std-transition {
+  _nid: n_7d3fd923a7b96581ccd5a6294b0451b0
+  _hash: h1_5b043424b76e39279c08c4513de8af25
+  _ack: h2_147339a299fe9380bae79914b8539ea7
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::transition` template from `src/domain/stdlib/modeling.dall`.
+
+`from`, `to`, `event`, and `guard` can describe a simple transition. UML uses vertices as endpoints and models triggers, effects, and transition kinds. This schema restricts endpoints to local state nodes and keeps event and guard as strings. [OMG UML 2.5.1, chapter 14](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for transition"
+  verification: test
+
+  selfdoc::requirements::ac std-transition-structure {
+    _nid: n_850f45b3073e0416d572fddaaf731135
+    _hash: h1_36cc738b7805b6489f35bdaba73d396a
+    _test: "tests/std/templates.rs::transition"
+    description: ````
+The effective `_std::docs::transition` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/transition.dall`.
+
+```toml
+[fields]
+event = { type = "string" }
+from = { required = true, targets = ["_std::docs::state"], type = "ref" }
+guard = { type = "string" }
+statement = { type = "string" }
+to = { required = true, targets = ["_std::docs::state"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

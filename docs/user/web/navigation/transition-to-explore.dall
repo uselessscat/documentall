@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation transition-to-explore {
   _nid: n_332dfcab5175a6c51ee542ac70ed1451
   _hash: h1_93a8faa266b6e1ff40b4a619a8c08bca
-  _ack: h2_9232cd42a82b0f3257c53867b9562422
+  _ack: h2_f708bf34ed0da09d0f5a7dd2623f77fc
   description: ```
 The Explore view resumes its exploration of boxes and graph with the layers and history it kept, without keeping the Traceability trace.
 ```

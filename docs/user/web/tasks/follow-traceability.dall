@@ -1,7 +1,7 @@
 selfdoc::user::web::task follow-traceability {
   _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
   _hash: h1_33de907994381055051c161a466feae9
-  _ack: h2_9cae6e376fc52485eb372294e9279f63
+  _ack: h2_1921d1c21b9354cbbf51a1b2d3bf6d25
   goal: ```
 Start from a node or type, explore what is reachable with a given direction and depth, open a target, and read the chain of links leading to it.
 ```
@@ -9,7 +9,7 @@ Start from a node or type, explore what is reachable with a given direction and 
 Have `dall view` open with a model containing at least one node or, failing that, types and folders.
 ```
   related: @explore-node
-  related: @review-coverage
+  related: @review-checks
   related: @compare-types-matrix
   result: ```
 The view shows the reached nodes, their typed edges and, if there is a target, the path highlighted with the role or field of each step.

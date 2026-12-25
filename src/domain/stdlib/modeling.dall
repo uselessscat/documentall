@@ -1,0 +1,394 @@
+_type _std::docs::diagram {
+  label: "Diagram"
+  source: "https://www.omg.org/spec/BPMN/2.0.2"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field kind {
+    kind: enum
+    values: class
+    values: component
+    values: sequence
+    values: activity
+    values: state
+    values: usecase
+    values: process
+  }
+
+  _field statement {
+    kind: prose
+  }
+
+  _field shows {
+    kind: ref
+    many: true
+    target: "*"
+  }
+}
+
+_type _std::docs::actor {
+  label: "Actor"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::usecase {
+  label: "Use case"
+  source: "https://courses.cs.duke.edu/compsci308/spring23/readings/cockburn_use_cases.pdf"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field actors {
+    kind: ref
+    many: true
+    target: _std::docs::actor
+  }
+}
+
+_type _std::docs::include {
+  label: "Use case inclusion"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::usecase
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::usecase
+  }
+}
+
+_type _std::docs::class {
+  label: "UML class"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field stereotype {
+    kind: string
+  }
+
+  _field attributes {
+    kind: string
+    many: true
+  }
+}
+
+_type _std::docs::interface {
+  label: "Interface"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field attributes {
+    kind: string
+    many: true
+  }
+
+  _field methods {
+    kind: string
+    many: true
+  }
+}
+
+_type _std::docs::component {
+  label: "Component"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field provided_interfaces {
+    kind: ref
+    many: true
+    target: _std::docs::interface
+  }
+
+  _field required_interfaces {
+    kind: ref
+    many: true
+    target: _std::docs::interface
+  }
+}
+
+_type _std::docs::association {
+  label: "Association"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::interface
+    target: _std::docs::actor
+    target: _std::docs::usecase
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::interface
+    target: _std::docs::actor
+    target: _std::docs::usecase
+  }
+
+  _field multiplicity_from {
+    kind: string
+  }
+
+  _field multiplicity_to {
+    kind: string
+  }
+
+  _field role {
+    kind: string
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::dependency {
+  label: "Dependency"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: "*"
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: "*"
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::generalization {
+  label: "Generalization"
+  source: "https://www.omg.org/spec/UML/2.5.1/PDF#page=181"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::interface
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::state
+    target: _std::docs::usecase
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::interface
+    target: _std::docs::entity
+    target: _std::docs::component
+    target: _std::docs::state
+    target: _std::docs::usecase
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::realization {
+  label: "Realization"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::component
+    target: _std::docs::interface
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::class
+    target: _std::docs::component
+    target: _std::docs::interface
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::lifeline {
+  label: "Lifeline"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field represents {
+    kind: ref
+    target: _std::docs::actor
+    target: _std::docs::component
+    target: _std::docs::class
+    target: _std::docs::entity
+    target: _std::docs::interface
+  }
+}
+
+_type _std::docs::message {
+  label: "Message"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::lifeline
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::lifeline
+  }
+
+  _field order {
+    kind: scalar
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::state {
+  label: "State"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field initial {
+    kind: bool
+  }
+
+  _field terminal {
+    kind: bool
+  }
+}
+
+_type _std::docs::transition {
+  label: "Transition"
+  source: "https://www.omg.org/spec/UML/2.5.1"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::state
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::state
+  }
+
+  _field event {
+    kind: string
+  }
+
+  _field guard {
+    kind: string
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::entity {
+  label: "Entity"
+  source: "https://www.ibm.com/think/topics/entity-relationship-diagram"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field attributes {
+    kind: string
+    many: true
+  }
+}

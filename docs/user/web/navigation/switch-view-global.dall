@@ -1,9 +1,9 @@
 selfdoc::user::web::navigation switch-view-global {
   _nid: n_8e73eb2cdd903f1b5fe391d69bfe5901
-  _hash: h1_592b84ce4d1afcff23d0a0719134981e
-  _ack: h2_0811751a00ebb323c88be4cf505e1f5c
+  _hash: h1_a80b9cf93006ef3aa3ba1269daf603f2
+  _ack: h2_95b2993a1c95420a5996f24b0ce0968b
   description: ```
-The view bar is available throughout the viewer and lets you switch between Explore, Table, Traceability, Matrix, and Coverage with one click.
+The view bar is available throughout the viewer and lets you switch between Explore, Table, Traceability, Matrix, and Checks with one click.
 ```
   fallback: @table
   from: @table

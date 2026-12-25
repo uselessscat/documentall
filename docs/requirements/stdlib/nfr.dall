@@ -1,0 +1,36 @@
+selfdoc::requirements::requirement std-nfr {
+  _nid: n_08a9d5ca02cae58b0971464bbdb2440b
+  _hash: h1_8509206140f4faf4fe34264820665499
+  _ack: h2_5e172280c64b56e4cd6d4cdf58e6e195
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::nfr` template from `src/domain/stdlib/requirements.dall`.
+
+`statement`, `metric`, and `target` can document a measurable quality requirement. The optional category enum covers only part of the 2023 product quality model. For example, it omits compatibility, flexibility, and safety as named categories and retains the label `usability`. The string target leaves units, tolerances, and conditions to the author. [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html), [NASA requirements checklist](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)
+```
+  status: approved
+  title: "Standard template for non-functional requirement"
+  verification: test
+
+  selfdoc::requirements::ac std-nfr-structure {
+    _nid: n_7fb018ac14b3723996fb8dcba0c1004a
+    _hash: h1_33a8187d3c41e338198d55a7bcd863cd
+    _test: "tests/std/templates.rs::nfr"
+    description: ````
+The effective `_std::docs::nfr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/nfr.dall`.
+
+```toml
+[fields]
+category = { type = "enum", values = ["performance", "security", "usability", "reliability", "maintainability", "other"] }
+metric = { type = "string" }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::process"], type = "ref" }
+statement = { format = "markdown", required = true, type = "prose" }
+status = { required = true, type = "enum", values = ["draft", "approved", "rejected", "deprecated"] }
+target = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

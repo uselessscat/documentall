@@ -174,13 +174,13 @@ fn diagram_negative_fixture_reports_refs_and_missing_fields() {
 }
 
 #[test]
-fn coverage_negative_fixture_reports_requires_child_and_incoming_excluding_self_refs() {
+fn unmet_checks_are_reported_and_a_reference_to_oneself_does_not_count() {
     let project =
-        load_project(&negative_fixture("coverage")).expect("coverage fixture loads");
+        load_project(&negative_fixture("checks")).expect("checks fixture loads");
     let diagnostics = validate_project(&project);
     assert!(
         diagnostics.iter().any(|d| {
-            d.code == "E-COVERAGE-REQUIRES_CHILD"
+            d.code == "E-CHECK-CHILD"
                 && d.node.as_deref() == Some("FR-NO-AC")
                 && d.severity == Severity::Error
         }),
@@ -189,11 +189,11 @@ fn coverage_negative_fixture_reports_requires_child_and_incoming_excluding_self_
     for id in ["OBL-NONE", "OBL-SELF"] {
         assert!(
             diagnostics.iter().any(|d| {
-                d.code == "E-COVERAGE-REQUIRES_INCOMING"
+                d.code == "E-CHECK-INCOMING"
                     && d.node.as_deref() == Some(id)
                     && d.severity == Severity::Error
             }),
-            "missing incoming coverage gap for {id}: {diagnostics:?}"
+            "missing gap for {id}: {diagnostics:?}"
         );
     }
 }

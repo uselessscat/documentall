@@ -1,0 +1,32 @@
+selfdoc::requirements::requirement std-dependency {
+  _nid: n_bd24b1c1df33331870deae0eb82e048b
+  _hash: h1_2811dd52992a664c976ecf52c9458e7a
+  _ack: h2_c65110ebfb4354a4ff2b2f69391b76cc
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::dependency` template from `src/domain/stdlib/modeling.dall`.
+
+`from` and `to` express a directed client-to-supplier link between any Documentall nodes. Multiple clients/suppliers within one dependency and typed UML relationship semantics are outside the schema. [OMG UML 2.5.1, chapter 7](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for dependency"
+  verification: test
+
+  selfdoc::requirements::ac std-dependency-structure {
+    _nid: n_6ed8493831a340a3db9862af2fdcbc2d
+    _hash: h1_19d718645ef4feba617d33a7ae208da0
+    _test: "tests/std/templates.rs::dependency"
+    description: ````
+The effective `_std::docs::dependency` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/dependency.dall`.
+
+```toml
+[fields]
+from = { required = true, targets = ["*"], type = "ref" }
+statement = { type = "string" }
+to = { required = true, targets = ["*"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

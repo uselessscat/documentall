@@ -1,6 +1,6 @@
 selfdoc::user::syntax language {
   _nid: n_8ec5709b24eb6a89c6a3521b4c3dc7ce
-  _hash: h1_c4b26eafa162a2879fa6a9a6c49f9aed
+  _hash: h1_380284b901414a425c46ae7ae569d1e3
   description: ```
 A `.dall` file is UTF-8 text without BOM with `use` imports local to the file followed by one or more root aggregates `kind ID { ... }`. There are no comments and the parser is strict: on the first syntax error it reports the exact location and does not build a partial model. A single file contains only profile definitions or only document nodes, never both.
 ```
@@ -48,7 +48,7 @@ Literal prose text; it can contain # and other symbols.
 - Possible values: quoted string with only the escapes `\"` and `\\` on one line; bare scalar `[A-Za-z0-9_.+-]+` joined by `::` (enum, number, date, or canonical type); reference written with `@` followed by an ID, optionally with ` as rol`; prose inside a fence of three or more backticks that opens on the field line, contains literal text, and closes at column 0 with equal or greater length.
 - Collections: the field line is repeated in order; there are no brackets, commas, or lists.
 - Identifiers: `[A-Za-z0-9_.-]+`, not starting with `_`. Roles follow the same rule.
-- Reserved names: in name position, only `_type`, `_field`, `_coverage`, the `_std` namespace, and the document keys `_nid`, `_hash`, `_ack`, `_flag`, and `_test`. Any other name starting with `_` produces `E-RESERVED-NAME`.
+- Reserved names: in name position, only `_type`, `_field`, `_check`, the `_std` namespace, and the document keys `_nid`, `_hash`, `_ack`, `_flag`, and `_test`. Any other name starting with `_` produces `E-RESERVED-NAME`.
 ```
   title: "The .dall language"
 }

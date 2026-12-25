@@ -1,4 +1,4 @@
-export const VIEWS = ["explore", "table", "trace", "matrix", "coverage"] as const;
+export const VIEWS = ["explore", "table", "trace", "matrix", "checks"] as const;
 
 export type ViewName = (typeof VIEWS)[number];
 

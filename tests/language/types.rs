@@ -351,23 +351,23 @@ fn local_types_are_scoped_to_their_owner() {
     .expect_err("local type composed from outside must fail");
     assert!(has_code(&composed, "E-LOCAL-TYPE-OUTSIDE"), "{composed:?}");
 
-    // Coverage rules may only reference global types.
-    let coverage = build_profile_from_sources(
+    // Nor asked for by the check of another type.
+    let check = build_profile_from_sources(
         config("p"),
         &[
             (
                 "types/library.dall",
-                "use _std::docs::ac\n\n_type library::fr {\n  child: _std::docs::ac\n\n  _type local_ac {\n    _field statement {\n      kind: prose\n    }\n  }\n}\n",
+                "_type library::fr {\n  _type local_ac {\n    _field statement {\n      kind: prose\n    }\n  }\n}\n",
             ),
             (
-                "coverage/rule.dall",
-                "_coverage rule {\n  kind: requires_child\n  source_type: library::fr\n  child_type: library::fr::local_ac\n}\n",
+                "types/other.dall",
+                "_type other {\n  child: \"*\"\n\n  _check has_ac {\n    strategy: child\n    child: library::fr::local_ac\n  }\n}\n",
             ),
         ],
         true,
     )
-    .expect_err("coverage referencing a local type must fail");
-    assert!(has_code(&coverage, "E-LOCAL-TYPE-OUTSIDE"), "{coverage:?}");
+    .expect_err("check of a local type from outside must fail");
+    assert!(has_code(&check, "E-LOCAL-TYPE-OUTSIDE"), "{check:?}");
 }
 
 #[test]
@@ -489,8 +489,8 @@ fn definitions_are_discovered_without_a_reserved_folder() {
         "use _std::docs::ac\n\n_type scan::req {\n  child: _std::docs::ac\n\n  _field title {\n    kind: string\n    required: true\n  }\n}\n",
     );
     dir.write(
-        "rules/rule.dall",
-        "use _std::docs::fr\n\n_coverage scan::rule {\n  kind: requires_ref\n  source_type: scan::req\n  field: title\n}\n",
+        "rules/base.dall",
+        "_type scan::base {\n  _check covered {\n    strategy: incoming\n    severity: warning\n  }\n}\n",
     );
     dir.write(
         "docs/R-1.dall",
@@ -499,11 +499,7 @@ fn definitions_are_discovered_without_a_reserved_folder() {
 
     let project = load_project(dir.path()).expect("loads");
     assert!(project.profile.types.contains_key("scan::req"));
-    assert!(project
-        .profile
-        .coverage
-        .iter()
-        .any(|rule| rule.name == "scan::rule"));
+    assert!(project.profile.types["scan::base"].checks.contains_key("covered"));
     assert_eq!(project.files.len(), 1);
     assert_eq!(project.files[0].path, "docs/R-1.dall");
     assert_eq!(project.profile_files.len(), 2);
@@ -562,11 +558,6 @@ fn reserved_names_are_rejected_in_profile_positions() {
     let cases = [
         // User types cannot live in the reserved `_std` namespace.
         ("_type _std::docs::fr {\n}\n", "E-RESERVED-NAME"),
-        // Coverage rules cannot live there either.
-        (
-            "_coverage _std::coverage::rule {\n  kind: requires_ref\n  source_type: a\n  field: t\n}\n",
-            "E-RESERVED-NAME",
-        ),
         // Reserved field keys cannot be declared.
         (
             "_type a {\n  _field _ack {\n    kind: string\n  }\n}\n",
@@ -630,10 +621,7 @@ fn stdlib_is_always_available_but_requires_imports() {
     ] {
         assert!(profile.types.contains_key(name), "missing {name}");
     }
-    assert!(profile
-        .coverage
-        .iter()
-        .any(|rule| rule.name == "_std::coverage::fr_approved_has_ac"));
+    assert!(profile.types["_std::docs::fr"].checks.contains_key("approved_has_ac"));
 
     // Without imports a std type is unknown in a user file.
     let unknown = build_profile_from_sources(
@@ -656,4 +644,27 @@ fn node_components_are_preserved_by_the_parser_and_serializer() {
     assert_eq!(reparsed.children.len(), 1);
     assert_eq!(reparsed.children[0].id, "priority");
     let _: &Node = &reparsed;
+}
+
+const CHECKED: &str = "_type base {\n  _field status {\n    kind: enum\n    values: open\n    values: done\n  }\n\n  _check used {\n    strategy: incoming\n    when_field: status\n    when_value: done\n  }\n}\n";
+
+#[test]
+fn a_composed_type_keeps_the_checks_of_its_components() {
+    let build = |types: &str| {
+        build_profile_from_sources(config("p"), &[("types/base.dall", CHECKED), ("types/more.dall", types)], false)
+    };
+    // The same check that arrives by two ways is one.
+    let profile = build("_type left + base {\n}\n\n_type right + base {\n}\n\n_type both + left + right {\n  _check titled {\n    strategy: field\n    field: status\n  }\n}\n").unwrap();
+    let both = &profile.types["both"].checks;
+    assert_eq!(both.keys().collect::<Vec<_>>(), ["titled", "used"]);
+    assert_eq!((both["used"].origin.as_str(), both["titled"].origin.as_str()), ("base", "both"));
+
+    let other = "  _check used {\n    strategy: incoming\n  }\n";
+    for types in [
+        format!("_type own + base {{\n{other}}}\n"),
+        format!("_type other {{\n{other}}}\n\n_type both + base + other {{\n}}\n"),
+    ] {
+        let errors = build(&types).expect_err("two different checks with one name");
+        assert!(has_code(&errors, "E-TYPE-COMPOSE-COLLISION"), "{errors:?}");
+    }
 }

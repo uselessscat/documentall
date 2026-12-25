@@ -1,7 +1,7 @@
 selfdoc::ideation::tool openfasttrace {
   _nid: n_968fcfdfb9fe15b6ac32f4daffa3f7c7
-  _hash: h1_433fa5a411d4a929bf8e2630bb7e8f5e
-  _ack: h2_677531b3393bb40e9ae01c493e65f666
+  _hash: h1_3c4a9a9eca90edcebf706e3b309a9d11
+  _ack: h2_9a091298ec798b04fc11dcb9733d7b45
   adopt: ```
 ## What to steal
 - **`Needs` by artifact type + deep coverage**: each type declares which types must cover it; `trace` fails if coverage is missing. It is documentall's coverage model (`E-AC-NO-TEST`, `E-LEGAL-UNCOVERED`, etc.).
@@ -46,6 +46,7 @@ Java traceability coverage analysis tool. It takes specification items (Markdown
 - **Coverage tags in code**: `[impl->req~id~1]`, `[utest~name~2->req~id~1]`, `[doc->req~user-guide~1]` in comments of any supported language; in Markdown/RST in native comments.
 - **Revision in the ID**: `req~name~1`; bumping the revision (to `2`) invalidates all existing links toward that item and forces whoever covers it to review/update.
 - **States**: `COVERED`, `UNCOVERED`, `deepCoverageStatus` (transitive coverage: the item and everything covering it are covered), `defect` (duplicate, link with a status other than `Covers`, or not covered in depth), `transitive defect`.
+- **Stages**: an item is `approved`, `proposed`, `draft` or `rejected`; one that was rejected is not a defect for lacking coverage.
 - **Outputs**: console reports (summary, failures, details), HTML, XML, `aspec`; Maven/Gradle plugins; CLI with exit codes `0` ok, `1` OFT error (defects), `2` command-line error.
 - **Tags for filtering** and `Depends` for dependencies between items.
 ```
@@ -54,5 +55,6 @@ Java traceability coverage analysis tool. It takes specification items (Markdown
   sources: "https://openfasttrace.itsallcode.org/user_guide/reference/input_format_support.html"
   sources: "https://openfasttrace.itsallcode.org/user_guide/reference/console_tracing_report.html"
   sources: "https://github.com/itsallcode/openfasttrace/blob/main/doc/man/man_1.md"
+  sources: "https://github.com/itsallcode/openfasttrace/blob/main/doc/spec/design.md"
   title: "OpenFastTrace (OFT)"
 }

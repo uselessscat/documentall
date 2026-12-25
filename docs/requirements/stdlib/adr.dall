@@ -1,0 +1,43 @@
+selfdoc::requirements::requirement std-adr {
+  _nid: n_2f3a6fe3fe6d9c22682f8e3e673aaf69
+  _hash: h1_8f5248810e15d2d2e1bc65ca57463c80
+  _ack: h2_bb31a98fedefe6e26a30ab7340bd9dfd
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::adr` template from `src/domain/stdlib/requirements.dall`.
+
+`title`, `status`, `context`, `decision`, and `consequences` map to Nygard's template. `options`, `chosen`, and `outcome` capture parts of MADR. Context, decision, and consequences are optional, so an ADR can pass with only a title and status. MADR's confirmation and per-option trade-offs have no dedicated fields. [Nygard's original ADR template](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), [MADR template](https://adr.github.io/madr/#full-template)
+```
+  status: approved
+  title: "Standard template for architecture decision"
+  verification: test
+
+  selfdoc::requirements::ac std-adr-structure {
+    _nid: n_89177d725c8751e308647d29d968d61f
+    _hash: h1_2fae1cb883eea1558d34c8a776d36ca0
+    _test: "tests/std/templates.rs::adr"
+    description: ````
+The effective `_std::docs::adr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/adr.dall`.
+
+```toml
+[fields]
+area = { type = "scalar" }
+chosen = { type = "scalar" }
+consequences = { format = "markdown", type = "prose" }
+context = { format = "markdown", type = "prose" }
+date = { type = "date" }
+decision = { format = "markdown", type = "prose" }
+options = { many = true, type = "scalar" }
+outcome = { format = "markdown", type = "prose" }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::obligation", "_std::docs::fr", "_std::docs::nfr", "_std::docs::risk", "_std::docs::contract", "_std::docs::adr"], type = "ref" }
+source = { many = true, targets = ["_std::docs::source"], type = "ref" }
+statement = { format = "markdown", type = "prose" }
+status = { required = true, type = "enum", values = ["proposed", "accepted", "rejected", "superseded", "deprecated"] }
+supersedes = { acyclic = true, targets = ["_std::docs::adr"], type = "ref" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

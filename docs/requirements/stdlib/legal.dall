@@ -1,0 +1,34 @@
+selfdoc::requirements::requirement std-legal {
+  _nid: n_58835e9b03cb65801d98eb7b58219d8f
+  _hash: h1_799a86c8b5c7685588ace8b73c89f147
+  _ack: h2_5545ede4e6abad607ce40cd1e145b1b4
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::legal` template from `src/domain/stdlib/contracts.dall`.
+
+A titled container groups extracted obligations and can refer to a local source file. The European Legislation Identifier is a reference model for official URIs and legislative metadata. The type has no structured jurisdiction, official identifier, language, or version of the legal text. [EUR-Lex ELI metadata and identifiers](https://eur-lex.europa.eu/eli-register/what_is_eli.html)
+```
+  status: approved
+  title: "Standard template for legal framework"
+  verification: test
+
+  selfdoc::requirements::ac std-legal-structure {
+    _nid: n_3ba3eb9ddc599bc1a1a34f5fb2d74398
+    _hash: h1_57c2d111244b9d421ae36852db1865d4
+    _test: "tests/std/templates.rs::legal"
+    description: ````
+The effective `_std::docs::legal` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/legal.dall`.
+
+```toml
+children = ["_std::docs::obligation"]
+
+[fields]
+source = { type = "asset" }
+status = { type = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

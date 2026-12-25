@@ -1,0 +1,31 @@
+selfdoc::requirements::requirement std-include {
+  _nid: n_8c90b353b6fe22c2bcb1392a44ddf58c
+  _hash: h1_129f22da91654c6a71bdf3ea389dbf8e
+  _ack: h2_e9a9da6f0be19790191d88a5a77e056d
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::include` template from `src/domain/stdlib/modeling.dall`.
+
+Required endpoints connect two use cases in the direction of UML's including case to included case. The references record the relationship. Execution of the included behavior is outside the schema. [OMG UML 2.5.1, chapter 18](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for use case inclusion"
+  verification: test
+
+  selfdoc::requirements::ac std-include-structure {
+    _nid: n_8d7748cb9c0ae802a78bad29c58a1735
+    _hash: h1_819849ab333a9fc851a6107782178b4d
+    _test: "tests/std/templates.rs::include"
+    description: ````
+The effective `_std::docs::include` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/include.dall`.
+
+```toml
+[fields]
+from = { required = true, targets = ["_std::docs::usecase"], type = "ref" }
+to = { required = true, targets = ["_std::docs::usecase"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

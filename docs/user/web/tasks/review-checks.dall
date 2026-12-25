@@ -1,0 +1,74 @@
+selfdoc::user::web::task review-checks {
+  _nid: n_5105e6da3dd1804c8381f609a0670098
+  _hash: h1_5c46e6acd765dd1e15daf0915a4be86a
+  _ack: h2_67a3b5053db31913369b1fbd8826670a
+  goal: ```
+Read what each type asks, find the documents that do not meet it and open them, and also review diagnostics without a node and non-canonical files.
+```
+  prerequisites: ```
+Have the viewer loaded with a project whose types declare checks.
+```
+  related: @explore-node
+  related: @edit-node-fields
+  result: ```
+Each check is green or red, and each document that makes one fail is one click away; findings outside a node are listed separately.
+```
+  start: @checks
+  title: "Review checks and findings"
+  troubleshooting: ```
+If every check is green but the navigation counter still shows a number, check that the reloaded model corresponds to the current revision. For non-canonical files, run `dall fmt --write` and reload.
+```
+
+  selfdoc::user::web::step checks-open-view {
+    _nid: n_1b7da73c25ae96a9819ecdd9535c9398
+    _hash: h1_881c9ad86bf67aaae2389694fccbdd87
+    action: @switch-view
+    expected: ```
+Each type has one line with its checks in green or red, and the types with something red come first.
+```
+    instruction: "Choose Checks in the view bar or click its counter."
+    screen: @checks
+  }
+
+  selfdoc::user::web::step checks-read-check {
+    _nid: n_97f3d8a4b21e06ec7429c805297cb370
+    _hash: h1_bd442dc1c957f9ec5ed306305ed9d96b
+    expected: ```
+Below the marks, the red check says why it is asked and names the documents that make it fail, with the state of their evidence.
+```
+    instruction: "Read a red check and its documents."
+    screen: @checks
+  }
+
+  selfdoc::user::web::step checks-open-gap {
+    _nid: n_3d4636124716b3ae499d2f65ad116004
+    _hash: h1_6a801647e02768686f6b0fdd935463d4
+    action: @open
+    expected: ```
+The hash changes to `#/n/<ID>` and the node card opens in Explore to review or fix what is missing.
+```
+    instruction: "Click the link of a document that makes it fail."
+    screen: @checks
+  }
+
+  selfdoc::user::web::step checks-review-findings {
+    _nid: n_daaa0a773444d9040159dd2f1516f572
+    _hash: h1_1185ba92b2e861d88b7efa921b6710d9
+    expected: ```
+Diagnostics without a node are shown in full and non-canonical files indicate that `dall fmt --write` rewrites them.
+```
+    instruction: "Review Findings outside any node and Files not in canonical format if they appear."
+    screen: @checks
+  }
+
+  selfdoc::user::web::step checks-reload {
+    _nid: n_b6005d05c2112309c892f46ccaf3d933
+    _hash: h1_ef9b060f002b898b5e27be0391901f4e
+    action: @reload
+    expected: ```
+The checks are answered again on the new revision without leaving Checks.
+```
+    instruction: "After fixing the model via CLI or from the editor, wait for the automatic update or click Reload."
+    screen: @checks
+  }
+}

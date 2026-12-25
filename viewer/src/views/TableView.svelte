@@ -4,7 +4,6 @@
   import { kindLabel } from "../lib/model/kinds";
   import { applyFilters, filtersFromParams } from "../lib/search/filters";
   import { readField } from "../lib/model/nodes";
-  import { nodeHref } from "../lib/navigation/router";
   import type { ModelNode } from "../lib/model/types";
   import CreateNode from "../components/CreateNode.svelte";
   import FilterBar from "../components/FilterBar.svelte";
@@ -37,7 +36,7 @@
     "type",
     "file",
     "ack",
-    "_test",
+    "test",
     ...["needs attention"].filter((column) => matches.some((node) => cell(node, column) !== "")),
   ]);
 
@@ -60,7 +59,7 @@
     if (column === "id") return node.id;
     if (column === "type") return kindLabel(model.profile, node.kind);
     if (column === "ack") return node.ack_status;
-    if (column === "_test") {
+    if (column === "test") {
       return (node.tests ?? [])
         .map((test) => `${test.target} (${test.strategy}: ${test.status})`)
         .join(", ");
@@ -94,7 +93,6 @@
 
 {#snippet controls()}
   {#if opened}
-    <a class="small" href={nodeHref(opened.id)}>Open in Explore</a>
     <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}><X size={14} aria-hidden="true" /></button>
   {/if}
 {/snippet}
@@ -132,7 +130,7 @@
                     <td><KindTag kind={item.kind} /></td>
                   {:else if column === "file"}
                     <td class="path">{item.file}</td>
-                  {:else if column === "_test"}
+                  {:else if column === "test"}
                     <td>{cell(item, column)}</td>
                   {:else}
                     <td>{cell(item, column).replaceAll("_", " ")}</td>

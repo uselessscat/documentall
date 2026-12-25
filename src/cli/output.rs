@@ -120,7 +120,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             contract::print_diagnostics(&diagnostics);
             if let Some(gaps) = data.get("gaps").and_then(Value::as_array) {
                 if gaps.is_empty() {
-                    outln!("no coverage gaps");
+                    outln!("every check is met");
                 }
             }
         }

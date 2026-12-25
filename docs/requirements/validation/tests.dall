@@ -1,29 +1,30 @@
 selfdoc::requirements::requirement val-tests {
   _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
-  _hash: h1_5a36e501e649beedbb388f98535a89ba
-  _ack: h2_8e37709de3dc7f132190eeffe045b6c3
+  _hash: h1_a528e5aada863345da3a2e4803ab1446
+  _ack: h2_7dbc58306af53c5cbf0cb76ad6d5337e
   category: functional
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
   description: ```
-A test says what the code does and a document says what it should do; neither notices when the other changes. The reserved word `_test` ties a document to its evidence without markers in the code and without fields that every project would name in its own way. `documentall.toml` declares strategies, a type says which ones its documents use, and a document only writes what to look at: a test, a file, a URL, a result, a path with coverage or whatever a program of the project understands. What a person writes, code and files, is part of the `h2_` of the document; what a run produces, results and coverage, is not. The engine checks that the evidence exists and supports the document, not that it is good evidence.
+A test says what the code does and a document says what it should do; neither notices when the other changes. The reserved word `_test` ties a document to its evidence without markers in the code and without fields that every project would name in its own way. `documentall.toml` declares strategies, a type says which ones its documents use, with a check (@val-checks), and a document only writes what to look at: a test, a file, a URL, a result, a path with coverage or whatever a program of the project understands. What a person writes, code and files, is part of the `h2_` of the document; what a run produces, results and coverage, is not. The engine checks that the evidence exists and supports the document, not that it is good evidence.
 ```
   priority: must
   relates: @id-anti-rot as refines
   relates: @lang-profile as depends_on
   relates: @val-gates as depends_on
+  relates: @val-checks as relates_to
   status: approved
   title: "Native evidence of documents with _test"
   verification: test
 
   selfdoc::requirements::ac val-tests-1 {
     _nid: n_c1a460b091009991120837bbd9baf456
-    _hash: h1_bfa56806098fa06a9f9afa8079e68196
+    _hash: h1_9a43fbb61f52a11bc36075f5ec58a794
     _test: "src/domain/evidence.rs::a_document_names_the_strategy_only_when_its_type_has_several"
     _test: "tests/cli/test_links.rs::a_type_with_several_strategies_needs_their_names"
     _test: "tests/cli/test_links.rs::strategies_need_a_valid_configuration_and_form"
     description: ```
-`[tests.<name>]` in `documentall.toml` declares a strategy with its `kind`: `code`, `file`, `url`, `command`, `junit` or `lcov`. `root` defaults to the project and may be outside it, and `paths` says what `code`, `junit` and `lcov` read. A type uses it with `_test: <name>`, which is repeatable and inherited by composition, and its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several. An invalid strategy, or a type that names one that does not exist, fails with E-PROFILE-INVALID; a malformed `_test`, or one that the type does not allow, with E-TEST-INVALID; a repeated one, with E-FIELD-DUPLICATE.
+`[tests.<name>]` in `documentall.toml` declares a strategy with its `kind`: `code`, `file`, `url`, `command`, `junit` or `lcov`. `root` defaults to the project and may be outside it, and `paths` says what `code`, `junit` and `lcov` read. A type uses it in the `strategy` of a `_check`, and its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several. An invalid strategy, or a type that names one that does not exist, fails with E-PROFILE-INVALID; a malformed `_test`, or one that the type does not allow, with E-TEST-INVALID; a repeated one, with E-FIELD-DUPLICATE.
 ```
     status: implemented
   }

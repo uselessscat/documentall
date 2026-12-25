@@ -60,10 +60,25 @@ _type selfdoc::requirements::requirement {
     role: relates_to
     target: selfdoc::requirements::requirement
   }
+
+  _check approved_has_ac {
+    child: selfdoc::requirements::ac
+    message: "An approved requirement needs at least one acceptance criterion"
+    strategy: child
+    when_field: status
+    when_value: approved
+  }
+
+  _check approved_has_origin {
+    field: derives_from
+    message: "An approved requirement says which objective or idea it comes from"
+    strategy: field
+    when_field: status
+    when_value: approved
+  }
 }
 
 _type selfdoc::requirements::ac {
-  _test: code
   label: "Acceptance criterion"
 
   _field title {
@@ -81,5 +96,12 @@ _type selfdoc::requirements::ac {
     values: approved
     values: implemented
     values: rejected
+  }
+
+  _check implemented_has_test {
+    message: "An implemented criterion needs the test or evidence that shows it"
+    strategy: code
+    when_field: status
+    when_value: implemented
   }
 }

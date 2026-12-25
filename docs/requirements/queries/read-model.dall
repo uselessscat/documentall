@@ -1,11 +1,11 @@
 selfdoc::requirements::requirement query-read {
   _nid: n_e77bb0cac3829785edda405bdc0e834a
-  _hash: h1_fdd4d48c5987f3148a27e51d2d9af03a
-  _ack: h2_5fe660ee022cdc30c4ec8290a4de28e4
+  _hash: h1_866669139de19643da56a842122545c5
+  _ack: h2_51497d604a7a37ae031b2396b1a97632
   category: functional
   derives_from: @bounded-context
   description: ```
-The queries get, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, coverage rules, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
+The queries get, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
 ```
   priority: must
   relates: @val-refs as depends_on
@@ -40,24 +40,24 @@ refs distinguishes incoming and outgoing typed references, inverses, and prose m
 
   selfdoc::requirements::ac query-read-3 {
     _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
-    _hash: h1_fd80a9eb0ba63f7ea47f1c75828103e4
-    _test: "tests/cli/commands.rs::schema_json_is_pure_json_with_types_roles_coverage_and_reserved"
+    _hash: h1_fab366a34415cacfb67b92df50835033
     _test: "tests/language/types.rs::schema_json_exposes_components_origins_children_and_local_types"
     _test: "tests/project/validation.rs::profile_types_map_is_deterministic_and_sorted"
     _test: "tests/project/validation.rs::schema_json_describes_profile_and_reserved_names"
+    _test: "tests/cli/commands.rs::schema_json_is_pure_json_with_types_roles_checks_and_reserved"
     description: ```
-schema --json exposes the effective profile with components, fields and their origin, children, local types, owner, coverage, ack_limit, reserved_fields with _nid, _hash, _ack, _flag, and _test, reserved_kinds, and reserved_namespaces; _std is always available but only what the project uses of it is shown, is reserved, and each file imports manually what it uses.
+schema --json exposes the effective profile with components, fields and their origin, children, local types, checks, owner, ack_limit, reserved_fields with _nid, _hash, _ack, _flag, and _test, reserved_kinds, and reserved_namespaces; _std is always available but only what the project uses of it is shown, is reserved, and each file imports manually what it uses.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac query-read-4 {
     _nid: n_d9fdddd2142fc512c147d726896a398b
-    _hash: h1_fa1fbf574735dc5a9787ba83d87ea051
+    _hash: h1_371e7d7b36d751bb0a947b5d4dfe0128
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     description: ```
-trace --gaps names coverage gaps and diagnostics; --strict promotes warnings to errors with exit 1 in check, trace, fmt, and apply.
+trace --gaps names the unmet checks and the diagnostics; --strict promotes warnings to errors with exit 1 in check, trace, fmt, and apply.
 ```
     status: implemented
   }

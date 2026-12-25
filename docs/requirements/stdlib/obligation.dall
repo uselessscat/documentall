@@ -1,0 +1,42 @@
+selfdoc::requirements::requirement std-obligation {
+  _nid: n_d9bfda1df4754a397ff3b8422b569101
+  _hash: h1_586808bc5b214b32761a8b66e046395d
+  _ack: h2_7832b15f431950365c9b9a7cf0e2369b
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::obligation` template from `src/domain/stdlib/contracts.dall`.
+
+`statement`, `source`, and validity dates cover prose, provenance links, and part of the temporal context. LegalRuleML can identify the bearer, normative conditions, and the source provision. Here the bearer and provision locator have no dedicated fields and the source link is optional. `active_is_covered` checks for an incoming requirement or ADR link under a local traceability policy. [OASIS LegalRuleML Core 1.0](https://docs.oasis-open.org/legalruleml/legalruleml-core-spec/v1.0/legalruleml-core-spec-v1.0.html)
+```
+  status: approved
+  title: "Standard template for obligation"
+  verification: test
+
+  selfdoc::requirements::ac std-obligation-structure {
+    _nid: n_62100a4bd596186cd5ba01ff76e4b20b
+    _hash: h1_26148eb1ef0e634f11ee5fca1fbfc7ab
+    _test: "tests/std/templates.rs::obligation"
+    description: ````
+The effective `_std::docs::obligation` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/obligation.dall`.
+
+```toml
+[fields]
+source = { many = true, targets = ["_std::docs::source"], type = "ref" }
+statement = { format = "markdown", required = true, type = "prose" }
+status = { required = true, type = "enum", values = ["draft", "active", "superseded", "deprecated"] }
+title = { required = true, type = "string" }
+valid_from = { type = "date" }
+valid_until = { type = "date" }
+
+[checks.active_is_covered]
+from = ["_std::docs::fr", "_std::docs::adr"]
+severity = "error"
+strategy = "incoming"
+when_field = "status"
+when_value = ["active"]
+```
+````
+    status: implemented
+  }
+}

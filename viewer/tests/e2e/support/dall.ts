@@ -73,9 +73,17 @@ export const test = base.extend<{ library: Project; demo: Project }>({
 });
 
 export async function go(page: Page, hash: string): Promise<void> {
-  await page.evaluate((next) => {
-    location.hash = next;
-  }, hash);
+  // Until the page has read the address: what comes next acts on the new view.
+  await page.evaluate(
+    (next) =>
+      new Promise<void>((done) => {
+        const before = location.hash;
+        addEventListener("hashchange", () => done(), { once: true });
+        location.hash = next;
+        if (location.hash === before) done();
+      }),
+    hash,
+  );
 }
 
 export { expect };

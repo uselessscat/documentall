@@ -4,6 +4,7 @@
 use serde_json::Value;
 
 use crate::domain::model::{Diagnostic, Severity};
+use crate::operations::validate::is_unmet_check;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExitClass {
@@ -131,13 +132,13 @@ impl Outcome {
 pub struct ExitPolicy;
 
 impl ExitPolicy {
-    /// An error blocks read commands unless it is a source-status or coverage
-    /// diagnostic (those are reported, not fatal, for read operations).
+    /// An error blocks read commands unless it is an unmet check
+    /// (those are reported, not fatal, for read operations).
     pub fn is_blocking_read_error(diagnostic: &Diagnostic) -> bool {
         if diagnostic.severity != Severity::Error {
             return false;
         }
-        !diagnostic.code.contains("COVERAGE")
+        !is_unmet_check(diagnostic)
     }
 
     pub fn has_errors(diagnostics: &[Diagnostic]) -> bool {
@@ -147,7 +148,7 @@ impl ExitPolicy {
     }
 
     /// `--strict` promotes every warning to an error. Codes stay stable
-    /// (`W-ACK-MISSING`, `W-REF-STALE`, `W-COVERAGE-*`,
+    /// (`W-ACK-MISSING`, `W-REF-STALE`, `W-CHECK-*`,
     /// `W-MENTION-UNRESOLVED`); only the reported severity changes, so a strict
     /// run exits 1 while the default run exits 0.
     pub fn apply_strict(diagnostics: Vec<Diagnostic>, strict: bool) -> Vec<Diagnostic> {

@@ -6,7 +6,8 @@
   import { typeText } from "../lib/presentation/markdown";
   import { kindOf, layerOf, pathOf, typeId } from "../lib/model/ids";
   import type { Element } from "../lib/model/world";
-  import { contentGroups, kindCounts, rulesAbout, typeLinks } from "../lib/presentation/structure";
+  import { contentGroups, kindCounts, typeLinks } from "../lib/presentation/structure";
+  import { checksAbout, describeCheck } from "../lib/presentation/checks";
   import type { FieldDef } from "../lib/model/types";
   import { formats } from "../lib/presentation/formats/index";
   import Card from "./Card.svelte";
@@ -19,7 +20,7 @@
   const isType = $derived(element.layer === "types");
   const name = $derived(isType ? kindOf(element.id) : pathOf(element.id));
   const type = $derived(isType ? model.profile.types[name] : undefined);
-  const rules = $derived(isType ? rulesAbout(model.profile, name) : []);
+  const checks = $derived(isType ? checksAbout(model.profile, name) : []);
   const holders = $derived((world.holders.get(element.id) ?? []).filter((id) => layerOf(id) === element.layer));
   const groups = $derived(contentGroups(world, element));
   const links = $derived(isType ? typeLinks(world, element.id) : new Map<string, Set<string>>());
@@ -76,16 +77,10 @@
       </dl>
     </section>
   {/if}
-  {#if type?.tests}
+  {#if checks.length > 0}
     <section>
-      <h3>Tests</h3>
-      <p>Its nodes are checked with {type.tests.join(", ")}.</p>
-    </section>
-  {/if}
-  {#if rules.length > 0}
-    <section>
-      <h3>Coverage rules</h3>
-      <ul>{#each rules as rule (rule.name)}<li>{rule.message ?? shortKind(rule.name)}</li>{/each}</ul>
+      <h3>Checks</h3>
+      <ul>{#each checks as item (`${item.kind} ${item.name}`)}<li>{describeCheck(model.profile, item)}</li>{/each}</ul>
     </section>
   {/if}
   {#if links.size > 0}

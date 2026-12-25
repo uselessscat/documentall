@@ -1,0 +1,32 @@
+selfdoc::requirements::requirement std-generalization {
+  _nid: n_0b0528da5668a5a95d213dfa5bc79c61
+  _hash: h1_38f480f579de7f611f26093b607e4829
+  _ack: h2_ee32d30bca4a6c1cee9f31c0c3c11cda
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::generalization` template from `src/domain/stdlib/modeling.dall`.
+
+UML specifies a directed relationship between two classifiers. Documentall's required `from` corresponds to UML's `specific` end and `to` corresponds to `general`. Documentall uses its own list of eligible endpoint types and accepts an optional prose statement stored as a string. [OMG UML 2.5.1 §9.9.7.5, Generalization association ends](https://www.omg.org/spec/UML/2.5.1/PDF#page=181).
+```
+  status: approved
+  title: "Standard template for generalization"
+  verification: test
+
+  selfdoc::requirements::ac std-generalization-structure {
+    _nid: n_b9386ae26857cab5fdc03565acc485c7
+    _hash: h1_df2b006ee525c44a6501405b0fe1cafd
+    _test: "tests/std/templates.rs::generalization"
+    description: ````
+The effective `_std::docs::generalization` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/generalization.dall`.
+
+```toml
+[fields]
+from = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], type = "ref" }
+statement = { type = "string" }
+to = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

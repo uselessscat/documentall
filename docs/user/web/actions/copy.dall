@@ -1,10 +1,10 @@
 selfdoc::user::web::action copy {
   _nid: n_91cdf5b120992d1b638a01f44a63c447
-  _hash: h1_378e11fe24007dcdc8fedd0411c18ca2
-  _ack: h2_3b27ea9773285c61804de61eda53e88e
+  _hash: h1_13e4fca13d6557d73584fea445ae3813
+  _ack: h2_f797a6d2279da61517351202eefa66b5
   _test: "viewer/tests/e2e/canvas.spec.ts::text can be selected and copied"
   description: ```
-Copies a node's ID, a field's content, or the whole card as Markdown to the clipboard.
+Copies a node's ID, a field's content, an identity field such as its type, `_nid`, hash, subtree hash, ack, or source, or the whole card as Markdown to the clipboard.
 ```
   effect: ```
 Tries `navigator.clipboard.writeText` and shows a visual confirmation for a few moments; the text remains selectable on the card.
@@ -14,5 +14,5 @@ If the browser does not allow using the clipboard, an error state is shown on th
 ```
   title: "Copy ID, field, or card"
   trigger: "Click a copy button in the card header or on a field."
-  where: "Card header, title, and fields."
+  where: "Card header, title, fields, and Identity details."
 }

@@ -18,7 +18,7 @@ dall --version
 ## Why documentall
 
 - **Structured documents:** every document is a typed node with fields, children, and validated references.
-- **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and coverage rules without a separate schema language; several definitions may share one `.dall` file.
+- **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and the checks of each type without a separate schema language; several definitions may share one `.dall` file.
 - **Explicit identity and hashes:** every document node carries `_nid` (128-bit random identity) and `_hash` (128-bit local semantic hash).
 - **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and what the node refers to or mentions, one hop away; `_ack` records the hash a reader accepted, with no lockfile.
 - **Tests tied to documents:** the reserved word `_test` points to the tests, results, coverage, linters or files that support a document. A test without a document is a finding, and changing a test makes its document stale. No markers in the code.
@@ -73,12 +73,27 @@ kind = "command"     # any program: exit code 0 accepts the target
 command = ["./lint.sh", "{target}"]
 ```
 
-A type says which ones its documents use, and a document says what to look at:
+A type says with a `_check` which ones its documents use and when it asks for them, and a document says what to look at:
 
 ```text
 _type requirement {
-  _test: unit
-  _test: lint
+  _field status {
+    kind: enum
+    values: draft
+    values: done
+  }
+
+  _check done_has_test {
+    strategy: unit
+    when_field: status
+    when_value: done
+    message: "What is done has a test"
+  }
+
+  _check lint {
+    strategy: lint
+    optional: true
+  }
 }
 ```
 
@@ -86,21 +101,24 @@ _type requirement {
 requirement R-1 {
   _test: "unit:src/math.rs::adds"
   _test: "lint:src/math.rs"
+  status: done
 }
 ```
 
 `dall check` then reports every test that no document links, and fails with `unlinked = "error"` or `--strict`: a new test needs its document. Rust and JavaScript or TypeScript tests are recognized. Programs only run with `dall check --run`.
 
+A check can also ask for a field (`strategy: field`), a child (`child`) or a reference from other documents (`incoming`), always or only at a stage. A document that does not meet one is unfinished, not broken: it can still be read.
+
 ## Core commands
 
 | Command | Purpose |
 |---|---|
-| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, coverage, and `_test`; `--run` also executes the programs of the project that check it. |
+| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--run` also executes the programs of the project that check it. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
 | `dall impact <ID>` | Find dependents of a node. |
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
-| `dall trace --gaps` | Report coverage gaps required by the profile. |
+| `dall trace --gaps` | List the checks that documents do not meet. |
 | `dall schema --json` | Inspect the effective profile, without the standard types that nothing uses. |
 | `dall fmt --check\|--write` | Check or rewrite canonical `.dall` files. |
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
@@ -117,6 +135,8 @@ Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error.
 Read the published documentation online at <https://uselessscat.github.io/documentall/>.
 
 Full reference and architecture notes live in the repository under [`docs/`](https://github.com/uselessscat/documentall/tree/main/docs), documented with `documentall` itself (`dall --root docs check --strict`).
+
+The [standard library index](https://github.com/uselessscat/documentall/blob/main/docs/user/syntax/standard-library.dall) links each `_std::docs` type to its requirement, reference sources, and tested schema.
 
 ## Viewer development
 

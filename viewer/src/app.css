@@ -110,7 +110,8 @@ button.primary:hover:not(:disabled) {
   filter: brightness(1.08);
 }
 button.quiet,
-button.icon {
+button.icon,
+a.icon {
   border-color: transparent;
   background: none;
   padding: 0.1rem 0.35rem;
@@ -118,7 +119,19 @@ button.icon {
 button.quiet {
   color: var(--accent);
 }
-button.icon svg {
+a.icon {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+}
+a.icon:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+button.icon svg,
+a.icon svg {
   display: block;
 }
 .row {
@@ -233,6 +246,9 @@ kbd {
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
+}
+.subnav a svg {
+  flex-shrink: 0;
 }
 .subnav a:hover {
   color: var(--text);
@@ -464,6 +480,41 @@ section {
 .id {
   overflow-wrap: anywhere;
 }
+/* One line for each type; only what fails takes more. */
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.checks > li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr;
+  gap: 0.25rem 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.checks .marks,
+.checks .failure,
+.checks .failure details[open] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
+}
+.checks .failure {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.checks .chip svg {
+  vertical-align: -0.1em;
+}
+@media (max-width: 40rem) {
+  .checks > li {
+    grid-template-columns: 1fr;
+  }
+}
+
 .rows {
   border-top: 1px solid var(--border);
 }

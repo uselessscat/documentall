@@ -51,7 +51,7 @@ pub(super) struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub(super) enum Command {
-    /// Validate profile, syntax, links, `_test` and coverage
+    /// Validate profile, syntax, links, `_test` and the checks of each type
     Check {
         #[arg(value_name = "PATHS")]
         paths: Vec<String>,
@@ -82,13 +82,13 @@ pub(super) enum Command {
         #[arg(long, value_name = "N")]
         max_bytes: Option<usize>,
     },
-    /// Profile coverage gaps
+    /// Checks that documents do not meet
     Trace {
-        /// Report coverage gaps (required)
+        /// List the unmet checks (required)
         #[arg(long)]
         gaps: bool,
     },
-    /// Profile schema (types, fields, roles, coverage)
+    /// Profile schema (types, fields, roles, checks)
     Schema,
     /// Check or rewrite .dall files in canonical format
     Fmt {
@@ -135,7 +135,7 @@ pub(super) enum Command {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Export the versioned read model (documentall.export/v2)
+    /// Export the versioned read model (documentall.export/v3)
     Export {
         /// Write JSON Lines, one record per line
         #[arg(long, conflicts_with = "html")]

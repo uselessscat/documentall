@@ -1,0 +1,48 @@
+selfdoc::requirements::requirement std-fr {
+  _nid: n_5223c42d45b14b7e130cb48eb62fad68
+  _hash: h1_78ab1c65db18cbfb4141aa08bc07336a
+  _ack: h2_760be6e73e6a57f21d5bbac0ad04f06f
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::fr` template from `src/domain/stdlib/requirements.dall`.
+
+The node ID, `statement`, traceability links, and `verification` cover parts of a requirements and verification record. NASA's test, analysis, inspection, and demonstration have direct counterparts. The built-in status and priority enums, `property` and `formal` verification values, the process-only `derives_from`, and the approval check are local choices. The source of the requirement and its rationale have no dedicated general-purpose fields. [ISO/IEC/IEEE 29148:2018, public preview](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso-iec-ieee%3A29148%3Aed-2%3Av1%3Aen), [NASA Systems Engineering Handbook, appendices C, D and I](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)
+```
+  status: approved
+  title: "Standard template for functional requirement"
+  verification: test
+
+  selfdoc::requirements::ac std-fr-structure {
+    _nid: n_18d2f5693e216bae2ac99a87107b9a50
+    _hash: h1_b31c3ecf006d51b02900d835b7cf3360
+    _test: "tests/std/templates.rs::fr"
+    description: ````
+The effective `_std::docs::fr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/fr.dall`.
+
+```toml
+children = ["_std::docs::ac"]
+
+[fields]
+bpmn = { type = "asset" }
+derives_from = { targets = ["_std::docs::process"], type = "ref" }
+owner = { type = "string" }
+priority = { type = "enum", values = ["must", "should", "could"] }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], type = "ref" }
+statement = { format = "markdown", required = true, type = "prose" }
+status = { required = true, type = "enum", values = ["draft", "approved", "rejected", "deprecated"] }
+title = { required = true, type = "string" }
+url = { type = "external" }
+verification = { type = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
+
+[checks.approved_has_ac]
+child = "_std::docs::ac"
+severity = "error"
+strategy = "child"
+when_field = "status"
+when_value = ["approved"]
+```
+````
+    status: implemented
+  }
+}

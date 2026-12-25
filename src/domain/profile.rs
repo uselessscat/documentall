@@ -6,16 +6,15 @@
 //! ```text
 //! documentall.toml        # project config: name, ack_limit
 //! types/library.dall         # root `_type library::fr { ... }`
-//! coverage/rules.dall     # root `_coverage library::coverage::rule { ... }`
 //! requirements/FR-07.dall # root `fr FR-07 { ... }` (document)
 //! ```
 //!
-//! Profile definitions (`_type`, `_coverage`) may live in any path. Type names
+//! Profile definitions (`_type`, with its `_field` and `_check`) may live in any path. Type names
 //! are canonical and global: `fr`, `library::fr`, `_std::docs::fr`. Namespaces only
 //! apply to types; instance IDs stay global and unqualified.
 //!
-//! `_std` is reserved: only the embedded standard library may declare types or
-//! coverage rules inside it, and user files must `use` a std type before
+//! `_std` is reserved: only the embedded standard library may declare types
+//! inside it, and user files must `use` a std type before
 //! mentioning it.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +28,7 @@ use crate::domain::model::{
 };
 use crate::domain::prose;
 use crate::domain::syntax::{
-    is_canonical_name, parse_file_str, PROFILE_KIND_COVERAGE, PROFILE_KIND_FIELD,
+    is_canonical_name, parse_file_str, PROFILE_KIND_CHECK, PROFILE_KIND_FIELD,
     PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
 };
 
@@ -41,7 +40,6 @@ pub const DEFAULT_ACK_LIMIT: u64 = 30;
 pub const STD_NAMESPACE: &str = "_std::docs";
 /// Canonical name of the standard-library external source type.
 pub const STD_SOURCE_TYPE: &str = "_std::docs::source";
-pub const STD_COVERAGE_NAMESPACE: &str = "_std::coverage";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -58,12 +56,30 @@ pub enum FieldType {
     External,
 }
 
+/// Who answers a check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum CoverageKind {
-    RequiresChild,
-    RequiresRef,
-    RequiresIncoming,
+pub enum CheckKind {
+    /// The document, with a field that is not empty.
+    Field,
+    /// Its children.
+    Child,
+    /// Other documents, with a reference to it.
+    Incoming,
+    /// A strategy of `documentall.toml`, about what its `_test` names.
+    Test,
+}
+
+impl CheckKind {
+    /// Any name that is not one of the engine is a strategy of the project.
+    pub fn of(strategy: &str) -> Self {
+        match strategy {
+            "field" => Self::Field,
+            "child" => Self::Child,
+            "incoming" => Self::Incoming,
+            _ => Self::Test,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -92,7 +108,11 @@ pub struct TypeDef {
     /// Allowed child types (canonical, sorted, deduplicated). Empty means the
     /// type accepts no children.
     pub children: Vec<String>,
-    /// Strategies that the `_test` of its documents can use, sorted.
+    /// What its documents must have, its own checks and those of its components.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub checks: BTreeMap<String, CheckDef>,
+    /// Strategies that the `_test` of its documents can use: those of its
+    /// checks, sorted.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tests: Vec<String>,
     /// Canonical names of the local types nested inside this type.
@@ -103,19 +123,40 @@ pub struct TypeDef {
     pub file: Option<String>,
 }
 
+/// `_check <name>` of a type: a question to each of its documents.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct CoverageRule {
-    pub name: String,
-    pub kind: CoverageKind,
-    pub source_type: Option<String>,
-    pub target_type: Option<String>,
-    pub when_field: Option<String>,
-    pub when_value: Option<String>,
-    pub child_type: Option<String>,
+pub struct CheckDef {
+    pub kind: CheckKind,
+    pub strategy: String,
+    /// Field that must have a value or, for `incoming`, that must refer to it.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub field: Option<String>,
-    pub from_types: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub child: Option<String>,
+    /// Types whose references count; none means any.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub from: Vec<String>,
+    /// Evidence that may be given but is not asked for.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub when_field: Option<String>,
+    /// Any of them; none means that the field has a value.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub when_value: Vec<String>,
     pub severity: Severity,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// Canonical name of the type that declared this check.
+    pub origin: String,
+}
+
+impl CheckDef {
+    /// Condition that limits it, e.g. `status=approved|implemented`.
+    pub fn scope(&self) -> Option<String> {
+        let field = self.when_field.as_ref()?;
+        Some(if self.when_value.is_empty() { field.clone() } else { format!("{field}={}", self.when_value.join("|")) })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -125,7 +166,6 @@ pub struct Profile {
     /// Document where reading starts ("where to begin").
     pub start: Option<String>,
     pub types: BTreeMap<String, TypeDef>,
-    pub coverage: Vec<CoverageRule>,
 }
 
 impl Profile {
@@ -154,11 +194,8 @@ impl Profile {
                 .filter(|field| !is_std(&field.origin))
                 .flat_map(|field| &field.targets);
             pending.extend(targets.map(String::as_str));
-        }
-        for rule in self.coverage.iter().filter(|rule| !is_std(&rule.name)) {
-            let named = [&rule.source_type, &rule.target_type, &rule.child_type];
-            pending.extend(named.into_iter().flatten().map(String::as_str));
-            pending.extend(rule.from_types.iter().map(String::as_str));
+            let checks = def.checks.values().filter(|check| !is_std(&check.origin));
+            pending.extend(checks.flat_map(|check| check.from.iter().chain(&check.child)).map(String::as_str));
         }
         while let Some(name) = pending.pop() {
             if !used.insert(name) {
@@ -169,11 +206,6 @@ impl Profile {
             };
             pending.extend(def.children.iter().chain(&def.owner).map(String::as_str));
         }
-        let applies = |rule: &CoverageRule| {
-            let subject = rule.source_type.as_deref().or(rule.target_type.as_deref());
-            !is_std(&rule.name) || subject.is_some_and(|kind| used.contains(kind))
-        };
-        let coverage = self.coverage.iter().filter(|rule| applies(rule)).cloned().collect();
         // Components give labels and origins, but nobody writes them as such.
         let mut shown = used.clone();
         let mut pending: Vec<&str> = used.into_iter().collect();
@@ -194,7 +226,6 @@ impl Profile {
                 .filter(|(name, _)| shown.contains(name.as_str()))
                 .map(|(name, def)| (name.clone(), def.clone()))
                 .collect(),
-            coverage,
         }
     }
 }
@@ -270,6 +301,9 @@ const DEFAULT_TIMEOUT: u64 = 60;
 fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String> {
     if !is_strategy_name(name) {
         return Err("its name must be a lowercase word".to_string());
+    }
+    if CheckKind::of(name) != CheckKind::Test {
+        return Err("'field', 'child' and 'incoming' are strategies of the engine: use another name".to_string());
     }
     let Some(kind) = StrategyKind::parse(&raw.kind) else {
         return Err(format!(
@@ -415,7 +449,7 @@ fn profile_error(
         .at_line_col(line, column)
 }
 
-/// Profile nodes (`_type`, `_field`, `_coverage`) never carry `_ack`/`_flag`.
+/// Profile nodes (`_type`, `_field`, `_check`) never carry `_ack`/`_flag`.
 fn reject_profile_review_fields(
     path: &str,
     source: &str,
@@ -453,10 +487,12 @@ pub struct RawTypeDef {
     pub file: String,
     pub header_span: Span,
     pub label: Option<String>,
+    /// Published references declared alongside an embedded type.
+    pub sources: Vec<String>,
     pub components: Vec<(String, Span)>,
     pub children: Vec<(String, Span)>,
     pub fields: BTreeMap<String, RawFieldDef>,
-    pub tests: Vec<(String, Span)>,
+    pub checks: BTreeMap<String, RawCheckDef>,
     pub local_types: Vec<String>,
 }
 
@@ -473,24 +509,16 @@ pub struct RawFieldDef {
     pub span: Span,
 }
 
+/// A `_check` whose type names are still as written.
 #[derive(Clone, Debug)]
-pub struct RawCoverageRule {
-    pub name: String,
-    pub file: String,
-    pub header_span: Span,
-    pub kind: CoverageKind,
-    pub source_type: Option<(String, Span)>,
-    pub target_type: Option<(String, Span)>,
-    pub when_field: Option<String>,
-    pub when_value: Option<String>,
-    pub child_type: Option<(String, Span)>,
-    pub field: Option<String>,
-    pub from_types: Vec<(String, Span)>,
-    pub severity: Severity,
-    pub message: Option<String>,
+pub struct RawCheckDef {
+    pub check: CheckDef,
+    pub child: Option<(String, Span)>,
+    pub from: Vec<(String, Span)>,
+    pub span: Span,
 }
 
-/// A file whose root node is `_type` or `_coverage`.
+/// A file whose root nodes are `_type`.
 #[derive(Clone, Debug)]
 pub struct DefinitionFile {
     pub path: String,
@@ -611,16 +639,15 @@ fn name_ref(
     }
 }
 
-/// Parse one definition file into raw type/coverage declarations.
+/// Parse one definition file into raw type declarations.
 pub fn parse_definition_file(
     file: &DefinitionFile,
-) -> Result<(Vec<RawTypeDef>, Vec<RawCoverageRule>), Vec<Diagnostic>> {
+) -> Result<Vec<RawTypeDef>, Vec<Diagnostic>> {
     let path = file.path.as_str();
     let source = file.source.as_str();
     let dialect = file.dialect;
     let mut diagnostics = Vec::new();
     let mut types = Vec::new();
-    let mut coverage = Vec::new();
 
     for root in file.parsed.roots() {
         // Profile nodes never carry the reserved document fields; `_ack`/`_flag` in
@@ -640,25 +667,20 @@ pub fn parse_definition_file(
                     dialect,
                 );
             }
-            PROFILE_KIND_COVERAGE => match parse_coverage_node(path, source, root, dialect) {
-                Ok(rule) => coverage.push(rule),
-                Err(mut errors) => diagnostics.append(&mut errors),
-            },
             other => diagnostics.push(profile_error(
                 path,
                 source,
                 root.header_span,
                 dialect.invalid_code,
                 format!(
-                    "Profile definition file must have root '{}' or '{}' nodes, found '{other}'",
-                    PROFILE_KIND_TYPE, PROFILE_KIND_COVERAGE
+                    "Profile definition file must have root '{PROFILE_KIND_TYPE}' nodes, found '{other}'"
                 ),
             )),
         }
     }
 
     if diagnostics.is_empty() {
-        Ok((types, coverage))
+        Ok(types)
     } else {
         Err(diagnostics)
     }
@@ -707,8 +729,8 @@ fn parse_type_node(
 
     let mut label: Option<String> = None;
     let mut seen_label = false;
+    let mut sources = Vec::new();
     let mut children: Vec<(String, Span)> = Vec::new();
-    let mut tests: Vec<(String, Span)> = Vec::new();
     let owner_label = format!("type '{canonical}'");
 
     for field in &node.fields {
@@ -743,18 +765,31 @@ fn parse_type_node(
                     children.push(reference);
                 }
             }
-            RESERVED_TEST => match &field.value {
-                Value::Bare { value } if is_strategy_name(value) => {
-                    tests.push((value.clone(), field.span));
+            "source" if dialect.is_stdlib => match quoted_string_field_text(field) {
+                Some(url)
+                    if url
+                        .strip_prefix("https://")
+                        .is_some_and(|address| {
+                            !address.is_empty() && !address.chars().any(char::is_whitespace)
+                        }) =>
+                {
+                    sources.push(url.to_string());
                 }
                 _ => diagnostics.push(profile_error(
                     path,
                     source,
                     field.span,
                     dialect.invalid_code,
-                    format!("'_test' in {owner_label} must be the name of a strategy, as in _test: unit"),
+                    format!("Field 'source' in {owner_label} must be a quoted HTTPS URL"),
                 )),
             },
+            RESERVED_TEST => diagnostics.push(profile_error(
+                path,
+                source,
+                field.span,
+                dialect.invalid_code,
+                format!("'_test' is for documents: {owner_label} asks for evidence with '{PROFILE_KIND_CHECK} <name> {{ strategy: ... }}'"),
+            )),
             other => diagnostics.push(profile_error(
                 path,
                 source,
@@ -768,6 +803,7 @@ fn parse_type_node(
     }
 
     let mut fields = BTreeMap::new();
+    let mut checks = BTreeMap::new();
     let mut local_types = Vec::new();
     for child in &node.children {
         match child.kind.as_str() {
@@ -786,6 +822,19 @@ fn parse_type_node(
                     parse_meta_field(path, source, &canonical, child, dialect, diagnostics)
                 {
                     fields.insert(child.id.clone(), def);
+                }
+            }
+            PROFILE_KIND_CHECK => {
+                if checks.contains_key(&child.id) {
+                    diagnostics.push(profile_error(
+                        path,
+                        source,
+                        child.header_span,
+                        dialect.invalid_code,
+                        format!("Type '{canonical}' declares check '{}' more than once", child.id),
+                    ));
+                } else if let Some(check) = parse_check(path, source, &canonical, child, dialect, diagnostics) {
+                    checks.insert(child.id.clone(), check);
                 }
             }
             PROFILE_KIND_TYPE => {
@@ -809,7 +858,7 @@ fn parse_type_node(
                 child.header_span,
                 dialect.invalid_code,
                 format!(
-                    "Type '{canonical}' may only contain '{PROFILE_KIND_FIELD}' and '{PROFILE_KIND_TYPE}' children, found '{other}'"
+                    "Type '{canonical}' may only contain '{PROFILE_KIND_FIELD}', '{PROFILE_KIND_CHECK}' and '{PROFILE_KIND_TYPE}' children, found '{other}'"
                 ),
             )),
         }
@@ -828,10 +877,11 @@ fn parse_type_node(
             file: path.to_string(),
             header_span: node.header_span,
             label,
+            sources,
             components,
             children,
             fields,
-            tests,
+            checks,
             local_types,
         });
     }
@@ -1124,308 +1174,107 @@ fn parse_meta_field(
     })
 }
 
-fn parse_coverage_node(
+fn parse_check(
     path: &str,
     source: &str,
-    root: &Node,
+    owner: &str,
+    node: &Node,
     dialect: Dialect,
-) -> Result<RawCoverageRule, Vec<Diagnostic>> {
-    let mut diagnostics = Vec::new();
-    let name = root.id.clone();
-    if !dialect.is_stdlib && name.starts_with(&format!("{RESERVED_NAMESPACE}::")) {
-        diagnostics.push(profile_error(
-            path,
-            source,
-            root.header_span,
-            "E-RESERVED-NAME",
-            format!(
-                "Coverage rule '{name}' cannot be declared by a project: the '{RESERVED_NAMESPACE}' namespace is reserved for the standard library"
-            ),
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<RawCheckDef> {
+    let start_errors = diagnostics.len();
+    let label = format!("check '{owner}.{}'", node.id);
+    let invalid = |span: Span, message: String| profile_error(path, source, span, dialect.invalid_code, message);
+    if let Some(child) = node.children.first() {
+        diagnostics.push(invalid(child.header_span, format!("The {label} cannot contain child nodes")));
+    }
+
+    let strategy = node
+        .fields
+        .iter()
+        .find(|field| field.key == "strategy")
+        .and_then(|field| match &field.value {
+            Value::Bare { value } if is_strategy_name(value) => Some(value.clone()),
+            _ => None,
+        });
+    let Some(strategy) = strategy else {
+        diagnostics.push(invalid(
+            node.header_span,
+            format!("The {label} needs 'strategy': field, child, incoming or one of {CONFIG_FILE}"),
         ));
-    }
-    for child in &root.children {
-        diagnostics.push(profile_error(
-            path,
-            source,
-            child.header_span,
-            dialect.invalid_code,
-            format!(
-                "Coverage rule '{name}' cannot contain child nodes (found '{}')",
-                child.kind
-            ),
-        ));
-    }
-
-    let mut kind: Option<CoverageKind> = None;
-    let mut seen_kind = false;
-    let mut source_type: Option<(String, Span)> = None;
-    let mut seen_source_type = false;
-    let mut target_type: Option<(String, Span)> = None;
-    let mut seen_target_type = false;
-    let mut when_field: Option<String> = None;
-    let mut seen_when_field = false;
-    let mut when_value: Option<String> = None;
-    let mut seen_when_value = false;
-    let mut child_type: Option<(String, Span)> = None;
-    let mut seen_child_type = false;
-    let mut field: Option<String> = None;
-    let mut seen_field = false;
-    let mut message: Option<String> = None;
-    let mut seen_message = false;
-    let mut severity = Severity::Error;
-    let mut seen_severity = false;
-    let mut from_types: Vec<(String, Span)> = Vec::new();
-    let owner = format!("coverage rule '{name}'");
-
-    for field_node in &root.fields {
-        match field_node.key.as_str() {
-            "kind" => {
-                if seen_kind {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!("Coverage rule '{name}' declares 'kind' more than once"),
-                    ));
-                    continue;
-                }
-                seen_kind = true;
-                match scalar_field_text(field_node) {
-                    Some("requires_child") => kind = Some(CoverageKind::RequiresChild),
-                    Some("requires_ref") => kind = Some(CoverageKind::RequiresRef),
-                    Some("requires_incoming") => kind = Some(CoverageKind::RequiresIncoming),
-                    _ => diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!(
-                            "Coverage rule '{name}' has unknown kind '{}'",
-                            field_node.value.as_display()
-                        ),
-                    )),
-                }
-            }
-            "source_type" | "target_type" | "child_type" => {
-                let (slot, seen) = match field_node.key.as_str() {
-                    "source_type" => (&mut source_type, &mut seen_source_type),
-                    "target_type" => (&mut target_type, &mut seen_target_type),
-                    _ => (&mut child_type, &mut seen_child_type),
-                };
-                if *seen {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!(
-                            "Coverage rule '{name}' declares '{}' more than once",
-                            field_node.key
-                        ),
-                    ));
-                    continue;
-                }
-                *seen = true;
-                if let Some(reference) =
-                    name_ref(path, source, field_node, &owner, dialect, &mut diagnostics)
-                {
-                    *slot = Some(reference);
-                }
-            }
-            "when_field" | "when_value" | "field" => {
-                let (slot, seen) = match field_node.key.as_str() {
-                    "when_field" => (&mut when_field, &mut seen_when_field),
-                    "when_value" => (&mut when_value, &mut seen_when_value),
-                    _ => (&mut field, &mut seen_field),
-                };
-                if *seen {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!(
-                            "Coverage rule '{name}' declares '{}' more than once",
-                            field_node.key
-                        ),
-                    ));
-                    continue;
-                }
-                *seen = true;
-                match scalar_field_text(field_node) {
-                    Some(value) => *slot = Some(value.to_string()),
-                    None => diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!(
-                            "Field '{}' in coverage rule '{name}' must be a scalar or string",
-                            field_node.key
-                        ),
-                    )),
-                }
-            }
-            "message" => {
-                if seen_message {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!("Coverage rule '{name}' declares 'message' more than once"),
-                    ));
-                } else {
-                    seen_message = true;
-                    match quoted_string_field_text(field_node) {
-                        Some(value) => message = Some(value.to_string()),
-                        None => diagnostics.push(profile_error(
-                            path,
-                            source,
-                            field_node.span,
-                            dialect.invalid_code,
-                            format!(
-                                "Field 'message' in coverage rule '{name}' must be a quoted string"
-                            ),
-                        )),
-                    }
-                }
-            }
-            "severity" => {
-                if seen_severity {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        field_node.span,
-                        dialect.invalid_code,
-                        format!("Coverage rule '{name}' declares 'severity' more than once"),
-                    ));
-                } else {
-                    seen_severity = true;
-                    match scalar_field_text(field_node) {
-                        Some("error") => severity = Severity::Error,
-                        Some("warning") => severity = Severity::Warning,
-                        _ => diagnostics.push(profile_error(
-                            path,
-                            source,
-                            field_node.span,
-                            dialect.invalid_code,
-                            format!(
-                                "Field 'severity' in coverage rule '{name}' must be error or warning"
-                            ),
-                        )),
-                    }
-                }
-            }
-            "from_type" => {
-                if let Some(reference) =
-                    name_ref(path, source, field_node, &owner, dialect, &mut diagnostics)
-                {
-                    from_types.push(reference);
-                }
-            }
-            other => diagnostics.push(profile_error(
-                path,
-                source,
-                field_node.span,
-                dialect.invalid_code,
-                format!("Unknown field '{other}' in coverage rule '{name}'"),
-            )),
-        }
-    }
-
-    if !seen_kind {
-        diagnostics.push(profile_error(
-            path,
-            source,
-            root.header_span,
-            dialect.invalid_code,
-            format!("Coverage rule '{name}' is missing required field 'kind'"),
-        ));
-    }
-
-    if let Some(rule_kind) = kind {
-        let non_empty = |value: &Option<(String, Span)>| {
-            value
-                .as_ref()
-                .map(|(name, _)| !name.trim().is_empty())
-                .unwrap_or(false)
-        };
-        match rule_kind {
-            CoverageKind::RequiresChild => {
-                if !non_empty(&source_type) || !non_empty(&child_type) {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        root.header_span,
-                        dialect.invalid_code,
-                        format!(
-                            "Coverage rule '{name}' (requires_child) requires source_type and child_type"
-                        ),
-                    ));
-                }
-            }
-            CoverageKind::RequiresRef => {
-                if !non_empty(&source_type)
-                    || field.as_deref().map(str::trim).unwrap_or("").is_empty()
-                {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        root.header_span,
-                        dialect.invalid_code,
-                        format!(
-                            "Coverage rule '{name}' (requires_ref) requires source_type and field"
-                        ),
-                    ));
-                }
-            }
-            CoverageKind::RequiresIncoming => {
-                if !non_empty(&target_type) {
-                    diagnostics.push(profile_error(
-                        path,
-                        source,
-                        root.header_span,
-                        dialect.invalid_code,
-                        format!("Coverage rule '{name}' (requires_incoming) requires target_type"),
-                    ));
-                }
-            }
-        }
-        if when_value.is_some() && when_field.is_none() {
-            diagnostics.push(profile_error(
-                path,
-                source,
-                root.header_span,
-                dialect.invalid_code,
-                format!("Coverage rule '{name}' declares when_value without when_field"),
-            ));
-        }
-    }
-
-    let Some(rule_kind) = kind else {
-        return Err(diagnostics);
+        return None;
     };
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
+    let kind = CheckKind::of(&strategy);
+    let mut check = CheckDef {
+        kind,
+        strategy,
+        field: None,
+        child: None,
+        from: Vec::new(),
+        optional: false,
+        when_field: None,
+        when_value: Vec::new(),
+        severity: Severity::Error,
+        message: None,
+        origin: owner.to_string(),
+    };
+    let mut child = None;
+    let mut from = Vec::new();
+    let mut seen = BTreeSet::new();
+    for field in &node.fields {
+        let key = field.key.as_str();
+        let belongs = match key {
+            "strategy" | "when_field" | "when_value" | "severity" | "message" => true,
+            "field" => matches!(kind, CheckKind::Field | CheckKind::Incoming),
+            "child" => kind == CheckKind::Child,
+            "from" => kind == CheckKind::Incoming,
+            "optional" => kind == CheckKind::Test,
+            _ => false,
+        };
+        if !belongs {
+            diagnostics.push(invalid(
+                field.span,
+                format!("The {label} has '{key}', which its strategy '{}' does not use", check.strategy),
+            ));
+            continue;
+        }
+        if !matches!(key, "when_value" | "from") && !seen.insert(key) {
+            diagnostics.push(invalid(field.span, format!("The {label} declares '{key}' more than once")));
+            continue;
+        }
+        let text = scalar_field_text(field).filter(|text| !text.trim().is_empty()).map(str::to_string);
+        match key {
+            "strategy" => {}
+            "child" => child = name_ref(path, source, field, &label, dialect, diagnostics),
+            "from" => from.extend(name_ref(path, source, field, &label, dialect, diagnostics)),
+            "optional" => {
+                check.optional =
+                    parse_meta_bool(path, source, field, &label, dialect, diagnostics).unwrap_or(false);
+            }
+            "severity" => match text.as_deref() {
+                Some("error") => check.severity = Severity::Error,
+                Some("warning") => check.severity = Severity::Warning,
+                _ => diagnostics.push(invalid(field.span, format!("The severity of the {label} must be error or warning"))),
+            },
+            _ if text.is_none() => {
+                diagnostics.push(invalid(field.span, format!("'{key}' in the {label} must be a text that is not empty")));
+            }
+            "field" => check.field = text,
+            "when_field" => check.when_field = text,
+            "when_value" => check.when_value.extend(text),
+            _ => check.message = text,
+        }
     }
-
-    Ok(RawCoverageRule {
-        name,
-        file: path.to_string(),
-        header_span: root.header_span,
-        kind: rule_kind,
-        source_type,
-        target_type,
-        when_field,
-        when_value,
-        child_type,
-        field,
-        from_types,
-        severity,
-        message,
-    })
+    let missing = match kind {
+        CheckKind::Field if check.field.is_none() => Some("field"),
+        CheckKind::Child if child.is_none() => Some("child"),
+        _ if !check.when_value.is_empty() && check.when_field.is_none() => Some("when_field"),
+        _ => None,
+    };
+    if let Some(key) = missing.filter(|_| diagnostics.len() == start_errors) {
+        diagnostics.push(invalid(node.header_span, format!("The {label} needs '{key}'")));
+    }
+    (diagnostics.len() == start_errors).then_some(RawCheckDef { check, child, from, span: node.header_span })
 }
 
 /// Names known to the engine before composition.
@@ -1685,7 +1534,7 @@ struct ResolvedType {
     components: Vec<String>,
     children: Vec<String>,
     fields: BTreeMap<String, FieldDef>,
-    tests: Vec<String>,
+    checks: BTreeMap<String, CheckDef>,
     local_types: Vec<String>,
 }
 
@@ -1693,7 +1542,6 @@ struct ResolvedType {
 pub fn assemble_profile(
     config: ProjectConfig,
     raw_types: Vec<RawTypeDef>,
-    raw_coverage: Vec<RawCoverageRule>,
     imports_by_file: &BTreeMap<String, FileImports>,
     sources: &BTreeMap<String, String>,
     registry: &Registry,
@@ -1814,14 +1662,26 @@ pub fn assemble_profile(
             );
         }
 
-        for (strategy, span) in &def.tests {
-            if !config.tests.contains_key(strategy) {
+        let mut checks = BTreeMap::new();
+        for (check_name, raw) in &def.checks {
+            let mut check = raw.check.clone();
+            let mut named = |(raw, span): &(String, Span)| match raw.as_str() {
+                "*" => Some(raw.clone()),
+                _ => resolve(raw, *span, Some(&def.name)),
+            };
+            check.child = raw.child.as_ref().and_then(&mut named);
+            check.from = raw.from.iter().filter_map(&mut named).collect();
+            checks.insert(check_name.clone(), check);
+        }
+        for (check_name, raw) in &def.checks {
+            let strategy = &raw.check.strategy;
+            if raw.check.kind == CheckKind::Test && !config.tests.contains_key(strategy) {
                 errors.push(profile_error(
                     &def.file,
-                    sources.get(&def.file).map_or("", String::as_str),
-                    *span,
+                    &source,
+                    raw.span,
                     "E-PROFILE-INVALID",
-                    format!("Type '{}' uses the strategy '{strategy}', which {CONFIG_FILE} does not declare as [tests.{strategy}]", def.name),
+                    format!("The check '{}.{check_name}' uses the strategy '{strategy}', which {CONFIG_FILE} does not declare as [tests.{strategy}]", def.name),
                 ));
             }
         }
@@ -1843,7 +1703,7 @@ pub fn assemble_profile(
                 components,
                 children,
                 fields,
-                tests: def.tests.iter().map(|(name, _)| name.clone()).collect(),
+                checks,
                 local_types: def.local_types.clone(),
             },
         );
@@ -1866,118 +1726,6 @@ pub fn assemble_profile(
         );
     }
 
-    let mut coverage = Vec::new();
-    let mut seen_rules: BTreeMap<String, String> = BTreeMap::new();
-    for rule in &raw_coverage {
-        let source = sources.get(&rule.file).cloned().unwrap_or_default();
-        let empty = FileImports::default();
-        let imports = imports_by_file.get(&rule.file).unwrap_or(&empty);
-        let user_file = !rule.file.starts_with("stdlib/");
-        if let Some(previous) = seen_rules.get(&rule.name) {
-            diagnostics.push(profile_error(
-                &rule.file,
-                &source,
-                rule.header_span,
-                "E-PROFILE-INVALID",
-                format!(
-                    "Duplicate coverage rule '{}' (already declared in {})",
-                    rule.name, previous
-                ),
-            ));
-            continue;
-        }
-        seen_rules.insert(rule.name.clone(), rule.file.clone());
-
-        let mut errors = Vec::new();
-        let mut resolve = |raw: &str, span: Span| -> Option<String> {
-            match resolve_type_name_in_context(raw, imports, registry, user_file, None) {
-                Ok(name) => Some(name),
-                Err(ResolveError::Unknown) => {
-                    errors.push(profile_error(
-                        &rule.file,
-                        &source,
-                        span,
-                        "E-PROFILE-INVALID",
-                        format!(
-                            "Type '{raw}' referenced by coverage rule '{}' does not exist",
-                            rule.name
-                        ),
-                    ));
-                    None
-                }
-                Err(ResolveError::ImportRequired) => {
-                    errors.push(profile_error(
-                        &rule.file,
-                        &source,
-                        span,
-                        "E-IMPORT-REQUIRED",
-                        format!(
-                            "Type '{raw}' belongs to the standard library and requires a 'use' import in {}",
-                            rule.file
-                        ),
-                    ));
-                    None
-                }
-                Err(ResolveError::LocalOutside { owner }) => {
-                    errors.push(profile_error(
-                        &rule.file,
-                        &source,
-                        span,
-                        "E-LOCAL-TYPE-OUTSIDE",
-                        format!(
-                            "Local type '{raw}' is private to '{owner}' and cannot be referenced from coverage rule '{}'",
-                            rule.name
-                        ),
-                    ));
-                    None
-                }
-            }
-        };
-
-        let source_type = rule
-            .source_type
-            .as_ref()
-            .and_then(|(raw, span)| resolve(raw, *span));
-        let target_type = rule
-            .target_type
-            .as_ref()
-            .and_then(|(raw, span)| resolve(raw, *span));
-        let child_type = rule
-            .child_type
-            .as_ref()
-            .and_then(|(raw, span)| resolve(raw, *span));
-        let from_types: Vec<String> = rule
-            .from_types
-            .iter()
-            .filter_map(|(raw, span)| {
-                if raw == "*" {
-                    return Some(raw.clone());
-                }
-                resolve(raw, *span)
-            })
-            .collect();
-
-        let had_errors = !errors.is_empty();
-        diagnostics.append(&mut errors);
-        if had_errors {
-            continue;
-        }
-
-        coverage.push(CoverageRule {
-            name: rule.name.clone(),
-            kind: rule.kind,
-            source_type,
-            target_type,
-            when_field: rule.when_field.clone(),
-            when_value: rule.when_value.clone(),
-            child_type,
-            field: rule.field.clone(),
-            from_types,
-            severity: rule.severity,
-            message: rule.message.clone(),
-        });
-    }
-
     if !diagnostics.is_empty() {
         return Err(diagnostics);
     }
@@ -1987,7 +1735,6 @@ pub fn assemble_profile(
         ack_limit: config.ack_limit,
         start: config.start,
         types: composed,
-        coverage,
     };
     validate_profile(&profile)?;
     Ok(profile)
@@ -2048,7 +1795,7 @@ fn compose_type(
 
     let mut fields: BTreeMap<String, FieldDef> = BTreeMap::new();
     let mut children: BTreeSet<String> = BTreeSet::new();
-    let mut tests: BTreeSet<String> = def.tests.iter().cloned().collect();
+    let mut checks: BTreeMap<String, CheckDef> = BTreeMap::new();
     let mut failed = false;
 
     for component in &components {
@@ -2077,7 +1824,13 @@ fn compose_type(
             failed = true;
             continue;
         };
-        tests.extend(component_def.tests.iter().cloned());
+        for (check_name, check) in &component_def.checks {
+            let known = checks.entry(check_name.clone()).or_insert_with(|| check.clone());
+            if known.origin != check.origin {
+                diagnostics.push(check_collision(def, &source, check_name, &known.origin, &check.origin));
+                failed = true;
+            }
+        }
         for (field_name, field) in &component_def.fields {
             match fields.get(field_name) {
                 Some(existing) if existing.origin != field.origin => {
@@ -2133,6 +1886,18 @@ fn compose_type(
         }
     }
 
+    for (check_name, check) in &def.checks {
+        if let Some(inherited) = checks.insert(check_name.clone(), check.clone()) {
+            diagnostics.push(check_collision(def, &source, check_name, &inherited.origin, name));
+            failed = true;
+        }
+    }
+    let tests: BTreeSet<String> = checks
+        .values()
+        .filter(|check| check.kind == CheckKind::Test)
+        .map(|check| check.strategy.clone())
+        .collect();
+
     for child in &def.children {
         children.insert(child.clone());
     }
@@ -2154,6 +1919,7 @@ fn compose_type(
             components,
             fields,
             children: children.into_iter().collect(),
+            checks,
             tests: tests.into_iter().collect(),
             local_types: def.local_types.clone(),
             owner: def.owner.clone(),
@@ -2162,16 +1928,56 @@ fn compose_type(
     );
 }
 
-fn type_has_field(profile: &Profile, type_name: &str, field_name: &str) -> bool {
-    profile
-        .types
-        .get(type_name)
-        .map(|type_def| type_def.fields.contains_key(field_name))
-        .unwrap_or(false)
+fn check_collision(def: &ResolvedType, source: &str, check: &str, one: &str, other: &str) -> Diagnostic {
+    profile_error(
+        &def.file,
+        source,
+        def.header_span,
+        "E-TYPE-COMPOSE-COLLISION",
+        format!("Check '{check}' of composed type '{}' is declared by both '{one}' and '{other}'", def.name),
+    )
 }
 
 fn invalid_profile(diagnostics: &mut Vec<Diagnostic>, message: String) {
     diagnostics.push(Diagnostic::error("E-PROFILE-INVALID", message, CONFIG_FILE));
+}
+
+/// Why a check could never work as written: nobody would notice, because it
+/// would always fail or never apply.
+fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(name) = &check.when_field {
+        match def.fields.get(name) {
+            None => out.push(format!("has the when_field '{name}', which its type does not have")),
+            Some(field) if field.field_type == FieldType::Enum => {
+                let unknown = check.when_value.iter().filter(|value| !field.values.contains(value));
+                out.extend(unknown.map(|value| format!("waits for {name} '{value}', which is not one of its values")));
+            }
+            Some(_) => {}
+        }
+    }
+    match (check.kind, &check.field) {
+        (CheckKind::Field, Some(name)) if !def.fields.contains_key(name) => {
+            out.push(format!("asks for the field '{name}', which its type does not have"));
+        }
+        (CheckKind::Incoming, Some(name)) => {
+            let is_ref = |kind: &TypeDef| kind.fields.get(name).is_some_and(|field| field.field_type == FieldType::Ref);
+            let any = check.from.is_empty() || check.from.iter().any(|kind| kind == "*");
+            if any && !profile.types.values().any(is_ref) {
+                out.push(format!("counts references in '{name}', which is not a reference of any type"));
+            }
+            for kind in check.from.iter().filter(|kind| profile.types.get(*kind).is_some_and(|kind| !is_ref(kind))) {
+                out.push(format!("counts references in '{name}', which is not a reference of '{kind}'"));
+            }
+        }
+        _ => {}
+    }
+    if let Some(child) = &check.child {
+        if !def.children.iter().any(|allowed| allowed == child || allowed == "*") {
+            out.push(format!("asks for a child '{child}', which its type does not accept"));
+        }
+    }
+    out
 }
 
 /// Validate cross-references and internal coherence of the assembled profile.
@@ -2241,181 +2047,11 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
         }
     }
 
-    for rule in &profile.coverage {
-        let kind = match rule.kind {
-            CoverageKind::RequiresChild => "requires_child",
-            CoverageKind::RequiresRef => "requires_ref",
-            CoverageKind::RequiresIncoming => "requires_incoming",
-        };
-
-        if let Some(source_type) = rule.source_type.as_deref().filter(|s| !s.trim().is_empty()) {
-            if !types.contains_key(source_type) {
-                invalid_profile(
-                    &mut diagnostics,
-                    format!(
-                        "The {kind} rule '{}' declares source_type '{source_type}' that does not exist in types",
-                        rule.name
-                    ),
-                );
-            }
-        }
-        if let Some(target_type) = rule.target_type.as_deref().filter(|s| !s.trim().is_empty()) {
-            if !types.contains_key(target_type) {
-                invalid_profile(
-                    &mut diagnostics,
-                    format!(
-                        "The {kind} rule '{}' declares target_type '{target_type}' that does not exist in types",
-                        rule.name
-                    ),
-                );
-            }
-        }
-        if let Some(child_type) = rule.child_type.as_deref().filter(|s| !s.trim().is_empty()) {
-            if !types.contains_key(child_type) {
-                invalid_profile(
-                    &mut diagnostics,
-                    format!(
-                        "The {kind} rule '{}' declares child_type '{child_type}' that does not exist in types",
-                        rule.name
-                    ),
-                );
-            }
-        }
-        for from_type in &rule.from_types {
-            if from_type != "*" && !types.contains_key(from_type) {
-                invalid_profile(
-                    &mut diagnostics,
-                    format!(
-                        "The {kind} rule '{}' declares from_type '{from_type}' that does not exist in types",
-                        rule.name
-                    ),
-                );
-            }
-        }
-
-        match rule.kind {
-            CoverageKind::RequiresChild => {
-                if let (Some(source_type), Some(field)) = (
-                    rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
-                    rule.field.as_deref().filter(|s| !s.trim().is_empty()),
-                ) {
-                    if types.contains_key(source_type)
-                        && !type_has_field(profile, source_type, field)
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_child rule '{}' uses field '{field}' that does not exist in type '{source_type}'",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
-                if let (Some(source_type), Some(when_field)) = (
-                    rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
-                    rule.when_field.as_deref().filter(|s| !s.trim().is_empty()),
-                ) {
-                    if types.contains_key(source_type)
-                        && !type_has_field(profile, source_type, when_field)
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_child rule '{}' uses when_field '{when_field}' that does not exist in type '{source_type}'",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
-            }
-            CoverageKind::RequiresRef => {
-                if let (Some(source_type), Some(field)) = (
-                    rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
-                    rule.field.as_deref().filter(|s| !s.trim().is_empty()),
-                ) {
-                    // `_test` is not a field, but the type says whether it has it.
-                    let known = match types.get(source_type) {
-                        Some(def) if field == RESERVED_TEST => !def.tests.is_empty(),
-                        Some(def) => def.fields.contains_key(field),
-                        None => true,
-                    };
-                    if !known
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_ref rule '{}' uses field '{field}' that does not exist in type '{source_type}'",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
-                if let (Some(source_type), Some(when_field)) = (
-                    rule.source_type.as_deref().filter(|s| !s.trim().is_empty()),
-                    rule.when_field.as_deref().filter(|s| !s.trim().is_empty()),
-                ) {
-                    if types.contains_key(source_type)
-                        && !type_has_field(profile, source_type, when_field)
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_ref rule '{}' uses when_field '{when_field}' that does not exist in type '{source_type}'",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
-            }
-            CoverageKind::RequiresIncoming => {
-                if let (Some(target_type), Some(when_field)) = (
-                    rule.target_type.as_deref().filter(|s| !s.trim().is_empty()),
-                    rule.when_field.as_deref().filter(|s| !s.trim().is_empty()),
-                ) {
-                    if types.contains_key(target_type)
-                        && !type_has_field(profile, target_type, when_field)
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_incoming rule '{}' uses when_field '{when_field}' that does not exist in type '{target_type}'",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
-                if let Some(field) = rule.field.as_deref().filter(|s| !s.trim().is_empty()) {
-                    let concrete_sources: Vec<&str> = rule
-                        .from_types
-                        .iter()
-                        .map(String::as_str)
-                        .filter(|kind| *kind != "*" && types.contains_key(*kind))
-                        .collect();
-                    if !concrete_sources.is_empty() {
-                        for source_type in concrete_sources {
-                            if !type_has_field(profile, source_type, field) {
-                                invalid_profile(
-                                    &mut diagnostics,
-                                    format!(
-                                        "The requires_incoming rule '{}' uses field '{field}' that does not exist in source type '{source_type}'",
-                                        rule.name
-                                    ),
-                                );
-                            }
-                        }
-                    } else if !types
-                        .values()
-                        .any(|type_def| type_def.fields.contains_key(field))
-                    {
-                        invalid_profile(
-                            &mut diagnostics,
-                            format!(
-                                "The requires_incoming rule '{}' uses field '{field}' that does not exist in types",
-                                rule.name
-                            ),
-                        );
-                    }
-                }
+    for (type_name, def) in types {
+        // What a type inherits was already looked at where it is declared.
+        for (check_name, check) in def.checks.iter().filter(|(_, check)| check.origin == *type_name) {
+            for reason in check_problems(profile, def, check) {
+                invalid_profile(&mut diagnostics, format!("The check '{type_name}.{check_name}' {reason}"));
             }
         }
     }
@@ -2427,103 +2063,23 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
     }
 }
 
-/// Embedded standard-library type files: one `.dall` file per type.
+/// Embedded standard-library declarations grouped by domain.
 const STDLIB_TYPE_FILES: &[(&str, &str)] = &[
-    ("stdlib/ac.dall", include_str!("stdlib/ac.dall")),
-    ("stdlib/activity.dall", include_str!("stdlib/activity.dall")),
-    ("stdlib/actor.dall", include_str!("stdlib/actor.dall")),
-    ("stdlib/adr.dall", include_str!("stdlib/adr.dall")),
+    ("stdlib/contracts.dall", include_str!("stdlib/contracts.dall")),
+    ("stdlib/modeling.dall", include_str!("stdlib/modeling.dall")),
+    ("stdlib/processes.dall", include_str!("stdlib/processes.dall")),
     (
-        "stdlib/association.dall",
-        include_str!("stdlib/association.dall"),
-    ),
-    ("stdlib/boundary.dall", include_str!("stdlib/boundary.dall")),
-    ("stdlib/class.dall", include_str!("stdlib/class.dall")),
-    (
-        "stdlib/component.dall",
-        include_str!("stdlib/component.dall"),
-    ),
-    ("stdlib/contract.dall", include_str!("stdlib/contract.dall")),
-    ("stdlib/decision.dall", include_str!("stdlib/decision.dall")),
-    (
-        "stdlib/dependency.dall",
-        include_str!("stdlib/dependency.dall"),
-    ),
-    ("stdlib/diagram.dall", include_str!("stdlib/diagram.dall")),
-    ("stdlib/entity.dall", include_str!("stdlib/entity.dall")),
-    (
-        "stdlib/event_contract.dall",
-        include_str!("stdlib/event_contract.dall"),
-    ),
-    ("stdlib/evidence.dall", include_str!("stdlib/evidence.dall")),
-    ("stdlib/flow.dall", include_str!("stdlib/flow.dall")),
-    ("stdlib/fr.dall", include_str!("stdlib/fr.dall")),
-    (
-        "stdlib/generalization.dall",
-        include_str!("stdlib/generalization.dall"),
-    ),
-    ("stdlib/include.dall", include_str!("stdlib/include.dall")),
-    (
-        "stdlib/interface.dall",
-        include_str!("stdlib/interface.dall"),
-    ),
-    ("stdlib/kpi.dall", include_str!("stdlib/kpi.dall")),
-    ("stdlib/legal.dall", include_str!("stdlib/legal.dall")),
-    ("stdlib/lifeline.dall", include_str!("stdlib/lifeline.dall")),
-    ("stdlib/message.dall", include_str!("stdlib/message.dall")),
-    ("stdlib/nfr.dall", include_str!("stdlib/nfr.dall")),
-    (
-        "stdlib/obligation.dall",
-        include_str!("stdlib/obligation.dall"),
-    ),
-    ("stdlib/process.dall", include_str!("stdlib/process.dall")),
-    (
-        "stdlib/realization.dall",
-        include_str!("stdlib/realization.dall"),
-    ),
-    ("stdlib/risk.dall", include_str!("stdlib/risk.dall")),
-    ("stdlib/rule.dall", include_str!("stdlib/rule.dall")),
-    ("stdlib/runbook.dall", include_str!("stdlib/runbook.dall")),
-    ("stdlib/scenario.dall", include_str!("stdlib/scenario.dall")),
-    ("stdlib/source.dall", include_str!("stdlib/source.dall")),
-    ("stdlib/state.dall", include_str!("stdlib/state.dall")),
-    ("stdlib/term.dall", include_str!("stdlib/term.dall")),
-    ("stdlib/testcase.dall", include_str!("stdlib/testcase.dall")),
-    (
-        "stdlib/transition.dall",
-        include_str!("stdlib/transition.dall"),
-    ),
-    ("stdlib/usecase.dall", include_str!("stdlib/usecase.dall")),
-];
-
-/// Embedded standard-library coverage files: one `.dall` file per rule.
-const STDLIB_COVERAGE_FILES: &[(&str, &str)] = &[
-    (
-        "stdlib/coverage/fr-approved-has-ac.dall",
-        include_str!("stdlib/coverage/fr-approved-has-ac.dall"),
-    ),
-    (
-        "stdlib/coverage/obligation-active-covered.dall",
-        include_str!("stdlib/coverage/obligation-active-covered.dall"),
+        "stdlib/requirements.dall",
+        include_str!("stdlib/requirements.dall"),
     ),
 ];
 
 /// Parse the embedded standard library into raw declarations.
-pub fn load_stdlib_definitions() -> Result<(Vec<RawTypeDef>, Vec<RawCoverageRule>), Vec<Diagnostic>>
-{
+pub fn load_stdlib_definitions() -> Result<Vec<RawTypeDef>, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
     let mut types = Vec::new();
-    let mut coverage = Vec::new();
 
-    for (path, source) in STDLIB_TYPE_FILES
-        .iter()
-        .map(|(path, source)| (*path, *source))
-        .chain(
-            STDLIB_COVERAGE_FILES
-                .iter()
-                .map(|(path, source)| (*path, *source)),
-        )
-    {
+    for (path, source) in STDLIB_TYPE_FILES.iter().copied() {
         let parsed = match parse_file_str(path, source) {
             Ok(parsed) => parsed,
             Err(mut errors) => {
@@ -2543,16 +2099,13 @@ pub fn load_stdlib_definitions() -> Result<(Vec<RawTypeDef>, Vec<RawCoverageRule
             dialect: STDLIB_DIALECT,
         };
         match parse_definition_file(&file) {
-            Ok((mut file_types, mut file_coverage)) => {
-                types.append(&mut file_types);
-                coverage.append(&mut file_coverage);
-            }
+            Ok(mut file_types) => types.append(&mut file_types),
             Err(mut errors) => diagnostics.append(&mut errors),
         }
     }
 
     if diagnostics.is_empty() {
-        Ok((types, coverage))
+        Ok(types)
     } else {
         Err(diagnostics)
     }
@@ -2561,15 +2114,7 @@ pub fn load_stdlib_definitions() -> Result<(Vec<RawTypeDef>, Vec<RawCoverageRule
 /// Parse every embedded standard-library file as a [`DefinitionFile`].
 pub fn stdlib_definition_files() -> Vec<DefinitionFile> {
     let mut files = Vec::new();
-    for (path, source) in STDLIB_TYPE_FILES
-        .iter()
-        .map(|(path, source)| (*path, *source))
-        .chain(
-            STDLIB_COVERAGE_FILES
-                .iter()
-                .map(|(path, source)| (*path, *source)),
-        )
-    {
+    for (path, source) in STDLIB_TYPE_FILES.iter().copied() {
         if let Ok(parsed) = parse_file_str(path, source) {
             files.push(DefinitionFile {
                 path: path.to_string(),
@@ -2617,7 +2162,7 @@ pub fn build_profile_from_sources(
         });
     }
 
-    let (mut raw_types, mut raw_coverage) = if include_stdlib {
+    let mut raw_types = if include_stdlib {
         for file in stdlib_definition_files() {
             sources.insert(file.path.clone(), file.source.clone());
         }
@@ -2625,19 +2170,16 @@ pub fn build_profile_from_sources(
             Ok(value) => value,
             Err(mut errors) => {
                 diagnostics.append(&mut errors);
-                (Vec::new(), Vec::new())
+                Vec::new()
             }
         }
     } else {
-        (Vec::new(), Vec::new())
+        Vec::new()
     };
 
     for file in &definition_files {
         match parse_definition_file(file) {
-            Ok((mut types, mut coverage)) => {
-                raw_types.append(&mut types);
-                raw_coverage.append(&mut coverage);
-            }
+            Ok(mut types) => raw_types.append(&mut types),
             Err(mut errors) => diagnostics.append(&mut errors),
         }
     }
@@ -2666,7 +2208,6 @@ pub fn build_profile_from_sources(
     assemble_profile(
         config,
         raw_types,
-        raw_coverage,
         &imports_by_file,
         &sources,
         &registry,

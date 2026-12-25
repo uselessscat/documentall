@@ -40,7 +40,7 @@ fn export_starts_with_manifest_and_profile_and_counts_agree() {
     let records = records(&export(&project_dir("library")));
     assert_eq!(records[0]["record"], "manifest");
     assert_eq!(records[0]["format"], "documentall.export");
-    assert_eq!(records[0]["export_version"], 2);
+    assert_eq!(records[0]["export_version"], 3);
     assert_eq!(records[1]["record"], "profile");
     let count = |kind: &str| records.iter().filter(|r| r["record"] == kind).count();
     let counts = &records[0]["counts"];
@@ -244,6 +244,5 @@ fn unused_standard_definitions_are_never_shown() {
     for shown in [profile, &schema["data"]] {
         let types: Vec<&String> = shown["types"].as_object().unwrap().keys().collect();
         assert_eq!(types, ["note"]);
-        assert_eq!(shown["coverage"], serde_json::json!([]));
     }
 }

@@ -11,7 +11,7 @@ Complete file/ops examples live in `examples.md`. Use `dall check --json` to val
 - [Imports and names](#imports-and-names)
 - [Document nodes](#document-nodes)
 - [Profile definitions](#profile-definitions)
-- [Coverage rules](#coverage-rules)
+- [Checks](#checks)
 - [Identity, hashes, and acknowledgements](#identity-hashes-and-acknowledgements)
 - [Review flag](#review-flag)
 - [Canonical format](#canonical-format)
@@ -30,7 +30,7 @@ value     := string | bare | reference | raw-prose
 
 - UTF-8 without BOM; LF or CRLF input is accepted and the model normalizes to LF.
 - No comments exist anywhere; `#` is literal only inside strings or raw prose.
-- Zero or more file-local `use` imports precede the first root. A file may contain several top-level roots. A file may declare several profile definitions or several document roots, but never mix profile definitions (`_type`, `_coverage`) with document nodes.
+- Zero or more file-local `use` imports precede the first root. A file may contain several top-level roots. A file may declare several profile definitions or several document roots, but never mix profile definitions (`_type`) with document nodes.
 - Parsing is strict: the first syntax error stops loading with a location and no partial model. Limits such as nesting depth and file size are enforced by the tool and reported in diagnostics.
 - Indentation is not semantic; braces delimit blocks. Inline bodies are accepted, but the canonical form is one item per line.
 
@@ -62,7 +62,7 @@ value     := string | bare | reference | raw-prose
 - `use <namespace>` binds every direct member of that namespace by its short name.
 - `use <user::type>` is accepted; user types may also be written by canonical name without an import.
 - Imports are file-local and never change the canonical kind stored in the model, hashes, or `schema --json` output.
-- Every mention of a built-in `_std::...` type in a project file (root kind, child kind, field `target:`, coverage types) requires a covering `use` in that file. `apply create` generates needed imports automatically when creating nodes.
+- Every mention of a built-in `_std::...` type in a project file (root kind, child kind, field `target:`, types named by a check) requires a covering `use` in that file. `apply create` generates needed imports automatically when creating nodes.
 - Duplicate short names, alias conflicts, and unknown import paths are validation errors.
 
 ## Document nodes
@@ -76,12 +76,12 @@ value     := string | bare | reference | raw-prose
 
 ## Profile definitions
 
-Profile definitions are roots of kind `_type` or `_coverage` in any `.dall` file. They use the same syntax, cannot carry reserved document fields except `_test: <strategy>` in `_type`, and reject `@` references. A file cannot mix profile definitions with document nodes.
+Profile definitions are roots of kind `_type` in any `.dall` file. They use the same syntax, cannot carry reserved document fields, and reject `@` references. A file cannot mix profile definitions with document nodes.
 
 ### Type declarations
 
 - Header: `_type <canonical-name> [ + <component>... ] { ... }`. Components are canonical type names written without `@`.
-- Composition creates a new complete type: fields are the union of components plus own fields, allowed children are unioned and deduplicated, and coverage rules are never inherited. Field-name collisions and composition cycles are errors; components serialize in lexicographic canonical order.
+- Composition creates a new complete type: fields are the union of components plus own fields, allowed children are unioned and deduplicated, and checks are inherited. Field-name collisions and composition cycles are errors; components serialize in lexicographic canonical order.
 - Meta fields directly in `_type`: `label` (string) and repeatable `child: <type>` (bare canonical type name, shallow and non-transitive). A type with no `child:` and no local types accepts no children.
 - A `_type X` nested inside `_type Y` defines local type `Y::X`. It is automatically an allowed child of `Y`, is written in documents with its full canonical name, and cannot be used outside `Y`.
 - Types are global and declared once; duplicate declarations and unknown node types are errors. The reserved standard namespace cannot be declared by a project.
@@ -121,27 +121,29 @@ timeout = 60               # seconds; default 60
 | `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. |
 | `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder or `*` | Executed lines reach `min`. |
 
-All of them accept `root`. A type opts in with `_test: <name>`, repeatable and inherited by composition; its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.
+All of them accept `root`. A type opts in with a `_check` whose `strategy` is that name ([Checks](#checks)); the names `field`, `child` and `incoming` are taken by the engine. Its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.
 
 For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript are found. Scripts add their groups, `path::outer > inner > title`, and a repeated name gets `#2`. Comments and layout are not changes. With `unlinked = "error"`, a test that no document links makes `dall check` fail without `--strict`; it never blocks reading, `apply` or `ack`. Results of `command`, `junit` and `lcov` never change a hash.
 
-### Coverage rules
+### Checks
 
-`_coverage <canonical-name> { ... }` declares a rule that requires children, references, or incoming references under conditions. Attributes:
+`_check <name> { ... }` inside a `_type` asks something of each of its documents. Attributes of every check:
 
-- `kind`: required; `requires_child`, `requires_ref`, or `requires_incoming`.
-- `source_type`: node type the rule applies to (for child/ref rules).
-- `target_type`: node type for incoming-reference rules.
-- `when_field` / `when_value`: optional condition narrowing the rule to nodes whose field matches the value.
-- `child_type`: required child type for `requires_child`.
-- `field`: field that must have a value for `requires_ref`; it can be a reference, a field of another kind or `_test`.
-- `from_type`: repeatable source types allowed for `requires_incoming`.
-- `severity`: `error` or `warning`.
-- `message`: diagnostic text.
+- `strategy`: required; who answers. It decides the other attributes.
+- `when_field` / `when_value`: optional; limit it to documents that have the field, or one of the values. `when_value` is repeatable.
+- `severity`: `error` (default) or `warning`.
+- `message`: why it is asked.
 
-To ask for evidence only at a stage of the life cycle, combine `requires_ref`, `field: _test`, `when_field: status` and `when_value: implemented`: drafts and approved work without tests do not fail.
+| `strategy` | Attributes | Met when |
+|---|---|---|
+| `field` | `field` (required) | The field is not empty; a reference must exist. |
+| `child` | `child` (required; type or `*`) | It has a child of that type. |
+| `incoming` | `from` (repeatable types), `field` | Another document refers to it, from those types and in that field. |
+| a name of `[tests.<name>]` | `optional` | It has a `_test` of that strategy. With `optional: true` it may have one, and nothing is asked. |
 
-The exact accepted rule kinds and attributes for the installed version are validated by `dall check --json` and reflected by `schema --json`; treat diagnostics as authoritative.
+A type needs a check of a strategy for its documents to use it in `_test`. A composed type has the checks of its components; two different ones with the same name are `E-TYPE-COMPOSE-COLLISION`. An unmet check is `E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING` or `E-CHECK-TEST` (`W-CHECK-*` for warnings): it does not block reading, but an error does block `apply`, so meet it in the same batch or keep the previous stage.
+
+Use `required: true` in a field for what no document can lack at any stage, and a check for what is needed from some stage on. The attributes that the installed version accepts are validated by `dall check --json` and shown by `schema --json`; treat diagnostics as authoritative.
 
 ## Identity, hashes, and acknowledgements
 
@@ -169,4 +171,4 @@ The exact accepted rule kinds and attributes for the installed version are valid
 
 ## Validation
 
-`dall check --json` runs profile, syntax, schema, identity/hash, reference/role, coverage, acknowledgement, and mention validation. Diagnostics report code, severity, file, location, optional node/field, and message. Structural errors block reads and writes; coverage findings may be reported while reads succeed. Fix the reported cause and re-run validation.
+`dall check --json` runs profile, syntax, schema, identity/hash, reference/role, checks, acknowledgement, and mention validation. Diagnostics report code, severity, file, location, optional node/field, and message. Structural errors block reads and writes; unmet checks are reported while reads succeed. Fix the reported cause and re-run validation.

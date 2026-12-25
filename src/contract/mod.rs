@@ -51,8 +51,8 @@ pub fn print_diagnostics(diagnostics: &[Diagnostic]) {
 }
 
 /// Deterministic JSON schema description of the profile (canonical types,
-/// composition components, field origins, children, local types and coverage
-/// rules).
+/// composition components, field origins, children, local types and
+/// checks).
 pub fn profile_schema_json(profile: &Profile) -> Value {
     json!({
         "project": profile.project,
@@ -61,10 +61,9 @@ pub fn profile_schema_json(profile: &Profile) -> Value {
         "ack_limit_default": DEFAULT_ACK_LIMIT,
         "start": profile.start,
         "reserved_fields": ["_nid", "_hash", "_ack", "_flag", "_test"],
-        "reserved_kinds": ["_type", "_field", "_coverage"],
+        "reserved_kinds": ["_type", "_field", "_check"],
         "reserved_namespaces": ["_std"],
         "types": &profile.types,
-        "coverage": &profile.coverage,
     })
 }
 

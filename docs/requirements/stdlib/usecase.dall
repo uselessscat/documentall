@@ -1,0 +1,32 @@
+selfdoc::requirements::requirement std-usecase {
+  _nid: n_24deed1f13415f1aae77382f00d230a0
+  _hash: h1_fc55c9aa75abcfd3555caace9a0f69fc
+  _ack: h2_7e8200ea7fac158463bc96e1a389fa6e
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::usecase` template from `src/domain/stdlib/modeling.dall`.
+
+`actors` and a one-line `statement` cover a role and a summary. Cockburn's full template includes scope, primary actor, trigger, preconditions, success scenario, and extensions. [OMG UML 2.5.1, chapter 18](https://www.omg.org/spec/UML/2.5.1), [Cockburn's use-case template](https://courses.cs.duke.edu/compsci308/spring23/readings/cockburn_use_cases.pdf)
+```
+  status: approved
+  title: "Standard template for use case"
+  verification: test
+
+  selfdoc::requirements::ac std-usecase-structure {
+    _nid: n_c3576ab7d72f0cb5c12109e006bbeb47
+    _hash: h1_d4dc4a61badd370b74aa3f57c05c2d64
+    _test: "tests/std/templates.rs::usecase"
+    description: ````
+The effective `_std::docs::usecase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/usecase.dall`.
+
+```toml
+[fields]
+actors = { many = true, targets = ["_std::docs::actor"], type = "ref" }
+statement = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

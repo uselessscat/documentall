@@ -1,16 +1,16 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
-  _hash: h1_476137870c6c65fef4d47f59eab79455
-  _ack: h2_6b3e24c68909323626f0d3315473b2ca
+  _hash: h1_e451d405511b875dffc5a095a6269bd2
+  _ack: h2_fdd1bacefa1a5849279623645b9cd848
   category: functional
   derives_from: @derived-viewer
   description: ```
-dall export --jsonl produces the versioned read model documentall.export/v2 as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares export_version, profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, and gap. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap reflects trace --gaps. Additive changes remain within the version; any breaking change requires a major version that consumers reject with a clear message. --out writes to a file and --json returns the records in the envelope.
+dall export --jsonl produces the versioned read model documentall.export/v3 as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares export_version, profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, and gap. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap reflects trace --gaps. Additive changes remain within the version; any breaking change requires a major version that consumers reject with a clear message. --out writes to a file and --json returns the records in the envelope.
 ```
   priority: must
   relates: @query-read as depends_on
   status: approved
-  title: "Versioned JSONL export documentall.export/v2"
+  title: "Versioned JSONL export documentall.export/v3"
   verification: test
 
   selfdoc::requirements::ac export-jsonl-1 {

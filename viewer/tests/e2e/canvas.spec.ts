@@ -27,6 +27,15 @@ test("text can be selected and copied", async ({ page, context, library }) => {
   expect((await pasted()).length).toBeGreaterThan(20);
   await fr.getByRole("button", { name: "Copy card as Markdown" }).click();
   expect(await pasted()).toMatch(/^# FR-07 Require a library card\n\n\*\*/);
+
+  const identity = fr.locator(".identity");
+  await identity.locator("summary").click();
+  await identity.getByRole("button", { name: "Copy nid" }).click();
+  expect(await pasted()).toMatch(/^n_/);
+  await identity.getByRole("button", { name: "Copy hash" }).click();
+  expect(await pasted()).toMatch(/^h1_/);
+  await identity.getByRole("button", { name: "Copy source" }).click();
+  expect(await pasted()).toMatch(/^requirements\/FR-07\.dall bytes \d+–\d+$/);
 });
 
 test("a prose field is read over all the space of the cards", async ({ page, context, library }) => {

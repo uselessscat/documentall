@@ -1,0 +1,33 @@
+selfdoc::requirements::requirement std-class {
+  _nid: n_5df0d048779f4a1c31fd29b9dd7dae73
+  _hash: h1_62fa780c44c8b03d542e773b2645e81b
+  _ack: h2_588ae857799445348f72d02f51f44b18
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::class` template from `src/domain/stdlib/modeling.dall`.
+
+Title and attribute strings can describe a class. Attribute types, multiplicity, operations, and applied stereotypes have no equivalent structured representation. [OMG UML 2.5.1, chapters 9, 11 and 12](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for uml class"
+  verification: test
+
+  selfdoc::requirements::ac std-class-structure {
+    _nid: n_e464095a05fe17da21b740821d9302ed
+    _hash: h1_62881aa22849345c0b665a75f2d0f8d1
+    _test: "tests/std/templates.rs::class"
+    description: ````
+The effective `_std::docs::class` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/class.dall`.
+
+```toml
+[fields]
+attributes = { many = true, type = "string" }
+statement = { type = "string" }
+stereotype = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

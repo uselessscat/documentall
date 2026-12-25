@@ -1,0 +1,102 @@
+selfdoc::requirements::requirement val-checks {
+  _nid: n_6cc9c4278daf3addb1f610532a90952c
+  _hash: h1_e7056c20b06defd8b8c50d1c50e43467
+  _ack: h2_74c3bbb4c1cbb6aa2e70122576bc91ba
+  category: functional
+  derives_from: @verifiable-gates
+  derives_from: @typed-documentation
+  derives_from: @type-checks
+  description: ```
+A `_type` says what its documents must have with `_check <name> { ... }`. A check is a question to every document of the type, and its `strategy` says who answers:
+
+- `field`: the document itself, with a field that is not empty.
+- `child`: its children, with one of a type.
+- `incoming`: other documents, with a reference to it.
+- The name of a strategy of `documentall.toml`: evidence. Only here the document has to say what to look at, in `_test` (@val-tests).
+
+`when_field` and `when_value` limit a check to a stage, so a document can be written, approved and built before it meets everything. `required: true` in a field is another thing: without that field the document is malformed at any stage and cannot be read, while a document that does not meet a check can be read and is only unfinished.
+
+The strategies of the engine are fixed and there are no expressions (@scope-nogo): what they cannot say is asked to a program with `command`.
+```
+  priority: must
+  relates: @val-refs as depends_on
+  relates: @lang-profile as depends_on
+  status: approved
+  title: "Checks of each type"
+  verification: test
+
+  selfdoc::requirements::ac val-checks-1 {
+    _nid: n_7e9cb175167b2f4fde957aa4db040d54
+    _hash: h1_9fcbecf4edf3f4110abadc8af4cb8560
+    _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
+    _test: "tests/project/invalid.rs::unmet_checks_are_reported_and_a_reference_to_oneself_does_not_count"
+    _test: "tests/project/validation.rs::a_type_asks_its_documents_for_children_fields_and_references"
+    description: ```
+A document that does not meet a check of its type is reported with E-CHECK-FIELD, E-CHECK-CHILD, E-CHECK-INCOMING or E-CHECK-TEST, according to its strategy. A reference of a document to itself does not count as `incoming`; `from` limits the types that do, and `field` the field that they use.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-2 {
+    _nid: n_da3e298971b48695a050119c5a3e888a
+    _hash: h1_c163f3e3ffc558f313dbe65f6c372348
+    _test: "tests/project/validation.rs::a_type_asks_its_documents_for_children_fields_and_references"
+    _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
+    description: ```
+`when_field` limits a check to the documents that have that field, and `when_value`, repeatable, to those with one of these values. `severity: warning` reports it with W-CHECK-* instead of E-CHECK-*, and `message` says why it is asked.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-3 {
+    _nid: n_de446e19cb1851abc63c6dec8e370e45
+    _hash: h1_fdb431271adfe6e2ee2a3053495b1d91
+    _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
+    description: ```
+`trace --gaps` lists the checks that are not met and the diagnostics of the profile; with `--strict`, warnings also make the command fail.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-4 {
+    _nid: n_2c8d5c3688e6d21401748e3d63ba896a
+    _hash: h1_2e70b7fdcdfdb0ca513c7d721c900c3b
+    _test: "tests/project/validation.rs::profile_invalid_coherence_is_rejected"
+    _test: "tests/cli/test_links.rs::a_type_asks_for_evidence_with_a_check_and_engine_names_are_taken"
+    description: ```
+A check that could never work is rejected with E-PROFILE-INVALID: an unknown strategy, type or field, an attribute of another strategy, a `when_value` that its enum does not have, or `when_value` without `when_field`. A strategy of `documentall.toml` cannot be called `field`, `child` or `incoming`.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-5 {
+    _nid: n_64f15b8287e9676546e37b94016d2d83
+    _hash: h1_6dbf7a6e657aba9501b90fd33b90ebf1
+    _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
+    description: ```
+A check on evidence asks for a `_test` of its strategy only from the documents that `when_field` and `when_value` select, so drafts and work in progress do not fail. With `optional: true` it only allows `_test`.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-6 {
+    _nid: n_4fc8cbec15d2987834e5d89f36f4edf9
+    _hash: h1_81987a7cc0014e5f631896f9ab1600e9
+    _test: "tests/language/types.rs::a_composed_type_keeps_the_checks_of_its_components"
+    description: ```
+A composed type has the checks of its components, as it has their fields. Two different checks with the same name fail with E-TYPE-COMPOSE-COLLISION, and the same one that arrives by two ways counts once.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-checks-7 {
+    _nid: n_4834421e55973fc0f51d1302aceeace7
+    _hash: h1_89191065ab179a00e3a85f22f1a1d2d2
+    _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
+    _test: "tests/cli/commands.rs::read_commands_ignore_unmet_checks_but_block_broken_graph"
+    description: ```
+The diagnostic of a check names it and the type that declares it. It never prevents reading the document: `get` and `context` show it with the rest.
+```
+    status: implemented
+  }
+}

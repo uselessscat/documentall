@@ -15,7 +15,7 @@ fn project() -> TempDir {
     );
     dir.write(
         "docs/types.dall",
-        "_type req {\n  _test: code\n  child: ac\n}\n\n_type ac {\n  _test: code\n}\n",
+        "_type req {\n  child: ac\n\n  _check code {\n    strategy: code\n    optional: true\n  }\n}\n\n_type ac {\n  _check code {\n    strategy: code\n    optional: true\n  }\n}\n",
     );
     dir.write("code/math.rs", CODE);
     dir
@@ -175,7 +175,7 @@ fn strategies_need_a_valid_configuration_and_form() {
 fn evidence(strategy: &str, target: &str) -> TempDir {
     let dir = TempDir::empty();
     dir.write("docs/documentall.toml", &format!("name = \"p\"\n\n[tests.x]\n{strategy}\n"));
-    dir.write("docs/types.dall", "_type req {\n  _test: x\n}\n");
+    dir.write("docs/types.dall", "_type req {\n  _check x {\n    strategy: x\n    optional: true\n  }\n}\n");
     document(&dir, &format!("req R {{\n  _test: \"{target}\"\n}}\n"));
     acknowledge(&dir, "R");
     dir
@@ -269,7 +269,7 @@ fn a_type_with_several_strategies_needs_their_names() {
         "docs/documentall.toml",
         "name = \"p\"\n\n[tests.code]\nkind = \"code\"\nroot = \"..\"\npaths = [\"code\"]\n\n[tests.run]\nkind = \"url\"\n",
     );
-    dir.write("docs/types.dall", "_type base {\n  _test: run\n}\n\n_type req + base {\n  _test: code\n}\n");
+    dir.write("docs/types.dall", "_type base {\n  _check run {\n    strategy: run\n    optional: true\n  }\n}\n\n_type req + base {\n  _check code {\n    strategy: code\n    optional: true\n  }\n}\n");
     document(&dir, "req R {\n  _test: \"code/math.rs::adds\"\n}\n");
     assert!(codes(&dir).contains(&"E-TEST-INVALID".to_string()));
     document(&dir, "req R {\n}\n");
@@ -293,19 +293,50 @@ fn a_type_with_several_strategies_needs_their_names() {
 }
 
 #[test]
-fn a_coverage_rule_asks_for_evidence_only_at_a_stage() {
+fn a_check_asks_for_evidence_of_its_strategy_only_at_a_stage() {
     let dir = project();
-    dir.write(
-        "docs/types.dall",
-        "_type req {\n  _test: code\n\n  _field status {\n    kind: enum\n    values: approved\n    values: implemented\n  }\n}\n\n_coverage done_has_test {\n  field: _test\n  kind: requires_ref\n  message: \"No evidence\"\n  severity: error\n  source_type: req\n  when_field: status\n  when_value: implemented\n}\n",
-    );
+    let config = std::fs::read_to_string(dir.path().join("docs/documentall.toml")).unwrap();
+    dir.write("docs/documentall.toml", &format!("{config}\n[tests.run]\nkind = \"url\"\n"));
+    let types = |severity: &str| {
+        dir.write(
+            "docs/types.dall",
+            &format!("_type req {{\n  _field status {{\n    kind: enum\n    values: approved\n    values: implemented\n    values: verified\n  }}\n\n  _check run {{\n    strategy: run\n    optional: true\n  }}\n\n  _check done {{\n    strategy: code\n    when_field: status\n    when_value: implemented\n    when_value: verified\n    severity: {severity}\n  }}\n}}\n"),
+        );
+    };
     let status = |status: &str, link: &str| {
         document(&dir, &format!("req R {{\n{link}  status: {status}\n}}\n"));
-        codes(&dir).contains(&"E-COVERAGE-REQUIRES_REF".to_string())
+        codes(&dir).contains(&"E-CHECK-TEST".to_string())
     };
+    types("error");
     assert!(!status("approved", ""));
     assert!(status("implemented", ""));
-    assert!(!status("implemented", "  _test: \"code/math.rs::adds\"\n"));
+    assert!(status("verified", ""));
+    assert!(!status("implemented", "  _test: \"code:code/math.rs::adds\"\n"));
+    // Evidence of another kind does not answer it.
+    assert!(status("implemented", "  _test: \"run:https://ci.example/run/7\"\n"));
+
+    // An unfinished document can be read, and the finding says who asks.
+    let root = dir.path().join("docs");
+    let found = parse_json(&dall(&root, &["get", "R", "--json"]));
+    assert_eq!(found["ok"], true, "{found}");
+    let gaps = parse_json(&dall(&root, &["trace", "--gaps", "--json"]));
+    let message = gaps["data"]["gaps"][0]["message"].as_str().unwrap();
+    assert_eq!(message, "'R' with status=implemented|verified needs a '_test' of code (check done of req)");
+    types("warning");
+    assert!(!status("implemented", ""));
+    assert!(codes(&dir).contains(&"W-CHECK-TEST".to_string()));
+}
+
+#[test]
+fn a_type_asks_for_evidence_with_a_check_and_engine_names_are_taken() {
+    let dir = project();
+    dir.write("docs/types.dall", "_type req {\n  _test: code\n}\n");
+    assert!(codes(&dir).contains(&"E-PROFILE-INVALID".to_string()));
+    for name in ["field", "child", "incoming"] {
+        dir.write("docs/types.dall", "_type req {\n}\n");
+        dir.write("docs/documentall.toml", &format!("name = \"p\"\n\n[tests.{name}]\nkind = \"url\"\n"));
+        assert!(codes(&dir).contains(&"E-PROFILE-INVALID".to_string()), "{name}");
+    }
 }
 
 /// The documentation of this repository is held to what the tool offers: a

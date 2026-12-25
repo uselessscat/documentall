@@ -12,6 +12,10 @@ include = ["/README.md", "/src/**", "/tests/**", "/viewer/dist/**"]
 name = "dall"
 path = "src/main.rs"
 
+[[test]]
+name = "std_templates"
+path = "tests/std/templates.rs"
+
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 getrandom = "0.4.4"

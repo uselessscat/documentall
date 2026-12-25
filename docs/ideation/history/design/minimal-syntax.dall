@@ -1,0 +1,11 @@
+selfdoc::ideation::history minimal-syntax {
+  _nid: n_fae8ba0b33420ed1f549996713f11e6d
+  _hash: h1_cf21a63231449fa6f10db20e1d0e5f66
+  context: ```
+Shows how the current v2 syntax was reached and which constructs were discarded or resolved in the debate. The parser recovery and comment ideas were left out of the v2 implementation.
+```
+  practice: ```
+Historical record of the minimal-syntax candidate: small grammar, three value classes in five forms, collections by repetition, raw prose with backtick fences, and spans over the original. Includes the implemented v0 state and the closed decisions on UTF-8, escapes, absence of comments, strict parser, and limits.
+```
+  title: "Minimal syntax: candidate 04 and v2 decisions"
+}

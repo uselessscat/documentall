@@ -1,7 +1,7 @@
 selfdoc::user::web::element folder-card {
   _nid: n_fd19f4e32179ba34de6c86dc33e149b8
   _hash: h1_da624626aca0d100257dae9bf7f3272e
-  _ack: h2_339e6547b741542ef6f9d641bc05152a
+  _ack: h2_ad1f23af189adca43c6a890e81c2db7d
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > expands folders and files one by one, like everything else"
   _test: "viewer/tests/unit/presentation/structure.test.ts::card of a structure > says what a folder holds"
   description: ```

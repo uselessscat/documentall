@@ -1,0 +1,13 @@
+selfdoc::ideation::idea deep-checks {
+  _nid: n_dfbbd658e66f2e7fe5d33330c33ef943
+  _hash: h1_28f1a214f25fbe26d3405e26f241ed72
+  _ack: h2_1793a68a000a069a5bb068eec42f870a
+  description: ```
+Checks on the state of what a document points to or contains: a criterion is not implemented while its requirement is a draft, or a requirement is done only when all its criteria are. They would extend @type-checks with a condition on the other document.
+```
+  rationale: ```
+@openfasttrace calls it deep coverage and @sphinx-needs has conditions on links. No project has needed it yet, and one document that changes its state could fail many others.
+```
+  status: proposed
+  title: "Checks that look further"
+}

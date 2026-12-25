@@ -6,7 +6,7 @@ export const REASONS = [
   "flagged",
   "outdated ack",
   "never acknowledged",
-  "coverage gap",
+  "unmet check",
   "diagnostic",
 ] as const;
 export type Reason = (typeof REASONS)[number];
@@ -30,14 +30,14 @@ export function attention(bundle: Bundle): Attention {
   const restated = ({ code }: Diagnostic) =>
     code === "W-ACK-MISSING" ||
     code === "W-REF-STALE" ||
-    code.includes("COVERAGE");
+    code.includes("-CHECK-");
   const reasons = (node: ModelNode): Reason[] => {
     const own = bundle.diagnosticsByNode.get(node.id) ?? [];
     const checks: Record<Reason, boolean> = {
       flagged: node.flag !== null,
       "outdated ack": node.ack_status === "stale",
       "never acknowledged": node.ack_status === "missing",
-      "coverage gap": gaps.has(node.id),
+      "unmet check": gaps.has(node.id),
       diagnostic: own.some((item) => !restated(item)),
     };
     return REASONS.filter((reason) => checks[reason]);

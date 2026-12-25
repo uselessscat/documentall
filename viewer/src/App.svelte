@@ -1,14 +1,15 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
   import { app } from "./lib/app.svelte";
-  import { NAVIGATION } from "./lib/navigation/menu";
+  import { NAVIGATION, VIEW_ICONS } from "./lib/navigation/menu";
   import { nodeHref, viewHref } from "./lib/navigation/router";
+  import { failingChecks } from "./lib/presentation/checks";
   import ChangeDialog from "./components/ChangeDialog.svelte";
   import DiagnosticList from "./components/DiagnosticList.svelte";
   import HoverCard from "./components/HoverCard.svelte";
   import NodePanel from "./components/NodePanel.svelte";
   import Palette from "./components/Palette.svelte";
-  import CoverageView from "./views/CoverageView.svelte";
+  import ChecksView from "./views/ChecksView.svelte";
   import ExploreView from "./views/ExploreView.svelte";
   import MatrixView from "./views/MatrixView.svelte";
   import TableView from "./views/TableView.svelte";
@@ -17,6 +18,7 @@
   const model = $derived(app.model);
   const route = $derived(app.navigator.route);
   const { live, editor } = app;
+  const failing = $derived(model ? failingChecks(model) : 0);
   const lost = $derived(editor.forms.filter((form) => form.lost));
   const sync = $derived(
     live.failure === null ? "live" : live.failure.status === 0 ? "disconnected" : "problems on disk",
@@ -68,9 +70,11 @@
   <nav class="subnav" aria-label="Views">
     {#each NAVIGATION as { view, label } (view)}
       {const active = $derived(route.name === "node" ? view === "explore" : route.view === view)}
+      {const Icon = $derived(VIEW_ICONS[view])}
       <a href={viewHref(view)} aria-current={active ? "page" : undefined}>
+        <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
         {label}
-        {#if view === "coverage" && model.gaps.length > 0}<span class="chip bad">{model.gaps.length}</span>{/if}
+        {#if view === "checks" && failing > 0}<span class="chip bad">{failing}</span>{/if}
       </a>
     {/each}
   </nav>
@@ -119,7 +123,7 @@
       {:else if route.view === "matrix"}
         <MatrixView {model} />
       {:else}
-        <CoverageView {model} />
+        <ChecksView {model} />
       {/if}
     </main>
   {#if app.paletteOpen}<Palette {model} />{/if}

@@ -1,0 +1,14 @@
+selfdoc::user::syntax standard-library {
+  _nid: n_3cb366f58d5bf760e337ae9136c739f2
+  _hash: h1_2c6e245b1d812bb8164fc357b742baac
+  _ack: h2_395ab5730edfef2eeb828af80f33dd51
+  description: ```
+Each embedded `_std::docs` template declares its published references with `source` on the embedded `_type`. It has a functional requirement with an acceptance criterion that records the expected schema. The linked Rust test reads the criterion and compares both the expected schema and the cited URLs with the built-in definition. Omitted structural sections and flags use the schema defaults.
+
+- Requirements and verification (`src/domain/stdlib/requirements.dall`) — @std-ac, @std-fr, @std-nfr, @std-adr, @std-scenario, @std-testcase, @std-evidence.
+- Processes and operations (`src/domain/stdlib/processes.dall`) — @std-process, @std-activity, @std-decision, @std-flow, @std-boundary, @std-rule, @std-kpi, @std-risk, @std-runbook.
+- Contracts and sources (`src/domain/stdlib/contracts.dall`) — @std-contract, @std-event_contract, @std-legal, @std-obligation, @std-source, @std-term.
+- Model elements and relationships (`src/domain/stdlib/modeling.dall`) — @std-diagram, @std-actor, @std-usecase, @std-include, @std-class, @std-interface, @std-component, @std-association, @std-dependency, @std-generalization, @std-realization, @std-lifeline, @std-message, @std-state, @std-transition, @std-entity.
+```
+  title: "Standard library templates"
+}

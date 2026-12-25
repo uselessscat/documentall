@@ -3,7 +3,6 @@
 import type { Bundle } from "../model/bundle";
 import { edgeLabel } from "../model/graph";
 import { FILE, FOLDER, layerOf } from "../model/ids";
-import type { CoverageRule, Profile } from "../model/types";
 import type { Element, World } from "../model/world";
 
 /** What it holds, except the instances of a type: those are its boxes. */
@@ -32,13 +31,6 @@ export function typeLinks(world: World, id: string): Map<string, Set<string>> {
     groups.set(label, (groups.get(label) ?? new Set()).add(source === id ? target : source));
   });
   return new Map([...groups].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-/** Coverage rules that mention a type. */
-export function rulesAbout(profile: Profile, kind: string): CoverageRule[] {
-  return profile.coverage.filter((rule) =>
-    [rule.source_type, rule.target_type, rule.child_type, ...rule.from_types].includes(kind),
-  );
 }
 
 /** How many nodes of each type are in a file or below a folder, the most common first. */

@@ -38,7 +38,9 @@
     };
     const dx = shift(x + rect.x * zoom, rect.width * zoom, area.width);
     const dy = shift(y + rect.y * zoom, rect.height * zoom, area.height);
-    if (dx !== 0 || dy !== 0) void flow.setViewport({ x: x + dx, y: y + dy, zoom }, options(duration));
+    // Already in sight: stay, also when an earlier movement was about to take it away.
+    const still = dx === 0 && dy === 0;
+    void flow.setViewport({ x: x + dx, y: y + dy, zoom }, options(still ? 0 : duration));
   }
 
   /** Put `rect` first in the column on screen. */

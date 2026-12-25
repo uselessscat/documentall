@@ -1,0 +1,334 @@
+_type _std::docs::process {
+  label: "Process"
+  source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+  child: _std::docs::activity
+  child: _std::docs::decision
+  child: _std::docs::rule
+  child: _std::docs::kpi
+  child: _std::docs::boundary
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: prose
+  }
+
+  _field scope {
+    kind: scalar
+  }
+
+  _field description {
+    kind: prose
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _field bpmn {
+    kind: asset
+  }
+}
+
+_type _std::docs::activity {
+  label: "Activity"
+  source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _field actor {
+    kind: ref
+    many: true
+    target: _std::docs::actor
+    target: _std::docs::component
+    target: _std::docs::process
+  }
+
+  _field follows {
+    kind: ref
+    many: true
+    target: _std::docs::activity
+  }
+
+  _field next {
+    kind: ref
+    target: _std::docs::activity
+  }
+}
+
+_type _std::docs::decision {
+  label: "Process decision"
+  source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+  source: "https://www.omg.org/spec/DMN/1.5"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field condition {
+    kind: string
+  }
+
+  _field outgoing {
+    kind: ref
+    many: true
+    target: _std::docs::activity
+    target: _std::docs::decision
+    target: _std::docs::boundary
+  }
+}
+
+_type _std::docs::flow {
+  label: "Activity flow"
+  source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+
+  _field from {
+    kind: ref
+    required: true
+    target: _std::docs::activity
+    target: _std::docs::decision
+    target: _std::docs::boundary
+  }
+
+  _field to {
+    kind: ref
+    required: true
+    target: _std::docs::activity
+    target: _std::docs::decision
+    target: _std::docs::boundary
+  }
+
+  _field condition {
+    kind: string
+  }
+
+  _field statement {
+    kind: string
+  }
+}
+
+_type _std::docs::boundary {
+  label: "Boundary / handoff"
+  source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field next {
+    kind: ref
+    target: _std::docs::process
+  }
+
+  _field owner {
+    kind: string
+  }
+}
+
+_type _std::docs::rule {
+  label: "Business rule"
+  source: "https://www.omg.org/spec/SBVR/1.5"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field applies_to {
+    kind: ref
+    many: true
+    target: _std::docs::activity
+  }
+}
+
+_type _std::docs::kpi {
+  label: "Indicator"
+  source: "https://www.iso.org/standard/54497.html"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field statement {
+    kind: string
+  }
+
+  _field metric {
+    kind: string
+  }
+
+  _field unit {
+    kind: string
+  }
+
+  _field target {
+    kind: number
+  }
+
+  _field window {
+    kind: string
+  }
+
+  _field aggregation {
+    kind: scalar
+  }
+
+  _field comparison {
+    kind: enum
+    values: lt
+    values: lte
+    values: gt
+    values: gte
+    values: eq
+  }
+
+  _field threshold {
+    kind: number
+  }
+
+  _field window_days {
+    kind: number
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _field source {
+    kind: ref
+    target: _std::docs::activity
+    target: _std::docs::process
+    target: _std::docs::kpi
+    target: _std::docs::rule
+  }
+}
+
+_type _std::docs::risk {
+  label: "Risk"
+  source: "https://csrc.nist.gov/pubs/ir/8286/a/r1/final"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: open
+    values: mitigated
+    values: accepted
+    values: closed
+  }
+
+  _field severity {
+    kind: enum
+    values: low
+    values: medium
+    values: high
+    values: critical
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field mitigation {
+    kind: prose
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    target: _std::docs::fr
+    target: _std::docs::nfr
+    target: _std::docs::adr
+    target: _std::docs::contract
+    target: _std::docs::process
+    target: _std::docs::obligation
+  }
+}
+
+_type _std::docs::runbook {
+  label: "Runbook"
+  source: "https://docs.aws.amazon.com/wellarchitected/latest/framework/ops05-bp01.html"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    values: draft
+    values: active
+    values: deprecated
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field owner {
+    kind: string
+  }
+
+  _field relates {
+    kind: ref
+    many: true
+    target: _std::docs::process
+    target: _std::docs::activity
+    target: _std::docs::rule
+    target: _std::docs::contract
+    target: _std::docs::source
+  }
+}

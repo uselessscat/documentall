@@ -1,0 +1,38 @@
+selfdoc::user::web::screen checks {
+  _nid: n_1c1372c9d94763c3160ca3f80af86977
+  _hash: h1_50da933014a97532ac9bb55a9bfeef14
+  _ack: h2_79cbb047fd15e187cf6892d2c97abe45
+  access: ```
+Available for reading in all modes; node links open their card in Explore.
+```
+  accessibility: ```
+Marks combine color, an icon and a text for screen readers; each document and diagnostic is presented as linkable text. The navigation counter has a text label and headings order the page hierarchically.
+```
+  actions: @open
+  actions: @reload
+  actions: @switch-view
+  actions: @search
+  actions: @copy
+  elements: @provenance-bar
+  elements: @checks-list
+  elements: @search-palette
+  elements: @hover-card
+  elements: @attention-badge
+  layout: ```
+Title Checks; one line for each type with its checks as green or red marks, the types with a red one first, and below each red check why it fails and the documents. Below, if present, Findings outside any node and Files not in canonical format with the suggestion `dall fmt --write`.
+```
+  primary_action: @open
+  purpose: ```
+Shows at a glance which checks of each type pass and which fail (@val-checks), and leads to the documents that make them fail, in addition to diagnostics that do not belong to any node and files that are not in canonical format. The navigation shows how many checks fail.
+```
+  responsive: ```
+On a narrow screen the marks go below their type, and long texts wrap without hiding links.
+```
+  route: "#/view/checks"
+  states: @needs-attention
+  states: @empty-model
+  states: @invalid-model
+  states: @loading-model
+  states: @edit-unavailable
+  title: "Checks: what is asked, what is missing, and findings"
+}

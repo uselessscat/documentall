@@ -261,7 +261,7 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
     assert!(gaps.iter().any(|g| {
         g["node"] == "OBL-1"
             && g["severity"] == "error"
-            && g["code"].as_str().unwrap().contains("COVERAGE")
+            && g["code"].as_str().unwrap().starts_with("E-CHECK-")
     }));
 
     write_doc(
@@ -282,7 +282,7 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
 }
 
 #[test]
-fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
+fn schema_json_is_pure_json_with_types_roles_checks_and_reserved() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
     let output = run(root, &["schema", "--json"]);
@@ -305,7 +305,7 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
     );
     assert_eq!(
         data["reserved_kinds"],
-        json!(["_type", "_field", "_coverage"])
+        json!(["_type", "_field", "_check"])
     );
     assert!(data["types"].get("_std::docs::fr").is_some());
     assert!(data["types"].get("_std::docs::source").is_some());
@@ -329,7 +329,7 @@ fn schema_json_is_pure_json_with_types_roles_coverage_and_reserved() {
         data["types"]["_std::docs::fr"]["fields"]["relates"]["origin"],
         "_std::docs::fr"
     );
-    assert!(!data["coverage"].as_array().unwrap().is_empty());
+    assert_eq!(data["types"]["_std::docs::fr"]["checks"]["approved_has_ac"]["strategy"], "child");
 }
 
 #[test]
@@ -406,7 +406,7 @@ fn refs_filters_mentions_and_trims_trailing_punctuation() {
 }
 
 #[test]
-fn read_commands_ignore_coverage_errors_but_block_broken_graph() {
+fn read_commands_ignore_unmet_checks_but_block_broken_graph() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
     write_doc(
@@ -414,14 +414,14 @@ fn read_commands_ignore_coverage_errors_but_block_broken_graph() {
         "obligations/OBL-1.dall",
         "use _std::docs::obligation\n\n_std::docs::obligation OBL-1 {\n  title: \"Obligation\"\n  status: active\n  statement: ```\nFulfill.\n```\n}\n",
     );
-    let with_coverage = run(root, &["get", "FR-07", "--json"]);
-    assert_eq!(exit_code(&with_coverage), 0);
-    let coverage_json = parse_json(&with_coverage);
-    assert!(coverage_json["diagnostics"]
+    let unfinished = run(root, &["get", "FR-07", "--json"]);
+    assert_eq!(exit_code(&unfinished), 0);
+    let unfinished_json = parse_json(&unfinished);
+    assert!(unfinished_json["diagnostics"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|d| d["code"].as_str().unwrap().contains("COVERAGE")));
+        .any(|d| d["code"].as_str().unwrap().starts_with("E-CHECK-")));
 
     rewrite_doc(root, "decisions/ADR-CARD-2.dall", |t| {
         t.replace("@FR-07", "@NO-EXISTE")

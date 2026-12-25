@@ -11,7 +11,7 @@ use documentall::identity::{
 };
 use documentall::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use documentall::profile::{
-    build_profile_from_sources, load_profile, profile_schema_json, CoverageKind, FieldType,
+    build_profile_from_sources, load_profile, profile_schema_json, CheckKind, FieldType,
     Profile, ProjectConfig, STD_SOURCE_TYPE,
 };
 use documentall::syntax::MAX_FILE_BYTES;
@@ -88,38 +88,15 @@ fn build_profile_result(
     project: &str,
     with_std: bool,
     types: &[(&str, &str)],
-    coverage: &[(&str, &str)],
 ) -> Result<Profile, Vec<Diagnostic>> {
-    let mut files: Vec<(String, String)> = Vec::new();
-    for (name, source) in types {
-        files.push((format!("types/{name}.dall"), (*source).to_string()));
-    }
-    for (name, source) in coverage {
-        files.push((format!("coverage/{name}.dall"), (*source).to_string()));
-    }
-    let refs: Vec<(&str, &str)> = files
-        .iter()
-        .map(|(path, source)| (path.as_str(), source.as_str()))
-        .collect();
+    let files: Vec<(String, &str)> =
+        types.iter().map(|(name, source)| (format!("types/{name}.dall"), *source)).collect();
+    let refs: Vec<(&str, &str)> = files.iter().map(|(path, source)| (path.as_str(), *source)).collect();
     build_profile_from_sources(config(project), &refs, with_std)
 }
 
-fn build_profile(
-    project: &str,
-    with_std: bool,
-    types: &[(&str, &str)],
-    coverage: &[(&str, &str)],
-) -> Profile {
-    build_profile_result(project, with_std, types, coverage).expect("valid profile")
-}
-
-fn profile_from(
-    project: &str,
-    with_std: bool,
-    types: &[(&str, &str)],
-    coverage: &[(&str, &str)],
-) -> Result<Profile, Vec<Diagnostic>> {
-    build_profile_result(project, with_std, types, coverage)
+fn build_profile(project: &str, with_std: bool, types: &[(&str, &str)]) -> Profile {
+    build_profile_result(project, with_std, types).expect("valid profile")
 }
 
 fn stamp_tree(node: &mut Node, counter: &mut usize) {
@@ -175,7 +152,7 @@ fn has_code(diagnostics: &[Diagnostic], code: &str) -> bool {
 }
 
 /// Write a v2 project: `documentall.toml` plus definition files at any path.
-fn write_profile(root: &Path, project: &str, types: &[(&str, &str)], coverage: &[(&str, &str)]) {
+fn write_profile(root: &Path, project: &str, types: &[(&str, &str)]) {
     fs::write(
         root.join("documentall.toml"),
         format!("name = \"{project}\"\n"),
@@ -183,11 +160,6 @@ fn write_profile(root: &Path, project: &str, types: &[(&str, &str)], coverage: &
     .unwrap();
     for (name, source) in types {
         let path = root.join(format!("types/{name}.dall"));
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, source).unwrap();
-    }
-    for (name, source) in coverage {
-        let path = root.join(format!("coverage/{name}.dall"));
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, source).unwrap();
     }
@@ -226,6 +198,15 @@ const CUSTOM_FR: &str = r#"_type fr {
     target: obligation
     many: true
   }
+
+  _check approved_has_ac {
+    strategy: child
+    child: ac
+    when_field: status
+    when_value: approved
+    severity: warning
+    message: "FR approved without AC"
+  }
 }
 "#;
 
@@ -236,41 +217,19 @@ const CUSTOM_PROFILE_TYPES: &[(&str, &str)] = &[
         "adr",
         "_type adr {\n  _field relates {\n    kind: ref\n    target: obligation\n    many: true\n  }\n}\n",
     ),
-    ("obligation", "_type obligation {\n}\n"),
+    ("obligation", "_type obligation {\n  _check covered {\n    strategy: incoming\n    from: fr\n    from: adr\n    field: relates\n  }\n}\n"),
     ("process", "_type process {\n}\n"),
 ];
 
-const CUSTOM_PROFILE_COVERAGE: &[(&str, &str)] = &[
-    (
-        "fr-approved-has-ac",
-        r#"_coverage fr_approved_has_ac {
-  kind: requires_child
-  source_type: fr
-  when_field: status
-  when_value: approved
-  child_type: ac
-  severity: warning
-  message: "FR approved without AC"
-}
-"#,
-    ),
-    (
-        "obligation-requires-incoming",
-        r#"_coverage obligation_requires_incoming {
-  kind: requires_incoming
-  target_type: obligation
-  from_type: fr
-  from_type: adr
-  field: relates
-}
-"#,
-    ),
-];
-
 #[test]
-fn accepts_several_types_and_coverage_in_one_definition_file() {
+fn accepts_several_types_with_checks_in_one_definition_file() {
     let source = r#"_type fr {
   child: ac
+
+  _check has_ac {
+    strategy: child
+    child: ac
+  }
 
   _field title {
     kind: string
@@ -282,18 +241,12 @@ _type ac {
     kind: prose
   }
 }
-
-_coverage fr_needs_ac {
-  kind: requires_child
-  source_type: fr
-  child_type: ac
-}
 "#;
-    let profile = build_profile_result("multi", false, &[("types/all", source)], &[])
+    let profile = build_profile_result("multi", false, &[("types/all", source)])
         .expect("multi-definition profile must load");
     assert!(profile.types.contains_key("fr"));
     assert!(profile.types.contains_key("ac"));
-    assert_eq!(profile.coverage.len(), 1);
+    assert_eq!(profile.types["fr"].checks["has_ac"].child.as_deref(), Some("ac"));
 }
 
 #[test]
@@ -302,7 +255,6 @@ fn parses_custom_dall_profile_without_stdlib() {
         "my-project",
         false,
         CUSTOM_PROFILE_TYPES,
-        CUSTOM_PROFILE_COVERAGE,
     );
     assert_eq!(profile.project, "my-project");
     assert!(profile.types.contains_key("fr"));
@@ -326,17 +278,13 @@ fn parses_custom_dall_profile_without_stdlib() {
     assert!(fr.fields["derives_from"].many);
     assert!(!fr.fields["derives_from"].required);
 
-    assert_eq!(profile.coverage.len(), 2);
-    assert_eq!(profile.coverage[0].name, "fr_approved_has_ac");
-    assert_eq!(profile.coverage[0].kind, CoverageKind::RequiresChild);
-    assert_eq!(profile.coverage[0].severity, Severity::Warning);
-    assert_eq!(
-        profile.coverage[0].message.as_deref(),
-        Some("FR approved without AC")
-    );
-    assert_eq!(profile.coverage[1].kind, CoverageKind::RequiresIncoming);
-    assert_eq!(profile.coverage[1].severity, Severity::Error);
-    assert_eq!(profile.coverage[1].from_types, vec!["fr", "adr"]);
+    let has_ac = &fr.checks["approved_has_ac"];
+    assert_eq!((has_ac.kind, has_ac.severity), (CheckKind::Child, Severity::Warning));
+    assert_eq!(has_ac.message.as_deref(), Some("FR approved without AC"));
+    assert_eq!((has_ac.origin.as_str(), has_ac.scope().as_deref()), ("fr", Some("status=approved")));
+    let covered = &profile.types["obligation"].checks["covered"];
+    assert_eq!((covered.kind, covered.severity), (CheckKind::Incoming, Severity::Error));
+    assert_eq!(covered.from, vec!["fr", "adr"]);
 }
 
 #[test]
@@ -349,7 +297,6 @@ fn profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collid
             "fr",
             "_type fr {\n  label: \"Custom FR\"\n\n  _field only_this {\n    kind: string\n  }\n}\n",
         )],
-        &[],
     );
     let profile = load_profile(dir.path()).unwrap();
     // The standard library is always present in its own `_std` namespace and
@@ -361,33 +308,8 @@ fn profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collid
     assert!(profile.types.contains_key("_std::docs::ac"));
     assert!(profile.types.contains_key("_std::docs::source"));
     assert!(profile.types.contains_key("_std::docs::class"));
-    assert!(profile
-        .coverage
-        .iter()
-        .any(|rule| rule.kind == CoverageKind::RequiresChild
-            && rule.source_type.as_deref() == Some("_std::docs::fr")));
-    assert!(profile.coverage.iter().any(|rule| {
-        rule.kind == CoverageKind::RequiresIncoming
-            && rule.target_type.as_deref() == Some("_std::docs::obligation")
-    }));
-
-    // User coverage files are included too.
-    let dir2 = TempDir::empty();
-    write_profile(
-        dir2.path(),
-        "with-local-rule",
-        &[(
-            "doc",
-            "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
-        )],
-        &[(
-            "doc-rule",
-            "_coverage doc_rule {\n  kind: requires_ref\n  source_type: doc\n  field: title\n}\n",
-        )],
-    );
-    let local = load_profile(dir2.path()).unwrap();
-    assert_eq!(local.coverage.len(), 3, "2 std rules + 1 user rule");
-    assert!(local.coverage.iter().any(|rule| rule.name == "doc_rule"));
+    assert_eq!(profile.types["_std::docs::fr"].checks["approved_has_ac"].kind, CheckKind::Child);
+    assert_eq!(profile.types["_std::docs::obligation"].checks["active_is_covered"].kind, CheckKind::Incoming);
 }
 
 #[test]
@@ -400,7 +322,6 @@ fn definitions_are_classified_by_root_kind_and_revision_includes_config_and_defi
             "fr",
             "use _std::docs::ac\n\n_type fr {\n  child: _std::docs::ac\n\n  _field title {\n    kind: string\n    required: true\n  }\n\n  _field status {\n    kind: enum\n    values: draft\n    values: approved\n    required: true\n  }\n\n  _field statement {\n    kind: prose\n    required: true\n  }\n}\n",
         )],
-        &[],
     );
     fs::create_dir_all(dir.path().join("requirements")).unwrap();
     let source = "fr FR-1 {\n  title: \"Hello\"\n  status: draft\n  statement: \"Body.\"\n}\n";
@@ -488,7 +409,6 @@ fn missing_or_broken_profile_is_diagnosed() {
             "doc",
             "_type doc {\n  _field _nid {\n    kind: string\n  }\n}\n",
         )],
-        &[],
     );
     let errors = load_profile(dir.path()).unwrap_err();
     assert!(
@@ -515,7 +435,6 @@ fn missing_or_broken_profile_is_diagnosed() {
         dir.path(),
         "bad",
         &[("_std::docs::fr", "_type _std::docs::fr {\n}\n")],
-        &[],
     );
     let errors = load_profile(dir.path()).unwrap_err();
     assert!(
@@ -530,7 +449,6 @@ fn schema_json_describes_profile_and_reserved_names() {
         "my-project",
         false,
         CUSTOM_PROFILE_TYPES,
-        CUSTOM_PROFILE_COVERAGE,
     );
     let schema = profile_schema_json(&profile);
     assert_eq!(schema["project"], "my-project");
@@ -541,7 +459,7 @@ fn schema_json_describes_profile_and_reserved_names() {
     );
     assert_eq!(
         schema["reserved_kinds"],
-        serde_json::json!(["_type", "_field", "_coverage"])
+        serde_json::json!(["_type", "_field", "_check"])
     );
     assert_eq!(schema["reserved_namespaces"], serde_json::json!(["_std"]));
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["type"], "enum");
@@ -560,11 +478,15 @@ fn schema_json_describes_profile_and_reserved_names() {
         true
     );
     assert_eq!(schema["types"]["fr"]["children"][0], "ac");
-    assert_eq!(schema["coverage"][0]["kind"], "requires_child");
-    assert_eq!(schema["coverage"][0]["severity"], "warning");
-    assert_eq!(schema["coverage"][0]["name"], "fr_approved_has_ac");
+    assert_eq!(
+        schema["types"]["fr"]["checks"]["approved_has_ac"],
+        serde_json::json!({
+            "kind": "child", "strategy": "child", "child": "ac", "when_field": "status",
+            "when_value": ["approved"], "severity": "warning", "message": "FR approved without AC", "origin": "fr",
+        })
+    );
 
-    let std_profile = build_profile("std", true, &[], &[]);
+    let std_profile = build_profile("std", true, &[]);
     let std_schema = profile_schema_json(&std_profile);
     assert_eq!(
         std_schema["types"]["_std::docs::source"]["fields"]["url"]["type"],
@@ -630,7 +552,6 @@ fn basic_profile() -> Profile {
                 "_type item {\n  _field title {\n    kind: string\n  }\n}\n",
             ),
         ],
-        &[],
     )
 }
 
@@ -706,7 +627,6 @@ fn validates_ids_types_children_and_fields() {
             "item",
             "_type item {\n  _field title {\n    kind: string\n  }\n}\n",
         )],
-        &[],
     );
     let item_with_child = node(
         "item",
@@ -857,7 +777,6 @@ fn validates_refs_targets_and_roles() {
                 "_type special {\n  _field title {\n    kind: string\n  }\n}\n",
             ),
         ],
-        &[],
     );
 
     let target = node("item", "B", vec![field("title", string("B"))], vec![]);
@@ -916,7 +835,6 @@ fn detects_supersedes_cycles() {
             "adr",
             "_type adr {\n  _field title {\n    kind: string\n  }\n\n  _field supersedes {\n    kind: ref\n    target: adr\n    many: true\n  }\n}\n",
         )],
-        &[],
     );
     let a = node_in_file(
         "a.dall",
@@ -954,7 +872,6 @@ fn custom_acyclic_field_detects_cycles() {
             "item",
             "_type item {\n  _field depends {\n    kind: ref\n    target: item\n    acyclic: true\n    many: true\n  }\n}\n",
         )],
-        &[],
     );
     let a = node_in_file(
         "a.dall",
@@ -986,7 +903,6 @@ fn long_supersedes_chain_validates_iteratively() {
             "item",
             "_type item {\n  _field supersedes {\n    kind: ref\n    target: item\n    many: true\n    acyclic: true\n  }\n}\n",
         )],
-        &[],
     );
     let count = 5_000;
     let mut roots = Vec::with_capacity(count);
@@ -1020,7 +936,7 @@ fn long_supersedes_chain_validates_iteratively() {
 }
 
 #[test]
-fn evaluates_coverage_rules() {
+fn a_type_asks_its_documents_for_children_fields_and_references() {
     let profile = build_profile(
         "p",
         false,
@@ -1028,6 +944,8 @@ fn evaluates_coverage_rules() {
             (
                 "req",
                 r#"_type req {
+  child: child
+
   _field status {
     kind: enum
     values: ok
@@ -1038,6 +956,14 @@ fn evaluates_coverage_rules() {
     kind: ref
     target: tgt
     many: true
+  }
+
+  _check has_child {
+    strategy: child
+    child: child
+    when_field: status
+    when_value: ok
+    message: "FR approved without AC"
   }
 }
 "#,
@@ -1059,46 +985,23 @@ fn evaluates_coverage_rules() {
     kind: ref
     target: "*"
   }
-}
-"#,
-            ),
-        ],
-        &[
-            (
-                "req-ok-child",
-                r#"_coverage req_ok_child {
-  kind: requires_child
-  source_type: req
-  when_field: status
-  when_value: ok
-  child_type: child
-  severity: error
-  message: "FR approved without AC"
-}
-"#,
-            ),
-            (
-                "tgt-active-ref",
-                r#"_coverage tgt_active_ref {
-  kind: requires_ref
-  source_type: tgt
-  when_field: status
-  when_value: active
-  field: link
-}
-"#,
-            ),
-            (
-                "tgt-active-incoming",
-                r#"_coverage tgt_active_incoming {
-  kind: requires_incoming
-  target_type: tgt
-  when_field: status
-  when_value: active
-  from_type: req
-  field: verifies
-  severity: warning
-  message: "Active tgt without req"
+
+  _check has_link {
+    strategy: field
+    field: link
+    when_field: status
+    when_value: active
+  }
+
+  _check has_req {
+    strategy: incoming
+    from: req
+    field: verifies
+    when_field: status
+    when_value: active
+    severity: warning
+    message: "Active tgt without req"
+  }
 }
 "#,
             ),
@@ -1159,27 +1062,27 @@ fn evaluates_coverage_rules() {
         .filter(|d| d.node.as_deref() == Some("R-1"))
         .collect();
     assert_eq!(r1_diags.len(), 1, "{diags:?}");
-    assert_eq!(r1_diags[0].code, "E-COVERAGE-REQUIRES_CHILD");
+    assert_eq!(r1_diags[0].code, "E-CHECK-CHILD");
     assert_eq!(r1_diags[0].severity, Severity::Error);
-    assert_eq!(r1_diags[0].message, "FR approved without AC");
+    assert_eq!(r1_diags[0].message, "FR approved without AC (check has_child of req)");
 
     let t1_diags: Vec<_> = diags
         .iter()
         .filter(|d| d.node.as_deref() == Some("T-1"))
         .collect();
-    assert!(t1_diags.iter().any(|d| d.code == "E-COVERAGE-REQUIRES_REF"));
+    assert!(t1_diags.iter().any(|d| d.code == "E-CHECK-FIELD"));
     let incoming = t1_diags
         .iter()
-        .find(|d| d.code == "W-COVERAGE-REQUIRES_INCOMING")
-        .expect("warning de cobertura entrante");
+        .find(|d| d.code == "W-CHECK-INCOMING")
+        .expect("missing reference");
     assert_eq!(incoming.severity, Severity::Warning);
-    assert_eq!(incoming.message, "Active tgt without req");
+    assert_eq!(incoming.message, "Active tgt without req (check has_req of tgt)");
 
     for satisfied_id in ["R-DRAFT", "R-OK", "T-OK", "C-1"] {
         assert!(
             !diags
                 .iter()
-                .any(|d| d.node.as_deref() == Some(satisfied_id) && d.code.contains("COVERAGE")),
+                .any(|d| d.node.as_deref() == Some(satisfied_id) && d.code.contains("-CHECK-")),
             "{satisfied_id}: {diags:?}"
         );
     }
@@ -1215,7 +1118,6 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
             "doc",
             "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
         )],
-        &[],
     );
     let raw = node_in_file(
         "a.dall",
@@ -1317,7 +1219,6 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
             "doc",
             "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
         )],
-        &[],
     );
     // A malformed `_ack` is rejected with `E-ACK-INVALID`.
     let mut malformed = node_in_file(
@@ -1396,7 +1297,6 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
                 "doc",
                 "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
             )],
-            &[],
         ),
         vec![bad],
     );
@@ -1414,7 +1314,6 @@ fn load_project_roundtrip_with_parser() {
             "doc",
             "_type doc {\n  _field title {\n    kind: string\n    required: true\n  }\n}\n",
         )],
-        &[],
     );
     fs::create_dir_all(dir.path().join("sub")).unwrap();
     let src = "doc D-1 {\n  title: \"Hello\"\n}\n";
@@ -1442,7 +1341,7 @@ fn load_project_missing_profile_and_empty_project() {
     assert!(errors.iter().any(|d| d.code == "E-PROFILE-MISSING"));
 
     let dir = TempDir::empty();
-    write_profile(dir.path(), "vacio", &[], &[]);
+    write_profile(dir.path(), "vacio", &[]);
     let loaded = load_project(dir.path()).unwrap();
     assert_eq!(loaded.profile.project, "vacio");
     assert!(loaded.files.is_empty());
@@ -1453,7 +1352,7 @@ fn load_project_missing_profile_and_empty_project() {
 #[test]
 fn load_project_reports_invalid_utf8_and_bom() {
     let dir = TempDir::empty();
-    write_profile(dir.path(), "enc", &[], &[]);
+    write_profile(dir.path(), "enc", &[]);
     fs::write(dir.path().join("bad.dall"), [b'f', b'r', b' ', 0xff, b'x']).unwrap();
     let mut bom = vec![0xef, 0xbb, 0xbf];
     bom.extend_from_slice(b"doc D-1 {\n  title: \"x\"\n}\n");
@@ -1470,7 +1369,7 @@ fn load_project_reports_invalid_utf8_and_bom() {
 #[test]
 fn load_project_rejects_oversized_dall_file() {
     let dir = TempDir::empty();
-    write_profile(dir.path(), "big", &[], &[]);
+    write_profile(dir.path(), "big", &[]);
     let mut bytes = vec![b' '; MAX_FILE_BYTES + 1];
     bytes[0] = b'd';
     fs::write(dir.path().join("big.dall"), bytes).unwrap();
@@ -1504,7 +1403,6 @@ fn unresolved_mentions_warn_and_resolved_mentions_do_not() {
 }
 "#,
         )],
-        &[],
     );
     let a = node_in_file("a.dall", "doc", "FR-07", vec![], vec![]);
     let b = node_in_file("b.dall", "doc", "ADR-CARD-2", vec![], vec![]);
@@ -1563,7 +1461,7 @@ fn snapshot_symlink_outside_root_is_not_read() {
 
     let leaked_digest = format!("sha256:{}", hex::encode(Sha256::digest(secret)));
     let wrong_digest = format!("sha256:{}", "0".repeat(64));
-    let profile = build_profile("p", true, &[], &[]);
+    let profile = build_profile("p", true, &[]);
     let leak = node_in_file(
         "leak.dall",
         STD_SOURCE_TYPE,
@@ -1592,14 +1490,13 @@ fn snapshot_symlink_outside_root_is_not_read() {
 
 #[test]
 fn profile_invalid_coherence_is_rejected() {
-    let cases: Vec<(&str, Vec<(&str, &str)>, Vec<(&str, &str)>)> = vec![
+    let cases: Vec<(&str, Vec<(&str, &str)>)> = vec![
         (
             "enum empty values",
             vec![(
                 "doc",
                 "_type doc {\n  _field status {\n    kind: enum\n  }\n}\n",
             )],
-            vec![],
         ),
         (
             "unknown ref target",
@@ -1607,54 +1504,66 @@ fn profile_invalid_coherence_is_rejected() {
                 "doc",
                 "_type doc {\n  _field link {\n    kind: ref\n    target: missing\n  }\n}\n",
             )],
-            vec![],
         ),
         (
-            "coverage unknown source_type",
-            vec![(
-                "doc",
-                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
-            )],
-            vec![(
-                "rule",
-                "_coverage rule {\n  kind: requires_ref\n  source_type: nope\n  field: title\n}\n",
-            )],
+            "check without strategy",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    field: status\n  }\n}\n")],
         ),
         (
-            "coverage missing field",
-            vec![(
-                "doc",
-                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
-            )],
-            vec![(
-                "rule",
-                "_coverage rule {\n  kind: requires_ref\n  source_type: doc\n  field: nope\n}\n",
-            )],
+            "check with a strategy that nobody declares",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: nope\n  }\n}\n")],
         ),
         (
-            "coverage missing when_field",
-            vec![(
-                "doc",
-                "_type doc {\n  _field title {\n    kind: string\n  }\n}\n",
-            )],
-            vec![(
-                "rule",
-                "_coverage rule {\n  kind: requires_child\n  source_type: doc\n  child_type: doc\n  when_field: nope\n}\n",
-            )],
+            "check of an unknown child",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: child\n    child: nope\n  }\n}\n")],
+        ),
+        (
+            "check of a child that the type does not accept",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: child\n    child: doc\n  }\n}\n")],
+        ),
+        (
+            "check of an unknown source",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: incoming\n    from: nope\n  }\n}\n")],
+        ),
+        (
+            "check of references in a field that is not one",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: incoming\n    from: doc\n    field: status\n  }\n}\n")],
+        ),
+        (
+            "check of an unknown field",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n    field: nope\n  }\n}\n")],
+        ),
+        (
+            "check without its field",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n  }\n}\n")],
+        ),
+        (
+            "check with an attribute of another strategy",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n    field: status\n    optional: true\n  }\n}\n")],
+        ),
+        (
+            "check with an unknown when_field",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n    field: status\n    when_field: nope\n  }\n}\n")],
+        ),
+        (
+            "check that waits for a value that does not exist",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n    field: status\n    when_field: status\n    when_value: closed\n  }\n}\n")],
+        ),
+        (
+            "check with when_value alone",
+            vec![("doc", "_type doc {\n  child: part\n\n  _type part {\n  }\n\n  _field status {\n    kind: enum\n    values: open\n  }\n\n  _check rule {\n    strategy: field\n    field: status\n    when_value: open\n  }\n}\n")],
         ),
         (
             "unknown child type",
             vec![("doc", "_type doc {\n  child: nope\n}\n")],
-            vec![],
         ),
         (
             "unknown component",
             vec![("doc", "_type doc + nope {\n}\n")],
-            vec![],
         ),
     ];
-    for (label, types, coverage) in cases {
-        let errors = profile_from("p", false, &types, &coverage).expect_err(label);
+    for (label, types) in cases {
+        let errors = build_profile_result("p", false, &types).expect_err(label);
         assert!(
             errors.iter().any(|d| d.code == "E-PROFILE-INVALID"),
             "{label}: {errors:?}"
@@ -1692,9 +1601,9 @@ fn profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes() {
             "_type doc {\n  child: @item\n}\n",
             "E-PROFILE-REF-NOT-ALLOWED",
         ),
-        // Coverage rules cannot contain children.
+        // Checks cannot contain children.
         (
-            "_coverage rule {\n  kind: requires_ref\n  _field x {\n    kind: string\n  }\n}\n",
+            "_type doc {\n  _check rule {\n    strategy: incoming\n    _field x {\n      kind: string\n    }\n  }\n}\n",
             "E-PROFILE-INVALID",
         ),
     ];
@@ -1730,7 +1639,6 @@ fn profile_types_map_is_deterministic_and_sorted() {
             ("a", "_type a {\n}\n"),
             ("m::n", "_type m::n {\n}\n"),
         ],
-        &[],
     );
     let keys: Vec<&str> = profile.types.keys().map(String::as_str).collect();
     assert_eq!(keys, vec!["a", "m::n", "z"]);

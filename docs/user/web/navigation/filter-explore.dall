@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation filter-explore {
   _nid: n_7c401cbd3ddbbc7a21009d265b6d3dff
   _hash: h1_96be0f5f2f5a849916ec45777a34cfaf
-  _ack: h2_9804b6d722a16a47cd6b9164ec9ccf09
+  _ack: h2_fd89166aac875569c84babf759c62e07
   _test: "viewer/tests/e2e/explore.spec.ts::a filter leaves what it asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > leaves what a filter asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > sets aside what was open before filtering"

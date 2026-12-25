@@ -661,7 +661,7 @@ fn accepts_only_reserved_underscore_names() {
     for good in [
         "_type fr {\n}\n",
         "_field title {\n}\n",
-        "_coverage r {\n}\n",
+        "_check r {\n}\n",
     ] {
         let node = parse_str("profile.dall", good).expect("profile kind parses");
         assert!(node.kind.starts_with('_'));
@@ -685,6 +685,9 @@ fn accepts_only_reserved_underscore_names() {
     expect_err("E-RESERVED-NAME", "_field _nid {\n}\n");
     // ... and cannot be qualified.
     expect_err("E-SYNTAX", "_field ns::title {\n}\n");
+    expect_err("E-SYNTAX", "_check ns::title {\n}\n");
+    // Rules are part of a type.
+    expect_err("E-RESERVED-NAME", "_coverage r {\n}\n");
 }
 
 #[test]

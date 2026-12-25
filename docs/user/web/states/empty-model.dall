@@ -1,9 +1,9 @@
 selfdoc::user::web::state empty-model {
   _nid: n_29cf6213f05d877ed7c78f99d52fc697
-  _hash: h1_9e558c6d11aec3e6555f00509880fda1
-  _ack: h2_804859b9bb299e308933eeea7d1a0682
+  _hash: h1_0f68c8510feb8e85d441272a34520268
+  _ack: h2_f5c1ddafe8eb89d863e1310567983709
   description: ```
-State when the model has no nodes to show: the table is left without rows, Explore may offer types and folders, Traceability without nodes traces type to type, and Coverage indicates that the profile declares no rules when that is the case.
+State when the model has no nodes to show: the table is left without rows, Explore may offer types and folders, Traceability without nodes traces type to type, and Checks says that no type of the project declares checks when that is the case.
 ```
   kind: empty
   recovery: ```

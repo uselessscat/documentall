@@ -1,7 +1,7 @@
 selfdoc::ideation::history requirements-traceability {
   _nid: n_a495b2e51e0d48c169acb4d315a46634
   _hash: h1_d9161bef21b97025a063cfb777561093
-  _ack: h2_fd6950117b5d257d9f856320a9095252
+  _ack: h2_047811bda97449121a1aac225bdaecab
   context: ```
 SWEBOK v4 distributes documentation across 18 areas. Adoption of 29148 is low and personal; Ruiz et al. document mostly manual traceability; continuous gates separate useful traceability from theater. The lesson for documentall is to turn requirements and coverage into typed fields, declarative rules, and a CI gate.
 ```

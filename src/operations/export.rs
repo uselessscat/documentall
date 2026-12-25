@@ -1,4 +1,4 @@
-//! Versioned export (`documentall.export/v2`): a deterministic, complete
+//! Versioned export (`documentall.export/v3`): a deterministic, complete
 //! projection of a loaded project for read-only consumers such as the viewer.
 //!
 //! The canonical surface is JSONL: one self-describing record per line, in a
@@ -22,19 +22,19 @@ use crate::domain::identity::{
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{
-    CoverageKind, CoverageRule, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
+    CheckKind, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
 };
 use crate::operations::ack::AckIndex;
 use crate::operations::fmt::plan_format;
 use crate::operations::query::{
     display_value, field_mentions, field_text, value_kind,
 };
-use crate::operations::validate::{coverage_gaps, validate_project};
+use crate::operations::validate::{check_gaps, validate_project};
 
 pub const EXPORT_FORMAT: &str = "documentall.export";
-pub const EXPORT_VERSION: u32 = 2;
-/// Version of the profile language (`_type`/`_field`/`_coverage`).
-pub const PROFILE_VERSION: u32 = 2;
+pub const EXPORT_VERSION: u32 = 3;
+/// Version of the profile language (`_type`/`_field`/`_check`).
+pub const PROFILE_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Generator {
@@ -75,7 +75,6 @@ pub struct ProfileRecord {
     pub reserved_fields: &'static [&'static str],
     pub flag_values: &'static [&'static str],
     pub types: BTreeMap<String, TypeDef>,
-    pub coverage: Vec<CoverageRule>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -150,16 +149,18 @@ pub struct RelationRecord {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct GapRecord {
-    pub rule: String,
-    pub kind: CoverageKind,
+    /// Name of the check, and type that declares it.
+    pub check: String,
+    pub origin: String,
+    pub kind: CheckKind,
     pub severity: Severity,
-    /// Node that does not satisfy the rule.
+    /// Node that does not meet it.
     pub source: String,
     pub source_kind: String,
-    /// Kinds that would satisfy the rule.
+    /// Kinds that would meet it.
     pub missing: Vec<String>,
     pub field: Option<String>,
-    /// Condition limiting the rule, e.g. `status=approved`.
+    /// Condition limiting the check, e.g. `status=approved`.
     pub scope: Option<String>,
     pub file: String,
     pub message: String,
@@ -267,43 +268,34 @@ fn mention_records(project: &LoadedProject, node: &Node, by_id: &HashMap<&str, &
 }
 
 fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<GapRecord> {
-    coverage_gaps(project)
+    check_gaps(project)
         .into_iter()
         .map(|gap| {
             let source = gap.diagnostic.node.clone().unwrap_or_default();
-            let missing = match gap.rule.kind {
-                CoverageKind::RequiresChild => gap.rule.child_type.iter().cloned().collect(),
-                CoverageKind::RequiresIncoming => gap.rule.from_types.clone(),
-                CoverageKind::RequiresRef => gap
-                    .rule
-                    .source_type
-                    .as_deref()
-                    .and_then(|kind| project.profile.types.get(kind))
-                    .zip(gap.rule.field.as_deref())
-                    .and_then(|(type_def, field)| type_def.fields.get(field))
+            let source_kind = by_id.get(source.as_str()).map(|node| node.kind.clone()).unwrap_or_default();
+            let missing = match gap.check.kind {
+                CheckKind::Child => gap.check.child.iter().cloned().collect(),
+                CheckKind::Incoming => gap.check.from.clone(),
+                CheckKind::Field => project
+                    .profile
+                    .types
+                    .get(&source_kind)
+                    .zip(gap.check.field.as_ref())
+                    .and_then(|(def, field)| def.fields.get(field))
                     .map(|def| def.targets.clone())
                     .unwrap_or_default(),
+                CheckKind::Test => Vec::new(),
             };
-            let scope = gap
-                .rule
-                .when_field
-                .as_ref()
-                .map(|field| match &gap.rule.when_value {
-                    Some(value) => format!("{field}={value}"),
-                    None => field.clone(),
-                });
             GapRecord {
-                rule: gap.rule.name.clone(),
-                kind: gap.rule.kind,
-                severity: gap.rule.severity,
-                source_kind: by_id
-                    .get(source.as_str())
-                    .map(|node| node.kind.clone())
-                    .unwrap_or_default(),
+                check: gap.name.to_string(),
+                origin: gap.check.origin.clone(),
+                kind: gap.check.kind,
+                severity: gap.check.severity,
                 source,
+                source_kind,
                 missing,
-                field: gap.rule.field.clone(),
-                scope,
+                field: gap.diagnostic.field,
+                scope: gap.check.scope(),
                 file: gap.diagnostic.file,
                 message: gap.diagnostic.message,
             }
@@ -422,7 +414,6 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
         reserved_fields: RESERVED_FIELDS,
         flag_values: FLAG_VALUES,
         types: profile.types,
-        coverage: profile.coverage,
     }));
     records.extend(node_records.into_iter().map(Record::Node));
     records.extend(relations.into_iter().map(Record::Relation));

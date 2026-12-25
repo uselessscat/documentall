@@ -1,0 +1,11 @@
+selfdoc::ideation::history generalization {
+  _nid: n_76753032eaf241bb26dcd709e4534c5d
+  _hash: h1_18d1fd31a5157bf9aab04ce843c013ca
+  context: ```
+Distinguishes semantic guarantees from text and security guarantees; rejects merging T and B because they have disjoint mutants. Leaves open the external witness for promising history immutability.
+```
+  practice: ```
+Adversarial debate that sought the minimal set of general techniques to cover the criteria without losing observable guarantees. It concludes in four cores: value and evidence substrate (S), model/rules/projections/evaluation (E), faithful text (T), and trust boundary (B).
+```
+  title: "Generalization of criteria: cores S, E, T, and B"
+}

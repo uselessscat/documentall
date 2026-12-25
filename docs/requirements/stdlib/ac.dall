@@ -1,0 +1,36 @@
+selfdoc::requirements::requirement std-ac {
+  _nid: n_839755d1de8d45026ca68fdffa0280fe
+  _hash: h1_200ddd7fac81b4a7687e145d95979668
+  _ack: h2_88b98c2e7a38d455cfbd4c9dcb38114a
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::ac` template from `src/domain/stdlib/requirements.dall`.
+
+Required prose can express an acceptance condition. Traceability and evidence are optional, and the structure and precision of the condition are reviewed as content. [ISO/IEC/IEEE 24765:2017 §3.32](https://cdn.standards.iteh.ai/samples/71952/6289cd982a154c1d8fa0b10b52e0f8a8/ISO-IEC-IEEE-24765-2017.pdf#page=11), [Volere fit criteria](https://www.volere.org/ten-tests-for-requirements/)
+
+ISO/IEC/IEEE 24765:2017 §3.32 describes a condition that a system, component, or deliverable must satisfy for acceptance. An author can use Given/When/Then in `statement` to describe an observable result. The library example `AC-LOAN-1` specifies the rejection code for a loan requested without a valid card. [Gherkin reference](https://cucumber.io/docs/gherkin/reference/).
+```
+  status: approved
+  title: "Standard template for acceptance criterion"
+  verification: test
+
+  selfdoc::requirements::ac std-ac-structure {
+    _nid: n_91b9e29f191ef6f1a4222636560983dc
+    _hash: h1_1cd2b822550618823ae619f17edc8e31
+    _test: "tests/std/templates.rs::ac"
+    description: ````
+The effective `_std::docs::ac` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/ac.dall`.
+
+```toml
+[fields]
+evidence = { many = true, targets = ["_std::docs::evidence", "_std::docs::testcase"], type = "ref" }
+statement = { format = "markdown", required = true, type = "prose" }
+status = { type = "enum", values = ["draft", "approved", "rejected"] }
+title = { type = "string" }
+verifies = { targets = ["_std::docs::fr", "_std::docs::nfr"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

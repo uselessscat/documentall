@@ -1,0 +1,33 @@
+selfdoc::requirements::requirement std-component {
+  _nid: n_d17b1dd4748c30befa2c50ce49f431a3
+  _hash: h1_62c3b1cd2da34e53a6941627248be744
+  _ack: h2_673259c44b00b2fc9944754dec389a25
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::component` template from `src/domain/stdlib/modeling.dall`.
+
+Provided and required interface references map directly to UML concepts. Ports and connectors have no built-in representation in this type. [OMG UML 2.5.1, chapter 11](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for component"
+  verification: test
+
+  selfdoc::requirements::ac std-component-structure {
+    _nid: n_2e05e164a278ffa40815e3f82cf1e8f4
+    _hash: h1_312079f9253a93c73eeaec5b831b10f2
+    _test: "tests/std/templates.rs::component"
+    description: ````
+The effective `_std::docs::component` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/component.dall`.
+
+```toml
+[fields]
+provided_interfaces = { many = true, targets = ["_std::docs::interface"], type = "ref" }
+required_interfaces = { many = true, targets = ["_std::docs::interface"], type = "ref" }
+statement = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

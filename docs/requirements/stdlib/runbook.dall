@@ -1,0 +1,34 @@
+selfdoc::requirements::requirement std-runbook {
+  _nid: n_d1ea4e2efd2d253622308bb5379ee1f0
+  _hash: h1_1a43aca8ac2f51584c97cfb325f1ee4c
+  _ack: h2_1053729fa27eb195cdb04f539ec84e6d
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::runbook` template from `src/domain/stdlib/processes.dall`.
+
+`statement` can hold the procedure and `owner` identifies responsibility. Prerequisites, ordered steps, error handling, escalation, success checks, and rehearsal evidence have no dedicated structure. [AWS Well-Architected OPS05-BP01](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops05-bp01.html)
+```
+  status: approved
+  title: "Standard template for runbook"
+  verification: test
+
+  selfdoc::requirements::ac std-runbook-structure {
+    _nid: n_9c4d9c98279a4d52d05e179f03f07c5f
+    _hash: h1_74737632291334f5408da84db83073d9
+    _test: "tests/std/templates.rs::runbook"
+    description: ````
+The effective `_std::docs::runbook` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/runbook.dall`.
+
+```toml
+[fields]
+owner = { type = "string" }
+relates = { many = true, targets = ["_std::docs::process", "_std::docs::activity", "_std::docs::rule", "_std::docs::contract", "_std::docs::source"], type = "ref" }
+statement = { format = "markdown", required = true, type = "prose" }
+status = { type = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

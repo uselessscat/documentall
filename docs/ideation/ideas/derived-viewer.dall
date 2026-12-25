@@ -1,9 +1,9 @@
 selfdoc::ideation::idea derived-viewer {
   _nid: n_a998f391419565d52735be1933370f48
-  _hash: h1_f9f39c56298f24c77da3367ef785a12a
-  _ack: h2_9e4096aba857839a417b49f630da657b
+  _hash: h1_d5aff7e74d4fa834202ccbda388d0e31
+  _ack: h2_20704d47191352bc066d18c8b400b6d2
   description: ```
-The local viewer and offline HTML are consumers of the versioned export `documentall.export/v2`; they never parse or rewrite `.dall`. `dall view --edit` sends semantic operations to the Rust engine with preview, revision check, and atomic write, and never makes automatic commits or acknowledgements.
+The local viewer and offline HTML are consumers of the versioned export `documentall.export/v3`; they never parse or rewrite `.dall`. `dall view --edit` sends semantic operations to the Rust engine with preview, revision check, and atomic write, and never makes automatic commits or acknowledgements.
 ```
   rationale: ```
 The UI must not be the source of truth or the center of the flow. Keeping the model and rules in Rust enables a useful viewer without duplicating parser, hashes, or validations.

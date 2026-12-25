@@ -1,9 +1,9 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
-  _hash: h1_23ad8582b9544fa642296f44b9052cf8
-  _ack: h2_e78ddf902cfd02c21674e69bc01cac9b
+  _hash: h1_df384bb4146ed07bedbeafa07f74b1fd
+  _ack: h2_2bb432146174858cddb2098bbc42a7a6
   description: ```
-The profile is written in `.dall` files with `_type` and `_coverage` nodes; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name.
+The profile is written in `.dall` files with `_type` nodes, which hold their fields and checks; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name.
 ```
   examples: ````
 Composite type with an enum field, an allowed child, and a local type:
@@ -30,17 +30,38 @@ _type library::fr + _std::docs::fr {
 ```
 ````
   examples: ````
-Coverage rule that requires a child for a certain state:
+Checks: approved documents need a child, done ones need a test, and nobody has to add a review:
 
 ```text
-_coverage library::fr_approved_has_ac {
-  kind: requires_child
-  source_type: library::fr
-  when_field: status
-  when_value: approved
-  child_type: _std::docs::ac
-  severity: error
-  message: "An approved requirement must have at least one acceptance criterion"
+_type library::task {
+  child: library::step
+
+  _field status {
+    kind: enum
+    values: draft
+    values: approved
+    values: done
+  }
+
+  _check approved_has_step {
+    strategy: child
+    child: library::step
+    when_field: status
+    when_value: approved
+    when_value: done
+    message: "An approved task says how it is done"
+  }
+
+  _check done_has_test {
+    strategy: unit
+    when_field: status
+    when_value: done
+  }
+
+  _check review {
+    strategy: review
+    optional: true
+  }
 }
 ```
 ````
@@ -49,11 +70,16 @@ _coverage library::fr_approved_has_ac {
 - Imports: `use <type> as <alias>` sets a local alias; `use <type>` exposes the short name; `use <namespace>` exposes the namespace's direct members. Imports do not change the model's canonical name or its hash. Errors: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
 - Types: `_type <name> [ + <component>... ] { ... }` composes by strict field union without subtyping. Collisions: `E-TYPE-COMPOSE-COLLISION`; repeated component: `E-TYPE-COMPOSE-DUPLICATE`; cycle: `E-TYPE-COMPOSE-CYCLE`. An empty body is an explicit alias.
 - Fields: declared with `_field <name> { kind, format, required, many, values, target, role, acyclic }`. `kind` can be `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, or `external`.
-- Evidence: `_test: <strategy>` in a type, repeatable, lets its documents write `_test: "<target>"`, or `"<strategy>:<target>"` when the type has several. The strategies are in `documentall.toml` (@project). Composition inherits them.
 - Prose format: `format` is optional and exclusive to `kind: prose`. `markdown` (default) interprets Markdown, `text` preserves the text as-is, and `code` shows it entirely as code. It only indicates how it is presented: it does not change the document syntax or its hashes.
 - Children and local types: `child: <type>` is repeatable and shallow; without `child:` or a local type, no children are accepted. A nested `_type X` in `_type Y` creates the local type `Y::X`, allowed only inside instances of `Y` (`E-LOCAL-TYPE-OUTSIDE`).
-- Coverage: `_coverage <name> { kind, source_type, target_type, when_field, when_value, child_type, field, from_type, severity, message }` with `kind` in `requires_child`, `requires_ref`, or `requires_incoming`.
-- Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields, except `_test` in a type.
+- Checks: `_check <name> { strategy, when_field, when_value, severity, message, ... }` asks something of every document of the type. `strategy` says who answers and which other attributes it takes:
+  - `field`: the document, with the `field` not empty.
+  - `child`: its children, with one of the type `child`, or any with `*`.
+  - `incoming`: other documents, with a reference to it. `from`, repeatable, limits their types and `field` the field that they use. A reference to itself does not count.
+  - The name of a strategy of `documentall.toml` (@project): evidence, with `_test: "<target>"` in the document, or `"<strategy>:<target>"` when the type has several. `optional: true` lets the document give it without asking for it.
+- When a check applies: `when_field` and `when_value`, repeatable, limit it to a stage. `severity` is `error` by default, or `warning`. The diagnostic is `E-CHECK-*` or `W-CHECK-*`; it does not prevent reading the document, although an error does prevent writing changes with `dall apply`. `required: true` in a field is for what no document can lack at any stage.
+- Checks and composition: a composed type has the checks of its components. Two different ones with the same name fail with `E-TYPE-COMPOSE-COLLISION`.
+- Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields.
 ```
   title: "Declarative profile"
 }

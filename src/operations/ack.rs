@@ -13,7 +13,7 @@
 //! node, or (b) it has children (it is not a leaf), or (c) it is a root that
 //! depends on something else: evidence in `_test`, a reference or a mention. In
 //! any other node, the acknowledgement of its parent covers (c). The rest may
-//! omit `_ack`. Profile nodes (`_type`, `_field`, `_coverage`)
+//! omit `_ack`. Profile nodes (`_type`, `_field`, `_check`)
 //! never carry `_ack`.
 //!
 //! ## Status

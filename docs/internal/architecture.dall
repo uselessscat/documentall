@@ -1,7 +1,7 @@
 selfdoc::internal::architecture architecture {
   _nid: n_2cb325eda903227393deec75bf475ffa
-  _hash: h1_f95b4d4f29eb9424a1a8c4f58cfcc52f
-  _ack: h2_439719824c227cc070b7a9b8a076d3e6
+  _hash: h1_55b78ab5d7ae72dba85a534ababc8b4d
+  _ack: h2_e3f07145c70de602183e5c8783cddc78
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json!; typed DTOs per command have not yet been extracted to contract and query::schema_json duplicates the json! of contract::profile_schema_json to avoid making operations depend on contract.
 - operations::edit orchestrates the entire apply flow (JSON ops parsing, loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
@@ -22,7 +22,7 @@ Allowed dependency flow from inside to outside:
 - contract -> domain; it does not print business decisions or parse arguments, it only serializes envelope, diagnostics and schema.
 - app -> operations + adapters + domain + contract; it does not print or parse argv and returns Outcome with ok, data, diagnostics, revision, ExitClass and optional detail for flat errors.
 - cli -> app + contract + domain::model; it is the only place that prints, reads argv/environment and maps ExitClass to exit codes 0/1/2.
-- viewer -> operations (documentall.export/v2); the viewer only consumes the export and never sends .dall text.
+- viewer -> operations (documentall.export/v3); the viewer only consumes the export and never sends .dall text.
 The module dependency graph is acyclic and separation uses concrete modules and functions instead of speculative ports.
 ```
   status: active
@@ -30,26 +30,26 @@ The module dependency graph is acyclic and separation uses concrete modules and 
 
   selfdoc::internal::module domain {
     _nid: n_7879ebe1f3f8a5d899b509e87ca848c7
-    _hash: h1_ac53c6995b521225be4b715907833e1c
-    _ack: h2_e02e0b37b265237ab5536adf29aae70e
+    _hash: h1_ef10450d13d570e5aeb5e93d53fabfe8
+    _ack: h2_7e1f67ce203fc4ca61614d9545f9c66b
     layer: domain
     path: "src/domain/"
     responsibility: ```
-Pure core of documentall, without I/O or CLI. It contains model (Span, Severity, Diagnostic, Node, Field, Value), identity (_nid/_hash explicit, documentall:hash:v2 preimage, documentall:subtree:v2 derived h2_ and the content that others point to, _ack and _flag helpers, format validation, CSPRNG generation and materialization), format (single canonical serializer from the model), profile (Profile/TypeDef/FieldDef/CoverageRule, TOML config with the strategies of the tests, _type/_field/_coverage meta-schemas, import resolution, composition and embedded stdlib in domain/stdlib), mentions (which `@ID` of a text is a mention, and its renaming), evidence (strategies of `_test`: reading of JUnit and lcov and state of each target), testcode (finds the tests in Rust and in JavaScript or TypeScript and takes their digest, without parsing the rest) and syntax (logos lexer with :: token, strict parser with lossless rowan CST and exact spans). It does not import external layers, std::fs or serde_json; getrandom is used only to generate _nid.
+Pure core of documentall, without I/O or CLI. It contains model (Span, Severity, Diagnostic, Node, Field, Value), identity (_nid/_hash explicit, documentall:hash:v2 preimage, documentall:subtree:v2 derived h2_ and the content that others point to, _ack and _flag helpers, format validation, CSPRNG generation and materialization), format (single canonical serializer from the model), profile (Profile/TypeDef/FieldDef/CheckDef, TOML config with the strategies of the tests, _type/_field/_check meta-schemas, import resolution, composition and embedded stdlib in domain/stdlib), mentions (which `@ID` of a text is a mention, and its renaming), evidence (strategies of `_test`: reading of JUnit and lcov and state of each target), testcode (finds the tests in Rust and in JavaScript or TypeScript and takes their digest, without parsing the rest) and syntax (logos lexer with :: token, strict parser with lossless rowan CST and exact spans). It does not import external layers, std::fs or serde_json; getrandom is used only to generate _nid.
 ```
     title: "Module domain"
   }
 
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_5b9af17a6a3c6a9243f318f20acc454b
-    _ack: h2_6f2718805c35bc9db4abac176e71fc8f
+    _hash: h1_75f8631cd9ad9fba050c24562895d9ff
+    _ack: h2_4f6e07933dd37cfa827c2e5482b7de46
     dependencies: @domain
     dependencies: @adapters
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, coverage, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed), ack (index of h2_ acknowledgements per node, what each one points to, mandatory status, ok/stale/missing state and atomic writing of _ack with configurable limit), export (deterministic documentall.export/v2), change (PlannedChange with exact bytes of a prepared change, preconditions and persistence) and fmt (canonical format plan for documents and definitions, diff and writing). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed), ack (index of h2_ acknowledgements per node, what each one points to, mandatory status, ok/stale/missing state and atomic writing of _ack with configurable limit), export (deterministic documentall.export/v3), change (PlannedChange with exact bytes of a prepared change, preconditions and persistence) and fmt (canonical format plan for documents and definitions, diff and writing). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }
@@ -57,7 +57,7 @@ Use cases and domain operations. validate (semantic validation, identity/hashes,
   selfdoc::internal::module adapters {
     _nid: n_9d70dabb102abaceb80d0eec7137d31c
     _hash: h1_f6edf07e2187d620fb7587bc2c9c0aec
-    _ack: h2_82516c48b3baa4669d3b6240f7590562
+    _ack: h2_0da9e7b4fe3071a2266d9dd08132df31
     dependencies: @domain
     layer: adapters
     path: "src/adapters/"
@@ -70,7 +70,7 @@ Concrete output infrastructure. workspace (scanning all .dall without reserved f
   selfdoc::internal::module contract {
     _nid: n_dbd1ee732eb07c31876c2548f0e7ebe7
     _hash: h1_f1ba63dec9f173d9451823972db4b9d1
-    _ack: h2_1c6051d8df72488bd9fca7f60aac6655
+    _ack: h2_4e8299d6d35d3ad16d2cd6858b319d16
     dependencies: @domain
     layer: contract
     path: "src/contract/"
@@ -83,7 +83,7 @@ Machine-readable output contract. Defines the envelope ok/version/revision/data/
   selfdoc::internal::module app {
     _nid: n_05dc5e47244d7b21950c39c13bcafbb7
     _hash: h1_119f15447a67834a3f47a6049928a4ae
-    _ack: h2_eb52b5396d3c9ccc7a3deb377d05a6ef
+    _ack: h2_3d11e9ab91e82af1d05bb02e8aee882b
     dependencies: @domain
     dependencies: @operations
     dependencies: @adapters
@@ -112,7 +112,7 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
 
   selfdoc::internal::module viewer {
     _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
-    _hash: h1_8742c0576aded55d1d4f72268699bc73
+    _hash: h1_fe5ef278976f6d5c82aec9edc3cf3ad9
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has a rule for every folder"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has no import cycles, not even of types"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > only depends in the allowed direction"
@@ -121,7 +121,7 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
     layer: viewer
     path: "viewer/"
     responsibility: ```
-Local viewer and editor (Svelte 5 + TypeScript + Vite) embedded in the binary; it only consumes the documentall.export/v2 export and never sends .dall text. src/lib concentrates logic without DOM (export, search, filters, graph, editing); src/components and src/views contain the interface; src/lib/session maintains the published model and its update from /api/model; src/lib/editing manages drafts, proposal and confirmation. tests/unit and tests/e2e (Vitest and Playwright against the real binary) cover the interface, and dist/ is committed and embedded with include_str!.
+Local viewer and editor (Svelte 5 + TypeScript + Vite) embedded in the binary; it only consumes the documentall.export/v3 export and never sends .dall text. src/lib concentrates logic without DOM (export, search, filters, graph, editing); src/components and src/views contain the interface; src/lib/session maintains the published model and its update from /api/model; src/lib/editing manages drafts, proposal and confirmation. tests/unit and tests/e2e (Vitest and Playwright against the real binary) cover the interface, and dist/ is committed and embedded with include_str!.
 ```
     title: "Module viewer"
   }

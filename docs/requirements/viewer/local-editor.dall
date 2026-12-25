@@ -1,17 +1,18 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_bd4c6fe67bd5375d9cc2b0471a709449
-  _ack: h2_7262679ef1fe4fd23022c1320afbc96b
+  _hash: h1_eca7cc08c57510d84b182659d22eed88
+  _ack: h2_a3f0f072ca2a9201fd2b87a275d7719a
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
   description: ```
-dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and coverage views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
   priority: should
   relates: @export-jsonl as depends_on
   relates: @edit-apply as depends_on
   relates: @id-anti-rot as depends_on
+  relates: @val-checks as relates_to
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
   verification: demo
@@ -55,10 +56,10 @@ Editing sends semantic operations set, add, remove, create, move, rename, flag, 
 
   selfdoc::requirements::ac viewer-local-4 {
     _nid: n_b9223452f0e7529cff20d296b981f9b1
-    _hash: h1_825cb420b0291d56df41a1872108830c
+    _hash: h1_a2c5975b1480a738a8cecb9bbcc91c1b
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
     description: ```
-The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and coverage views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
     status: implemented
   }
@@ -113,5 +114,28 @@ Markdown prose is shown with its headings, lists, tables, quotes and code; menti
 When the project names a `start` document, the viewer opens it instead of an empty Explore, Start here in the top bar goes back to it from any view, and Start over returns to it. An address that already names a node or a view wins.
 ```
     status: implemented
+  }
+
+  selfdoc::requirements::ac viewer-local-9 {
+    _nid: n_71831ac028c5ae5874a4420aa991109d
+    _hash: h1_0deeefa40f24e96df563d5f48b2dabd8
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > finds the documents that do not meet one, not those of another type"
+    _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
+    _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > fails when the evidence does not support its document, also if it was not asked for"
+    description: ```
+The Checks view has one line for each type in use, with its checks in green or red. A check is red when a document does not meet it or when its evidence does not support it: a test that failed, that is missing or that has no result, or a coverage below the minimum. Only a red one takes more space, to say why and lead to those documents.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac viewer-local-10 {
+    _nid: n_1736c7ef51347b295b91fff75d24cdd9
+    _hash: h1_f5b0c3bef8fafefdd7f7d3690157139b
+    description: ```
+For a chosen type, Matrix shows its documents against its checks, and tells apart what is met, what is missing and what does not apply yet at the stage of the document. The engine decides each cell; the viewer only draws it.
+```
+    status: approved
   }
 }

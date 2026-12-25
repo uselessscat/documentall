@@ -29,7 +29,6 @@ _type selfdoc::internal::architecture {
 }
 
 _type selfdoc::internal::module {
-  _test: code
   label: "Internal module"
 
   _field title {
@@ -55,6 +54,11 @@ _type selfdoc::internal::module {
     kind: ref
     many: true
     target: selfdoc::internal::module
+  }
+
+  _check tests {
+    optional: true
+    strategy: code
   }
 }
 
@@ -89,7 +93,6 @@ _type selfdoc::internal::cli {
 }
 
 _type selfdoc::internal::parser {
-  _test: code
   label: "Parser"
 
   _field title {
@@ -113,14 +116,14 @@ _type selfdoc::internal::parser {
   _field errors {
     kind: prose
   }
+
+  _check tests {
+    optional: true
+    strategy: code
+  }
 }
 
 _type selfdoc::internal::quality {
-  _test: rust-tests
-  _test: rust-coverage
-  _test: viewer-unit
-  _test: viewer-e2e
-  _test: viewer-coverage
   label: "Quality gate"
 
   _field title {
@@ -135,5 +138,25 @@ _type selfdoc::internal::quality {
 
   _field commands {
     kind: prose
+  }
+
+  _check rust_tests {
+    strategy: rust-tests
+  }
+
+  _check rust_coverage {
+    strategy: rust-coverage
+  }
+
+  _check viewer_unit {
+    strategy: viewer-unit
+  }
+
+  _check viewer_e2e {
+    strategy: viewer-e2e
+  }
+
+  _check viewer_coverage {
+    strategy: viewer-coverage
   }
 }

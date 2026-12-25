@@ -1,12 +1,13 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
-  _hash: h1_c3433d818c1bf8378d61a35510bf6f7a
-  _ack: h2_dad506d506dd2143529453b01c31be45
+  _hash: h1_bfa6bbf993d371471af6f3074fb9018a
+  _ack: h2_5c5d134639cf85abdcdb2bb8bc677e17
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > leaves title and references out of the fields"
   _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
+  _test: "viewer/tests/e2e/explore.spec.ts::a card opens its element in Traceability and in Table"
   description: ```
-Main reading unit for a node. Shows a header with type, ID, copy button, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, what its `_test` point to with their state, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack.
+Main reading unit for a node. Shows a header with type, ID, copy button, links to open the element in the other views, title, state and flag badges, grouped fields with rendered prose, outgoing references and grouped backlinks, contained children, what its `_test` point to with their state, node diagnostics, link to file and span, and identity details such as `_nid`, hashes, and ack, each with its own copy button.
 ```
   interaction: ```
 It is resized from the edges, moved from the header, and text can be selected. Reference, backlink, and breadcrumb links open their destination. In edit mode it shows the node's action bar.

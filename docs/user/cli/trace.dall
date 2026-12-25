@@ -1,21 +1,22 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_4246e09ee4ab859ad1210d289dfb4ba9
+  _hash: h1_aeb7a18c53c28302457665574bb6cc86
+  _ack: h2_dcd7699b8f78c929e90ae563cd720107
   arguments: "No positional arguments."
   command: "trace"
   description: ```
-Walks the coverage rules of the profile and returns the violated rules in `data.gaps`, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 no gaps or errors; 1 with gaps or validation errors (including warnings under `--strict`); 2 usage or I/O, for example if `--gaps` is omitted.
+Asks every document the checks of its type (@profile) and returns the ones that are not met in `data.gaps`, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 no gaps or errors; 1 with gaps or validation errors (including warnings under `--strict`); 2 usage or I/O, for example if `--gaps` is omitted.
 ```
   examples: ````
-List coverage gaps in strict mode:
+List the unmet checks in strict mode:
 
 ```bash
 dall --root docs trace --gaps --strict --json
 ```
 ````
-  options: "--gaps (mandatory): lists the coverage gaps required by the profile."
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: promotes validation warnings to errors."
+  options: "--gaps (mandatory): lists the checks that documents do not meet."
   title: "trace command"
   usage: "dall trace --gaps"
 }

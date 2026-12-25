@@ -1,0 +1,33 @@
+selfdoc::requirements::requirement std-flow {
+  _nid: n_ad85dfbc524ba37ae4ff6802cade1f9b
+  _hash: h1_811f0ae18485f3430ab31afff87766ac
+  _ack: h2_131208c718f5d3cbfa4850ac952f5c62
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::flow` template from `src/domain/stdlib/processes.dall`.
+
+Required `from` and `to` plus optional `condition` match the shape of a BPMN sequence flow. Endpoint types allow a Documentall handoff, omit events as a dedicated type, and apply no BPMN default-flow or condition-expression rules. [OMG BPMN 2.0.2, table 8.51](https://www.omg.org/spec/BPMN/2.0.2/PDF)
+```
+  status: approved
+  title: "Standard template for activity flow"
+  verification: test
+
+  selfdoc::requirements::ac std-flow-structure {
+    _nid: n_697a6613998bf910aae930a7719d7082
+    _hash: h1_ff36ebf13059799aa9f3a76574122fa4
+    _test: "tests/std/templates.rs::flow"
+    description: ````
+The effective `_std::docs::flow` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/flow.dall`.
+
+```toml
+[fields]
+condition = { type = "string" }
+from = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
+statement = { type = "string" }
+to = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

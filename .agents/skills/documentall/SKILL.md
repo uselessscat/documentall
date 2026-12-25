@@ -12,7 +12,7 @@ Install from crates.io with `cargo install documentall`; the executable is `dall
 - Never hand-edit `_nid`, `_hash`, or `_ack`. Create nodes with `dall apply create`, change content with `dall apply`, and acknowledge only when that is part of the task.
 - The installed CLI is authoritative for its version:
   - flags and usage: `dall --help` and `dall <command> --help`;
-  - effective project profile (types, fields, children, roles, coverage, limits): `dall schema --json`. Standard `_std` types that nothing uses are not listed: they are only common definitions ready to import, so prefer the types that the project already has;
+  - effective project profile (types, fields, children, roles, checks, limits): `dall schema --json`. Standard `_std` types that nothing uses are not listed: they are only common definitions ready to import, so prefer the types that the project already has;
   - validation and diagnostics: `dall check --json`.
 - Contracts that `--help` and `schema` do not expose live in versioned references: `references/apply-operations.md`, `references/syntax.md`, and `references/viewer-http.md`. Check `dall --version`; if a reference differs from the binary, trust the binary and report the drift.
 
@@ -46,7 +46,7 @@ The commands below assume the working directory is the project root (the directo
    dall schema --json
    ```
 
-   Use the current diagnostics and the effective schema instead of assuming type names, fields, enum values, roles, child rules, or coverage rules.
+   Use the current diagnostics and the effective schema instead of assuming type names, fields, enum values, roles, child rules, or checks.
 
 2. **Read and investigate.** Use JSON queries on the resolved root:
 
@@ -57,7 +57,7 @@ The commands below assume the working directory is the project root (the directo
    dall impact <ID> --json
    ```
 
-   Use `context` or `get` to read a node and obtain its current hashes. Use `refs` and `impact` before rename or delete. Use `trace --gaps --json` when coverage is relevant.
+   Use `context` or `get` to read a node and obtain its current hashes. Use `refs` and `impact` before rename or delete. Use `trace --gaps --json` to list what documents still lack.
 
 3. **Edit: preview, review, then write.** Put semantic operations in a strict JSON file (format and semantics in `references/apply-operations.md`) and preview them:
 
@@ -93,17 +93,17 @@ The commands below assume the working directory is the project root (the directo
    dall check --json
    ```
 
-   `fmt --write` rewrites non-canonical files after validating them; use it when the task includes formatting. Treat validation errors as failures. Treat warnings, pending acknowledgements, coverage gaps, and source findings as reported findings. Use `--strict` only when the task or acceptance criteria require zero warnings; even then, do not acknowledge outside the scope just to make strict mode pass.
+   `fmt --write` rewrites non-canonical files after validating them; use it when the task includes formatting. Treat validation errors as failures. Treat warnings, pending acknowledgements, unmet checks, and source findings as reported findings. Use `--strict` only when the task or acceptance criteria require zero warnings; even then, do not acknowledge outside the scope just to make strict mode pass.
 
 ## Tests and their documents
 
-The reserved word `_test` ties a document to its evidence. `documentall.toml` declares strategies (`[tests.<name>]`), a type says which ones its documents use (`_test: <name>`), and a document only writes the target: `_test: "src/math.rs::adds"`, or `"<name>:<target>"` when its type has several. Edit it with the `add` and `remove` operations, as a repeatable field. See `references/syntax.md` for the kinds.
+The reserved word `_test` ties a document to its evidence. `documentall.toml` declares strategies (`[tests.<name>]`), a type says which ones its documents use (`_check <name> { strategy: ... }`), and a document only writes the target: `_test: "src/math.rs::adds"`, or `"<name>:<target>"` when its type has several. Edit it with the `add` and `remove` operations, as a repeatable field. See `references/syntax.md` for the kinds.
 
 - Strategies of kind `command` execute programs that the project declares, and only `dall check --run` does it. Read `[tests.*]` in `documentall.toml` before using `--run` in a project that you do not know.
 - `W-TEST-UNLINKED` (a new test; an error of `check` if its strategy says `unlinked = "error"`): find the document that describes that behavior (`check --json` gives the exact name of the test; search the IDs and the text of the documents) and read it with `context`. If it is right, `add` it to its `_test`; if the behavior changed, correct the document in the same batch; if no document describes it, create one. Never link a test to an unrelated document just to silence the finding.
 - `W-REF-STALE` on a document whose test changed: `context` says where its tests are. Read both, correct the one that is wrong, and acknowledge only if the task includes it.
 - `W-TEST-NOT-FOUND` (a renamed, moved or deleted test): `remove` the old name and `add` the new one, or review whether the document is still true if the test is gone.
-- `E-COVERAGE-REQUIRES_REF` on `_test`: the project asks for evidence at that stage, usually when `status` says that it is implemented. Link the test, or leave the previous status until it exists; never invent a link.
+- `E-CHECK-TEST`: the project asks for evidence at that stage, usually when `status` says that it is implemented. Link the test, or leave the previous status until it exists; never invent a link.
 - `W-TEST-FAILED`, `W-TEST-COVERAGE`, `W-TEST-NO-RESULT`: the evidence does not support the document. Fix the code or the document, or produce the report again; never remove the link to silence it.
 
 ## Failure handling
@@ -120,7 +120,7 @@ The reserved word `_test` ties a document to its evidence. `documentall.toml` de
 
 Load only the reference needed for the current task:
 
-- Read `references/syntax.md` when reading or writing `.dall` source or defining profile types/coverage; it records the profile grammar and document syntax that `schema --json` does not enumerate.
+- Read `references/syntax.md` when reading or writing `.dall` source or defining profile types and their checks; it records the profile grammar and document syntax that `schema --json` does not enumerate.
 - Read `references/apply-operations.md` when preparing or reviewing `dall apply` operations; it records the JSON ops contract that `apply --help` does not expose.
 - Read `references/viewer-http.md` only when integrating with or debugging the local viewer's HTTP API; routes are not shown by `--help`.
 - Read `references/examples.md` for self-contained, validated starting examples per case.

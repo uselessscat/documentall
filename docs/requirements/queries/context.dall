@@ -1,11 +1,11 @@
 selfdoc::requirements::requirement query-context {
   _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
-  _hash: h1_27df9e4e8058ca26dfd2878d40d7d915
-  _ack: h2_203e8fc8d3691c86d89498d8113875c3
+  _hash: h1_e728fb45cf079a9672ae95aeb1baff95
+  _ack: h2_bc420404534b54eefa1f4187d85ca9fd
   category: functional
   derives_from: @bounded-context
   description: ```
-context ID delivers the minimal deterministic closure of a node for agents: the node with its fields, its parent, a summary of its children, what its `_test` point to, the IDs of its incoming references, what it refers to and mentions with a summary and its state, and diagnostics in stable order, together with the identity block including subtree_hash, ack, and ack_status. The text and the list of what it left out share the budget of --max-bytes: if the content does not fit, it marks incomplete and names what was omitted, without silent truncation. Coverage errors are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
+context ID delivers the minimal deterministic closure of a node for agents: the node with its fields, its parent, a summary of its children, what its `_test` point to, the IDs of its incoming references, what it refers to and mentions with a summary and its state, and diagnostics in stable order, together with the identity block including subtree_hash, ack, and ack_status. The text and the list of what it left out share the budget of --max-bytes: if the content does not fit, it marks incomplete and names what was omitted, without silent truncation. Unmet checks are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
 ```
   priority: must
   relates: @query-read as refines
@@ -38,10 +38,10 @@ context respects --max-bytes; when the content exceeds the budget it marks incom
 
   selfdoc::requirements::ac query-context-3 {
     _nid: n_79be90c4df4acadabcd57f20220bfcb0
-    _hash: h1_3f3447a791da38fdb8d9295c0e6203e8
-    _test: "tests/cli/commands.rs::read_commands_ignore_coverage_errors_but_block_broken_graph"
+    _hash: h1_77f239ba11723a5d3e2d127ada2072f8
+    _test: "tests/cli/commands.rs::read_commands_ignore_unmet_checks_but_block_broken_graph"
     description: ```
-Coverage issues appear as a diagnostic or state without preventing reading the node, and the flow context, reading subtree_hash, ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
+Unmet checks appear as a diagnostic without preventing reading the node, and the flow context, reading subtree_hash, ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
 ```
     status: implemented
   }

@@ -5,7 +5,7 @@ test("opens types, instances and references as connected boxes", async ({ page, 
   const methods = new Set<string>();
   page.on("request", (request) => methods.add(request.method()));
   await page.goto(await library.view());
-  await expect(page.getByTestId("provenance")).toContainText("v2");
+  await expect(page.getByTestId("provenance")).toContainText("v3");
   // Nothing is open at first, on either side.
   await expect(page.locator(".box.open")).toHaveCount(0);
   await expect(symbol(page, "FR-07")).toHaveCount(0);
@@ -106,6 +106,39 @@ test("every node has one place, and any link or box leads to it", async ({ page,
   await page.waitForTimeout(300);
   await twin.locator(".face").dispatchEvent("click");
   await expect(child.locator(".bar")).toBeInViewport({ ratio: 0.9 });
+});
+
+test("a card opens its element in Traceability and in Table", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await at(page, FR).locator(".face").click();
+  const typeCard = page.locator('[data-testid=node-card][data-id="t:library::fr"]');
+  await expect(typeCard.getByRole("link", { name: "Open in Explore" })).toHaveCount(0);
+  await typeCard.getByRole("link", { name: "Open in Traceability" }).click();
+  await expect(page).toHaveURL(/#\/view\/trace\?from=t%3Alibrary%3A%3Afr/);
+  await expect(at(page, "t:library::fr")).toBeVisible();
+
+  // From Traceability, the card points to the other views.
+  await at(page, "t:library::fr").locator(".face").click();
+  await expect(typeCard.getByRole("link", { name: "Open in Traceability" })).toHaveCount(0);
+  await expect(typeCard.getByRole("link", { name: "Open in Explore" })).toBeVisible();
+  await expect(typeCard.getByRole("link", { name: "Open in Table" })).toBeVisible();
+
+  await go(page, "#/n/FR-07");
+  const nodeCard = page.locator('[data-testid=node-card][data-id="FR-07"]');
+  await nodeCard.getByRole("link", { name: "Open in Table" }).click();
+  await expect(page).toHaveURL(/#\/view\/table\?open=FR-07/);
+  // From Table, also the other views, without pointing to itself.
+  await expect(nodeCard.getByRole("link", { name: "Open in Table" })).toHaveCount(0);
+  await expect(nodeCard.getByRole("link", { name: "Open in Explore" })).toBeVisible();
+  await expect(nodeCard.getByRole("link", { name: "Open in Traceability" })).toBeVisible();
+  await nodeCard.getByRole("link", { name: "Open in Traceability" }).click();
+  await expect(page).toHaveURL(/#\/view\/trace\?from=FR-07/);
+  await at(page, "n:FR-07").locator(".face").click();
+  await expect(nodeCard.getByRole("link", { name: "Open in Traceability" })).toHaveCount(0);
+  await expect(nodeCard.getByRole("link", { name: "Open in Table" })).toBeVisible();
+  await nodeCard.getByRole("link", { name: "Open in Explore" }).click();
+  await expect(page).toHaveURL(/#\/n\/FR-07/);
+  await expect(nodeCard).toBeVisible();
 });
 
 test("show more continues the list from its last item", async ({ page, library }) => {

@@ -1,17 +1,17 @@
 selfdoc::user::web::state needs-attention {
   _nid: n_2a7aab6f3b2e501fb1c805c774b26318
-  _hash: h1_ccae1c38fa504a76fde03d62f4aad009
-  _ack: h2_124efe494d56ff524448edeeb3caf359
+  _hash: h1_a96b357cf211ec52bee5436650f4cb99
+  _ack: h2_98c6283cba8919bd266ea4d1b5dabb01
   _test: "viewer/tests/unit/model/attention.test.ts::attention > derives what needs attention and filters by it"
   description: ```
-State of nodes and boxes that highlights review reasons: `flagged`, `outdated ack`, `never acknowledged`, `source`, `coverage gap`, and `diagnostic`. It is a cross-cutting state, not a separate screen: it is marked on each box and filtered with the Needs attention facet.
+State of nodes and boxes that highlights review reasons: `flagged`, `outdated ack`, `never acknowledged`, `unmet check`, and `diagnostic`. It is a cross-cutting state, not a separate screen: it is marked on each box and filtered with the Needs attention facet.
 ```
   kind: other
   recovery: ```
-Open the node, review which reason appears, and resolve it: acknowledge with Acknowledge as read, clear the mark, fix the node or update the source, and validate again. Filtering by reason lets you isolate each case.
+Open the node, review which reason appears, and resolve it: acknowledge with Acknowledge as read, clear the mark or fix the node, and validate again. Filtering by reason lets you isolate each case.
 ```
   title: "Needs attention"
   trigger: ```
-A node has flag suspicious, stale or missing ack, non-current external source, a coverage gap, or a diagnostic of its own. Diagnostics without a node and non-canonical files count separately in Coverage.
+A node has flag suspicious, stale or missing ack, an unmet check, or a diagnostic of its own. Diagnostics without a node and non-canonical files count separately in Checks.
 ```
 }

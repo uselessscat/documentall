@@ -18,8 +18,8 @@ describe("parseExport", () => {
 
   it("rejects other versions, formats and broken lines", () => {
     const text = golden("library");
-    expect(() => parseExport(text.replace('"export_version":2', '"export_version":3'))).toThrow(
-      /version 3 is not supported/,
+    expect(() => parseExport(text.replace('"export_version":3', '"export_version":4'))).toThrow(
+      /version 4 is not supported/,
     );
     expect(() => parseExport('{"record":"node"}')).toThrow(ExportError);
     expect(() => parseExport("")).toThrow(/empty/);

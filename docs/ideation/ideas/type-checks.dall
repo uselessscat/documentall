@@ -1,0 +1,21 @@
+selfdoc::ideation::idea type-checks {
+  _nid: n_05dbd88395687b736ba57c9ae5a37c4a
+  _hash: h1_5df034ec3a1b29cda7955636954ea14e
+  _ack: h2_907da019aeeddc24ade4cd60561ae925
+  description: ```
+A type says what its documents must have, next to its fields, with one concept: a check. Its strategy says who answers it: the document itself, its children, those that refer to it, or evidence outside the documents. A condition on a field, usually `status`, says from which stage it applies, so a draft may be incomplete and what is called implemented may not.
+```
+  rationale: ```
+Rules far from the type that they are about are hard to read, and one word for the rule and another for its evidence say the same twice. What other tools teach:
+
+- @sphinx-needs replaces its older warnings and constraints with schemas that have the same parts: which documents (`select`), what is asked (`validate`, which tells apart what one document knows and what needs its links), a severity and a message.
+- @treqs keeps required fields, required children and rules per stage as data of each type, and the metamodel of Eclipse S-CORE lists in each type its mandatory fields and links.
+- @openfasttrace declares in each item who must cover it, and does not count as a defect what was rejected: the stage decides.
+- @strictdoc and @doorstop leave these rules to plugins, so every project writes "each requirement has a test" again, in code.
+- @s1000d keeps the rules of a project apart from the structure of the standard. Here a type already belongs to the project and is apart from the documents, so its rules can live in it.
+
+Rule languages grow until they are a poor copy of a programming language: the strategies are fixed, and a program answers the rare cases.
+```
+  status: accepted
+  title: "Checks declared by each type"
+}

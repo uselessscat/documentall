@@ -6,7 +6,7 @@
 //! instead of walking the filesystem themselves.
 //!
 //! v2 has no reserved profile directory: every `.dall` file under the root is
-//! scanned and classified by its root kind (`_type`/`_coverage` are profile
+//! scanned and classified by its root kind (`_type` is a profile
 //! definitions, anything else is a document). Project configuration lives in
 //! `documentall.toml`.
 
@@ -26,7 +26,7 @@ use crate::domain::profile::{
     ProjectConfig, Registry, ResolveError, CONFIG_FILE, USER_DIALECT,
 };
 use crate::domain::syntax::{
-    parse_file_bytes, starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_COVERAGE,
+    parse_file_bytes, starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_CHECK,
     PROFILE_KIND_FIELD, PROFILE_KIND_TYPE,
 };
 use crate::domain::testcode::language_of;
@@ -413,7 +413,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     }
 
     // Classification: profile definitions vs documents. A profile file may
-    // contain several top-level `_type`/`_coverage` declarations, but a file
+    // contain several top-level `_type` declarations, but a file
     // cannot mix profile definitions and document roots.
     let mut definition_files: Vec<DefinitionFile> = Vec::new();
     let mut document_files: Vec<ScannedFile> = Vec::new();
@@ -422,20 +422,14 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         let profile_count = roots
             .iter()
             .filter(|root| {
-                matches!(
-                    root.kind.as_str(),
-                    PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
-                )
+                root.kind == PROFILE_KIND_TYPE
             })
             .count();
         if profile_count > 0 && profile_count != roots.len() {
             let bad = roots
                 .iter()
                 .find(|root| {
-                    !matches!(
-                        root.kind.as_str(),
-                        PROFILE_KIND_TYPE | PROFILE_KIND_COVERAGE
-                    )
+                    root.kind != PROFILE_KIND_TYPE
                 })
                 .expect("mixed file has a non-profile root");
             let span = bad.header_span;
@@ -443,7 +437,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             diagnostics.push(
                 Diagnostic::error(
                     "E-PROFILE-INVALID",
-                    "A .dall file cannot mix profile definitions (_type/_coverage) with document roots",
+                    "A .dall file cannot mix profile definitions (_type) with document roots",
                     file.path.clone(),
                 )
                 .at_span(span)
@@ -469,11 +463,11 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     }
 
     // Standard library declarations (embedded).
-    let (std_types, std_coverage) = match load_stdlib_definitions() {
+    let std_types = match load_stdlib_definitions() {
         Ok(value) => value,
         Err(mut errors) => {
             diagnostics.append(&mut errors);
-            (Vec::new(), Vec::new())
+            Vec::new()
         }
     };
     for (path, source) in stdlib_sources() {
@@ -481,13 +475,9 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     }
 
     let mut raw_types = std_types;
-    let mut raw_coverage = std_coverage;
     for file in &definition_files {
         match parse_definition_file(file) {
-            Ok((mut types, mut coverage)) => {
-                raw_types.append(&mut types);
-                raw_coverage.append(&mut coverage);
-            }
+            Ok(mut types) => raw_types.append(&mut types),
             Err(mut errors) => diagnostics.append(&mut errors),
         }
     }
@@ -519,7 +509,6 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     let profile = match assemble_profile(
         config.clone(),
         raw_types,
-        raw_coverage,
         &imports_by_file,
         &sources,
         &registry,
@@ -634,7 +623,7 @@ fn resolve_document_node(
     let span = node.header_span;
     if matches!(
         node.kind.as_str(),
-        PROFILE_KIND_TYPE | PROFILE_KIND_FIELD | PROFILE_KIND_COVERAGE
+        PROFILE_KIND_TYPE | PROFILE_KIND_FIELD | PROFILE_KIND_CHECK
     ) {
         let (line, column) = crate::domain::model::line_col(source, span.start);
         diagnostics.push(

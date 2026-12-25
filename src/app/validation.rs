@@ -1,4 +1,4 @@
-//! Validation and coverage scope: `check` and `trace --gaps`.
+//! Validation scope: `check` and `trace --gaps`.
 
 use std::path::{Path, PathBuf};
 

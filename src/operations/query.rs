@@ -13,7 +13,7 @@ use crate::domain::identity::{
 use crate::domain::mentions::mentions;
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
 use crate::operations::ack::{AckIndex, AckStatus};
-use crate::operations::validate::validate_project;
+use crate::operations::validate::{is_unmet_check, validate_project};
 
 pub use crate::adapters::workspace::project_revision;
 
@@ -524,7 +524,7 @@ pub fn context_for(
         });
     }
 
-    // Coverage/validation diagnostics for the node and its direct children.
+    // Checks and other diagnostics for the node and its direct children.
     let diagnostics = validate_project(project);
     let mut scope: BTreeSet<String> = BTreeSet::new();
     scope.insert(node.id.clone());
@@ -616,21 +616,21 @@ fn gap_json(diagnostic: &Diagnostic) -> JsonValue {
 }
 
 /// Build the `trace --gaps` data payload from already computed validation
-/// diagnostics, keeping only coverage diagnostics as gaps.
+/// diagnostics, keeping only the unmet checks.
 pub fn gaps_from_diagnostics(diagnostics: &[Diagnostic]) -> JsonValue {
     let gaps: Vec<JsonValue> = diagnostics
         .iter()
-        .filter(|diagnostic| diagnostic.code.contains("COVERAGE"))
+        .filter(|diagnostic| is_unmet_check(diagnostic))
         .map(gap_json)
         .collect();
     json!({ "gaps": gaps })
 }
 
-/// Coverage diagnostics only, preserving the stable validation ordering.
+/// Unmet checks only, preserving the stable validation ordering.
 pub fn trace_gap_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
     validate_project(project)
         .into_iter()
-        .filter(|diagnostic| diagnostic.code.contains("COVERAGE"))
+        .filter(|diagnostic| is_unmet_check(diagnostic))
         .collect()
 }
 

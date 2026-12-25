@@ -2,10 +2,13 @@
   // The frame every open card shares, whatever it is about.
   import { ChevronRight } from "@lucide/svelte";
   import { setContext, type Snippet } from "svelte";
+  import { app } from "../lib/app.svelte";
   import type { Element } from "../lib/model/world";
   import CopyButton from "./CopyButton.svelte";
   import KindTag from "./KindTag.svelte";
   import { pathId } from "../lib/model/ids";
+  import { VIEW_ICONS } from "../lib/navigation/menu";
+  import { nodeHref, viewHref, type ViewName } from "../lib/navigation/router";
   import RefLink from "./RefLink.svelte";
 
   let {
@@ -36,6 +39,14 @@
   } = $props();
 
   setContext("card", () => element.id);
+
+  const view = $derived<ViewName>(app.navigator.route.name === "node" ? "explore" : app.navigator.route.view);
+  const views = $derived([
+    { view: "explore" as const, label: "Explore", icon: VIEW_ICONS.explore, href: nodeHref(element.id) },
+    { view: "trace" as const, label: "Traceability", icon: VIEW_ICONS.trace, href: viewHref("trace", { from: element.id }) },
+    { view: "table" as const, label: "Table", icon: VIEW_ICONS.table, href: viewHref("table", { open: element.id }) },
+  ]);
+  const targets = $derived(views.filter((destination) => destination.view !== view));
 </script>
 
 <article class="card full nowheel" data-testid="node-card" data-id={element.id}>
@@ -47,6 +58,11 @@
       <CopyButton text={name} label={`Copy ID ${name}`} />
     </div>
     <div class="row tools">
+      {#each targets as { view: destination, label, icon: Icon, href } (destination)}
+        <a class="icon" {href} aria-label={`Open in ${label}`} title={`Open in ${label}`}>
+          <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+        </a>
+      {/each}
       <CopyButton text={markdown} label="Copy card as Markdown" />
       {@render controls()}
     </div>

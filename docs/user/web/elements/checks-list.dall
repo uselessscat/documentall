@@ -1,0 +1,19 @@
+selfdoc::user::web::element checks-list {
+  _nid: n_e7659a1da4ae6122c8871128d4d04978
+  _hash: h1_9fb9ae39d62ade818b54ef2b0b83c0eb
+  _ack: h2_c14853639712e08f10c774e3bb793fa9
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > finds the documents that do not meet one, not those of another type"
+  _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > fails when the evidence does not support its document, also if it was not asked for"
+  description: ```
+One line for each type with its checks as marks: green when it passes, red when it fails. The types with a red one come first. Below its marks, a red check says what it asks and links the documents that make it fail, with the state of their evidence when that is the reason. After twelve documents, the rest unfold.
+```
+  interaction: ```
+The type opens its card, which says in words what each check asks; pointing at a mark shows it too. The link of a document opens it in Explore.
+```
+  kind: list
+  location: "Body of the Checks view."
+  title: "Checks list"
+}

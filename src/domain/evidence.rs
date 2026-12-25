@@ -1,7 +1,7 @@
 //! Evidence of a document: what the reserved word `_test` points to.
 //!
 //! `documentall.toml` declares strategies as `[tests.<name>]`, a type says with
-//! `_test: <name>` which ones its documents use, and a document writes in
+//! the `strategy` of a `_check` which ones its documents use, and a document writes in
 //! `_test` only what to look at: `_test: "<target>"`. When its type has several
 //! strategies, the target carries the name: `_test: "<name>:<target>"`. The
 //! kind of the strategy says what a target is and what is checked:
@@ -103,7 +103,7 @@ pub fn parse_link<'a>(value: &'a str, declared: &'a [String]) -> Result<(&'a str
     let (name, target) = match (prefixed, declared) {
         (Some(link), _) => link,
         (None, [only]) => (only.as_str(), value),
-        (None, []) => return Err("its type declares no strategy: add _test: <strategy> to it".to_string()),
+        (None, []) => return Err("no check of its type uses a strategy of documentall.toml: add _check <name> { strategy: ... } to it".to_string()),
         (None, several) => {
             return Err(format!("its type has several strategies, write \"<strategy>:<target>\" with one of {}", several.join(", ")))
         }

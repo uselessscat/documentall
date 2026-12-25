@@ -1,7 +1,7 @@
 selfdoc::ideation::tool sphinx-needs {
   _nid: n_fc8062bb42383de48724b188ad457250
-  _hash: h1_d2fedb8de5d56ec650cca4e9f382bc73
-  _ack: h2_f2829c15c69732f45d90d1928e2ed0c9
+  _hash: h1_e96200cf34da6295f6486a1bb149e240
+  _ack: h2_063e4c7ce38b7995414a96a369265642
   adopt: ```
 ## What to steal
 - **Conditional links**: "this link is only valid if the target is `approved`" is a real traceability rule and cheap to express. Documentall can support it as `[role: ..., if: status==approved]` or validate it in `trace`.
@@ -47,6 +47,8 @@ Sphinx extension that adds typed "need objects" (requirements, specs, tests, or 
   - **Schema validation** (since 8.3): JSON Schema-like constraints (`enum`, `maximum`, `minItems`, …), structural declarations (`nullable`, fields/links per type), incoming/outgoing link counts per type, `target_types`, conditions on links. Reports `sn_schema_violation.*` with configurable severity.
   - **`needs_warnings`**: filters (filter strings) or Python functions that define disallowed behaviors; print warnings with rule ID and failed needs.
   - **`sphinx-build -W`**: any warning breaks the build. `suppress_warnings` silences specific codes.
+- **Schemas today** (read in 8.5, December 2026): each one has `id`, `severity`, `message`, a `select` that chooses the needs and a `validate` split in `local` and `network`, with `minContains` for links. They are meant to replace `needs_constraints` and `needs_warnings`.
+- **Eclipse S-CORE** writes its metamodel on top: each type lists `mandatory_options` and `mandatory_links` next to its other properties, and separate checks look at the graph.
 - **Import**: `needimport` and `needs_external_needs` bring `needs.json` from other projects, including conditional links.
 - **Views**: `needtable`, `needlist`, `needflow`, `needpie`, `needbar`, `needextract`, `needextend`, `needreport`, `needservice`; custom layouts.
 - **Dynamic functions**: `need_func`/`needservice` to compute fields.
@@ -57,5 +59,7 @@ Sphinx extension that adds typed "need objects" (requirements, specs, tests, or 
   sources: "https://sphinx-needs.readthedocs.io/en/latest/directives/need.html"
   sources: "https://sphinx-needs.readthedocs.io/en/latest/directives/needimport.html"
   sources: "https://daniel-woste.de/posts/2021/process_documents.html"
+  sources: "https://sphinx-needs.readthedocs.io/en/8.5.0/schema/index.html"
+  sources: "https://github.com/eclipse-score/docs-as-code/blob/main/src/extensions/score_metamodel/metamodel.yaml"
   title: "Sphinx-Needs"
 }

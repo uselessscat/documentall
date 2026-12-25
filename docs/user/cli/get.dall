@@ -1,10 +1,10 @@
 selfdoc::user::cli get {
   _nid: n_de1babb2d64c0732e8f7c3e39a43cd11
-  _hash: h1_cccc8f00bec1d88c0502c7bfda1120d3
+  _hash: h1_72f81a839e9841b64fa1aa268c3b1827
   arguments: "ID: global identifier of the node to read."
   command: "get"
   description: ```
-Returns the requested node with full identity: `id`, canonical `kind`, `nid`, `hash`, `local_hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, and `flag`; also `file`, `span`, `parent`, ordered `children` and `fields` (reserved fields are not listed). Exit codes: 0 success; 1 nonexistent node or graph with structural errors; 2 usage or I/O. Coverage errors do not prevent reading the node.
+Returns the requested node with full identity: `id`, canonical `kind`, `nid`, `hash`, `local_hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, and `flag`; also `file`, `span`, `parent`, ordered `children` and `fields` (reserved fields are not listed). Exit codes: 0 success; 1 nonexistent node or graph with structural errors; 2 usage or I/O. Unmet checks do not prevent reading the node.
 ```
   examples: ````
 Read a node and get its subtree hash to acknowledge afterward:

@@ -1,0 +1,39 @@
+use _std::docs::adr
+use _std::docs::fr
+
+_type obligation {
+  label: "Obligation"
+
+  _field title {
+    kind: string
+    required: true
+  }
+
+  _field status {
+    kind: enum
+    required: true
+    values: draft
+    values: active
+    values: superseded
+    values: deprecated
+  }
+
+  _field statement {
+    kind: prose
+    required: true
+  }
+
+  _field selfref {
+    kind: ref
+    target: obligation
+  }
+
+  _check active_is_covered {
+    strategy: incoming
+    from: _std::docs::fr
+    from: _std::docs::adr
+    when_field: status
+    when_value: active
+    message: "An active obligation must be referenced by an FR or an ADR"
+  }
+}

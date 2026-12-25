@@ -1,0 +1,38 @@
+selfdoc::requirements::requirement std-process {
+  _nid: n_8de5787ec5af850a8703c6072bfd498a
+  _hash: h1_88ca2cc5d625544b22fd95a601d6b1d8
+  _ack: h2_e0a42f7e3c60b53fd4b15cc52caf8c10
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::process` template from `src/domain/stdlib/processes.dall`.
+
+Title, prose, and activity children capture a process outline. BPMN process structure includes events, flow nodes, and sequence flows. The built-in type has no event or `flow` children. The `bpmn` asset points to a file, whose BPMN semantics require separate tooling. [OMG BPMN 2.0.2, chapter 10](https://www.omg.org/spec/BPMN/2.0.2/PDF)
+```
+  status: approved
+  title: "Standard template for process"
+  verification: test
+
+  selfdoc::requirements::ac std-process-structure {
+    _nid: n_3c5a80e2e3aa3bc7fac68fee02941fcd
+    _hash: h1_2c0a999b19c61f6931792c7c77f657be
+    _test: "tests/std/templates.rs::process"
+    description: ````
+The effective `_std::docs::process` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/process.dall`.
+
+```toml
+children = ["_std::docs::activity", "_std::docs::boundary", "_std::docs::decision", "_std::docs::kpi", "_std::docs::rule"]
+
+[fields]
+bpmn = { type = "asset" }
+description = { format = "markdown", type = "prose" }
+owner = { type = "string" }
+scope = { type = "scalar" }
+statement = { format = "markdown", type = "prose" }
+status = { type = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

@@ -1,0 +1,35 @@
+selfdoc::requirements::requirement std-activity {
+  _nid: n_72cdb8dc386a31609f466d7574324799
+  _hash: h1_40b8ed04827126713a1592d292ad34fc
+  _ack: h2_a32dc8ef1caae960fe0364b62e95a36c
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::activity` template from `src/domain/stdlib/processes.dall`.
+
+A title and predecessor/successor links capture a unit of work and ordering. BPMN represents ordering through sequence flows and distinguishes activities such as tasks and subprocesses. The schema has no activity subtype or typed BPMN resource assignment. [OMG BPMN 2.0.2, chapters 8 and 10](https://www.omg.org/spec/BPMN/2.0.2/PDF)
+```
+  status: approved
+  title: "Standard template for activity"
+  verification: test
+
+  selfdoc::requirements::ac std-activity-structure {
+    _nid: n_7af995f47f1c68ddf9f946e6ca9540b7
+    _hash: h1_4255b1896a1d944d241882f719823c2f
+    _test: "tests/std/templates.rs::activity"
+    description: ````
+The effective `_std::docs::activity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/activity.dall`.
+
+```toml
+[fields]
+actor = { many = true, targets = ["_std::docs::actor", "_std::docs::component", "_std::docs::process"], type = "ref" }
+follows = { many = true, targets = ["_std::docs::activity"], type = "ref" }
+next = { targets = ["_std::docs::activity"], type = "ref" }
+owner = { type = "string" }
+statement = { type = "string" }
+title = { required = true, type = "string" }
+```
+````
+    status: implemented
+  }
+}

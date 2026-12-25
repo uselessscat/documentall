@@ -6,14 +6,14 @@ Run the commands from the project root (the directory containing `documentall.to
 
 ## Contents
 
-- [Profile: custom type, local type, and coverage](#profile-custom-type-local-type-and-coverage)
+- [Profile: custom type, local type, and check](#profile-custom-type-local-type-and-check)
 - [Document: requirement with child and acknowledgement](#document-requirement-with-child-and-acknowledgement)
 - [Apply: create linked nodes and a child](#apply-create-linked-nodes-and-a-child)
 - [External source with verified snapshot](#external-source-with-verified-snapshot)
 
-## Profile: custom type, local type, and coverage
+## Profile: custom type, local type, and check
 
-File `types/profile.dall` in a project whose only other file is `documentall.toml`. Includes are present for every built-in type mentioned. Validated with `schema --json` (the types/rule appear) and `check --json` (no diagnostics).
+File `types/profile.dall` in a project whose only other file is `documentall.toml`. Includes are present for every built-in type mentioned. Validated with `schema --json` (the type and its checks appear) and `check --json` (no diagnostics).
 
 ```text
 use _std::docs::ac
@@ -35,16 +35,15 @@ _type app::req + _std::docs::fr {
       required: true
     }
   }
-}
 
-_coverage app::coverage::approved_req_needs_ac {
-  kind: requires_child
-  source_type: _std::docs::fr
-  when_field: status
-  when_value: approved
-  child_type: _std::docs::ac
-  severity: error
-  message: "An approved requirement must have at least one child acceptance criterion"
+  _check approved_has_level {
+    strategy: field
+    field: level
+    when_field: status
+    when_value: approved
+    severity: warning
+    message: "An approved requirement says its level"
+  }
 }
 ```
 
@@ -131,10 +130,12 @@ kind = "file"
 
 ```text
 _type rule {
-  _test: copy
-
   _field url {
     kind: external
+  }
+
+  _check copy {
+    strategy: copy
   }
 }
 

@@ -1,0 +1,32 @@
+selfdoc::requirements::requirement std-realization {
+  _nid: n_c7fab4d80af3f65a6b121879d5e86e29
+  _hash: h1_b5fbb88dfd49e76cf9cb9417d3b2749b
+  _ack: h2_3633e9c74f436ada4b14fcc2cd97053d
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::realization` template from `src/domain/stdlib/modeling.dall`.
+
+Endpoints can express an implementation-to-specification link. Their allowed type lists do not enforce the contract semantics or the realizing-classifier and interface roles of UML InterfaceRealization. [OMG UML 2.5.1, chapters 7 and 10](https://www.omg.org/spec/UML/2.5.1)
+```
+  status: approved
+  title: "Standard template for realization"
+  verification: test
+
+  selfdoc::requirements::ac std-realization-structure {
+    _nid: n_a4ef4f1a50c4ac70550a565fe2a6c1f1
+    _hash: h1_dee4baf207ee4b524dd4565a6e3aaad9
+    _test: "tests/std/templates.rs::realization"
+    description: ````
+The effective `_std::docs::realization` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/realization.dall`.
+
+```toml
+[fields]
+from = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], type = "ref" }
+statement = { type = "string" }
+to = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], type = "ref" }
+```
+````
+    status: implemented
+  }
+}

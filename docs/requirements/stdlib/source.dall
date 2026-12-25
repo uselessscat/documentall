@@ -1,0 +1,38 @@
+selfdoc::requirements::requirement std-source {
+  _nid: n_faa26d4d83902c6d21d231cfe69861d6
+  _hash: h1_7c8ea47dbebd7f961e73d1aa8c6d9ef2
+  _ack: h2_2f0ff02dd6e1ceb3d3b7804f9248cb8a
+  category: functional
+  derives_from: @typed-documentation
+  description: ```
+The embedded library exposes the `_std::docs::source` template from `src/domain/stdlib/contracts.dall`.
+
+`url`, `title`, `publisher`, and `version` capture common citation metadata. Verification dates and snapshots support a local review workflow. `digest` is a string. DCAT models the checksum algorithm and value separately. [DCMI Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [W3C DCAT 3, checksum](https://www.w3.org/TR/vocab-dcat-3/#Property:distribution_checksum)
+```
+  status: approved
+  title: "Standard template for external source"
+  verification: test
+
+  selfdoc::requirements::ac std-source-structure {
+    _nid: n_2c26cb381ac53931f12ea78039138337
+    _hash: h1_0859ad1883e8c2416abae649ac59e29c
+    _test: "tests/std/templates.rs::source"
+    description: ````
+The effective `_std::docs::source` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/source.dall`.
+
+```toml
+[fields]
+checked_at = { type = "date" }
+digest = { type = "string" }
+notes = { format = "markdown", type = "prose" }
+publisher = { type = "string" }
+snapshot = { type = "asset" }
+title = { required = true, type = "string" }
+url = { required = true, type = "external" }
+valid_until = { type = "date" }
+version = { type = "string" }
+```
+````
+    status: implemented
+  }
+}

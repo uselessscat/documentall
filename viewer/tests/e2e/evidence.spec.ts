@@ -3,7 +3,7 @@ import { card } from "./support/page";
 
 test("a card shows what its tests point to and their state", async ({ page, library }) => {
   library.write("documentall.toml", 'name = "library"\n\n[tests.run]\nkind = "junit"\npaths = ["run.xml"]\n');
-  library.write("types/checked.dall", "_type checked {\n  _test: run\n}\n");
+  library.write("types/checked.dall", "_type checked {\n  _check run {\n    strategy: run\n    optional: true\n  }\n}\n");
   library.write("run.xml", '<testsuite name="loans"><testcase name="lends"><failure/></testcase></testsuite>');
   const text = (value: string) => ({ kind: "string" as const, text: value });
   library.apply([
@@ -15,7 +15,7 @@ test("a card shows what its tests point to and their state", async ({ page, libr
 
   await go(page, "#/view/table?sort=id");
   const table = page.getByRole("region", { name: "Nodes" });
-  await expect(table.getByRole("columnheader", { name: "_test" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "test", exact: true })).toBeVisible();
   const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "CHECK-1", exact: true }) });
   await expect(row).toContainText("loans::lends (run: failed)");
 });

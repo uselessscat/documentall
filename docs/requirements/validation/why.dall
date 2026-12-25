@@ -1,0 +1,35 @@
+selfdoc::requirements::requirement val-why {
+  _nid: n_6c7ee13e32f2188222c76ff6c68dbe73
+  _hash: h1_8d9342886ae27550edec90d929a02ed6
+  _ack: h2_f46a63d817b6d7ff49eba610e71534a5
+  category: functional
+  derives_from: @type-checks
+  description: ```
+A test says what is checked, and nothing says why it is worth having. The reason belongs to the document that it is linked to: a criterion says in `why` what would go wrong without it, and all its tests share it. A test that does not fit that reason is in the wrong criterion, or needs another one.
+
+It needs nothing from the engine: `why` is a field of the profile of this documentation, and a check of its type asks for it (@val-checks). The engine sees that it exists, not that it is a good reason.
+```
+  priority: should
+  relates: @val-checks as depends_on
+  status: approved
+  title: "Every test has a reason"
+  verification: inspection
+
+  selfdoc::requirements::ac val-why-1 {
+    _nid: n_2f0e2f003d187b616c81fa9ae6fff3e8
+    _hash: h1_695244c0eb113cc87931cca349b63b7a
+    description: ```
+Every approved or implemented criterion of this documentation says in `why` what would go wrong if it were not met, and a check fails without it; a draft may lack it.
+```
+    status: approved
+  }
+
+  selfdoc::requirements::ac val-why-2 {
+    _nid: n_8c1b7d317aea25a1582ea83105480880
+    _hash: h1_dea4928f8181cc6349ef778c7fd2e949
+    description: ```
+The documents of the interface that link tests say in `why` the reason too, once the criteria have theirs.
+```
+    status: approved
+  }
+}

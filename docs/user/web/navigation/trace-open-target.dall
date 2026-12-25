@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation trace-open-target {
   _nid: n_e8ce8a651e3d8f1c7f2715b52a628d7a
   _hash: h1_bca14da421ba3264756c4ceec975c648
-  _ack: h2_85a1d4ea70a6822d23e72dc780392da1
+  _ack: h2_c87d7106205fa86d502ef907b9b087ba
   _test: "viewer/tests/e2e/trace.spec.ts::traces a path between distant nodes with the same boxes and graph"
   description: ```
 In Traceability, opening a box or a link within what is reached shows the path from the start to that node and marks it as the target; the path is highlighted in the graph and in the top chain, and boxes outside the path fade according to distance. If the link leads to something out of scope, the trace continues from the destination as the new start.
