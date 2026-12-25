@@ -1,7 +1,7 @@
 selfdoc::user::web::task edit-node-fields {
   _nid: n_ec64e8e72172e314e5a1e15f3e58ddf6
-  _hash: h1_343a21a6ff2d39a50250dc518a782f25
-  _ack: h2_5983707613a9be44117cbef2d491f61b
+  _hash: h1_cad97dbbae929772ae41243ef7435445
+  _ack: h2_b37b6c5f6bf1cc1c9bab4fe97696e232
   goal: ```
 Change one or more fields of a node with profile validation, without overwriting what others changed meanwhile.
 ```
@@ -12,7 +12,7 @@ Have started `dall view --edit` and opened the URL with the session token in the
   related: @create-node
   related: @rename-node
   result: ```
-The fields are written to the working tree with engine authentication, the node refreshes with the new revision, and affected nodes pending acknowledgement are flagged so they can be acknowledged separately.
+The fields are written to the working tree by the engine, the node refreshes with the new revision, and affected nodes pending acknowledgement are flagged so they can be acknowledged separately.
 ```
   start: @explore
   title: "Edit node fields"

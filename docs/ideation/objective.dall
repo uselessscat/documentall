@@ -1,7 +1,7 @@
 selfdoc::ideation::objective objective {
   _nid: n_2e9d9bce32a8993db73e01f1e91ae379
   _hash: h1_9ed91f237bcd3d9d604dbb0774d3d6e3
-  _ack: h2_6a8d42b975b87c2c6f09e09405dc25f4
+  _ack: h2_ecef1267cdb7c7e3ae09451cddae7ee3
   description: ```
 Replace the SDD flow of Markdown specifications without verification, inflated context, and soft traceability with a local, typed, queryable, and verifiable documentation system in Git, usable by humans and agents without a server or network in the core.
 ```

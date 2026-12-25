@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-composition {
   _nid: n_53a0d8535970ab9915f73d89d76503c3
   _hash: h1_df462c087a0f366def4a1fa5296a12c8
-  _ack: h2_67fcf92982001d93c42b65ef54c41100
+  _ack: h2_336570123ad997a9efc54fffdd3970d5
   category: functional
   derives_from: @typed-documentation
   priority: must

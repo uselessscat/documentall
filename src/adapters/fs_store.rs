@@ -121,15 +121,19 @@ impl<'a> Step<'a> {
                 path,
             ));
         };
-        Ok(Self {
+        Ok(Self::at(path, root.join(relative), expected, after))
+    }
+
+    fn at(path: &'a str, destination: PathBuf, expected: Expected<'a>, after: Option<&'a [u8]>) -> Self {
+        Self {
             path,
-            destination: root.join(relative),
+            destination,
             expected,
             after,
             temp: None,
             backup: None,
             done: false,
-        })
+        }
     }
 
     fn error(&self, action: &str, err: impl Display) -> Diagnostic {
@@ -366,14 +370,20 @@ fn refuse_model_source(path: &Path) -> Result<(), String> {
 }
 
 /// Write a derived artifact to a user-chosen path (which may be outside the
-/// project). Model sources are never a valid destination.
+/// project): all of it, or the previous one stays. Model sources are never a
+/// valid destination.
 pub fn write_output(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    // Through a link, what is replaced is the file and not the link.
+    let destination = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     refuse_model_source(path)?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|err| format!("Could not create {}: {err}", parent.display()))?;
+    refuse_model_source(&destination)?;
+    let exists = fs::symlink_metadata(&destination).is_ok();
+    if exists && !destination.is_file() {
+        // A device, a pipe or a link to nothing: there is no copy to keep.
+        return fs::write(path, bytes).map_err(|err| format!("Could not write {}: {err}", path.display()));
     }
-    fs::write(path, bytes).map_err(|err| format!("Could not write {}: {err}", path.display()))
+    let name = path.display().to_string();
+    commit(vec![Step::at(&name, destination, Expected::Anything, Some(bytes))]).map_err(|failure| failure.message)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

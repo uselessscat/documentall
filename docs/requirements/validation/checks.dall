@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-checks {
   _nid: n_6cc9c4278daf3addb1f610532a90952c
   _hash: h1_dd785f900d8c4a10cbdd3d5b020ad43d
-  _ack: h2_b0f26920dfca0e33ca191719223973c7
+  _ack: h2_b215d42a4d6b1fc437ef5883eb64942a
   category: functional
   derives_from: @verifiable-gates
   derives_from: @typed-documentation
@@ -50,21 +50,24 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
 
   selfdoc::requirements::ac val-checks-3 {
     _nid: n_de446e19cb1851abc63c6dec8e370e45
-    _hash: h1_3221601e62bc0946d896765e4fdcc2db
+    _hash: h1_f4116183235b9397a64e3efeeb30ea8d
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
+    _test: "tests/cli/test_links.rs::trace_and_export_tell_the_same_checks_that_fail"
     statement: ```
-`trace --gaps` lists the checks that are not met and the diagnostics of the profile; with `--strict`, warnings also make the command fail.
+`trace --gaps` lists why each check fails, because the document lacks what is asked or because its evidence does not support it, and the diagnostics of the profile. The export says the same. With `--strict`, warnings are errors in both lists and make the command fail.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-checks-4 {
     _nid: n_2c8d5c3688e6d21401748e3d63ba896a
-    _hash: h1_061925ee0b23344edf97a5563950a26a
+    _hash: h1_bbf61fce998fb39eceaa20a53b6a3639
     _test: "tests/project/validation.rs::profile_invalid_coherence_is_rejected"
     _test: "tests/cli/test_links.rs::a_type_asks_for_evidence_with_a_check_and_engine_names_are_taken"
+    _test: "tests/language/types.rs::an_inherited_check_must_be_possible_in_the_type_that_inherits_it"
+    _test: "tests/language/types.rs::a_check_only_waits_for_values_that_its_field_can_have"
     statement: ```
-A check that could never work is rejected with E-PROFILE-INVALID: an unknown strategy, type or field, an attribute of another strategy, a `when_value` that its enum does not have, or `when_value` without `when_field`. A strategy of `documentall.toml` cannot be called `field`, `child` or `incoming`.
+A check that could never work is rejected with E-PROFILE-INVALID: an unknown strategy, type or field, an attribute of another strategy, a `when_value` that its field cannot have, as `yes` in a `bool`, a child that its type can never have, or `when_value` without `when_field`. An inherited check has to be possible in the type that inherits it too, which has no private types of its components. A strategy of `documentall.toml` cannot be called `field`, `child` or `incoming`.
 ```
     status: implemented
   }

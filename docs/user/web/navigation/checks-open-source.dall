@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation checks-open-source {
   _nid: n_1832af1ec44161fcd97c598a9699d016
   _hash: h1_3782f1ca7fb857adff58df8a9295f854
-  _ack: h2_e0e24e08114207f7dc24c659c20d7b94
+  _ack: h2_885f6e11c19f3d74b11d26b36ff1ede7
   _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
   description: ```
 The card of each check links the documents that do not meet it; following one opens its card in the same place, at the side of the table, to see or add what is missing.

@@ -1870,10 +1870,44 @@ fn a_change_of_a_file_given_as_evidence_is_seen_before_writing() {
     assert_eq!(exit_code(&output), 1);
     assert_eq!(parse_json(&output)["diagnostics"][0]["code"], "W-REF-STALE");
     assert!(!project.read("B.dall").contains("new"));
-    // Nor does formatting do it in silence.
+    // Its format says nothing that has to be read again.
     project.write("B.dall", &format!("\n{}", project.read("B.dall")));
-    let hash = parse_json(&run(root, &["get", "A", "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &hash])), 0);
-    assert_eq!(exit_code(&run(root, &["fmt", "--write", "--strict"])), 1);
-    assert!(project.read("B.dall").starts_with('\n'));
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
+    assert_eq!(exit_code(&run(root, &["fmt", "--write", "--strict"])), 0);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
+}
+
+#[test]
+fn an_ack_does_not_change_what_it_acknowledges() {
+    let project = using_a_document_as_a_file();
+    let root = project.path();
+    // One is its own evidence, and the other is the evidence of a third one.
+    write_doc(root, "A.dall", "note A {\n  _test: \"A.dall\"\n}\n");
+    write_doc(root, "C.dall", "note C {\n  _test: \"A.dall\"\n}\n");
+    let hash = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
+    let output = run(root, &["ack", &format!("A={}", hash("A")), &format!("C={}", hash("C"))]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
+    // What it says still counts.
+    let op = json!({"op": "set", "id": "A", "field": "text", "value": {"kind": "string", "text": "new"}});
+    assert_eq!(ids(&preview(root, op)["data"]["stale_acks"]), ["A", "C"]);
+}
+
+#[test]
+fn evidence_is_found_in_a_folder_that_the_same_batch_creates() {
+    let project = using_a_document_as_a_file();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n\n[tests.audit]\nkind = \"file\"\nroot = \"proof\"\n");
+    let ops = json!({"ops": [
+        {"op": "create", "file": "proof/D.dall", "type": "note", "id": "D"},
+        {"op": "create", "file": "A.dall", "type": "note", "id": "A", "fields": {"_test": {"kind": "string", "text": "D.dall"}}},
+    ]});
+    let ops = write_ops(root, "ops.json", ops);
+    let found = |mode: &str| {
+        let output = run(root, &["apply", mode, "--ops", ops.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert!(!found("--dry-run").contains("W-TEST-NOT-FOUND"));
+    assert!(!found("--write").contains("W-TEST-NOT-FOUND"));
 }

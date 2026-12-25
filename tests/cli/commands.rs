@@ -944,3 +944,24 @@ fn names_that_are_not_utf_8_are_refused_with_a_diagnostic() {
         assert!(found[0]["message"].as_str().unwrap().contains("x\\xFE.dall"), "{found:?}");
     }
 }
+
+#[test]
+fn impact_follows_references_and_mentions_by_the_shortest_way() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  _field text {\n    kind: prose\n  }\n\n  _field uses {\n    kind: ref\n    many: true\n  }\n}\n");
+    write_doc(root, "A.dall", "note A {\n}\n");
+    write_doc(root, "B.dall", "note B {\n  uses: @A\n}\n");
+    write_doc(root, "C.dall", "note C {\n  text: \"See @A.\"\n  uses: @B\n}\n");
+    write_doc(root, "D.dall", "note D {\n  text: \"See @A.\"\n}\n");
+    write_doc(root, "E.dall", "note E {\n  uses: @D\n}\n");
+    let found = parse_json(&run(root, &["impact", "A", "--json"]));
+    let found: Vec<_> = found["data"]["dependents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| (item["id"].as_str().unwrap(), item["distance"].as_u64().unwrap(), item["mention"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(found, [("B", 1, false), ("C", 1, true), ("D", 1, true), ("E", 2, false)]);
+}

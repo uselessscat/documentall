@@ -4,7 +4,7 @@ use std::fs;
 use std::time::{Duration, Instant};
 
 use crate::common::{
-    dall, dall_ok, export, node, project_dir, records, repo, write_doc, TempDir,
+    exit_code,    dall, dall_ok, export, node, project_dir, records, repo, write_doc, TempDir,
 };
 use serde_json::Value;
 
@@ -401,4 +401,32 @@ fn the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting() {
     dall_ok(project.path(), &["fmt", "--write"]);
     assert!(project.read("types.dall").contains("_type both + alpha beta {"));
     look();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_output_that_cannot_be_completed_leaves_the_previous_one() {
+    let dir = TempDir::empty();
+    let out = dir.path().join("out/model.jsonl");
+    let root = project_dir("demo");
+    let args = ["export", "--jsonl", "--out", out.to_str().unwrap()];
+    dall_ok(&root, &args);
+    let before = dir.read("out/model.jsonl");
+    dir.write("out/model.jsonl", &format!("{before}previous\n"));
+    // Files cannot grow beyond a few blocks, as in a full disk.
+    let output = std::process::Command::new("sh")
+        .args(["-c", "trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"", env!("CARGO_BIN_EXE_dall"), "--root"])
+        .arg(&root)
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(exit_code(&output), 2, "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(dir.read("out/model.jsonl"), format!("{before}previous\n"));
+    assert_eq!(std::fs::read_dir(dir.path().join("out")).unwrap().count(), 1);
+    // Through a link, the file changes and the link stays.
+    let link = dir.path().join("link.jsonl");
+    std::os::unix::fs::symlink(&out, &link).unwrap();
+    dall_ok(&root, &["export", "--jsonl", "--out", link.to_str().unwrap()]);
+    assert!(link.is_symlink());
+    assert_eq!(dir.read("out/model.jsonl"), before);
 }

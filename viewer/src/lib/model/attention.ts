@@ -27,10 +27,12 @@ export function attention(bundle: Bundle): Attention {
   if (known) return known;
   const gaps = new Set(bundle.gaps.map((gap) => gap.source));
   // Diagnostics that only restate one of the other reasons.
-  const restated = ({ code }: Diagnostic) =>
+  const restated = ({ code, node }: Diagnostic) =>
     code === "W-ACK-MISSING" ||
     code === "W-REF-STALE" ||
-    code.includes("-CHECK-");
+    code.includes("-CHECK-") ||
+    // Evidence of a document that does not support it: its check fails.
+    (code.startsWith("W-TEST-") && !!node && gaps.has(node));
   const reasons = (node: ModelNode): Reason[] => {
     const own = bundle.diagnosticsByNode.get(node.id) ?? [];
     const checks: Record<Reason, boolean> = {

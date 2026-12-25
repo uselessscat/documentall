@@ -96,7 +96,8 @@ pub fn trace(base_root: &Path, strict: bool) -> Outcome {
     };
     let revision = query::project_revision(&project);
     let all_diagnostics = validate::validate_project(&project);
-    let data = query::gaps_from_diagnostics(&all_diagnostics);
+    let gaps = ExitPolicy::apply_strict(query::trace_gap_diagnostics(&project), strict);
+    let data = query::gaps_json(&gaps);
     let all_diagnostics = ExitPolicy::apply_strict(all_diagnostics, strict);
     let blocking = ExitPolicy::has_errors(&all_diagnostics);
     Outcome::completed(!blocking, data, all_diagnostics, Some(revision))

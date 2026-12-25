@@ -1,7 +1,7 @@
 selfdoc::user::web::task review-checks {
   _nid: n_5105e6da3dd1804c8381f609a0670098
-  _hash: h1_0706811ba1492a727f8e46f524aa4c09
-  _ack: h2_be23e76b2b978537b905e934f546bcce
+  _hash: h1_2ea716b335503a8640761912b8ae1bda
+  _ack: h2_c1b6354b2df11343ec9420ca3be6266d
   goal: ```
 Read what each type asks, find the documents that do not meet it and open them, and also review diagnostics without a node and non-canonical files.
 ```
@@ -11,7 +11,7 @@ Have the viewer loaded with a project whose types declare checks.
   related: @explore-node
   related: @edit-node-fields
   result: ```
-Each check is green, red or grey, and each document that makes one fail is two clicks away; findings outside a node are listed separately.
+Each check is green, red, grey or a question mark, when nobody checked its evidence, and each document that makes one fail is two clicks away; findings outside a node are listed separately.
 ```
   start: @checks
   title: "Review checks and findings"
@@ -21,10 +21,10 @@ If every check is green but the navigation counter still shows a number, check t
 
   selfdoc::user::web::step checks-open-view {
     _nid: n_1b7da73c25ae96a9819ecdd9535c9398
-    _hash: h1_a7bfbf36afa033fd38f19cdf2aa05cd5
+    _hash: h1_b2fb8ee54c86516e4988843966a8b881
     action: @switch-view
     expected: ```
-Each check has a row, green, red, or grey when it asks no document, and the red ones come first.
+Each check has a row, green, red, with a question mark when nobody checked its evidence, or grey when it asks no document, and the red ones come first.
 ```
     instruction: "Choose Checks in the view bar or click its counter."
     screen: @checks

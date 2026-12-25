@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-canonical {
   _nid: n_f351b65c855c56e03b0badfc71d233ca
   _hash: h1_1c6d342c1f116ac6e50315ff940dff78
-  _ack: h2_773c6dd469cab5c8b10a893730c65e30
+  _ack: h2_89a4ba9a7c5cb799395a74e36cc4f547
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-read {
   _nid: n_e77bb0cac3829785edda405bdc0e834a
   _hash: h1_5ca8a76ecb950c017f067c93a71df724
-  _ack: h2_ebc3d4ffec9d7933de2b13720431bb60
+  _ack: h2_762945d5adf81afc12b5b2870205d006
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -29,11 +29,12 @@ get returns identity and hashes, fields without reserved ones, children, parent,
 
   selfdoc::requirements::ac query-read-2 {
     _nid: n_7c7a9f142a931169388d1ae1c33ba647
-    _hash: h1_5e987fcc4187d6cc21b1127fd794cc8b
+    _hash: h1_985851c41f43d07bf0a179abde5ce040
     _test: "tests/cli/commands.rs::impact_json_includes_association_and_diagram_ordered"
     _test: "tests/cli/commands.rs::refs_json_outgoing_incoming_and_mentions"
+    _test: "tests/cli/commands.rs::impact_follows_references_and_mentions_by_the_shortest_way"
     statement: ```
-refs distinguishes incoming and outgoing typed references, inverses, and prose mentions; impact returns dependents with distance, via_field, and via_role; any broken internal reference or invalid role blocks reading.
+refs distinguishes incoming and outgoing typed references, inverses, and prose mentions; impact follows references and mentions alike and returns each dependent once, at its shortest distance, with via_field, via_role and whether the last step is a mention; any broken internal reference or invalid role blocks reading.
 ```
     status: implemented
   }
@@ -53,11 +54,11 @@ schema --json exposes the effective profile with components, fields and their or
 
   selfdoc::requirements::ac query-read-4 {
     _nid: n_d9fdddd2142fc512c147d726896a398b
-    _hash: h1_c7ead12c427deef839eb74ad08d6d689
+    _hash: h1_7822c2d67d7a44c3a705f10bdb0358b4
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     statement: ```
-trace --gaps names the unmet checks and the diagnostics; --strict promotes warnings to errors with exit 1 in check, trace, fmt, and apply.
+trace --gaps names the checks that fail, also because of their evidence, and the diagnostics; --strict promotes warnings to errors with exit 1 in check, trace, fmt, and apply.
 ```
     status: implemented
   }

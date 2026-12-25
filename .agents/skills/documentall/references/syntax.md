@@ -110,7 +110,7 @@ unlinked = "error"         # tests without a document; default "warning"
 [tests.lint]
 kind = "command"
 command = ["./lint.sh", "{target}"]
-timeout = 60               # seconds; default 60
+timeout = 60               # seconds; default 60, at most 86400
 ```
 
 | `kind` | Keys | Target of `_test` | Checked |
@@ -119,7 +119,7 @@ timeout = 60               # seconds; default 60
 | `file` | — | `path` | The file exists. Its bytes are part of `h2_`. |
 | `url` | — | `https://...` | Only its form, with a host; there is no network, so its check stays `unchecked`. |
 | `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, for the paths given, and `unchecked` otherwise; without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
-| `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. |
+| `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. With `*`, all that the reports count: a skipped test, or one counted without detail, leaves it without result. |
 | `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder or `*` | Executed lines reach `min`. |
 
 All of them accept `root`. A type opts in with a `_check` whose `strategy` is that name ([Checks](#checks)); the names `field`, `child` and `incoming` are taken by the engine. Its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.

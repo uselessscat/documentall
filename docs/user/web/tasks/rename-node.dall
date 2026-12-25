@@ -1,7 +1,7 @@
 selfdoc::user::web::task rename-node {
   _nid: n_2385600ffab15d4d6516ce6286a5397f
   _hash: h1_514374528bd69da488b64b41e125ffbd
-  _ack: h2_731bcd3da43dc820f87ce52988c26d7d
+  _ack: h2_f94d984ea2bd990d69baa485c3f2e1f5
   goal: ```
 Change the visible ID of a node and update all the references and mentions that point to it in the same change.
 ```
@@ -43,10 +43,10 @@ The dialog shows the diff with the ID change and rewritten references plus the i
 
   selfdoc::user::web::step rename-confirm {
     _nid: n_8cf058c9cbac4b2e59f3c9dd67467753
-    _hash: h1_314c3640339ee0944130d10bf8a180d9
+    _hash: h1_e6a52a571ccac80a3b35b3e19128ec49
     action: @confirm-change
     expected: ```
-The model reloads, the path changes to `#/n/<new-id>`, and the node keeps its identity and ack if the content did not change.
+The model reloads, the path changes to `#/n/<new-id>`, and the node keeps its identity. Its ack becomes stale, because the ID is part of what was read; those of the documents that point to it do not.
 ```
     instruction: "Confirm with Write to working tree."
     screen: @explore

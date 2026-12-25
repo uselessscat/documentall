@@ -1,7 +1,7 @@
 selfdoc::user::web::screen table {
   _nid: n_611b2a4995ad5f0d003273ee588f62ef
   _hash: h1_bc60e3a9a3b480d325acffea383dc40c
-  _ack: h2_70907428c0e60069eb333e5b1f3ee0b7
+  _ack: h2_0d55cf650a9b75c5e069b7b460a57960
   access: ```
 Available for reading in all modes; with `--edit` it offers New document to create a root node.
 ```

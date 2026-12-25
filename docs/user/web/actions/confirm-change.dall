@@ -1,7 +1,7 @@
 selfdoc::user::web::action confirm-change {
   _nid: n_9fa88f7a28977540a7d4e4a64577e0bb
   _hash: h1_54eadb959965411328f205b91e83e5b6
-  _ack: h2_abe5e3af0f9328e80678ae38d944bf50
+  _ack: h2_c0a62458d9e8b8a6141b2c8943c464d7
   _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
   _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
   _test: "tests/cli/view_server.rs::repeating_a_confirmation_never_writes_again"

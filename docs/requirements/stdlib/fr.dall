@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-fr {
   _nid: n_5223c42d45b14b7e130cb48eb62fad68
   _hash: h1_0bdb6105ec8906529154e51df9a9c2f1
-  _ack: h2_0fe3345c8a1926e5e95c869300e59442
+  _ack: h2_7c0ef9992ac827df1c675f353ef4fe48
   category: functional
   derives_from: @typed-documentation
   statement: ```

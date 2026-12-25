@@ -1,10 +1,10 @@
 selfdoc::user::cli impact {
   _nid: n_e1b06d573a722296fdf86bb5d2c52624
-  _hash: h1_7c6b505a5d665e8b765236a345a19b62
+  _hash: h1_e800af769bdefbd86df2b49ecd8bb6d0
   arguments: "ID: global identifier of the node whose impact is evaluated."
   command: "impact"
   description: ```
-Computes the dependents reachable from the node through incoming typed references and text mentions, with distance, `via_field`, `via_role`, and mention information. Useful for estimating the scope of a `rename` or `delete` before running it. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O.
+Computes the dependents reachable from the node through incoming typed references and text mentions, at any step, with the shortest distance, `via_field`, `via_role`, and mention information. Useful for estimating the scope of a `rename` or `delete` before running it. Exit codes: 0 success; 1 nonexistent node or structural error; 2 usage or I/O.
 ```
   examples: ````
 See the impact of changing a node before renaming it:

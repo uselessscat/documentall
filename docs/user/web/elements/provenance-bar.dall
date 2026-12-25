@@ -1,7 +1,7 @@
 selfdoc::user::web::element provenance-bar {
   _nid: n_8bd952e9d4eb375b684cc0ccdfbacb69
   _hash: h1_f2a742432b3a914fae95cd9d63472049
-  _ack: h2_51c65dca3704aa51b65e2ed8e27b86d5
+  _ack: h2_2b6f7407b81f4ba47dc9207b4886bcde
   description: ```
 Provenance header with the project and `manifest` data: abbreviated revision, sync state, and mode (read-only, edit, or static file).
 ```

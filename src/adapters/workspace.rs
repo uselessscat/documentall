@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 use crate::adapters::fs_store::FileChange;
 use crate::domain::evidence::{parse_link, Evidence, Strategies, Strategy, StrategyConfig, StrategyKind};
 use crate::domain::format::serialize_file;
-use crate::domain::identity::RESERVED_TEST;
+use crate::domain::identity::{RESERVED_ACK, RESERVED_FLAG, RESERVED_TEST};
 use crate::domain::mentions::mentions;
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Span, Value};
 use crate::domain::profile::{
@@ -149,9 +149,11 @@ impl LoadedProject {
         serialize_file(&file)
     }
 
-    /// Where `path`, inside `base`, really is, without following links out of it.
-    fn locate(&self, base: &Path, path: &str) -> Option<Located<'_>> {
-        let base = base.canonicalize().ok()?;
+    /// Where `path`, inside `base`, really is, without following links out of
+    /// it. With its name in the project, if it is of the project.
+    fn locate(&self, base: &Path, path: &str) -> Option<(Option<String>, Located<'_>)> {
+        // A change can also create the folder.
+        let base = base.canonicalize().ok().or_else(|| real_parent(base))?;
         let file = base.join(path);
         let (file, exists) = match file.canonicalize() {
             Ok(file) => (file, true),
@@ -163,15 +165,46 @@ impl LoadedProject {
             return None;
         }
         let root = self.root_dir.canonicalize().ok()?;
-        let changed = file.strip_prefix(root).ok().and_then(portable).and_then(|path| self.pending.get(&path));
-        match changed {
-            Some(after) => Some(Located::Pending(after.as_deref())),
-            None => (exists && file.is_file()).then_some(Located::Disk(file)),
+        let name = file.strip_prefix(root).ok().and_then(portable);
+        let found = match name.as_ref().and_then(|name| self.pending.get(name)) {
+            Some(after) => Located::Pending(after.as_deref()),
+            None if exists && file.is_file() => Located::Disk(file),
+            None => return None,
+        };
+        Some((name, found))
+    }
+
+    /// Digest of a file given as evidence. A file of the project counts by what
+    /// it says: neither its format, nor what was acknowledged or flagged in it.
+    /// Otherwise acknowledging a document would change what others, or itself,
+    /// have to read.
+    fn evidence_digest(&self, base: &Path, path: &str) -> Option<String> {
+        let (name, found) = self.locate(base, path)?;
+        let bytes = found.read()?;
+        let said = name.and_then(|name| self.said_by(&name)).map(String::into_bytes);
+        Some(hex::encode(&Sha256::digest(said.unwrap_or(bytes))[..16]))
+    }
+
+    fn said_by(&self, path: &str) -> Option<String> {
+        let parsed = |file: &LoadedFile| ParsedFile {
+            imports: file.imports.clone(),
+            root: file.root.clone(),
+            extra_roots: file.extra_roots.clone(),
+        };
+        if let Some(file) = self.profile_files.iter().find(|file| file.path == path) {
+            return serialize_file(&parsed(file)).ok();
         }
+        let mut file = parsed(self.files.iter().find(|file| file.path == path)?);
+        let mut pending: Vec<&mut Node> = std::iter::once(&mut file.root).chain(&mut file.extra_roots).collect();
+        while let Some(node) = pending.pop() {
+            node.fields.retain(|field| field.key != RESERVED_ACK && field.key != RESERVED_FLAG);
+            pending.extend(&mut node.children);
+        }
+        self.document_text(path, file).ok()
     }
 
     fn locate_asset(&self, raw: &str) -> Option<Located<'_>> {
-        self.locate(&self.root_dir, &asset_path(raw)?)
+        self.locate(&self.root_dir, &asset_path(raw)?).map(|(_, found)| found)
     }
 
     /// Size of an asset, or `None` if the project does not have it.
@@ -213,10 +246,9 @@ impl LoadedProject {
         for node in self.all_nodes() {
             for (strategy, name, target) in self.links(node) {
                 if strategy.config.kind == StrategyKind::File {
-                    digests.entry((name.to_string(), target.to_string())).or_insert_with(|| {
-                        let bytes = self.locate(&self.root_dir.join(&strategy.config.root), target)?.read()?;
-                        Some(hex::encode(&Sha256::digest(bytes)[..16]))
-                    });
+                    digests
+                        .entry((name.to_string(), target.to_string()))
+                        .or_insert_with(|| self.evidence_digest(&self.root_dir.join(&strategy.config.root), target));
                 }
             }
         }
@@ -229,7 +261,7 @@ impl LoadedProject {
         digests.retain(|(name, target), _| {
             self.tests.get(name).is_some_and(|strategy| {
                 let found = self.locate(&self.root_dir.join(&strategy.config.root), target);
-                !matches!(found, Some(Located::Pending(_)))
+                !matches!(found, Some((_, Located::Pending(_))))
             })
         });
         self.file_digests = digests;

@@ -320,6 +320,8 @@ struct RawStrategy {
 
 /// Seconds that a program may take when its strategy does not say it.
 const DEFAULT_TIMEOUT: u64 = 60;
+/// The most that it may say: a day.
+const MAX_TIMEOUT: u64 = 24 * 60 * 60;
 
 /// Check `[tests.<name>]`.
 fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String> {
@@ -347,8 +349,8 @@ fn parse_strategy(name: &str, raw: RawStrategy) -> Result<StrategyConfig, String
     if is_command != runnable || (!is_command && (!raw.command.is_empty() || raw.timeout.is_some())) {
         return Err("kind command, and no other, needs 'command' with a program and its arguments, and may have 'timeout'".to_string());
     }
-    if raw.timeout == Some(0) {
-        return Err("'timeout' must be at least one second".to_string());
+    if raw.timeout.is_some_and(|seconds| !(1..=MAX_TIMEOUT).contains(&seconds)) {
+        return Err(format!("'timeout' must be between 1 and {MAX_TIMEOUT} seconds"));
     }
     if raw.min.is_some() != (kind == StrategyKind::Lcov)
         || raw.min.is_some_and(|min| !(0.0..=100.0).contains(&min))
@@ -522,6 +524,8 @@ pub struct RawTypeDef {
     pub name: String,
     pub owner: Option<String>,
     pub file: String,
+    /// It comes with the engine, whatever the files of the project are called.
+    pub is_stdlib: bool,
     pub header_span: Span,
     pub label: Option<String>,
     /// Published references declared alongside an embedded type.
@@ -912,6 +916,7 @@ fn parse_type_node(
             name: canonical,
             owner: owner.map(str::to_string),
             file: path.to_string(),
+            is_stdlib: dialect.is_stdlib,
             header_span: node.header_span,
             label,
             sources,
@@ -1362,8 +1367,7 @@ impl Registry {
 pub fn build_registry(types: &[RawTypeDef]) -> Registry {
     let mut registry = Registry::default();
     for def in types {
-        let is_stdlib = def.file.starts_with("stdlib/");
-        registry.add_type(&def.name, def.owner.as_deref(), is_stdlib);
+        registry.add_type(&def.name, def.owner.as_deref(), def.is_stdlib);
     }
     registry
 }
@@ -1587,6 +1591,7 @@ struct ResolvedType {
     name: String,
     owner: Option<String>,
     file: String,
+    is_stdlib: bool,
     header_span: Span,
     label: Option<String>,
     components: Vec<String>,
@@ -1631,7 +1636,7 @@ pub fn assemble_profile(
         let source = sources.get(&def.file).cloned().unwrap_or_default();
         let empty = FileImports::default();
         let imports = imports_by_file.get(&def.file).unwrap_or(&empty);
-        let user_file = !def.file.starts_with("stdlib/");
+        let user_file = !def.is_stdlib;
         let mut errors = Vec::new();
 
         let mut resolve = |raw: &str, span: Span, context: Option<&str>| -> Option<String> {
@@ -1757,6 +1762,7 @@ pub fn assemble_profile(
                 name: def.name.clone(),
                 owner: def.owner.clone(),
                 file: def.file.clone(),
+                is_stdlib: def.is_stdlib,
                 header_span: def.header_span,
                 label: def.label.clone(),
                 components,
@@ -1998,7 +2004,7 @@ fn compose_type(
             tests: tests.into_iter().collect(),
             local_types: def.local_types.clone(),
             owner: def.owner.clone(),
-            file: (!def.file.starts_with("stdlib/")).then(|| def.file.clone()),
+            file: (!def.is_stdlib).then(|| def.file.clone()),
         },
     );
 }
@@ -2038,16 +2044,15 @@ fn invalid_profile(diagnostics: &mut Vec<Diagnostic>, message: String) {
 /// Why a check could never work as written: nobody would notice, because it
 /// would always fail or never apply. A type can answer for others that it is
 /// composed from, so what counts is whether some type of the profile would do.
-fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<String> {
+fn check_problems(profile: &Profile, type_name: &str, def: &TypeDef, check: &CheckDef) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(name) = &check.when_field {
         match def.fields.get(name) {
             None => out.push(format!("has the when_field '{name}', which its type does not have")),
-            Some(field) if field.field_type == FieldType::Enum => {
-                let unknown = check.when_value.iter().filter(|value| !field.values.contains(value));
-                out.extend(unknown.map(|value| format!("waits for {name} '{value}', which is not one of its values")));
+            Some(field) => {
+                let impossible = check.when_value.iter().filter(|value| !can_be_written(field, value));
+                out.extend(impossible.map(|value| format!("waits for {name} '{value}', which is not one of its values")));
             }
-            Some(_) => {}
         }
     }
     match (check.kind, &check.field) {
@@ -2068,11 +2073,42 @@ fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<Str
     }
     if let Some(child) = &check.child {
         let allowed = |kind: &str| def.children.iter().any(|allowed| profile.accepts(allowed, kind));
-        if !profile.types.keys().any(|kind| profile.accepts(child, kind) && allowed(kind)) {
+        // A local type is only for what is inside its owner.
+        let reaches = |def: &TypeDef| def.owner.as_ref().is_none_or(|owner| can_be_inside(profile, type_name, owner));
+        if !profile.types.iter().any(|(kind, def)| profile.accepts(child, kind) && allowed(kind) && reaches(def)) {
             out.push(format!("asks for a child '{child}', which its type does not accept"));
         }
     }
     out
+}
+
+/// Whether a document could give a field this value, as text.
+fn can_be_written(field: &FieldDef, value: &str) -> bool {
+    match field.field_type {
+        FieldType::Enum => field.values.iter().any(|known| known == value),
+        FieldType::Bool => matches!(value, "true" | "false"),
+        FieldType::Number => is_bare_value(value) && value.parse::<f64>().is_ok_and(f64::is_finite),
+        FieldType::Date => value.parse::<jiff::civil::Date>().is_ok_and(|date| date.to_string() == value),
+        FieldType::Scalar => is_bare_value(value),
+        FieldType::Ref => is_instance_id(value),
+        FieldType::String | FieldType::Prose | FieldType::Asset | FieldType::External => true,
+    }
+}
+
+/// Whether a document of the type `name` can be of the type `owner` or be
+/// somewhere below one.
+fn can_be_inside(profile: &Profile, name: &str, owner: &str) -> bool {
+    let mut seen: BTreeSet<&str> = BTreeSet::from([owner]);
+    let mut pending = vec![owner];
+    while let Some(def) = pending.pop().and_then(|kind| profile.types.get(kind)) {
+        for kind in profile.types.keys() {
+            if !seen.contains(kind.as_str()) && def.children.iter().any(|allowed| profile.accepts(allowed, kind)) {
+                seen.insert(kind);
+                pending.push(kind);
+            }
+        }
+    }
+    seen.contains(name)
 }
 
 /// Validate cross-references and internal coherence of the assembled profile.
@@ -2143,9 +2179,14 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
     }
 
     for (type_name, def) in types {
-        // What a type inherits was already looked at where it is declared.
-        for (check_name, check) in def.checks.iter().filter(|(_, check)| check.origin == *type_name) {
-            for reason in check_problems(profile, def, check) {
+        for (check_name, check) in &def.checks {
+            // A type can inherit a check without what it needs. What is already
+            // wrong where it is declared is said only there.
+            let declared = types.get(&check.origin).filter(|_| check.origin != *type_name);
+            if declared.is_some_and(|origin| !check_problems(profile, &check.origin, origin, check).is_empty()) {
+                continue;
+            }
+            for reason in check_problems(profile, type_name, def, check) {
                 invalid_profile(&mut diagnostics, format!("The check '{type_name}.{check_name}' {reason}"));
             }
         }
@@ -2158,13 +2199,14 @@ pub fn validate_profile(profile: &Profile) -> Result<(), Vec<Diagnostic>> {
     }
 }
 
-/// Embedded standard-library declarations grouped by domain.
+/// Embedded standard-library declarations grouped by domain. No file of a
+/// project can have these names, which do not end in `.dall`.
 const STDLIB_TYPE_FILES: &[(&str, &str)] = &[
-    ("stdlib/contracts.dall", include_str!("stdlib/contracts.dall")),
-    ("stdlib/modeling.dall", include_str!("stdlib/modeling.dall")),
-    ("stdlib/processes.dall", include_str!("stdlib/processes.dall")),
+    ("_std::contracts", include_str!("stdlib/contracts.dall")),
+    ("_std::modeling", include_str!("stdlib/modeling.dall")),
+    ("_std::processes", include_str!("stdlib/processes.dall")),
     (
-        "stdlib/requirements.dall",
+        "_std::requirements",
         include_str!("stdlib/requirements.dall"),
     ),
 ];

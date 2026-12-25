@@ -1,7 +1,7 @@
 selfdoc::user::web::task filter-model {
   _nid: n_d17b25e8c5a60f3cf906c35541fb1920
   _hash: h1_00c7f6e0b0ce2da4270b6748f83b3436
-  _ack: h2_1e5c3374bd6ffbf6ad7e1a7fa0690ed2
+  _ack: h2_c2f51f2d8d810db441ace082b4fa66cb
   goal: ```
 Narrow what boxes, graph, or table show using text and type, folder, and attention facets, and return to the full state by clearing the filters.
 ```

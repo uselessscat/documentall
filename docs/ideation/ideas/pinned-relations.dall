@@ -1,7 +1,7 @@
 selfdoc::ideation::idea pinned-relations {
   _nid: n_abec126af92a13ef81bd0d70266f3cb6
   _hash: h1_f78b82361a1f2ec5c9be1df09939fd12
-  _ack: h2_78a292f7cb4876e6b5bb7b4da6432e0a
+  _ack: h2_dcb4880ed7dc202513f1203af362cd17
   description: ```
 A reference declared as pinned in the profile makes the `h2_` of its source depend on the content of its target: changing the target makes stale the `_ack` of those that depend on it.
 ```

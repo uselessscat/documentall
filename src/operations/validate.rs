@@ -20,7 +20,7 @@ pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 
 const W_TEST_UNLINKED: &str = "W-TEST-UNLINKED";
 
-fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
+pub(crate) fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
     diagnostics.sort_by(|a, b| {
         let a_start = a.span.map(|s| s.start).unwrap_or(usize::MAX);
         let b_start = b.span.map(|s| s.start).unwrap_or(usize::MAX);
@@ -308,14 +308,43 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     check_acknowledgements(&acks, &file_texts, &mut diagnostics);
 
     // What each type asks of its documents.
-    let mut gaps = Vec::new();
-    run_checks(project, &nodes, &first_by_id, &file_texts, &mut gaps);
-    diagnostics.extend(gaps.into_iter().map(|gap| gap.diagnostic));
+    for found in ask_checks(project) {
+        for (node, _, _) in found.answers.iter().filter(|(_, status, _)| *status == AnswerStatus::Missing) {
+            diagnostics.push(unmet(found.name, found.check, node, &file_texts));
+        }
+    }
 
     check_tests(project, &nodes, &file_texts, &mut diagnostics);
 
     sort_diagnostics(&mut diagnostics);
     diagnostics
+}
+
+/// What evidence says against its document, if anything.
+fn against(
+    project: &LoadedProject,
+    node: &Node,
+    found: &Evidence,
+    file_texts: &HashMap<String, &str>,
+) -> Option<Diagnostic> {
+    let code = match found.status {
+        EvidenceStatus::Found | EvidenceStatus::Passed | EvidenceStatus::Covered | EvidenceStatus::Unchecked => {
+            return None;
+        }
+        EvidenceStatus::NotFound => "W-TEST-NOT-FOUND",
+        EvidenceStatus::Failed => "W-TEST-FAILED",
+        EvidenceStatus::NoResult => "W-TEST-NO-RESULT",
+        EvidenceStatus::LowCoverage => "W-TEST-COVERAGE",
+    };
+    let declared = project.profile.types.get(&node.kind).map_or(&[][..], |def| &def.tests);
+    let link = (found.strategy.as_str(), found.target.as_str());
+    let field = node.fields.iter().filter(|field| field.key == RESERVED_TEST).find(|field| {
+        matches!(&field.value, Value::String { value } if parse_link(value, declared) == Ok(link))
+    })?;
+    let state = found.status.label();
+    let message = format!("'{}:{}' of '{}': {state} ({})", link.0, link.1, node.id, found.detail);
+    let diagnostic = make_diag(file_texts, &node.file, value_span(field), code, Severity::Warning, message);
+    Some(diagnostic.on_node(node.id.clone()).on_field(RESERVED_TEST))
 }
 
 /// Every test needs a document that links it, and every `_test` its evidence.
@@ -371,25 +400,14 @@ fn check_tests(
                 }
             }
         }
+        let mut told = BTreeSet::new();
         for found in project.evidence(node) {
             if found.kind == StrategyKind::Code {
                 linked.insert((found.strategy.clone(), found.target.clone()));
             }
-            let code = match found.status {
-                EvidenceStatus::Found
-                | EvidenceStatus::Passed
-                | EvidenceStatus::Covered
-                | EvidenceStatus::Unchecked => continue,
-                EvidenceStatus::NotFound => "W-TEST-NOT-FOUND",
-                EvidenceStatus::Failed => "W-TEST-FAILED",
-                EvidenceStatus::NoResult => "W-TEST-NO-RESULT",
-                EvidenceStatus::LowCoverage => "W-TEST-COVERAGE",
-            };
-            if let Some(field) = fields.get(&(found.strategy.as_str(), found.target.as_str())) {
-                let state = found.status.label();
-                let link = format!("{}:{}", found.strategy, found.target);
-                let message = format!("'{link}' of '{}': {state} ({})", node.id, found.detail);
-                push(field, code, Severity::Warning, message);
+            // A repeated one was already reported as such.
+            if told.insert((found.strategy.clone(), found.target.clone())) {
+                diagnostics.extend(against(project, node, &found, file_texts));
             }
         }
     }
@@ -1208,7 +1226,8 @@ pub fn is_unmet_check(diagnostic: &Diagnostic) -> bool {
     diagnostic.code.starts_with("E-CHECK-") || diagnostic.code.starts_with("W-CHECK-")
 }
 
-/// A check that a document does not meet.
+/// Why a check fails for a document: it does not have what is asked, or its
+/// evidence is against it.
 #[derive(Clone, Debug)]
 pub struct CheckGap<'p> {
     pub name: &'p str,
@@ -1216,7 +1235,7 @@ pub struct CheckGap<'p> {
     pub diagnostic: Diagnostic,
 }
 
-/// Unmet checks of the project, with the same diagnostics that
+/// Everything that makes a check of the project fail, with the same diagnostics that
 /// [`validate_project`] reports, by type, check and document.
 pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
     let file_texts: HashMap<String, &str> = project
@@ -1224,13 +1243,19 @@ pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
         .iter()
         .map(|file| (file.path.clone(), file.bytes.as_str()))
         .collect();
-    let nodes = project.all_nodes();
-    let mut first_by_id: HashMap<&str, &Node> = HashMap::new();
-    for node in &nodes {
-        first_by_id.entry(node.id.as_str()).or_insert(node);
-    }
     let mut gaps = Vec::new();
-    run_checks(project, &nodes, &first_by_id, &file_texts, &mut gaps);
+    for Asked { name, check, answers, .. } in ask_checks(project) {
+        for (node, status, told) in answers {
+            let reasons: Vec<Diagnostic> = match status {
+                AnswerStatus::Missing => vec![unmet(name, check, node, &file_texts)],
+                AnswerStatus::Failed => {
+                    told.iter().filter_map(|found| against(project, node, found, &file_texts)).collect()
+                }
+                AnswerStatus::Met | AnswerStatus::Unchecked | AnswerStatus::NotApplicable => Vec::new(),
+            };
+            gaps.extend(reasons.into_iter().map(|diagnostic| CheckGap { name, check, diagnostic }));
+        }
+    }
     gaps
 }
 
@@ -1267,16 +1292,35 @@ pub struct CheckAnswers<'p> {
     pub answers: Vec<CheckAnswer>,
 }
 
-/// Every check of the types that have documents, by type and name. Evidence
-/// counts at any stage and also when it is optional: once given, it has to
-/// support its document.
+/// A check of a type and, for each of its documents, what it says and the
+/// evidence that explains it.
+struct Asked<'p> {
+    kind: &'p str,
+    name: &'p str,
+    check: &'p CheckDef,
+    answers: Vec<(&'p Node, AnswerStatus, Vec<Evidence>)>,
+}
+
+/// Every check of the types that have documents, by type and name.
 pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
-    let nodes = project.all_nodes();
-    let mut first_by_id: HashMap<&str, &Node> = HashMap::new();
-    for node in &nodes {
-        first_by_id.entry(node.id.as_str()).or_insert(node);
-    }
-    let documents = Documents::new(project, &nodes, &first_by_id);
+    let answer = |(node, status, told): (&Node, AnswerStatus, Vec<Evidence>)| {
+        let detail = told.iter().map(Evidence::describe).collect::<Vec<_>>().join("; ");
+        CheckAnswer { node: node.id.clone(), status, detail: (!detail.is_empty()).then_some(detail) }
+    };
+    ask_checks(project)
+        .into_iter()
+        .map(|asked| CheckAnswers {
+            kind: asked.kind,
+            name: asked.name,
+            answers: asked.answers.into_iter().map(answer).collect(),
+        })
+        .collect()
+}
+
+/// Ask every check, once for all the outputs. Evidence counts at any stage and
+/// also when it is optional: once given, it has to support its document.
+fn ask_checks(project: &LoadedProject) -> Vec<Asked<'_>> {
+    let documents = Documents::new(project);
     let mut out = Vec::new();
     for (kind, def) in &project.profile.types {
         let own = documents.of(kind);
@@ -1286,16 +1330,17 @@ pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
         let evidence: Vec<Vec<Evidence>> = own.iter().map(|node| project.evidence(node)).collect();
         for (name, check) in &def.checks {
             let answers = own.iter().zip(&evidence).map(|(node, evidence)| {
-                let given: Vec<&Evidence> = evidence
+                let mut told: Vec<Evidence> = evidence
                     .iter()
                     .filter(|found| check.kind == CheckKind::Test && found.strategy == check.strategy)
+                    .cloned()
                     .collect();
-                let against: Vec<&Evidence> = given.iter().copied().filter(|found| found.status.is_against()).collect();
-                let status = if !against.is_empty() {
+                let status = if told.iter().any(|found| found.status.is_against()) {
+                    told.retain(|found| found.status.is_against());
                     AnswerStatus::Failed
-                } else if given.iter().any(|found| !found.status.supports()) {
+                } else if told.iter().any(|found| !found.status.supports()) {
                     AnswerStatus::Unchecked
-                } else if !given.is_empty() {
+                } else if !told.is_empty() {
                     AnswerStatus::Met
                 } else if check.optional || !when_matches(node, check) {
                     AnswerStatus::NotApplicable
@@ -1304,11 +1349,9 @@ pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
                 } else {
                     AnswerStatus::Missing
                 };
-                let told = if against.is_empty() { given } else { against };
-                let detail = told.iter().map(|found| found.describe()).collect::<Vec<_>>().join("; ");
-                CheckAnswer { node: node.id.clone(), status, detail: (!detail.is_empty()).then_some(detail) }
+                (*node, status, told)
             });
-            out.push(CheckAnswers { kind, name, answers: answers.collect() });
+            out.push(Asked { kind, name, check, answers: answers.collect() });
         }
     }
     out
@@ -1317,17 +1360,19 @@ pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
 /// The documents of a project, as its checks look at them.
 struct Documents<'a> {
     project: &'a LoadedProject,
-    first_by_id: &'a HashMap<&'a str, &'a Node>,
+    known: BTreeSet<&'a str>,
     by_kind: HashMap<&'a str, Vec<&'a Node>>,
     /// Type and field of the references to each document from others.
     incoming: HashMap<&'a str, Vec<(&'a str, &'a str)>>,
 }
 
 impl<'a> Documents<'a> {
-    fn new(project: &'a LoadedProject, nodes: &[&'a Node], first_by_id: &'a HashMap<&'a str, &'a Node>) -> Self {
+    fn new(project: &'a LoadedProject) -> Self {
+        let mut known = BTreeSet::new();
         let mut incoming: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
         let mut by_kind: HashMap<&str, Vec<&Node>> = HashMap::new();
-        for node in nodes {
+        for node in project.all_nodes() {
+            known.insert(node.id.as_str());
             by_kind.entry(node.kind.as_str()).or_default().push(node);
             for field in &node.fields {
                 if let Value::Ref { id, .. } = &field.value {
@@ -1337,7 +1382,7 @@ impl<'a> Documents<'a> {
                 }
             }
         }
-        Self { project, first_by_id, by_kind, incoming }
+        Self { project, known, by_kind, incoming }
     }
 
     fn of(&self, kind: &str) -> &[&'a Node] {
@@ -1350,7 +1395,7 @@ impl<'a> Documents<'a> {
         match check.kind {
             CheckKind::Field => node.fields.iter().filter(|field| Some(&field.key) == check.field.as_ref()).any(
                 |field| match &field.value {
-                    Value::Ref { id, .. } => self.first_by_id.contains_key(id.trim()),
+                    Value::Ref { id, .. } => self.known.contains(id.trim()),
                     Value::String { value } | Value::Bare { value } | Value::Prose { value } => !value.trim().is_empty(),
                 },
             ),
@@ -1367,26 +1412,6 @@ impl<'a> Documents<'a> {
                 matches!(&field.value, Value::String { value }
                     if parse_link(value, &def.tests).is_ok_and(|(strategy, _)| strategy == check.strategy))
             }),
-        }
-    }
-}
-
-fn run_checks<'p>(
-    project: &'p LoadedProject,
-    nodes: &[&Node],
-    first_by_id: &HashMap<&str, &Node>,
-    file_texts: &HashMap<String, &str>,
-    gaps: &mut Vec<CheckGap<'p>>,
-) {
-    let documents = Documents::new(project, nodes, first_by_id);
-    for (kind, def) in &project.profile.types {
-        for (name, check) in def.checks.iter().filter(|(_, check)| !check.optional) {
-            for node in documents.of(kind).iter().filter(|node| when_matches(node, check)) {
-                if !documents.meets(node, def, check) {
-                    let diagnostic = unmet(name, check, node, file_texts);
-                    gaps.push(CheckGap { name, check, diagnostic });
-                }
-            }
         }
     }
 }

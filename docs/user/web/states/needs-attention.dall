@@ -1,8 +1,9 @@
 selfdoc::user::web::state needs-attention {
   _nid: n_2a7aab6f3b2e501fb1c805c774b26318
-  _hash: h1_a96b357cf211ec52bee5436650f4cb99
-  _ack: h2_98c6283cba8919bd266ea4d1b5dabb01
+  _hash: h1_48994e28ce365379338b0762eb4728a5
+  _ack: h2_1e09bc6080b4e217f19a9e7b174e4eea
   _test: "viewer/tests/unit/model/attention.test.ts::attention > derives what needs attention and filters by it"
+  _test: "viewer/tests/unit/model/attention.test.ts::attention > tells once that the evidence of a check fails"
   description: ```
 State of nodes and boxes that highlights review reasons: `flagged`, `outdated ack`, `never acknowledged`, `unmet check`, and `diagnostic`. It is a cross-cutting state, not a separate screen: it is marked on each box and filtered with the Needs attention facet.
 ```
@@ -12,6 +13,6 @@ Open the node, review which reason appears, and resolve it: acknowledge with Ack
 ```
   title: "Needs attention"
   trigger: ```
-A node has flag suspicious, stale or missing ack, an unmet check, or a diagnostic of its own. Diagnostics without a node and non-canonical files count separately in Checks.
+A node has flag suspicious, stale or missing ack, a check that fails, also because its evidence does not support it, or a diagnostic of its own. Diagnostics without a node and non-canonical files count separately in Checks.
 ```
 }

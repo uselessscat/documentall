@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
-  _hash: h1_1c6662f1f01c0f57a6c0585131e9bcb2
-  _ack: h2_f53d06e44fc3bee3c992973f8bdaeb89
+  _hash: h1_42c54d57bd723ea8bb0355f94636c2ac
+  _ack: h2_62430572b5c26381bc9da98704ed7e3d
   category: functional
   derives_from: @derived-viewer
   priority: must
   relates: @query-read as depends_on
   statement: ```
-dall export --jsonl produces the read model documentall.export as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, gap, and check. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap reflects trace --gaps. check says, for each check of a type that has documents, whether it fails and the answer of each document: met, missing, failed when its evidence does not support it, unchecked when nobody looked at its evidence, as with a program or a URL, or not_applicable; consumers show it and decide nothing. The export has no version of its own: the viewer travels in the same binary, and generator says which dall wrote it. --out writes to a file and --json returns the records in the envelope.
+dall export --jsonl produces the read model documentall.export as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, gap, and check. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap has the same findings as trace --gaps. check says, for each check of a type that has documents, whether it fails and the answer of each document: met, missing, failed when its evidence does not support it, unchecked when nobody looked at its evidence, as with a program or a URL, or not_applicable; consumers show it and decide nothing. The export has no version of its own: the viewer travels in the same binary, and generator says which dall wrote it. --out writes to a file, whole or not at all, and --json returns the records in the envelope.
 ```
   status: approved
   title: "JSONL export of the read model"
@@ -55,12 +55,13 @@ Containment and references travel separately, and diagnostics include warnings a
 
   selfdoc::requirements::ac export-jsonl-4 {
     _nid: n_1a4579379b1168a0af22614983a399b5
-    _hash: h1_3e55ad9d69b7e09097816bfa9482a18d
+    _hash: h1_0a1584cf1242f5e8779c173f0f9c63d9
     _test: "tests/cli/export.rs::broken_models_are_not_exported"
     _test: "tests/cli/export.rs::json_envelope_carries_the_same_records"
     _test: "tests/cli/export.rs::out_writes_the_same_bytes_and_refuses_model_files"
+    _test: "tests/cli/export.rs::an_output_that_cannot_be_completed_leaves_the_previous_one"
     statement: ```
-dall export --jsonl --out writes the requested file and --json exposes the records in the envelope; if the project fails to load due to blocking errors, the command fails like other reads instead of exporting a partial model.
+dall export --jsonl --out replaces the requested file only when the new one is complete, so an error leaves the previous one, and --json exposes the records in the envelope; if the project fails to load due to blocking errors, the command fails like other reads instead of exporting a partial model.
 ```
     status: implemented
   }

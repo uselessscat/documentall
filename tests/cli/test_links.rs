@@ -515,3 +515,36 @@ fn only_the_programs_of_what_is_asked_for_run() {
     dall(&root, &["check", "--run"]);
     assert_eq!(ran(), "a.rs\nb.rs\n");
 }
+
+#[test]
+fn a_time_that_no_program_can_take_is_refused() {
+    let dir = evidence("kind = \"command\"\ncommand = [\"true\"]\ntimeout = 86400", "target");
+    let config = dir.read("docs/documentall.toml");
+    dir.write("docs/documentall.toml", &config.replace("86400", "9223372036854775807"));
+    let output = dall(&dir.path().join("docs"), &["check", "--run", "--json"]);
+    assert_eq!(exit_code(&output), 1);
+    let found = parse_json(&output);
+    assert_eq!(found["diagnostics"][0]["code"], "E-PROFILE-INVALID", "{found}");
+    assert!(found["diagnostics"][0]["message"].as_str().unwrap().contains("timeout"), "{found}");
+}
+
+#[test]
+fn trace_and_export_tell_the_same_checks_that_fail() {
+    let dir = evidence("kind = \"junit\"\npaths = [\"report.xml\"]", "s::works");
+    dir.write("docs/report.xml", "<testsuite name=\"s\"><testcase name=\"works\"><failure/></testcase></testsuite>");
+    let root = dir.path().join("docs");
+    let trace = |args: &[&str]| parse_json(&dall(&root, args));
+    let exported = records(&export(&root));
+    let gaps: Vec<&Value> = exported.iter().filter(|record| record["record"] == "gap").collect();
+    let checks: Vec<&Value> = exported.iter().filter(|record| record["record"] == "check").collect();
+    assert_eq!((gaps.len(), &checks[0]["state"]), (1, &Value::from("fails")), "{exported:?}");
+    for (args, severity) in [(&["trace", "--gaps", "--json"][..], "warning"), (&["trace", "--gaps", "--strict", "--json"], "error")] {
+        let found = trace(args);
+        let told = found["data"]["gaps"].as_array().unwrap();
+        assert_eq!(told.len(), 1, "{found}");
+        assert_eq!((&told[0]["code"], &told[0]["severity"]), (&Value::from("W-TEST-FAILED"), &Value::from(severity)));
+        assert_eq!(told[0]["message"], gaps[0]["message"]);
+        let same = found["diagnostics"].as_array().unwrap().iter().find(|item| item["code"] == "W-TEST-FAILED").unwrap();
+        assert_eq!(same["severity"], severity);
+    }
+}

@@ -484,15 +484,57 @@ fn rust_tests(tokens: &[Token]) -> Vec<Found> {
     out
 }
 
+/// The text of a string of JavaScript, as the program sees it.
 fn unquote(literal: &str) -> String {
     let inner = &literal[1..literal.len().saturating_sub(1).max(1)];
-    let mut out = String::new();
-    let mut chars = inner.chars();
-    while let Some(ch) = chars.next() {
-        out.push(if ch == '\\' { chars.next().unwrap_or(ch) } else { ch });
+    // In UTF-16, like the language: a character can be written as two escapes.
+    let mut units: Vec<u16> = Vec::new();
+    let mut rest = inner;
+    while let Some(ch) = rest.chars().next() {
+        rest = &rest[ch.len_utf8()..];
+        if ch != '\\' {
+            units.extend(ch.encode_utf16(&mut [0; 2]).iter());
+            continue;
+        }
+        let (escaped, length) = escape(rest);
+        rest = &rest[length..];
+        units.extend(escaped);
     }
     // Names are written in one line.
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    String::from_utf16_lossy(&units).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What an escape stands for, without its `\`, and how long it is.
+fn escape(rest: &str) -> (Vec<u16>, usize) {
+    let hex = |from: usize, to: usize| {
+        let digits = rest.get(from..to).filter(|text| text.bytes().all(|byte| byte.is_ascii_hexdigit()))?;
+        u32::from_str_radix(digits, 16).ok()
+    };
+    let Some(ch) = rest.chars().next() else { return (Vec::new(), 0) };
+    let (code, length) = match ch {
+        // The string goes on in the next line.
+        '\r' if rest.starts_with("\r\n") => return (Vec::new(), 2),
+        '\r' | '\n' | '\u{2028}' | '\u{2029}' => return (Vec::new(), ch.len_utf8()),
+        'n' | 'r' | 't' | 'v' | 'f' => (Some(' ' as u32), 1),
+        'b' => (Some(8), 1),
+        '0' if !rest[1..].starts_with(|next: char| next.is_ascii_digit()) => (Some(0), 1),
+        'x' => (hex(1, 3), 3),
+        'u' if rest.starts_with("u{") => match rest.find('}') {
+            Some(end) => (hex(2, end), end + 1),
+            None => (None, 1),
+        },
+        'u' => (hex(1, 5), 5),
+        _ => (None, 1),
+    };
+    match code {
+        // Half of a character: the other half is the next escape.
+        Some(code) if code <= 0xffff => (vec![code as u16], length),
+        Some(code) if code <= 0x10ffff => {
+            let ch = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
+            (ch.encode_utf16(&mut [0; 2]).to_vec(), length)
+        }
+        _ => (ch.encode_utf16(&mut [0; 2]).to_vec(), ch.len_utf8()),
+    }
 }
 
 /// Calls to `test`, `it` and `describe`, with their modifiers.
@@ -616,6 +658,21 @@ test(`every ${name}`, () => {});
             ]
         );
         assert!(ids("a.ts", source).is_empty());
+    }
+
+    #[test]
+    fn a_title_is_what_the_program_reads() {
+        let source = r#"
+test("le\u00f1a", () => {});
+test('\u{1f600} \ud83d\ude00 \xe9', () => {});
+test("two\nlines\
+ joined\q", () => {});
+test("wrong \u12 \xz", () => {});
+"#;
+        assert_eq!(
+            ids("a.spec.ts", source),
+            ["a.spec.ts::leña", "a.spec.ts::two lines joinedq", "a.spec.ts::wrong u12 xz", "a.spec.ts::😀 😀 é"]
+        );
     }
 
     #[test]

@@ -1,14 +1,14 @@
 selfdoc::requirements::requirement id-anti-rot {
   _nid: n_030c6e3f01f398a93802f6a58b68b20d
-  _hash: h1_cfba07784b30d70babcfbab2334d7be0
-  _ack: h2_151beb67d3815955833ccc5c8b45f762
+  _hash: h1_500c50e69cc497e94e61f22741e4afd7
+  _ack: h2_40e2a58e41d447fef4848cfb6c6c67cb
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
   priority: must
   relates: @id-identity as depends_on
   statement: ```
-For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v2`: its local `_hash`, its ordered children with their `_nid` and `h2_`, its outgoing typed references sorted by field and occurrence with field, role, and the `_nid` and content of the target, the same for the nodes that its texts mention, and the code or files that its `_test` point to (@val-tests). `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, a reference, a mention or a `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile. `ack` records what was read: one node with `--at` or several as `ID=h2_` pairs, up to a limit.
+For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v2`: its local `_hash`, its ordered children with their `_nid` and `h2_`, its outgoing typed references sorted by field and occurrence with field, role, and the `_nid` and content of the target, the same for the nodes that its texts mention, and the code or files that its `_test` point to (@val-tests). A `.dall` file of the project given as evidence counts by what it says: neither its format nor its `_ack` and `_flag` do. `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, a reference, a mention or a `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile. `ack` records what was read: one node with `--at` or several as `ID=h2_` pairs, up to a limit.
 
 What a document says rests on what it points to, so a change is noticed one hop away: whoever refers to a node or mentions it has to read it again. The content of a node is its fields and those of its children, without its own references nor evidence. If that review changes something, the next hop is asked; if not, it ends there, and documents that point to each other are not a problem.
 ```
@@ -62,13 +62,14 @@ Changing the target or role of an outgoing reference changes the `h2_` of the so
 
   selfdoc::requirements::ac id-anti-rot-5 {
     _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
-    _hash: h1_3b19793df086944696652b8ed6fa8806
+    _hash: h1_31c59cc018934bfac8fd081788943458
     _test: "tests/cli/ack.rs::ack_batch_writes_one_file_once_and_rejects_bad_batches"
     _test: "tests/cli/ack.rs::ack_is_atomic_and_leaves_no_residue_when_the_write_fails"
     _test: "tests/cli/ack.rs::ack_rejects_unknown_and_profile_nodes_and_validates_before_writing"
     _test: "tests/cli/ack.rs::ack_writes_only_the_ack_field_is_idempotent_and_changes_the_revision"
+    _test: "tests/cli/apply.rs::an_ack_does_not_change_what_it_acknowledges"
     statement: ```
-`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, leave the rest of the file as it was, and with `--dry-run` only show the diff; they fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-ACK-UNRESOLVED, or an invalid project.
+`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, leave the rest of what the file says as it was, in canonical format, and with `--dry-run` only show the diff; they fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-ACK-UNRESOLVED, or an invalid project. What `ack` writes never makes stale what it accepts, also when a document is its own evidence or that of another one.
 ```
     status: implemented
   }
@@ -86,11 +87,11 @@ The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, de
 
   selfdoc::requirements::ac id-anti-rot-7 {
     _nid: n_1d0200e54cb492ca32d9ca6dc0115059
-    _hash: h1_a0968a0cffccb4b837f6557255a61c48
+    _hash: h1_56ff897527c9cc7c324aba33ed24818e
     _test: "tests/cli/ack.rs::apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks"
     _test: "tests/cli/ack.rs::apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged"
     statement: ```
-`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and, for those that are stale because of what they point to, the nodes that changed; it with `--strict` fails without writing if any are pending.
+`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and, for those that are stale because of what they point to, the nodes that changed; with `--strict` it fails without writing if any are pending.
 ```
     status: implemented
   }

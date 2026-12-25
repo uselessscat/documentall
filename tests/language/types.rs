@@ -703,3 +703,44 @@ fn a_type_only_offers_values_and_roles_that_can_be_written() {
         with(attribute, value).unwrap();
     }
 }
+
+#[test]
+fn an_inherited_check_must_be_possible_in_the_type_that_inherits_it() {
+    let base = "_type base {\n  child: base::part\n\n  _type part {\n  }\n\n  _check has_part {\n    strategy: child\n    child: base::part\n  }\n}\n";
+    built(base).unwrap();
+    let errors = built(&format!("{base}\n_type derived + base {{\n}}\n")).unwrap_err();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].message.contains("derived") && errors[0].message.contains("part"), "{errors:?}");
+    // One that accepts any child can only have the private one inside a base.
+    let any = "\n_type derived + base {\n  child: \"*\"\n}\n";
+    assert!(built(&format!("{base}{any}")).is_err());
+    let inside = base.replacen("  child: base::part\n", "  child: base::part\n  child: derived\n", 1);
+    built(&format!("{inside}{any}")).unwrap();
+}
+
+#[test]
+fn a_check_only_waits_for_values_that_its_field_can_have() {
+    let waits = |kind: &str, value: &str| {
+        built(&format!("_type note {{\n  _field x {{\n    kind: {kind}\n  }}\n\n  _check used {{\n    strategy: incoming\n    when_field: x\n    when_value: \"{value}\"\n  }}\n}}\n"))
+    };
+    for (kind, value) in [("bool", "yes"), ("number", "many"), ("date", "2026-02-30"), ("scalar", "two words")] {
+        let errors = waits(kind, value).unwrap_err();
+        assert!(errors[0].message.contains(value), "{errors:?}");
+    }
+    for (kind, value) in [("bool", "true"), ("number", "1.5"), ("date", "2026-02-28"), ("scalar", "word"), ("string", "two words")] {
+        waits(kind, value).unwrap();
+    }
+}
+
+#[test]
+fn a_folder_called_stdlib_is_like_any_other() {
+    for file in ["types.dall", "stdlib/types.dall", "stdlib/modeling.dall"] {
+        let build = |import: &str| {
+            let source = format!("{import}_type own + _std::docs::term {{\n}}\n");
+            build_profile_from_sources(config("p"), &[(file, &source)], true)
+        };
+        assert!(has_code(&build("").unwrap_err(), "E-IMPORT-REQUIRED"), "{file}");
+        let profile = build("use _std::docs::term\n\n").unwrap();
+        assert_eq!(profile.types["own"].file.as_deref(), Some(file));
+    }
+}

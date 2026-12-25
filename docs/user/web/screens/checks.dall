@@ -1,7 +1,7 @@
 selfdoc::user::web::screen checks {
   _nid: n_1c1372c9d94763c3160ca3f80af86977
   _hash: h1_821d20b5cc06b06a110659c5092cd9c9
-  _ack: h2_2e4fe764cbe3becfa6c6e2eb813be027
+  _ack: h2_a998572069c1bd93254320b9aad991db
   access: ```
 Available for reading in all modes; node links open their card at the side of the table.
 ```

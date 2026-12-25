@@ -1,7 +1,7 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
   _hash: h1_7e13dc65e3910581ae021d55e223280c
-  _ack: h2_c3aad9ab7151e29d09e582a9cd9e1ac6
+  _ack: h2_5fd4822f95851e7a7dccc03c5026b4ee
   description: ```
 Filters by text and by the language's and navigation's facets—type, folder, and what requires attention—which are the same for every model and do not depend on the fields of a specific profile.
 ```

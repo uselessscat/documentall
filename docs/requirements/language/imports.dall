@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-imports {
   _nid: n_17acf9150864dd93488054c93985d879
   _hash: h1_ff44d924548f1a009d186b509f4f280d
-  _ack: h2_71d3faac81c99642cbf9636649abc933
+  _ack: h2_6434a30b87ac3cd780f5ba9f81735f4b
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -37,10 +37,11 @@ Mentioning a `_std::...` type without an import covering it fails with E-IMPORT-
 
   selfdoc::requirements::ac lang-imports-3 {
     _nid: n_5115a18ea718d3eba5268a90e386f4cb
-    _hash: h1_bcfc053fb1d66909a82704b9811d614a
+    _hash: h1_61f2c4806be824ee750000137ef9b7bd
     _test: "tests/language/types.rs::stdlib_is_always_available_but_requires_imports"
+    _test: "tests/language/types.rs::a_folder_called_stdlib_is_like_any_other"
     statement: ```
-The `_std` namespace is reserved for the embedded standard library, which cannot be redeclared by the project and is imported manually in each file.
+The `_std` namespace is reserved for the embedded standard library, which cannot be redeclared by the project and is imported manually in each file. A folder of the project called `stdlib` is like any other.
 ```
     status: implemented
   }

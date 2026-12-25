@@ -312,7 +312,7 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
                 check: gap.name.to_string(),
                 origin: gap.check.origin.clone(),
                 kind: gap.check.kind,
-                severity: gap.check.severity,
+                severity: gap.diagnostic.severity,
                 source,
                 source_kind,
                 missing,

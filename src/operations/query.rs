@@ -1,6 +1,6 @@
 //! Read-only, deterministic queries over a loaded documentall project.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Serialize;
 use serde_json::{json, Value as JsonValue};
@@ -11,7 +11,7 @@ use crate::domain::identity::{
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
 use crate::operations::ack_index::{AckIndex, AckStatus};
-use crate::operations::validate::{is_unmet_check, validate_project};
+use crate::operations::validate::{check_gaps, sort_diagnostics};
 
 pub use crate::adapters::workspace::project_revision;
 
@@ -180,128 +180,69 @@ pub struct Dependent {
     pub distance: usize,
     pub via_field: String,
     pub via_role: Option<String>,
-    /// It only mentions the node in a text.
+    /// The last step of the way is only a mention in a text.
     pub mention: bool,
 }
 
-struct ReverseEdge {
-    field: String,
-    role: Option<String>,
+/// How a node depends on another one. In this order, the first is the one told:
+/// a reference says more than a mention.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Link<'a> {
+    mention: bool,
+    field: &'a str,
+    role: Option<&'a str>,
 }
 
-/// Everything that depends on a node, nearest first.
+/// Everything that depends on a node, nearest first, by references and by
+/// mentions alike.
 pub fn impact_of(project: &LoadedProject, id: &str) -> Result<Vec<Dependent>, Vec<Diagnostic>> {
     if project.find_node(id).is_none() {
         return Err(not_found(id));
     }
 
-    // Reverse adjacency: target -> source node -> deterministic incoming edge.
-    let mut reverse: BTreeMap<String, BTreeMap<String, ReverseEdge>> = BTreeMap::new();
+    // Who points to each node, and how.
+    let mut incoming: HashMap<&str, BTreeMap<&str, Link>> = HashMap::new();
     for node in project.all_nodes() {
         for field in &node.fields {
+            let mut points = |target, mention, role| {
+                let link = Link { mention, field: &field.key, role };
+                let known = incoming.entry(target).or_default().entry(node.id.as_str()).or_insert(link);
+                *known = link.min(*known);
+            };
             if let Value::Ref { id: target, role } = &field.value {
-                let edges = reverse.entry(target.clone()).or_default();
-                let candidate = (field.key.clone(), role.clone());
-                let replace = match edges.get(&node.id) {
-                    None => true,
-                    Some(existing) => {
-                        (candidate.0.as_str(), candidate.1.as_deref())
-                            < (existing.field.as_str(), existing.role.as_deref())
-                    }
-                };
-                if replace {
-                    edges.insert(
-                        node.id.clone(),
-                        ReverseEdge {
-                            field: field.key.clone(),
-                            role: role.clone(),
-                        },
-                    );
-                }
+                points(target.as_str(), false, role.as_deref());
+            }
+            for target in project.mentions(node, field) {
+                points(target, true, None);
             }
         }
     }
 
-    #[derive(Clone)]
-    struct RefDependent {
-        distance: usize,
-        via_field: String,
-        via_role: Option<String>,
-    }
-
-    let mut ref_dependents: BTreeMap<String, RefDependent> = BTreeMap::new();
-    let mut queue: VecDeque<(String, usize)> = VecDeque::new();
-    queue.push_back((id.to_string(), 0));
-    while let Some((current, distance)) = queue.pop_front() {
-        if let Some(sources) = reverse.get(&current) {
-            for (source, edge) in sources {
-                if source == id || ref_dependents.contains_key(source) {
-                    continue;
-                }
-                ref_dependents.insert(
-                    source.clone(),
-                    RefDependent {
-                        distance: distance + 1,
-                        via_field: edge.field.clone(),
-                        via_role: edge.role.clone(),
-                    },
-                );
-                queue.push_back((source.clone(), distance + 1));
-            }
-        }
-    }
-
-    // Prose/string mentions of the queried ID are reporting dependencies at
-    // distance 1 when the node is not already a typed-ref dependent.
-    let mut mention_fields: BTreeMap<String, String> = BTreeMap::new();
-    for candidate in project.all_nodes() {
-        if candidate.id == id {
-            continue;
-        }
-        for field in &candidate.fields {
-            if project.mentions(candidate, field).contains(&id) {
-                    mention_fields
-                        .entry(candidate.id.clone())
-                        .and_modify(|existing| {
-                            if field.key.as_str() < existing.as_str() {
-                                *existing = field.key.clone();
-                            }
-                        })
-                        .or_insert_with(|| field.key.clone());
-            }
-        }
-    }
-
-    let kind_of = |id: &str| {
-        project
-            .find_node(id)
-            .map(|node| node.kind.clone())
-            .unwrap_or_default()
-    };
     let mut dependents: Vec<Dependent> = Vec::new();
-    for (node_id, field) in mention_fields {
-        if !ref_dependents.contains_key(&node_id) {
+    let mut seen: BTreeSet<&str> = BTreeSet::from([id]);
+    let mut current: Vec<&str> = vec![id];
+    while !current.is_empty() {
+        let distance = dependents.last().map_or(1, |found| found.distance + 1);
+        let mut next: BTreeMap<&str, Link> = BTreeMap::new();
+        for (source, link) in current.iter().filter_map(|target| incoming.get(target)).flatten() {
+            if !seen.contains(source) {
+                let known = next.entry(source).or_insert(*link);
+                *known = (*link).min(*known);
+            }
+        }
+        for (source, link) in &next {
             dependents.push(Dependent {
-                kind: kind_of(&node_id),
-                id: node_id,
-                distance: 1,
-                via_field: field,
-                via_role: None,
-                mention: true,
+                id: source.to_string(),
+                kind: project.find_node(source).map(|node| node.kind.clone()).unwrap_or_default(),
+                distance,
+                via_field: link.field.to_string(),
+                via_role: link.role.map(str::to_string),
+                mention: link.mention,
             });
         }
+        seen.extend(next.keys());
+        current = next.into_keys().collect();
     }
-    for (node_id, dep) in ref_dependents {
-        dependents.push(Dependent {
-            kind: kind_of(&node_id),
-            id: node_id,
-            distance: dep.distance,
-            via_field: dep.via_field,
-            via_role: dep.via_role,
-            mention: false,
-        });
-    }
-    dependents.sort_by(|a, b| (a.distance, &a.id).cmp(&(b.distance, &b.id)));
     Ok(dependents)
 }
 
@@ -602,33 +543,22 @@ fn gap_json(diagnostic: &Diagnostic) -> JsonValue {
     })
 }
 
-/// Build the `trace --gaps` data payload from already computed validation
-/// diagnostics, keeping only the unmet checks.
-pub fn gaps_from_diagnostics(diagnostics: &[Diagnostic]) -> JsonValue {
-    let gaps: Vec<JsonValue> = diagnostics
-        .iter()
-        .filter(|diagnostic| is_unmet_check(diagnostic))
-        .map(gap_json)
-        .collect();
-    json!({ "gaps": gaps })
+/// The `trace --gaps` data payload.
+pub fn gaps_json(gaps: &[Diagnostic]) -> JsonValue {
+    json!({ "gaps": gaps.iter().map(gap_json).collect::<Vec<_>>() })
 }
 
-/// Unmet checks only, preserving the stable validation ordering.
+/// Why each check that fails does, in the order of the documents.
 pub fn trace_gap_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
-    validate_project(project)
-        .into_iter()
-        .filter(|diagnostic| is_unmet_check(diagnostic))
-        .collect()
+    let mut found: Vec<Diagnostic> = check_gaps(project).into_iter().map(|gap| gap.diagnostic).collect();
+    sort_diagnostics(&mut found);
+    // The same evidence can answer several checks.
+    found.dedup();
+    found
 }
 
 pub fn trace_gaps(project: &LoadedProject) -> JsonValue {
-    gaps_from_diagnostics(&validate_project(project))
-}
-
-pub fn trace_has_blocking_gaps(project: &LoadedProject) -> bool {
-    validate_project(project)
-        .iter()
-        .any(|diagnostic| diagnostic.severity == Severity::Error)
+    gaps_json(&trace_gap_diagnostics(project))
 }
 
 pub fn check_summary(project: &LoadedProject, diagnostics: &[Diagnostic]) -> JsonValue {

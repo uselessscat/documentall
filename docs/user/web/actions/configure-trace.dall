@@ -1,7 +1,7 @@
 selfdoc::user::web::action configure-trace {
   _nid: n_94a7a9673e15346a0a9029d9364fede0
   _hash: h1_9932830edfe648563122031a4ae0d3af
-  _ack: h2_c829928cb8169546ffa7505deceadb5c
+  _ack: h2_f94ec1726ba6e97ff5ed28f10f102da6
   _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > forgets what was open only when it starts somewhere else"
   _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > is still the same trace when its start is renamed"
   _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > starts where something is visible"

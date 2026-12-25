@@ -1,11 +1,11 @@
 selfdoc::user::web::state proposal-gone {
   _nid: n_e92c5ceb3d58c2eb4bd3f3979c506518
-  _hash: h1_8b796b158c3f8f11a3c3809bdf2fd924
-  _ack: h2_c1d6f30242ac2c74be205a0d553385a1
+  _hash: h1_8e492addd2c418a56b7e53d74da6a811
+  _ack: h2_5fb599e78c05677b46c0350f521ebfb0
   _test: "src/app/proposals.rs::proposals_expire_and_settling_renews_them"
   _test: "src/app/proposals.rs::the_oldest_proposals_make_room"
   description: ```
-Error state when a `proposal_id` no longer exists in the server's memory: more than 30 minutes passed, the maximum of 32 proposals was exceeded, or the server restarted. The domain code is `E-PROPOSAL-GONE` with HTTP 410.
+Error state when a `proposal_id` no longer exists in the server's memory: more than 30 minutes passed, the maximum of 32 proposals or 32 MiB was exceeded, or the server restarted. The domain code is `E-PROPOSAL-GONE` with HTTP 410.
 ```
   kind: error
   recovery: ```

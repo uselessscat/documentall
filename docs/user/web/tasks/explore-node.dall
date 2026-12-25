@@ -1,7 +1,7 @@
 selfdoc::user::web::task explore-node {
   _nid: n_815b912c76707844aa33e12b78907357
   _hash: h1_dede421e114efdbed7d65c700cf1ad53
-  _ack: h2_cb5e42dc29c2e2f439673b6bdd494c3d
+  _ack: h2_76cb54093d18efa670c5a102bc171727
   goal: ```
 Find a node in the viewer, read its card, and traverse its outgoing references, backlinks, and contents without opening the `.dall` files.
 ```

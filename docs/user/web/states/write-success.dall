@@ -1,7 +1,7 @@
 selfdoc::user::web::state write-success {
   _nid: n_78afb65be5c9af87da03ace8ec7e788f
   _hash: h1_74bf52c348ece91f6031173827d668b0
-  _ack: h2_2d1c08adac6f789941f2250a04b3a93b
+  _ack: h2_a44cc94625d31a52059aeba60f192285
   _test: "viewer/tests/e2e/sync.spec.ts::a write is not repeated when only loading it failed"
   description: ```
 State after a successful write: the notice `Written: <files>` appears in a dismissible banner, the form or the dialog closes, and the route can navigate to the created or renamed node or to the parent after deletion.

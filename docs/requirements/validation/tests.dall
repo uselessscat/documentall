@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-tests {
   _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
   _hash: h1_cec6b75996602fa84c5ec8638eb44a0e
-  _ack: h2_19f5bb39595f5ca9e0a6bdcd2c2383bb
+  _ack: h2_9ddf42d188da4737a467b5019228be4b
   category: functional
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
@@ -19,12 +19,13 @@ A test says what the code does and a document says what it should do; neither no
 
   selfdoc::requirements::ac val-tests-1 {
     _nid: n_c1a460b091009991120837bbd9baf456
-    _hash: h1_ddadcfa1dba2c9679c76220862283ed4
+    _hash: h1_e3b35e6ad32bb89e0f0234c95469b577
     _test: "src/domain/evidence.rs::a_document_names_the_strategy_only_when_its_type_has_several"
     _test: "tests/cli/test_links.rs::a_type_with_several_strategies_needs_their_names"
     _test: "tests/cli/test_links.rs::strategies_need_a_valid_configuration_and_form"
+    _test: "src/domain/evidence.rs::a_target_can_start_like_the_name_of_its_strategy"
     statement: ```
-`[tests.<name>]` in `documentall.toml` declares a strategy with its `kind`: `code`, `file`, `url`, `command`, `junit` or `lcov`. `root` defaults to the project and may be outside it, and `paths` says what `code`, `junit` and `lcov` read. A type uses it in the `strategy` of a `_check`, and its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several. An invalid strategy, or a type that names one that does not exist, fails with E-PROFILE-INVALID; a malformed `_test`, or one that the type does not allow, with E-TEST-INVALID; a repeated one, with E-FIELD-DUPLICATE.
+`[tests.<name>]` in `documentall.toml` declares a strategy with its `kind`: `code`, `file`, `url`, `command`, `junit` or `lcov`. `root` defaults to the project and may be outside it, and `paths` says what `code`, `junit` and `lcov` read. A type uses it in the `strategy` of a `_check`, and its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several. In `junit::works` the name is not that of a strategy, because `::` is part of the target. An invalid strategy, or a type that names one that does not exist, fails with E-PROFILE-INVALID; a malformed `_test`, or one that the type does not allow, with E-TEST-INVALID; a repeated one, with E-FIELD-DUPLICATE.
 ```
     status: implemented
   }
@@ -42,14 +43,14 @@ A test found by a `code` strategy that no document links is reported as W-TEST-U
 
   selfdoc::requirements::ac val-tests-3 {
     _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
-    _hash: h1_0821c6a83982c4a33a8febb1fb716d15
+    _hash: h1_c47486b5ec993ad4b708723ca5d1132e
     _test: "src/domain/testcode.rs::the_digest_sees_code_but_not_layout_or_comments"
     _test: "tests/cli/test_links.rs::a_lone_document_with_tests_needs_an_acknowledgement"
     _test: "tests/cli/test_links.rs::changing_a_linked_test_makes_its_documents_stale"
     _test: "tests/cli/test_links.rs::a_changed_evidence_file_makes_its_document_stale"
     _test: "src/domain/testcode.rs::the_digest_sees_commas_and_spaces_that_mean_something"
     statement: ```
-Changing the code of a linked test, or the bytes of a linked file, makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count, unless they mean something: the comma of a tuple with one element, a line break that ends a JavaScript statement, as after `return`, or a space that separates two operators. In doubt they count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
+Changing the code of a linked test, or the bytes of a linked file, which for a `.dall` of the project is what it says (@id-anti-rot), makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count, unless they mean something: the comma of a tuple with one element, a line break that ends a JavaScript statement, as after `return`, or a space that separates two operators. In doubt they count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
 ```
     status: implemented
   }
@@ -76,39 +77,42 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-6 {
     _nid: n_19da3cf355aa7fb33a7b57bb685511c2
-    _hash: h1_a05b7e98ccf6096570bbaf435b98d609
+    _hash: h1_4c69615db8220d5d2414c83758196594
     _test: "src/domain/testcode.rs::finds_rust_tests_whatever_surrounds_them"
     _test: "src/domain/testcode.rs::finds_script_tests_with_their_groups"
     _test: "src/domain/testcode.rs::repeated_names_are_told_apart_and_broken_code_is_harmless"
+    _test: "src/domain/testcode.rs::a_title_is_what_the_program_reads"
     statement: ```
-`code` finds the functions with `#[test]` in `.rs` files, and `test` and `it` with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript. A test is named `path::name`, with its `describe` groups as `outer > inner > title`; a repeated name in one file gets `#2`. A missing path fails with E-IO, and code that does not parse does not stop the project.
+`code` finds the functions with `#[test]` in `.rs` files, and `test` and `it` with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript. A test is named `path::name`, with its `describe` groups as `outer > inner > title`, and a title is what the program reads, with its escapes solved; a repeated name in one file gets `#2`. A missing path fails with E-IO, and code that does not parse does not stop the project.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-tests-7 {
     _nid: n_54407dda3106a96c210136fd449761c8
-    _hash: h1_cb03f1a37c4e7df376cd61bfec11e093
+    _hash: h1_875c67e0b4293c946bc88ac0b7e396bb
     _test: "tests/cli/test_links.rs::programs_run_only_on_request_and_their_exit_code_decides"
     _test: "tests/cli/test_links.rs::nothing_that_a_program_starts_outlives_it"
     _test: "tests/cli/test_links.rs::a_program_that_never_stops_writing_is_stopped"
     _test: "tests/cli/test_links.rs::only_the_programs_of_what_is_asked_for_run"
+    _test: "tests/cli/test_links.rs::a_time_that_no_program_can_take_is_refused"
     statement: ```
-`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default, or writes more than 64 MiB. On Unix, what the program starts ends with it, with its limits or when `dall` is interrupted, unless it leaves its process group. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs, and only those of the paths that it is given: reading, editing, viewing or checking a project never executes what it declares.
+`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default and a day at most, or writes more than 64 MiB. On Unix, what the program starts ends with it, with its limits or when `dall` is interrupted, unless it leaves its process group. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs, and only those of the paths that it is given: reading, editing, viewing or checking a project never executes what it declares.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-tests-8 {
     _nid: n_81a3082e58adfefef63238934a601627
-    _hash: h1_8705d443d24792354d7f117a98accb5a
+    _hash: h1_a8f7db8c8a232a329179ac912bd6b419
     _test: "src/domain/evidence.rs::coverage_counts_executed_lines_of_a_file_a_folder_or_everything"
     _test: "src/domain/evidence.rs::junit_results_are_read_by_class_and_name"
     _test: "tests/cli/test_links.rs::reports_are_read_without_making_acknowledgements_stale"
     _test: "src/domain/evidence.rs::a_damaged_report_counts_for_nothing"
     _test: "tests/cli/test_links.rs::a_damaged_report_never_passes"
+    _test: "src/domain/evidence.rs::a_junit_report_passes_only_if_all_that_it_counts_did"
     statement: ```
-`junit` looks for `classname::name` in JUnit reports and `lcov` measures the executed lines of a file or folder against `min`; `*` takes everything in them. A failed test is W-TEST-FAILED, a percentage below the minimum W-TEST-COVERAGE, a skipped or absent result W-TEST-NO-RESULT and an unreadable report W-TEST-REPORT. A report that is damaged or cut short counts for nothing, and then `*` has no result, because nobody can speak for everything. A new result never makes an `_ack` stale. The engine does not know whether the report is older than the code.
+`junit` looks for `classname::name` in JUnit reports and `lcov` measures the executed lines of a file or folder against `min`; `*` takes everything in them. A failed test is W-TEST-FAILED, a percentage below the minimum W-TEST-COVERAGE, a skipped or absent result W-TEST-NO-RESULT and an unreadable report W-TEST-REPORT. A report that is damaged or cut short counts for nothing, and then `*` has no result, because nobody can speak for everything. In `junit`, `*` passes only if every test did: it fails if the totals of a report count a failure that no test has, and has no result if some test was skipped or is counted without detail. A new result never makes an `_ack` stale. The engine does not know whether the report is older than the code.
 ```
     status: implemented
   }

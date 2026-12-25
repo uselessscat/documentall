@@ -1,7 +1,7 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
-  _hash: h1_05a5cf946f811e5004d0aad83ca8c1f7
-  _ack: h2_583c182e49c2d109d38a6eca7ebd6ce9
+  _hash: h1_f8281151447949c380d2fec97016b766
+  _ack: h2_35e901cd6f83555d61863c0884ddc99e
   description: ```
 `documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
 ```
@@ -33,11 +33,13 @@ command = ["./lint.sh", "{target}"]
 | `kind` | Keys | Target of `_test` | What is checked |
 |---|---|---|---|
 | `code` | `paths`, `unlinked` | `path::name` | The test exists; its code is part of `h2_` |
-| `file` | | `path` | The file exists; its bytes are part of `h2_` |
+| `file` | | `path` | The file exists; its bytes are part of `h2_`, or what it says if it is a `.dall` of the project |
 | `url` | | `https://...` | Only its form |
 | `command` | `command`, `timeout` | Any text | The program exits with 0, with `dall check --run` |
-| `junit` | `paths` | `classname::name` or `*` | The last run passed |
+| `junit` | `paths` | `classname::name` or `*` | The last run passed; with `*`, all that the reports count |
 | `lcov` | `paths`, `min` | File, folder or `*` | Executed lines reach `min` |
+
+`timeout` is the seconds that each target may take: 60 by default and 86400, a day, at most.
 
 `unlinked` says what `dall check` makes of a test that no document links: `"warning"`, the default, or `"error"`, which exits with 1 also without `--strict`. Reading and editing go on in both cases.
 ````

@@ -153,7 +153,8 @@ fn verify_template(name: &str) {
         .find(|declaration| declaration.name == canonical)
         .unwrap();
     let requirement_statement = statement(&requirement);
-    let declaration_path = format!("`src/domain/{}`", declaration.file);
+    let group = declaration.file.strip_prefix("_std::").unwrap();
+    let declaration_path = format!("`src/domain/stdlib/{group}.dall`");
     assert!(
         requirement_statement.contains(&declaration_path),
         "{path_name} must point to {declaration_path}"

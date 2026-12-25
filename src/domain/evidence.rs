@@ -99,7 +99,10 @@ pub fn is_strategy_name(name: &str) -> bool {
 /// Strategy and target of the `_test` of a document whose type declares the
 /// strategies `declared`.
 pub fn parse_link<'a>(value: &'a str, declared: &'a [String]) -> Result<(&'a str, &'a str), String> {
-    let prefixed = value.split_once(':').filter(|(name, _)| declared.iter().any(|known| known == name));
+    // `junit::works` is a target, not `:works` for the strategy `junit`.
+    let is_path = |rest: &str| rest.starts_with(':') && !rest.starts_with("::");
+    let prefixed =
+        value.split_once(':').filter(|(name, rest)| declared.iter().any(|known| known == name) && !is_path(rest));
     let (name, target) = match (prefixed, declared) {
         (Some(link), _) => link,
         (None, [only]) => (only.as_str(), value),
@@ -186,6 +189,54 @@ pub enum RunResult {
     Failed,
 }
 
+/// Tests that a JUnit report counts in its totals but does not list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Untold {
+    pub tests: usize,
+    /// Failures and skipped tests that it counts, but no test that it lists has.
+    pub failed: usize,
+    pub skipped: usize,
+}
+
+impl Untold {
+    /// The difference between the totals of a suite and what is inside. A suite
+    /// repeats the totals of the ones that it holds, so only the largest counts.
+    fn of(suite: roxmltree::Node) -> Self {
+        let mut inside = Self::default();
+        for child in suite.children().filter(roxmltree::Node::is_element) {
+            let found = Self::of(child);
+            inside.tests += found.tests;
+            inside.failed += found.failed;
+            inside.skipped += found.skipped;
+        }
+        if !matches!(suite.tag_name().name(), "testsuite" | "testsuites") {
+            return inside;
+        }
+        let total = |name| suite.attribute(name).and_then(|text| text.trim().parse::<usize>().ok()).unwrap_or(0);
+        let cases: Vec<RunResult> =
+            suite.descendants().filter(|node| node.has_tag_name("testcase")).map(result_of).collect();
+        let untold = |counted: usize, result| {
+            counted.saturating_sub(cases.iter().filter(|found| **found == result).count())
+        };
+        Self {
+            tests: inside.tests.max(total("tests").saturating_sub(cases.len())),
+            failed: inside.failed.max(untold(total("failures").saturating_add(total("errors")), RunResult::Failed)),
+            skipped: inside.skipped.max(untold(total("skipped").saturating_add(total("disabled")), RunResult::Skipped)),
+        }
+    }
+}
+
+fn result_of(case: roxmltree::Node) -> RunResult {
+    let has = |tags: &[&str]| case.children().any(|child| tags.contains(&child.tag_name().name()));
+    if has(&["failure", "error"]) {
+        RunResult::Failed
+    } else if has(&["skipped"]) || case.attribute("status") == Some("notrun") {
+        RunResult::Skipped
+    } else {
+        RunResult::Passed
+    }
+}
+
 /// What was read for a strategy.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Strategy {
@@ -194,6 +245,8 @@ pub struct Strategy {
     pub code: TestIndex,
     /// Results of `junit`, by `class::name`.
     pub results: BTreeMap<String, RunResult>,
+    /// What the reports of `junit` count and do not detail.
+    pub untold: Untold,
     /// Lines of `lcov`, by file: whether each one was executed.
     pub lines: BTreeMap<String, BTreeMap<u64, bool>>,
     /// Whether `command` accepted each target, and what it said.
@@ -211,6 +264,7 @@ impl Strategy {
             config,
             code: TestIndex::default(),
             results: BTreeMap::new(),
+            untold: Untold::default(),
             lines: BTreeMap::new(),
             runs: BTreeMap::new(),
             broken: Vec::new(),
@@ -224,20 +278,15 @@ impl Strategy {
             Ok(document) => document,
             Err(err) => return self.broken.push((path.to_string(), err.to_string())),
         };
+        let untold = Untold::of(document.root_element());
+        self.untold.tests += untold.tests;
+        self.untold.failed += untold.failed;
+        self.untold.skipped += untold.skipped;
         for case in document.descendants().filter(|node| node.has_tag_name("testcase")) {
             let suite = case.parent().and_then(|suite| suite.attribute("name"));
             let class = case.attribute("classname").or(suite).unwrap_or_default();
             let id = format!("{class}::{}", case.attribute("name").unwrap_or_default());
-            let has = |tags: &[&str]| {
-                case.children().any(|child| tags.contains(&child.tag_name().name()))
-            };
-            let result = if has(&["failure", "error"]) {
-                RunResult::Failed
-            } else if has(&["skipped"]) {
-                RunResult::Skipped
-            } else {
-                RunResult::Passed
-            };
+            let result = result_of(case);
             let known = self.results.entry(id).or_insert(result);
             *known = result.max(*known);
         }
@@ -328,10 +377,21 @@ impl Strategy {
         match self.config.kind {
             StrategyKind::Junit if target == EVERYTHING => {
                 let count = |wanted| self.results.values().filter(|found| **found == wanted).count();
-                match (count(RunResult::Passed), count(RunResult::Failed)) {
-                    (0, 0) => missing(),
-                    (passed, 0) => (Passed, format!("{passed} passed")),
-                    (passed, failed) => (Failed, format!("{passed} passed, {failed} failed")),
+                let failed = count(RunResult::Failed) + self.untold.failed;
+                let counts = [
+                    (count(RunResult::Passed), "passed"),
+                    (failed, "failed"),
+                    (count(RunResult::Skipped) + self.untold.skipped, "skipped"),
+                    (self.untold.tests, "without detail"),
+                ];
+                let said: Vec<String> =
+                    counts.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!("{count} {what}")).collect();
+                match said.len() {
+                    0 => missing(),
+                    _ if failed > 0 => (Failed, said.join(", ")),
+                    // Everything passed only if each one of them did.
+                    1 if counts[0].0 > 0 => (Passed, said.join(", ")),
+                    _ => (NoResult, said.join(", ")),
                 }
             }
             StrategyKind::Junit => match self.results.get(target) {
@@ -486,16 +546,49 @@ mod tests {
         assert_eq!(check(&runs, "s::lone").0, EvidenceStatus::Passed);
         assert_eq!(check(&runs, "s::later").0, EvidenceStatus::NoResult);
         assert_eq!(check(&runs, "s::other").0, EvidenceStatus::NoResult);
-        assert_eq!(check(&runs, "*").0, EvidenceStatus::Passed);
+        assert_eq!(check(&runs, "*"), (EvidenceStatus::NoResult, "2 passed, 1 skipped".into()));
         // The worst result of a repeated test counts.
         runs.add_junit(
             "b.xml",
             r#"<testsuite name="s"><testcase name="lone"><failure>no</failure></testcase></testsuite>"#,
         );
         assert_eq!(check(&runs, "s::lone").0, EvidenceStatus::Failed);
-        assert_eq!(check(&runs, "*"), (EvidenceStatus::Failed, "1 passed, 1 failed".into()));
+        assert_eq!(check(&runs, "*"), (EvidenceStatus::Failed, "1 passed, 1 failed, 1 skipped".into()));
         runs.add_junit("c.xml", "<testsuite>");
         assert_eq!(runs.broken.len(), 1);
+    }
+
+    #[test]
+    fn a_junit_report_passes_only_if_all_that_it_counts_did() {
+        use EvidenceStatus::*;
+        let all = |suites: &str| {
+            let mut runs = strategy(StrategyKind::Junit, 0.0);
+            runs.add_junit("a.xml", suites);
+            check(&runs, "*")
+        };
+        let one = r#"<testcase name="a"/>"#;
+        assert_eq!(all(&format!(r#"<testsuite tests="1" failures="0">{one}</testsuite>"#)), (Passed, "1 passed".into()));
+        for (totals, status, detail) in [
+            (r#"tests="2" failures="1""#, Failed, "1 passed, 1 failed, 1 without detail"),
+            (r#"tests="1" errors="1""#, Failed, "1 passed, 1 failed"),
+            (r#"tests="2""#, NoResult, "1 passed, 1 without detail"),
+            (r#"tests="1" skipped="1""#, NoResult, "1 passed, 1 skipped"),
+        ] {
+            assert_eq!(all(&format!("<testsuite {totals}>{one}</testsuite>")), (status, detail.into()));
+            // The one that holds it repeats its totals.
+            let suites = format!("<testsuites {totals}><testsuite {totals}>{one}</testsuite></testsuites>");
+            assert_eq!(all(&suites), (status, detail.into()));
+        }
+        assert_eq!(all(r#"<testsuite tests="1" failures="1"/>"#).0, Failed);
+    }
+
+    #[test]
+    fn a_target_can_start_like_the_name_of_its_strategy() {
+        let one = ["junit".to_string()];
+        assert_eq!(parse_link("junit::works", &one), Ok(("junit", "junit::works")));
+        assert_eq!(parse_link("junit:junit::works", &one), Ok(("junit", "junit::works")));
+        // A test without a class.
+        assert_eq!(parse_link("junit:::works", &one), Ok(("junit", "::works")));
     }
 
     #[test]
