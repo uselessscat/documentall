@@ -1,175 +1,183 @@
-# `.dall` language reference
+# `.dall` syntax, types, and configuration
 
-Applies to `dall` 0.1.0. `schema --json` shows the effective profile but does not enumerate the profile grammar; this file records the document and profile syntax. If `dall --version` differs, trust the binary's diagnostics and report drift.
-
-Complete file/ops examples live in `examples.md`. Use `dall check --json` to validate what you write.
+Complete files are in `examples.md`.
 
 ## Contents
 
-- [File structure](#file-structure)
-- [Lexical rules](#lexical-rules)
-- [Imports and names](#imports-and-names)
-- [Document nodes](#document-nodes)
-- [Profile definitions](#profile-definitions)
+- [Files](#files)
+- [Values](#values)
+- [Imports and type names](#imports-and-type-names)
+- [Standard types](#standard-types)
+- [Define a type](#define-a-type)
 - [Checks](#checks)
-- [Identity, hashes, and acknowledgements](#identity-hashes-and-acknowledgements)
-- [Review flag](#review-flag)
-- [Canonical format](#canonical-format)
-- [Validation](#validation)
+- [Configuration: `documentall.toml`](#configuration-documentalltoml)
+- [Reserved fields and hashes](#reserved-fields-and-hashes)
 
-## File structure
+## Files
 
 ```text
-file      := (use)* (aggregate)+
-use       := "use" canonical-name ("as" alias)?
-aggregate := kind ID "{" body "}"
-body      := (field | aggregate)*
-field     := key ":" value
-value     := string | bare | reference | raw-prose
+file  := use* node+
+use   := "use" name ("as" alias)?
+node  := type ID "{" (field | node)* "}"
+field := key ":" value
 ```
 
-- UTF-8 without BOM; LF or CRLF input is accepted and the model normalizes to LF.
-- No comments exist anywhere; `#` is literal only inside strings or raw prose.
-- Zero or more file-local `use` imports precede the first root. A file may contain several top-level roots. A file may declare several profile definitions or several document roots, but never mix profile definitions (`_type`) with document nodes.
-- Parsing is strict: the first syntax error stops loading with a location and no partial model. Limits such as nesting depth and file size are enforced by the tool and reported in diagnostics.
-- Indentation is not semantic; braces delimit blocks. Inline bodies are accepted, but the canonical form is one item per line.
+- A file holds either type definitions (roots `_type`) or documents, never both. It can have several roots.
+- Every `.dall` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
+- There are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
+- UTF-8 without BOM. Indentation has no meaning; `dall fmt` sets it.
+- IDs match `[A-Za-z0-9_.-]+`, are case-sensitive, and are unique in the whole project. They cannot start with `_` or end with `.`. Roles follow the same rules.
+- Field keys match `[a-z][a-z0-9_]*`. Names starting with `_` belong to the tool.
+- The first syntax error stops the load of the project.
 
-## Lexical rules
+## Values
 
-- User field keys match `[a-z][a-z0-9_]*` and cannot start with `_`.
-- Instance IDs match `[A-Za-z0-9_.-]+`, are global across the project, cannot start with `_` or end with `.`, and cannot contain `::`. IDs are case-sensitive.
-- Reference roles follow the same ID rules.
-- Names beginning with `_` belong to the engine. Only reserved profile kinds/fields, the reserved namespace, and reserved document fields accepted by the installed version are legal; any other `_`-prefixed name is rejected. Profile nodes carry no reserved document fields.
-
-### Values
-
-| Form | Syntax | Notes |
+| Form | Syntax | Rules |
 |---|---|---|
-| String | `"single line"` | Escapes are only `\"` and `\\`; no line breaks. |
-| Bare scalar | `approved`, `24`, `2026-12-18`, `true`, `app::req` | `[A-Za-z0-9_.+-]+` segments joined by `::`. The parser leaves it opaque; the profile validates type, enum membership, and allowed spelling. |
-| Reference | `@ID` or `@ID as role` | `as` is part of the value; IDs and roles are global and unqualified. |
-| Raw prose | `key: ``` ` followed by lines and a closing fence | Opens on the field line with 3+ backticks, content is literal, closing fence at column 0 with length at least the opening fence. Canonical fence length adapts to leading backtick runs in content. CRLF normalizes to LF; non-empty content ends with a newline. |
+| String | `"one line"` | Only `\"` and `\\` are escapes. |
+| Bare | `approved`, `24`, `2026-12-18`, `true`, `app::req` | `[A-Za-z0-9_.+-]+`, with segments joined by `::`. |
+| Reference | `@ID` or `@ID as role` | |
+| Prose | ```` key: ``` ````, the lines, and a closing fence | The content is literal. The closing fence goes at column 0 and is at least as long as the opening one; use a longer fence if the content has its own. |
 
-- Collections repeat the field line in file order. There are no bracket lists, commas, or trailing commas.
-- Asset fields take a quoted relative path that must exist under the project root.
-- External fields take a value with a scheme (for example `"https://..."`).
+`@ID` inside a string or prose is a mention: it is checked, renamed, and shown by `refs` and `impact`, but it is not a typed reference. An `@` in `` `code` ``, in a fenced block, in a field with `format: code`, or in an address (`me@example.com`) is not a mention.
 
-## Imports and names
+## Imports and type names
 
-- Type names are canonical: `Type` or `ns::...::Type`; `::` is a dedicated token with no spaces. Namespaces apply only to types; instance IDs and references stay global and unqualified.
-- `use _std::docs::fr` binds the short name `fr` for that file.
-- `use _std::docs::fr as req` binds the alias `req`.
-- `use <namespace>` binds every direct member of that namespace by its short name.
-- `use <user::type>` is accepted; user types may also be written by canonical name without an import.
-- Imports are file-local and never change the canonical kind stored in the model, hashes, or `schema --json` output.
-- Every mention of a built-in `_std::...` type in a project file (root kind, child kind, field `target:`, types named by a check) requires a covering `use` in that file. `apply create` generates needed imports automatically when creating nodes.
-- Duplicate short names, alias conflicts, and unknown import paths are validation errors.
+A type is named by its full name (`_std::docs::fr`, `app::req`) or by a name that a `use` of the same file gives it:
 
-## Document nodes
+- `use _std::docs::fr` gives `fr`, and `use _std::docs::fr as req` gives `req`.
+- `use _std::docs` gives the short name of every type directly in that namespace.
 
-- Every document node requires `_nid` and `_hash`; the engine never derives `_nid` from the ID. Create nodes through `apply create`.
-- A node header is `kind ID { ... }` using the canonical kind, or its alias when an import of the file gives that name to another type. Children are nested aggregates in semantic order; the parent type must allow the child's canonical kind.
-- Required fields must be present; repeating a field that is not repeatable is an error; unknown keys are errors.
-- Field validation covers the effective field kind: string, prose, scalar, enum, date, number, bool, asset, external, and ref. Consult `schema --json` for required fields, enum values, targets, and roles, and follow diagnostics.
-- Reference fields validate that the target exists and that its canonical type and role are allowed. Fields marked acyclic reject cycles.
-- Free `@ID` mentions inside prose or strings are tracked for impact/reference queries but are not typed edges; a mention without a node produces `W-MENTION-UNRESOLVED` until an acknowledgement accepts it as text (`ack --as-text`). An `@` inside `` `code` ``, a fenced block, a field with `format: code`, or an address (`me@example.com`) is not a mention: write handles and packages as `` `@someone` ``.
+A file that names a `_std` type anywhere, even by its full name, needs a `use` that covers it. Types of the project do not need one. Imports never change the stored type or its hashes.
 
-## Profile definitions
+## Standard types
 
-Profile definitions are roots of kind `_type` in any `.dall` file. They use the same syntax, cannot carry reserved document fields, and reject `@` references. A file cannot mix profile definitions with document nodes.
+All of them are under `_std::docs::`.
 
-### Type declarations
+| Area | Types |
+|---|---|
+| Requirements | `fr`, `nfr`, `ac` (acceptance criterion), `adr` (architecture decision), `scenario`, `testcase`, `evidence` |
+| Contracts and law | `contract`, `event_contract`, `legal`, `obligation`, `source`, `term` |
+| Processes | `process`, `activity`, `decision`, `flow`, `boundary`, `rule`, `kpi`, `risk`, `runbook` |
+| Modeling | `diagram`, `actor`, `usecase`, `include`, `class`, `interface`, `component`, `association`, `dependency`, `generalization`, `realization`, `lifeline`, `message`, `state`, `transition`, `entity` |
 
-- Header: `_type <canonical-name> [ + <component>... ] { ... }`. Components are canonical type names written without `@`.
-- Composition creates a new complete type: fields are the union of components plus own fields, allowed children are unioned and deduplicated (a declared `child`, or a local type, replaces the inherited one that it is composed from; declare both to accept both), and checks are inherited. Field-name collisions and composition cycles are errors; components serialize in lexicographic canonical order. An inherited field or check cannot be redeclared.
-- A document of a composed type is accepted wherever one of its components is named, at any depth: `target`, `child`, and the `child` and `from` of a check. The reverse is not true, and a type that only has the same fields is not accepted. To extend a standard type, compose from it: the rest of `_std` accepts the result.
-- Meta fields directly in `_type`: `label` (string) and repeatable `child: <type>` (bare canonical type name, shallow and non-transitive). A type with no `child:` and no local types accepts no children.
-- A `_type X` nested inside `_type Y` defines local type `Y::X`. It is automatically an allowed child of `Y`, is written in documents with its full canonical name, and cannot be used outside `Y`.
-- Types are global and declared once; duplicate declarations and unknown node types are errors. The reserved standard namespace cannot be declared by a project.
-- Fields are declared with child blocks `_field <name> { ... }`. Attributes:
-  - `kind`: required; one of `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, `external`.
-  - `format`: optional; prose only; how outputs present the text: `markdown` (default), `text` (literal) or `code` (one block of code). It never changes the document syntax or hashes. For prose that mixes text and code, keep `markdown` and use inner fences.
-  - `required`: optional bare boolean (`true`/`false`), default false.
-  - `many`: optional bare boolean, default false; allows repeated field lines.
-  - `values`: repeatable; enum only; at least one required, each one a bare scalar (`in_progress`, not `in progress`).
-  - `target`: repeatable; ref only; canonical type name or `*` for any type.
-  - `role`: repeatable; ref only; with the rules of an ID; declared roles become mandatory for references to that field.
-  - `acyclic`: optional bare boolean; ref only; forbids reference cycles.
+`dall schema` shows only those that the project uses. To see the fields of another one without touching the project:
 
-### Configuration
+```bash
+probe=$(mktemp -d)
+echo 'name = "probe"' > "$probe/documentall.toml"
+printf 'use _std::docs::nfr\n\n_type probe {\n  child: _std::docs::nfr\n}\n' > "$probe/probe.dall"
+dall --root "$probe" schema --json | jq -c '.data.types["_std::docs::nfr"] | {children, checks, fields}'
+```
 
-`documentall.toml` has a mandatory `name` and, optionally, `ack_limit`, `start` (the ID of the document where reading begins; it must exist, and `rename` updates it) and:
+## Define a type
+
+Type definitions are written by hand, in any file without documents. They have no hashes and cannot contain `@` references. Run `dall check` after changing one: the documents of that type must still be valid.
+
+```text
+_type <name> [+ <component> ...] {
+  label: "Text"
+  child: <type>
+  _field <name> { ... }
+  _type <local name> { ... }
+  _check <name> { ... }
+}
+```
+
+- `child` is repeatable and accepts `"*"`, with quotes, for any type. Without `child` or local types, the type has no children.
+- A local type `X` inside `Y` is named `Y::X`, is a valid child of `Y`, and exists only inside it.
+- **Composition** (`+ <component>`) takes the fields, children, and checks of the components. Fields and checks cannot be redeclared or collide.
+  - A document of the composed type is accepted wherever a component is named: `target`, `child`, and the `child` and `from` of a check. A type that only has the same fields is not.
+  - To extend a standard type, compose from it, so that the other standard types accept it.
+  - A declared child replaces the inherited one that it is composed from. Declare both to accept both.
+- Names are unique in the project, and `_std` is reserved.
+
+Attributes of `_field`:
+
+| Attribute | For | Meaning |
+|---|---|---|
+| `kind` | all, required | `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `external`, or `ref`. |
+| `required` | all | `true` if no document can lack it at any stage. For what is needed from some stage on, use a check. |
+| `many` | all | `true` to allow several values. |
+| `values` | `enum`, required | One line for each value, as a bare token: `in_progress`, not `in progress`. |
+| `format` | `prose` | How it is shown: `markdown` (default), `text`, or `code` (all of it is one block). |
+| `target` | `ref` | Accepted type, repeatable, or `"*"`. Without it, any type. |
+| `role` | `ref` | Accepted role, repeatable. If there is one, every reference must have a role. |
+| `acyclic` | `ref` | `true` to reject cycles. |
+
+An `asset` is a path from the root to a file that exists. An `external` is an address with a scheme, such as `https://`.
+
+## Checks
+
+A `_check` asks something of every document of its type.
+
+| `strategy` | Its attributes | Met when |
+|---|---|---|
+| `field` | `field` | The field is not empty. |
+| `child` | `child` (type or `"*"`) | There is a child of that type. |
+| `incoming` | `from` (types, repeatable), `field` | Another document refers to it, from one of those types and in that field. |
+| a `[tests.<name>]` | `optional` | It has a `_test` of that strategy. With `optional: true`, it may have one and nothing is asked. |
+
+Attributes for all of them:
+
+- `when_field` and `when_value` (repeatable): ask only the documents that have that field, or one of those values.
+- `severity`: `error` (default) or `warning`.
+- `message`: why it is asked. It is shown in the diagnostic.
+
+An unmet check is `E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING`, or `E-CHECK-TEST`, and `W-CHECK-*` if it is a warning.
+
+## Configuration: `documentall.toml`
+
+Only `name` is mandatory. A new project needs nothing else.
 
 ```toml
+name = "my-docs"
+start = "home"             # ID of the document where reading begins
+ack_limit = 30             # most nodes that one `dall ack` accepts
+
 [tests.unit]
 kind = "code"
-root = ".."                # relative to the project; default "."
-paths = ["src", "tests"]   # files or folders under root, without ".."
+root = ".."                # from the project root; default "."
+paths = ["src", "tests"]   # under that root, without ".."
 unlinked = "error"         # tests without a document; default "warning"
 
 [tests.lint]
 kind = "command"
 command = ["./lint.sh", "{target}"]
-timeout = 60               # seconds; default 60, at most 86400
+timeout = 60               # seconds
 ```
 
-| `kind` | Keys | Target of `_test` | Checked |
+A strategy cannot be named `field`, `child`, or `incoming`. All of them accept `root`.
+
+| `kind` | Keys | Target of `_test` | Checks that |
 |---|---|---|---|
-| `code` | `paths`, `unlinked` | `path::name` | The test exists. Its code is part of `h2_`. |
-| `file` | — | `path` | The file exists. Its bytes are part of `h2_`. |
-| `url` | — | `https://...` | Only its form, with a host; there is no network, so its check stays `unchecked`. |
-| `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, for the paths given, and `unchecked` otherwise; without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
-| `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. With `*`, all that the reports count: a skipped test, or one counted without detail, leaves it without result. |
-| `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder or `*` | Executed lines reach `min`. |
+| `code` | `paths`, `unlinked` | `path::name` | The test exists. |
+| `file` | | `path` | The file exists. |
+| `url` | | `https://...` | The address is well formed. It never uses the network. |
+| `command` | `command`, `timeout` | any text | The program exits with 0. It runs only with `dall check --run`, in `root` and without a shell. The target replaces `{target}`, or goes last. |
+| `junit` | `paths` (`*.xml`) | `classname::name`, or `*` for all | The last run passed. A skipped test gives no result. |
+| `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder, or `*` | Executed lines reach `min` percent. |
 
-All of them accept `root`. A type opts in with a `_check` whose `strategy` is that name ([Checks](#checks)); the names `field`, `child` and `incoming` are taken by the engine. Its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several strategies.
+`code` finds the `#[test]` functions of `.rs` files, and the `test` and `it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript. The name of a script test includes its groups, `path::outer > inner > title`, and a repeated name gets `#2`.
 
-For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript are found. Scripts add their groups, `path::outer > inner > title`, and a repeated name gets `#2`. Comments and layout are not changes. With `unlinked = "error"`, a test that no document links makes `dall check` fail without `--strict`; it never blocks reading, `apply` or `ack`. Results of `command`, `junit` and `lcov` never change a hash.
+## Reserved fields and hashes
 
-### Checks
+| Field | Meaning |
+|---|---|
+| `_nid` | Permanent identity. `rename` and `move` keep it. |
+| `_hash` (`h1_`, `local_hash`) | Hash of the type, the ID, and the fields, without references, `_test`, or children. |
+| `_ack` | The `h2_` that somebody accepted. |
+| `_flag` | `suspicious`, or absent. It changes no hash. |
+| `_test` | Target of the evidence; repeatable. |
 
-`_check <name> { ... }` inside a `_type` asks something of each of its documents. Attributes of every check:
+`h2_` (`subtree_hash`) is calculated, not stored. An `_ack` is stale when it is not the current `h2_`, which changes when any of these does:
 
-- `strategy`: required; who answers. It decides the other attributes.
-- `when_field` / `when_value`: optional; limit it to documents that have the field, or one of the values. `when_value` is repeatable.
-- `severity`: `error` (default) or `warning`.
-- `message`: why it is asked.
+- the node's `h1_`, also by a `rename`;
+- its children, or their order;
+- its references: the target, the role, or the content of the target or its children;
+- the nodes that its texts mention, including one that is created or deleted;
+- the code of its `code` tests (not comments or layout) or the bytes of its `file` targets. Results of `command`, `junit`, and `lcov` do not count.
 
-| `strategy` | Attributes | Met when |
-|---|---|---|
-| `field` | `field` (required) | The field is not empty; a reference must exist. |
-| `child` | `child` (required; type or `*`) | It has a child of that type, or of one composed from it. |
-| `incoming` | `from` (repeatable types), `field` | Another document refers to it, from those types, or ones composed from them, and in that field. |
-| a name of `[tests.<name>]` | `optional` | It has a `_test` of that strategy. With `optional: true` it may have one, and nothing is asked. |
+The effect goes up to all the ancestors, but only one step through references and mentions: if A refers to B and B to C, a change in C makes B stale, not A. Renaming a node makes stale that node, its ancestors, and those that mention it in a text, but not those that only refer to it.
 
-A type needs a check of a strategy for its documents to use it in `_test`. A composed type has the checks of its components; two different ones with the same name are `E-TYPE-COMPOSE-COLLISION`. An unmet check is `E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING` or `E-CHECK-TEST` (`W-CHECK-*` for warnings): it does not block reading, but an error does block `apply`, so meet it in the same batch or keep the previous stage.
-
-Use `required: true` in a field for what no document can lack at any stage, and a check for what is needed from some stage on. The attributes that the installed version accepts are validated by `dall check --json` and shown by `schema --json`; treat diagnostics as authoritative.
-
-## Identity, hashes, and acknowledgements
-
-- `_nid` is a random per-node identity, globally unique and immutable. It is preserved by `rename` and `move`.
-- `_hash` (`h1_`) is the local semantic hash over the node's canonical kind, visible ID, and non-reserved non-reference content. `rename` recalculates it because the visible ID is part of the hash.
-- `h2_` is a derived subtree hash computed on demand and never written to `.dall`. It covers the node's local hash, ordered children, outgoing typed references (field key, role, target `_nid` and content), the mentions in its texts (the same, or that there is no node), and the evidence of `_test`.
-  - Content changes propagate `h2_` to ancestors.
-  - Adding, removing, moving, or reordering children changes affected parents' `h2_`.
-  - Pointing a reference to another node, or changing its role, changes the source node's `h2_`.
-  - Changing a node, or one of its children, changes the `h2_` of those that refer to it or mention it. It stops there: those that point to them do not change.
-  - Creating the node that a mention lacked, or deleting the one it had, changes the `h2_` of the document that mentions it.
-  - `rename` changes the renamed node's own `_hash` and therefore its `subtree_hash`; its existing `_ack` becomes stale. Referrers' stored `_ack` values do not change solely because the target ID was rewritten, because reference hashing uses the target's `_nid` and its content without the ID. Documents that mention it do change, because their text does.
-  - `_ack` and `_flag` are excluded from both hashes.
-- `_ack` stores the last accepted `h2_` value. A document node requires `_ack` when it has children or is the target of at least one typed incoming reference from another node, or is a root with a reference, a mention or a `_test`; the others may omit it. Missing or stale acknowledgements are reported by `check` as warnings and become errors under `--strict` for commands that honour it. `ack` rejects with `E-ACK-UNRESOLVED` the mentions without a node of the document and its children unless `--as-text <NAME>` names each one. It only edits the reserved `_ack` field of existing document nodes.
-
-## Review flag
-
-- `_flag: suspicious` is the accepted review flag value. It is optional; profile nodes reject it.
-- It is excluded from hashes, so setting or clearing it does not change hashes or stale an `_ack`; it does change the project revision.
-- Write it only through the `apply` `flag` operation or the viewer, never through `set`.
-
-## Canonical format
-
-`dall fmt --check|--write` implements canonical serialization and is authoritative; never hand-format for byte-exact output. `fmt --check` never writes and fails when any document or profile file is non-canonical. `fmt --write` validates first and atomically rewrites only non-canonical files.
-
-## Validation
-
-`dall check --json` runs profile, syntax, schema, identity/hash, reference/role, checks, acknowledgement, and mention validation. Diagnostics report code, severity, file, location, optional node/field, and message. Structural errors block reads and writes; unmet checks are reported while reads succeed. Fix the reported cause and re-run validation.
+A node needs an `_ack` when it has children, when another node refers to it, or when it is a root with a reference, a mention, or a `_test`.

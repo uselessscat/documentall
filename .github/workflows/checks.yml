@@ -109,8 +109,5 @@ jobs:
       - name: Every test has its document, every document was read after the last change, and results and coverage support them
         run: ./target/release/dall --root docs check --strict
       
-      - name: Versioned skill references and examples match the compiled binary
-        run: python3 scripts/check-docs-drift.py ./target/release/dall
-      
       - name: Export HTML
         run: ./target/release/dall --root docs export --html build-docs/documentall

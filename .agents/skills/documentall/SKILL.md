@@ -1,129 +1,153 @@
 ---
 name: documentall
-description: Use when a repository contains `.dall` files or `documentall.toml`, or when asked to inspect, validate, format, or edit documentall content with the `dall` CLI. Not for generic Markdown documentation or other documentation tools.
+description: Reads, searches, edits, validates, and acknowledges structured documentation stored in `.dall` files with the `dall` CLI. Use when a repository contains `.dall` files or `documentall.toml`; when asked to find, create, change, rename, or delete requirements, decisions, or other documentall nodes, define their types and checks, or link tests to documents; or when `dall` reports a diagnostic such as `W-TEST-UNLINKED`, `W-REF-STALE`, or `E-HASH-MISMATCH`. Also for Spanish requests such as "documenta esto en documentall", "actualiza el requisito", or "arregla el dall check". Not for generic Markdown documentation or other documentation tools.
 ---
 
 # documentall (`dall`)
 
-Install from crates.io with `cargo install documentall`; the executable is `dall`. documentall stores structured documentation in versioned `.dall` files: typed nodes with fields, children, validated references, identity/content hashes, and inline acknowledgements.
+A documentall project is a tree of `.dall` files holding typed nodes: fields, children, and references (`@ID`) to other nodes. The tool stores in each node an identity (`_nid`), a content hash (`_hash`), and, when somebody has reviewed it, an acknowledgement (`_ack`) of the exact state they read.
+
+Install with `cargo install documentall`; the executable is `dall`.
 
 ## Core rules
 
-- Never hand-edit `_nid`, `_hash`, or `_ack`. Create nodes with `dall apply create`, change content with `dall apply`, and acknowledge only when that is part of the task.
-- The installed CLI is authoritative for its version:
-  - flags and usage: `dall --help` and `dall <command> --help`;
-  - effective project profile (types, fields, children, roles, checks, limits): `dall schema --json`. Standard `_std` types that nothing uses are not listed: they are only common definitions ready to import, so prefer the types that the project already has;
-  - validation and diagnostics: `dall check --json`.
-- Contracts that `--help` and `schema` do not expose live in versioned references: `references/apply-operations.md`, `references/syntax.md`, and `references/viewer-http.md`. Check `dall --version`; if a reference differs from the binary, trust the binary and report the drift.
+1. **Change documents only through `dall apply`.** It maintains `_nid` and `_hash`, and validates the whole project before writing. Editing a document by hand breaks its hash, and that blocks reading and editing the project. Only `documentall.toml` and type definitions (files whose roots are `_type`) are edited by hand.
+2. **Acknowledge only when the task asks for it.** `_ack` states that somebody reviewed the node. Diagnostics print a ready-made `dall ack` command; that is not a request to run it. Otherwise, report the pending nodes.
+3. **Ask the project, do not guess.** Types, fields, enum values, and roles come from `dall schema`; flags come from `dall <command> --help`. This skill covers what those two do not say. If it disagrees with the installed binary, follow the binary and report the difference.
 
-## Resolve the project root first
+## Find the project root
 
-A repository can contain several documentall projects, each identified by its own `documentall.toml`. Resolve the root that owns the target file by walking upward from that file (or from the current directory when no file was given). Then either run every command with that directory as the working directory, or pass `--root DIR` on each invocation; the tool's default root is the current directory. Do not assume the current directory is the project root without checking.
+The root is the closest folder with a `documentall.toml`, going up from the target file. A repository can have several, often not at its top (for example `docs/`). Run `dall` from the root or pass `--root DIR`. Paths given to `dall` are relative to the root and cannot leave it.
+
+## Read
 
 ```bash
-# Set target to the .dall file being inspected or edited, or to "." for the cwd.
-target="path/to/file.dall"
-dir="$(cd "$(dirname "$target")" && pwd)"
-while [ "$dir" != "/" ] && [ ! -f "$dir/documentall.toml" ]; do
-  dir="$(dirname "$dir")"
-done
-if [ ! -f "$dir/documentall.toml" ]; then
-  echo "no documentall.toml found above $target" >&2
-  exit 1
-fi
-cd "$dir"
+dall check                          # state of the project before touching it
+dall search export csv              # find nodes by words or ID, typos allowed
+dall context REQ-1                  # one node: fields, children, references, tests, hashes
+dall refs REQ-1                     # direct references in and out
+dall impact REQ-1                   # everything that depends on it, at any distance
+dall trace --gaps                   # checks that documents do not meet
 ```
 
-The commands below assume the working directory is the project root (the directory containing `documentall.toml`). If your harness cannot change directory, add `--root "$dir"` to each command. All path arguments (`--ops`, validation scopes, and `apply create` `file`) are relative to that root and must stay inside it. If an ops file lives outside the project root, pipe it through stdin with `--ops -`.
+- Read without `--json`. With it, every command repeats all the diagnostics of the project. When you need to parse, take only the part you need: `dall get REQ-1 --json | jq .data`.
+- Use `search` instead of grep. It does not know synonyms: if nothing appears, add `--match related` or try other words. Narrow it with `--id 'FR-*'`, `--field title`, `--kind <type>`, or `--folder`.
+- `schema` is long. List the types, then read the one you need:
 
-## Workflow
+  ```bash
+  dall schema --json | jq -c '.data.types | keys'
+  dall schema --json | jq -c '.data.types["app::req"] | {children, checks, fields}'
+  ```
 
-1. **Orient.** Read `documentall.toml`, the target `.dall` files, and nearby files for local conventions. Then query the installed CLI:
+  Prefer the types that the project already uses. `schema` omits the standard `_std::docs` types that nothing uses; `references/syntax.md` lists them and shows how to see their fields.
 
-   ```bash
-   dall --help
-   dall check --json
-   dall schema --json
+## Edit
+
+1. **Read** every node you will change with `context`. Keep its `hash` (`h1_`) and `subtree_hash` (`h2_`). Before `rename` or `delete`, also run `impact`.
+2. **Write the operations** as JSON in a temporary file outside the repository:
+
+   ```json
+   {"ops": [
+     {"op": "set", "id": "REQ-1", "expect_hash": "h1_...", "field": "status",
+      "value": {"kind": "bare", "value": "approved"}}
+   ]}
    ```
 
-   Use the current diagnostics and the effective schema instead of assuming type names, fields, enum values, roles, child rules, or checks.
-
-2. **Read and investigate.** Use JSON queries on the resolved root:
+3. **Preview** and read the diff and the diagnostics:
 
    ```bash
-   dall search <words> --json
-   dall context <ID> --json
-   dall get <ID> --json
-   dall refs <ID> --json
-   dall impact <ID> --json
+   dall apply --dry-run < /tmp/ops.json
    ```
 
-   When you do not know the ID, start with `search` instead of grepping the files: it ranks the nodes, accepts typos and returns where the words are. With no results, look at `counts.related` and repeat with `--match related`, or try other words, since it does not know synonyms. Narrow it with `--id 'FR-*'`, `--field title`, `--kind` or `--folder`. Then read what it finds with `context`.
+4. **Write** the same file with `--write` in place of `--dry-run`. New nodes get other `_nid` and hashes than in the preview.
+5. **Verify** with `dall check`. Fix every error, and report the warnings that your change added.
 
-   Use `context` or `get` to read a node and obtain its current hashes. Use `refs` and `impact` before rename or delete. Use `trace --gaps --json` to list what documents still lack.
+A batch is all or nothing. Operations run in order, and the project is validated once at the end, so one batch can create nodes that refer to each other, or change a status together with what that status requires. An error in any node of the project, even one you did not touch, rejects the batch.
 
-3. **Edit: preview, review, then write.** Put semantic operations in a strict JSON file (format and semantics in `references/apply-operations.md`) and preview them:
+### Operations
+
+| `op` | Keys (`?` = optional) | Effect |
+|---|---|---|
+| `set` | `id`, `field`, `value` | Sets or replaces a field that is not `many`. |
+| `add` | `id`, `field`, `value` | Appends a value to a `many` field or to `_test`, or sets an absent field. |
+| `remove` | `id`, `field`, `value?` | Removes the one value that is equal to `value`, or the whole field without it. |
+| `create` | `type`, `id`, `fields?`, and `parent` + `after?`, or `file` | Creates a child of `parent` (last, or after the sibling `after`), or a root in a new `.dall` file. |
+| `move` | `id`, `parent`, `after?` or `position?` (`start`, `end`) | Moves a child under `parent`, by default at the end. Roots cannot be moved. |
+| `rename` | `id`, `new_id` | Changes the ID and rewrites all its references and mentions. |
+| `flag` | `id`, `flag` | Marks the node for review with `"suspicious"`, or clears the mark with `null`. |
+| `delete` | `id` | Deletes the node and its descendants, and the file if it was its only root. Remove the references to it in the same batch. |
+
+- `type` is the full name (`_std::docs::fr`, not `fr`). Imports are added for you.
+- `fields` in `create` takes one value per field. For more values of a `many` field, follow with `add` in the same batch.
+- To replace one value of a `many` field, `remove` it and `add` the new one, which goes last. If the order matters, remove the whole field and add all the values.
+- `file` must not exist, and its folders are created. `apply` cannot add a second root to an existing file.
+- `expect_hash` is accepted by every operation except `create`, and rejects the batch if the node on disk is not the one you read. Always send it: without it, you overwrite what others changed in the meantime. `h1_` covers the node's own fields; use `h2_` when you relied on its references, tests, or children.
+
+### Values
+
+The `kind` of a value depends on the type of the field in `schema`:
+
+| Field type | Value |
+|---|---|
+| `string`, `asset` (path from the root), `external` (URL) | `{"kind": "string", "value": "One line"}` |
+| `prose` | `{"kind": "prose", "text": "Several\nlines"}` |
+| `enum`, `bool`, `number`, `date` (`YYYY-MM-DD`), `scalar` | `{"kind": "bare", "value": "approved"}` |
+| `ref` | `{"kind": "ref", "id": "DEC-1", "role": "constrained_by"}`. `role` is mandatory if the field declares roles, and forbidden if not. |
+| `_test` | `{"kind": "string", "value": "src/math.rs::adds"}` |
+
+In `string` and `prose`, `@ID` mentions a node and is checked. Write other uses of `@` as code: `` `@someone` ``.
+
+## Acknowledge
+
+Only when the task includes it, and after all the edits, because every edit changes hashes:
+
+1. Run `dall context <ID>`. It marks with `[stale]` or `[missing]` the targets that are also pending, and shows the state of the tests.
+2. Read what changed. If the document is no longer true, correct it first.
+3. Acknowledge the `subtree_hash` you have just read, never one from a preview:
 
    ```bash
-   dall apply --dry-run --ops ops.json --json
+   dall ack REQ-1 --at h2_...
+   dall ack REQ-1=h2_... DEC-1=h2_...      # several, in any order
    ```
 
-   Review the reported diff, diagnostics, impact, and acknowledgement findings. Dry-run previews for newly created nodes use provisional identities/hashes and never create files or directories. When the preview is correct, write. Put in each operation the `expect_hash` of the node you read, so that you never overwrite what somebody else changed since:
+`E-ACK-UNRESOLVED` means that an `@` in the text is not a node. Correct the ID or create the node. Use `--as-text @someone` only when it is clearly a name.
 
-   ```bash
-   dall apply --write --ops ops.json --json
-   ```
+## Link tests to documents
 
-   On `E-HASH-CONFLICT`, read that node again, reconcile the operation, and retry. `--expect-revision` is stricter: it fails if anything in the project changed. On `E-PROJECT-BUSY`, retry. `apply` never writes `_ack`.
+`_test` in a document points to its evidence: a test, a file, a report, or a command. `[tests.<name>]` in `documentall.toml` declares each strategy, and the type of the document enables it with a `_check`. The document writes `"<target>"`, or `"<name>:<target>"` when its type has several strategies. Read the configuration table in `references/syntax.md` before adding a strategy.
 
-4. **Acknowledgements are task-dependent.** Pending or stale acknowledgements (`ack_needed`, `stale_acks`, warnings in `check --json`) are findings to report; do not acknowledge automatically. Run `dall ack` only when the user's task includes accepting the reviewed state. If so, always re-read the node after `--write` to get the current `subtree_hash` (preview hashes are not the written ones), then acknowledge exactly that hash:
+`dall check --run` executes the programs that the project declares. Read `[tests.*]` before using it in a project you do not know.
 
-   ```bash
-   dall context <ID> --json
-   dall ack <ID> --at <current_subtree_hash> --json
-   ```
+A link says that the test proves what the document states. Never add, remove, or redirect one just to silence a diagnostic:
 
-   A node also becomes stale when something that it refers to or mentions changes: `context` summarizes each target and its state. Read what changed, correct the document if it is no longer true, and only then acknowledge it.
+| Diagnostic | Do |
+|---|---|
+| `W-TEST-UNLINKED` (an error with `unlinked = "error"`) | A test has no document. `search` the behavior it proves. If a document describes it, `add` the test to its `_test`, correcting the text in the same batch if the behavior changed. If none does, create one. |
+| `W-TEST-NOT-FOUND` | The test was renamed, moved, or deleted. `remove` the old target and `add` the new one. If the test is gone, review whether the document is still true. |
+| `E-CHECK-TEST` | Its type or `status` requires evidence. Link a real test, or keep the previous status until there is one. |
+| `W-TEST-FAILED`, `W-TEST-COVERAGE` | The evidence contradicts the document. Fix the code or the document. |
+| `W-TEST-NO-RESULT`, `W-TEST-REPORT` | The report is missing, incomplete, or unreadable. Generate it again. |
+| `E-TEST-INVALID` | No check of the type uses that strategy, or the target is malformed. |
 
-   `E-ACK-UNRESOLVED` means that an `@` of the text is not a node. Correct a misspelled ID or create the missing node; use `--as-text @someone` only for what is clearly a name, and ask if you do not know. Never use it to get past the error.
+## Other diagnostics
 
-   Check `dall ack --help` for batch form and limits. A stale or invented hash fails and writes nothing. If acknowledging is out of scope, leave the stored value untouched and include the pending/stale findings in your report.
+Most messages already say what is wrong and where. These need a decision:
 
-5. **Verify.** Check canonical formatting only when formatting is relevant or requested, then run validation:
+| Diagnostic | Do |
+|---|---|
+| `W-ACK-MISSING`, `W-REF-STALE` | A review is pending. Report it, or follow [Acknowledge](#acknowledge) if the task includes it. |
+| `E-HASH-CONFLICT` | Somebody changed the node. Read it again, adapt the operation, and retry with the new hash. |
+| `E-PROJECT-BUSY` | Another `dall` is writing. Retry. |
+| `E-HASH-MISMATCH` | A document was edited by hand. If that edit is wanted, any `set` on the node, even with its current value, computes the hash again; put all the affected nodes in one batch. If not, restore the file from version control. Never write the hash yourself. |
+| `E-CHECK-*` | The document lacks something that its type requires, usually from some `status` on. Add it in the same batch or keep the previous status. |
+| `E-REF-NOT-FOUND` | The target does not exist. Create it, or remove the reference, in the same batch. |
+| `W-MENTION-UNRESOLVED` | Correct the ID, or write the text as code if it is not a node. |
 
-   ```bash
-   dall fmt --check --json
-   dall check --json
-   ```
-
-   `fmt --write` rewrites non-canonical files after validating them; use it when the task includes formatting. Treat validation errors as failures. Treat warnings, pending acknowledgements, unmet checks, and source findings as reported findings. Use `--strict` only when the task or acceptance criteria require zero warnings; even then, do not acknowledge outside the scope just to make strict mode pass.
-
-## Tests and their documents
-
-The reserved word `_test` ties a document to its evidence. `documentall.toml` declares strategies (`[tests.<name>]`), a type says which ones its documents use (`_check <name> { strategy: ... }`), and a document only writes the target: `_test: "src/math.rs::adds"`, or `"<name>:<target>"` when its type has several. Edit it with the `add` and `remove` operations, as a repeatable field. See `references/syntax.md` for the kinds.
-
-- Strategies of kind `command` execute programs that the project declares, and only `dall check --run` does it. Read `[tests.*]` in `documentall.toml` before using `--run` in a project that you do not know.
-- `W-TEST-UNLINKED` (a new test; an error of `check` if its strategy says `unlinked = "error"`): find the document that describes that behavior (`check --json` gives the exact name of the test; search the IDs and the text of the documents) and read it with `context`. If it is right, `add` it to its `_test`; if the behavior changed, correct the document in the same batch; if no document describes it, create one. Never link a test to an unrelated document just to silence the finding.
-- `W-REF-STALE` on a document whose test changed: `context` says where its tests are. Read both, correct the one that is wrong, and acknowledge only if the task includes it.
-- `W-TEST-NOT-FOUND` (a renamed, moved or deleted test): `remove` the old name and `add` the new one, or review whether the document is still true if the test is gone.
-- `E-CHECK-TEST`: the project asks for evidence at that stage, usually when `status` says that it is implemented. Link the test, or leave the previous status until it exists; never invent a link.
-- `W-TEST-FAILED`, `W-TEST-COVERAGE`, `W-TEST-NO-RESULT`: the evidence does not support the document. Fix the code or the document, or produce the report again; never remove the link to silence it.
-
-## Failure handling
-
-- Read the command's JSON `diagnostics`: fix the reported `file`/`line`/`column`/`node`/`field` and message, then re-run preview or validation. `check --json` is the main feedback loop.
-- If a type, field, enum value, role, target, child rule, or source defect is reported, compare against `schema --json` and `check --json`; do not guess or suppress.
-- If formatting fails, run `fmt --write` when formatting is allowed.
-- If a hash or identity is inconsistent, never patch it by hand: restore from version control or let `apply` edit/rematerialize the node; create new nodes through `apply create`.
-- If a reference fails, confirm the target exists and its type/role is allowed; fix or remove references within the same batch. Cycles in acyclic references are rejected.
-- If the task requires acknowledgement after a change, remember that content, child order, moves, deletes, and rename change hashes: re-read the affected node after writing before using `subtree_hash`.
-- Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error. Always check both the exit code and `ok`/`diagnostics` in JSON mode.
+- Exit codes: `0` success, `1` rejected by validation, `2` wrong usage or I/O. Nothing is written unless it is `0`.
+- `--strict` turns warnings into errors, also pending acknowledgements. Use it only when the task or the project's CI requires it.
+- `dall fmt --write` puts files in canonical format. `apply` already does it with those it writes, so you need it only after editing types by hand or when asked.
 
 ## References
 
-Load only the reference needed for the current task:
-
-- Read `references/syntax.md` when reading or writing `.dall` source or defining profile types and their checks; it records the profile grammar and document syntax that `schema --json` does not enumerate.
-- Read `references/apply-operations.md` when preparing or reviewing `dall apply` operations; it records the JSON ops contract that `apply --help` does not expose.
-- Read `references/viewer-http.md` only when integrating with or debugging the local viewer's HTTP API; routes are not shown by `--help`.
-- Read `references/examples.md` for self-contained, validated starting examples per case.
+- `references/syntax.md`: read it before defining or changing types, checks, or `documentall.toml`, when choosing a standard type, or when a syntax error or a hash change is not clear.
+- `references/examples.md`: read it when you need a complete starting point: a type with a check, a document file, a batch that creates linked nodes, or a document that depends on an external file.

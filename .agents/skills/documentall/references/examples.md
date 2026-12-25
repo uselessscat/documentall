@@ -1,19 +1,17 @@
-# Validated examples
+# Examples
 
-Checked against `dall` 0.1.0. Every case is self-contained and was run with the installed binary. If `dall --version` differs, use the examples as a starting point and validate with `dall apply --dry-run ... --json` and `dall check --json`; trust the binary's diagnostics.
-
-Run the commands from the project root (the directory containing `documentall.toml`, as resolved in `../SKILL.md`), or add `--root DIR` to each command if you cannot change directory.
+Each one is complete and independent, and starts from a project that only has `documentall.toml`.
 
 ## Contents
 
 - [Profile: custom type, local type, and check](#profile-custom-type-local-type-and-check)
 - [Document: requirement with child and acknowledgement](#document-requirement-with-child-and-acknowledgement)
 - [Apply: create linked nodes and a child](#apply-create-linked-nodes-and-a-child)
-- [External source with verified snapshot](#external-source-with-verified-snapshot)
+- [Document that depends on an external file](#document-that-depends-on-an-external-file)
 
 ## Profile: custom type, local type, and check
 
-File `types/profile.dall` in a project whose only other file is `documentall.toml`. Includes are present for every built-in type mentioned. Validated with `schema --json` (the type and its checks appear) and `check --json` (no diagnostics).
+`types/profile.dall`. The type takes the fields of `fr`, adds its own, and asks for one of them once the document is approved.
 
 ```text
 use _std::docs::ac
@@ -49,7 +47,7 @@ _type app::req + _std::docs::fr {
 
 ## Document: requirement with child and acknowledgement
 
-File `docs/REQ-1.dall` in a project with `documentall.toml` and this file. Validated with `dall check --strict --json` (exit 0) and `fmt --check --json`. Copy it exactly; if you change content, edit through `dall apply` so `_hash` and `_ack` are maintained.
+`docs/REQ-1.dall`, to recognize the format when reading. It passes `dall check --strict`. Do not use it as a template to write files: create documents with the batch of the next example.
 
 ````text
 use _std::docs::ac
@@ -76,7 +74,7 @@ The system exports a report as CSV.
 
 ## Apply: create linked nodes and a child
 
-Ops file `ops.json` in a project with `documentall.toml`. Validated with `apply --dry-run`, `apply --write`, and `check --json`; the written project has pending acknowledgement warnings for `DEC-1` (incoming reference) and `REQ-1` (has a child), which are findings unless the task includes acknowledging them.
+A batch with a decision, a requirement that refers to it, and an acceptance criterion inside the requirement. `REQ-1` is `approved`, and its type requires a criterion from then on, so both have to be in the same batch.
 
 ```json
 {
@@ -101,32 +99,20 @@ Ops file `ops.json` in a project with `documentall.toml`. Validated with `apply 
 }
 ```
 
-Commands:
-
-```bash
-dall apply --dry-run --ops ops.json --json
-dall apply --write --ops ops.json --json
-dall check --json
-```
-
-If acknowledgement is part of the task, re-read each node after `--write` and acknowledge its current hash:
-
-```bash
-dall context DEC-1 --json
-dall ack DEC-1 --at <current_subtree_hash> --json
-dall context REQ-1 --json
-dall ack REQ-1 --at <current_subtree_hash> --json
-dall check --strict --json
-```
+After writing it, `dall check` reports `W-ACK-MISSING` for `DEC-1`, because `REQ-1` refers to it, and for `REQ-1`, because it has a child.
 
 ## Document that depends on an external file
 
-Keep a copy of the source in the repository and point `_test` to it: when the copy changes, the document has to be read again. The address goes in a field of `kind: external`.
+Keep a copy of the source in the repository and point `_test` to it: when the copy changes, the `_ack` of the document becomes stale and somebody has to read it again. The address goes in an `external` field.
+
+In `documentall.toml`:
 
 ```toml
 [tests.copy]
 kind = "file"
 ```
+
+Type and document:
 
 ```text
 _type rule {
@@ -145,4 +131,4 @@ rule RULE-1 {
 }
 ```
 
-The two blocks go in different files: definitions and documents do not share one. A missing copy is `W-TEST-NOT-FOUND`, and a changed one makes the `_ack` of `RULE-1` stale.
+The type and the document go in different files. The document is shown without the `_nid` and `_hash` that `dall apply` adds when it creates it. If the copy does not exist, `check` reports `W-TEST-NOT-FOUND`.
