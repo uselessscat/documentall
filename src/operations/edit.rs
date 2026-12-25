@@ -5,19 +5,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
-use similar::TextDiff;
 
 use crate::adapters::fs_store::{lock_project, safe_relative, FileChange};
 use crate::adapters::workspace::{load_project, unreachable_document, LoadedProject};
-use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
+use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token};
 use crate::domain::identity::{
     generate_nid, is_valid_flag, materialize_hash, node_hash, set_flag, FLAG_VALUES, HASH_PREFIX,
     RESERVED_FLAG, RESERVED_NID, RESERVED_TEST, SUBTREE_PREFIX,
 };
 use crate::domain::mentions::rename_mentions;
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
-use crate::domain::profile::{FieldDef, Profile};
-use crate::operations::ack::{AckIndex, AckPreview};
+use crate::domain::profile::{build_file_imports, rename_start, FieldDef, Profile, Registry, USER_DIALECT};
+use crate::operations::ack_index::{AckIndex, AckPreview};
 use crate::operations::change::{revision_conflict, PlannedChange};
 use crate::operations::query::{impact_of, project_revision, Dependent};
 use crate::operations::validate::validate_project;
@@ -743,65 +742,38 @@ fn normalize_new_document_path(
     Ok(path)
 }
 
-fn imports_cover(imports: &[Import], canonical: &str) -> bool {
-    imports.iter().any(|import| {
-        import.path == canonical || canonical.starts_with(&format!("{}::", import.path))
-    })
-}
-
-fn collect_local_names(profile: &Profile, imports: &[Import]) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    for import in imports {
-        if let Some(alias) = &import.alias {
-            names.insert(alias.clone());
-            continue;
-        }
-        if profile.types.contains_key(&import.path) {
-            let short = import.path.rsplit("::").next().unwrap_or(&import.path);
-            names.insert(short.to_string());
-            continue;
-        }
-        let prefix = format!("{}::", import.path);
-        for name in profile.types.keys() {
-            if let Some(rest) = name.strip_prefix(&prefix) {
-                if !rest.contains("::") {
-                    let short = name.rsplit("::").next().unwrap_or(name);
-                    names.insert(short.to_string());
-                }
-            }
-        }
+/// Import a type that a document could not name otherwise: the library asks for
+/// it, and the name of another one can be taken there by an import.
+fn ensure_import(registry: &Registry, file: &mut WorkFile, kind: &str) -> Result<(), Diagnostic> {
+    let names = build_file_imports(&file.path, "", &file.imports, registry, USER_DIALECT)
+        .map_err(|mut errors| errors.remove(0))?;
+    let is_std = kind.starts_with("_std::");
+    if (!is_std || names.covers(kind)) && names.written_name(kind).is_some() {
+        return Ok(());
     }
-    names
-}
-
-fn ensure_std_import(profile: &Profile, file: &mut WorkFile, kind: &str) {
-    if !kind.starts_with("_std::") || imports_cover(&file.imports, kind) {
-        return;
-    }
-    let used = collect_local_names(profile, &file.imports);
     let short = kind.rsplit("::").next().unwrap_or(kind);
-    let alias = if !used.contains(short) {
-        None
-    } else {
-        let base = format!("std_{short}");
-        let mut candidate = base.clone();
-        let mut suffix = 2usize;
-        while used.contains(&candidate) {
-            candidate = format!("{base}_{suffix}");
-            suffix += 1;
-        }
-        Some(candidate)
-    };
+    // Nor can the new name take that of a type of the project.
+    let is_free = |name: &str| !names.local.contains_key(name) && !registry.types.contains(name);
+    let alias = (!is_free(short)).then(|| {
+        let first = if is_std { format!("std_{short}") } else { format!("{short}_1") };
+        let base = if is_std { first.clone() } else { short.to_string() };
+        std::iter::once(first)
+            .chain((2..).map(|number| format!("{base}_{number}")))
+            .find(|name| is_free(name))
+            .unwrap_or_default()
+    });
     file.imports.push(Import {
         path: kind.to_string(),
         alias,
         span: Span::default(),
     });
+    Ok(())
 }
 
 fn apply_create(
     root: &Path,
     profile: &Profile,
+    registry: &Registry,
     work: &mut Vec<WorkFile>,
     parent: Option<&str>,
     kind: &str,
@@ -864,7 +836,7 @@ fn apply_create(
     if let Some(type_def) = profile.types.get(kind) {
         if let Some(owner) = type_def.owner.as_deref() {
             let inside_owner = child_parent
-                .map(|parent| has_ancestor_kind(work, parent, owner))
+                .map(|parent| is_inside_kind(work, parent, owner))
                 .unwrap_or(false);
             if !inside_owner {
                 return Err(apply_code(
@@ -979,7 +951,7 @@ fn apply_create(
             parent_node.children.push(new_node);
         }
         work[file_idx].touched = true;
-        ensure_std_import(profile, &mut work[file_idx], kind);
+        ensure_import(registry, &mut work[file_idx], kind)?;
     } else {
         let mut new_file = WorkFile {
             path: target_path.clone(),
@@ -989,7 +961,7 @@ fn apply_create(
             extra_roots: Vec::new(),
             touched: true,
         };
-        ensure_std_import(profile, &mut new_file, kind);
+        ensure_import(registry, &mut new_file, kind)?;
         let insert_at = work
             .iter()
             .position(|candidate| candidate.path.as_str() > target_path.as_str())
@@ -999,34 +971,24 @@ fn apply_create(
     Ok(())
 }
 
-/// True when some ancestor of `id` (or `id` itself) has kind `kind`.
-fn has_ancestor_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
-    fn walk(node: &Node, id: &str, kind: &str, seen: &mut bool) -> bool {
+/// Whether `id` or some ancestor of it has kind `kind`.
+fn is_inside_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
+    fn walk(node: &Node, id: &str, kind: &str, inside: bool) -> Option<bool> {
+        let inside = inside || node.kind == kind;
         if node.id == id {
-            *seen = true;
-            return node.kind == kind;
+            return Some(inside);
         }
-        for child in &node.children {
-            if walk(child, id, kind, seen) {
-                return true;
-            }
-        }
-        false
+        node.children.iter().find_map(|child| walk(child, id, kind, inside))
     }
-    for file in files {
-        for root in file.roots() {
-            let mut seen = false;
-            let found = walk(root, id, kind, &mut seen);
-            if seen {
-                return found;
-            }
-        }
-    }
-    false
+    files.iter().flat_map(WorkFile::roots).find_map(|root| walk(root, id, kind, false)).unwrap_or(false)
+}
+
+fn parent_id(files: &[WorkFile], id: &str) -> Option<String> {
+    files.iter().flat_map(WorkFile::roots).find_map(|root| parent_id_in(root, id))
 }
 
 fn apply_move(
-    profile: &Profile,
+    registry: &Registry,
     work: &mut Vec<WorkFile>,
     id: &str,
     parent: &str,
@@ -1105,7 +1067,7 @@ fn apply_move(
     let mut nodes = Vec::new();
     moved.walk(&mut nodes);
     for node in nodes {
-        ensure_std_import(profile, &mut work[dest_file_idx], &node.kind);
+        ensure_import(registry, &mut work[dest_file_idx], &node.kind)?;
     }
     let parent_node = find_node_mut(work, parent).expect("parent exists");
     match (after, position) {
@@ -1385,6 +1347,7 @@ fn apply_one(
             apply_create(
                 root,
                 profile,
+                &project.registry,
                 work,
                 parent.as_deref(),
                 kind,
@@ -1400,52 +1363,11 @@ fn apply_one(
             after,
             position,
             ..
-        } => apply_move(profile, work, id, parent, after.as_deref(), *position),
+        } => apply_move(&project.registry, work, id, parent, after.as_deref(), *position),
         Op::Rename { id, new_id, .. } => apply_rename(profile, work, id, new_id),
         Op::Flag { id, flag, .. } => apply_flag(project, work, id, flag.as_deref()),
         Op::Delete { id, .. } => apply_delete(project, work, removed, id),
     }
-}
-
-/// `similar` omits the `,1` count for single-line ranges, while documentall's
-/// unified diff contract always renders explicit ranges (`-start,count`).
-fn normalize_hunk_headers(diff: &str) -> String {
-    let mut out = String::with_capacity(diff.len() + 16);
-    for line in diff.split_inclusive('\n') {
-        let (body, newline) = match line.strip_suffix('\n') {
-            Some(body) => (body, "\n"),
-            None => (line, ""),
-        };
-        let parts: Vec<&str> = body.split_whitespace().collect();
-        if body.starts_with("@@ ") && parts.len() == 4 && parts[3] == "@@" {
-            let with_count = |range: &str| {
-                if range.contains(',') {
-                    range.to_string()
-                } else {
-                    format!("{range},1")
-                }
-            };
-            out.push_str(&format!(
-                "{} {} {} {}{newline}",
-                parts[0],
-                with_count(parts[1]),
-                with_count(parts[2]),
-                parts[3]
-            ));
-        } else {
-            out.push_str(line);
-        }
-    }
-    out
-}
-
-pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
-    let diff = TextDiff::from_lines(old, new);
-    let old_header = format!("a/{path}");
-    let new_header = format!("b/{path}");
-    let mut unified = diff.unified_diff();
-    unified.context_radius(3).header(&old_header, &new_header);
-    normalize_hunk_headers(&unified.to_string())
 }
 
 /// Nodes that are not as the operations expect. The whole batch is compared
@@ -1569,19 +1491,34 @@ pub fn prepare_ops(
         .collect();
 
     let mut removed: Vec<(String, String)> = Vec::new();
+    let mut config = project.config_bytes.clone();
+    let mut impact_ids: BTreeSet<String> = BTreeSet::new();
     for op in &parsed.ops {
+        impact_ids.extend(op.impact_ids());
+        // What it leaves behind changes too.
+        if let Op::Move { id, .. } | Op::Delete { id, .. } = op {
+            impact_ids.extend(parent_id(&work, id));
+        }
         apply_one(root, &project, &mut work, &mut removed, op)
             .map_err(|diagnostic| vec![diagnostic])?;
+        if let Op::Rename { id, new_id, .. } = op {
+            config = rename_start(&config, id, new_id).unwrap_or(config);
+        }
     }
 
-    let mut files: Vec<FileChange> = Vec::new();
+    let mut files = vec![FileChange {
+        path: project.config_path.clone(),
+        before: Some(project.config_bytes.clone()),
+        after: Some(config),
+    }];
     for file in work.into_iter().filter(|file| file.touched) {
         let parsed = ParsedFile {
             imports: file.imports,
             root: file.root,
             extra_roots: file.extra_roots,
         };
-        let text = serialize_file(&parsed)
+        let text = project
+            .document_text(&file.path, parsed)
             .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
         files.push(FileChange {
             path: file.path,
@@ -1623,12 +1560,6 @@ pub fn prepare_ops(
     let stale_acks = ack_index.stale_since(&AckIndex::build(&project));
     let ack_needed = ack_index.missing();
 
-    let mut impact_ids: BTreeSet<String> = BTreeSet::new();
-    for op in &parsed.ops {
-        for id in op.impact_ids() {
-            impact_ids.insert(id);
-        }
-    }
     // A node reached from several changes keeps its shortest path.
     fn path(found: &Dependent) -> (usize, &str, Option<&str>) {
         (found.distance, &found.via_field, found.via_role.as_deref())
@@ -1658,51 +1589,4 @@ pub fn prepare_ops(
         ack_needed,
     };
     Ok((change, result))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::unified_diff;
-
-    #[test]
-    fn unified_diff_keeps_explicit_ranges_and_context() {
-        let diff = unified_diff("requirements/FR-1.dall", "a\nb\nc\n", "a\nB\nc\n");
-        assert_eq!(
-            diff,
-            "--- a/requirements/FR-1.dall\n+++ b/requirements/FR-1.dall\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n"
-        );
-    }
-
-    #[test]
-    fn unified_diff_handles_empty_side_and_single_line_ranges() {
-        let diff = unified_diff("new.dall", "", "x\n");
-        assert_eq!(
-            diff,
-            "--- a/new.dall\n+++ b/new.dall\n@@ -0,0 +1,1 @@\n+x\n"
-        );
-        assert_eq!(unified_diff("same.dall", "same\n", "same\n"), "");
-    }
-
-    #[test]
-    fn unified_diff_marks_missing_newline_at_eof() {
-        let diff = unified_diff("eof.dall", "a\nold", "a\nnew");
-        assert_eq!(
-            diff,
-            "--- a/eof.dall\n+++ b/eof.dall\n@@ -1,2 +1,2 @@\n a\n-old\n\\ No newline at end of file\n+new\n\\ No newline at end of file\n"
-        );
-    }
-
-    #[test]
-    fn unified_diff_merges_close_hunks_and_splits_far_ones() {
-        let old = (1..=12).map(|i| format!("line {i}\n")).collect::<String>();
-        let mut close_new = old.replace("line 3\n", "line 3 changed\n");
-        close_new = close_new.replace("line 7\n", "line 7 changed\n");
-        let close = unified_diff("close.dall", &old, &close_new);
-        assert_eq!(close.matches("@@ -").count(), 1, "{close}");
-
-        let mut far_new = old.replace("line 1\n", "line 1 changed\n");
-        far_new = far_new.replace("line 10\n", "line 10 changed\n");
-        let far = unified_diff("far.dall", &old, &far_new);
-        assert_eq!(far.matches("@@ -").count(), 2, "{far}");
-    }
 }

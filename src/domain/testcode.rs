@@ -5,7 +5,9 @@
 //! name carries the `describe` blocks around it: `outer > inner > title`.
 //!
 //! The digest covers the code of the test, without comments or layout, so
-//! formatting never looks like a change. The derived subtree hash (`h2_`) of
+//! formatting never looks like a change. Commas, spaces and line breaks that
+//! mean something are part of it; in doubt they are, because reading a test
+//! again costs less than trusting one that changed. The derived subtree hash (`h2_`) of
 //! every node that links the test includes it: changing the test makes the
 //! acknowledgement stale.
 //!
@@ -76,7 +78,7 @@ impl TestIndex {
                 TestCase {
                     file: path.to_string(),
                     line: 1 + source[..start].bytes().filter(|byte| *byte == b'\n').count(),
-                    digest: digest(&tokens[first..=last]),
+                    digest: digest(source, &tokens[first..=last], language),
                 },
             );
         }
@@ -98,22 +100,138 @@ struct Token<'s> {
     start: usize,
 }
 
-fn digest(tokens: &[Token]) -> String {
+fn digest(source: &str, tokens: &[Token], language: Language) -> String {
     let mut hasher = Sha256::new();
     hasher.update(b"documentall:test:v1\0");
     for (index, token) in tokens.iter().enumerate() {
+        if index > 0 && gap_matters(source, tokens, index, language) {
+            hasher.update(b" \0");
+        }
         // Formatters add and remove the comma before a closing bracket.
         let trailing = token.text == ","
             && tokens
                 .get(index + 1)
                 .is_some_and(|next| matches!(next.text, ")" | "]" | "}"));
-        if trailing {
+        if trailing && !comma_matters(tokens, index, language) {
             continue;
         }
         hasher.update(token.text.replace("\r\n", "\n").as_bytes());
         hasher.update(b"\0");
     }
     hex::encode(&hasher.finalize()[..16])
+}
+
+/// Whether removing the comma before a closing bracket changes the code.
+fn comma_matters(tokens: &[Token], comma: usize, language: Language) -> bool {
+    if language == Language::Script {
+        // `[,]` has an element and `[]` has none.
+        return comma > 0 && tokens[comma - 1].text == "[";
+    }
+    if tokens[comma + 1].text != ")" {
+        return false;
+    }
+    // `(1,)` is a tuple and `(1)` a number, but the arguments of a call are not.
+    let mut depth = 0usize;
+    let mut alone = true;
+    for open in (0..comma).rev() {
+        let token = tokens[open];
+        if token.kind != Kind::Mark {
+            continue;
+        }
+        match token.text {
+            ")" | "]" | "}" => depth += 1,
+            "(" if depth == 0 => return alone && !holds_arguments(tokens, open),
+            "(" | "[" | "{" if depth > 0 => depth -= 1,
+            "(" | "[" | "{" => return true,
+            "," if depth == 0 => {
+                // Unless it is of a closure or of a generic type.
+                let inside = &tokens[open..comma];
+                alone = inside.iter().any(|token| matches!(token.text, "|" | ">"));
+            }
+            "|" | ">" if depth == 0 => alone = true,
+            _ => {}
+        }
+    }
+    true
+}
+
+/// Whether the parenthesis at `open` is of a call, a function or a macro, and
+/// not of a tuple.
+fn holds_arguments(tokens: &[Token], open: usize) -> bool {
+    let Some(before) = open.checked_sub(1).map(|index| tokens[index]) else {
+        return false;
+    };
+    match before.text {
+        "!" => open > 1 && tokens[open - 2].kind == Kind::Word,
+        ")" | "]" => true,
+        ">" => {
+            // `f::<T>(` and `fn f<T>(`, but not `a > (`.
+            let mut depth = 0usize;
+            for index in (0..open).rev() {
+                match tokens[index].text {
+                    ">" if index > 0 && matches!(tokens[index - 1].text, "-" | "=") => {
+                        if depth == 0 {
+                            return false;
+                        }
+                    }
+                    ">" => depth += 1,
+                    "<" => {
+                        depth -= 1;
+                        if depth == 0 {
+                            let text = |back: usize| index.checked_sub(back).map_or("", |at| tokens[at].text);
+                            return text(1) == ":" || matches!(text(2), "fn" | "struct");
+                        }
+                    }
+                    ";" | "{" | "}" => return false,
+                    _ => {}
+                }
+            }
+            false
+        }
+        word if before.kind == Kind::Word => !matches!(
+            word,
+            "return" | "break" | "in" | "match" | "if" | "while" | "let" | "mut" | "ref" | "move" | "else" | "as" | "for"
+                | "where" | "impl" | "dyn" | "const" | "static" | "yield" | "type"
+        ),
+        _ => false,
+    }
+}
+
+/// Whether the space before the token at `index` changes the code.
+fn gap_matters(source: &str, tokens: &[Token], index: usize, language: Language) -> bool {
+    let (before, token) = (tokens[index - 1], tokens[index]);
+    let end = before.start + before.text.len();
+    if token.start <= end {
+        return false;
+    }
+    let marks = (before.text, token.text);
+    // `a & &b` is not `a && b`, nor `a! = b` the same as `a != b`.
+    if matches!(marks, ("&", "&") | ("|", "|") | ("+", "+") | ("-", "-") | ("!" | "=" | "<" | ">", "=")) {
+        return true;
+    }
+    if language == Language::Rust || !source[end..token.start].contains(['\n', '\r']) {
+        return false;
+    }
+    // JavaScript ends some statements at a line break.
+    let starts = token.kind != Kind::Mark || !matches!(token.text, ")" | "]" | "}" | "," | ";" | ":" | "." | "?" | "=");
+    let ends = before.kind != Kind::Mark || matches!(before.text, ")" | "]" | "}");
+    let member = index > 1 && tokens[index - 2].text == ".";
+    match before.text {
+        "return" | "break" | "continue" | "throw" | "yield" if !member => starts,
+        "async" | "get" | "set" | "static" | "accessor" | "type" | "interface" | "namespace" | "module" | "declare"
+        | "abstract"
+            if !member =>
+        {
+            token.kind != Kind::Mark || matches!(token.text, "[" | "{" | "*" | "#")
+        }
+        // Of what follows, or of what comes before: `a\n++b`, `a++\nb`.
+        _ if ends => {
+            token.text == "!"
+                || matches!(token.text, "+" | "-")
+                    && tokens.get(index + 1).is_some_and(|next| next.text == token.text && next.start == token.start + 1)
+        }
+        _ => false,
+    }
 }
 
 fn is_word(byte: u8) -> bool {
@@ -510,6 +628,54 @@ test(`every ${name}`, () => {});
         assert_eq!(original, digest("\n  // why\n  f(\n    1,\n    \"a b\",\n  );\n"));
         assert_ne!(original, digest("f(2, \"a b\");"));
         assert_ne!(original, digest("f(1, \"a  b\");"));
+    }
+
+    #[test]
+    fn the_digest_sees_commas_and_spaces_that_mean_something() {
+        let digest = |path: &str, body: &str| {
+            let source = match path {
+                "a.rs" => format!("#[test]\nfn a() {{ {body} }}\n"),
+                _ => format!("test(\"a\", () => {{ {body} }});\n"),
+            };
+            index(path, &source).cases.into_values().next().expect(body).digest
+        };
+        let differ = [
+            ("a.rs", "f((1));", "f((1,));"),
+            ("a.rs", "let a = (1);", "let a = (1,);"),
+            ("a.rs", "return (g(1, 2));", "return (g(1, 2),);"),
+            ("a.rs", "a > (1)", "a > (1,)"),
+            ("a.rs", "(|a, b| a)", "(|a, b| a,)"),
+            ("a.rs", "(F::<A, B>::new())", "(F::<A, B>::new(),)"),
+            ("a.rs", "let a: Vec<(u8)>;", "let a: Vec<(u8,)>;"),
+            ("a.rs", "a && b", "a & &b"),
+            ("a.test.ts", "return f();", "return\nf();"),
+            ("a.test.ts", "return f();", "return // why\nf();"),
+            ("a.test.ts", "return [1];", "return\n[1];"),
+            ("a.test.ts", "a\n++b", "a++\nb"),
+            ("a.test.ts", "a\n!b", "a!\nb"),
+            ("a.test.ts", "a + +b", "a\n++b"),
+            ("a.test.ts", "async x => x", "async\nx => x"),
+            ("a.test.ts", "f([]);", "f([,]);"),
+            ("a.test.ts", "a != b", "a! = b"),
+        ];
+        for (path, one, other) in differ {
+            assert_ne!(digest(path, one), digest(path, other), "{one:?} {other:?}");
+        }
+        let same = [
+            ("a.rs", "f(1, g(2));", "f(\n  1,\n  g(\n    2,\n  ),\n);"),
+            ("a.rs", "let a = (1, 2);", "let a = (\n  1,\n  2,\n);"),
+            ("a.rs", "f::<T>(1);", "f::<T>(\n  1,\n);"),
+            ("a.rs", "a.b(|x| x)[0](1);", "a.b(\n  |x| x,\n)[0](\n  1,\n);"),
+            ("a.rs", "assert!(a); S { a }; [1];", "assert!(\n  a,\n);\nS {\n  a,\n};\n[\n  1,\n];"),
+            ("a.test.ts", "f(1, [2], { a });", "f(\n  1,\n  [\n    2,\n  ],\n  {\n    a,\n  },\n);"),
+            ("a.test.ts", "return a.b().c;", "return a\n  .b()\n  .c;"),
+            ("a.test.ts", "if (a) { return; } else { b(); }", "if (a) {\n  return;\n}\nelse {\n  b();\n}"),
+            ("a.test.ts", "const a = b ? c : d;", "const a =\n  b\n    ? c\n    : d;"),
+            ("a.test.ts", "x.return(1);", "x.return(\n  1,\n);"),
+        ];
+        for (path, one, other) in same {
+            assert_eq!(digest(path, one), digest(path, other), "{one:?} {other:?}");
+        }
     }
 
     #[test]

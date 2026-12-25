@@ -42,14 +42,15 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
 
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_1510571c6edbec5788d3932a47d80127
+    _hash: h1_eae9f814b816ae528099fdbe7563d70e
     _ack: h2_4f6e07933dd37cfa827c2e5482b7de46
+    _test: "src/operations/mod.rs::the_operations_do_not_depend_on_each_other_in_circles"
     dependencies: @domain
     dependencies: @adapters
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), ack (index of h2_ acknowledgements per node, what each one points to, mandatory status, ok/stale/missing state and atomic writing of _ack with configurable limit), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), ack_index (h2_ of each node, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }

@@ -37,7 +37,7 @@ value     := string | bare | reference | raw-prose
 ## Lexical rules
 
 - User field keys match `[a-z][a-z0-9_]*` and cannot start with `_`.
-- Instance IDs match `[A-Za-z0-9_.-]+`, are global across the project, cannot start with `_`, and cannot contain `::`. IDs are case-sensitive.
+- Instance IDs match `[A-Za-z0-9_.-]+`, are global across the project, cannot start with `_` or end with `.`, and cannot contain `::`. IDs are case-sensitive.
 - Reference roles follow the same ID rules.
 - Names beginning with `_` belong to the engine. Only reserved profile kinds/fields, the reserved namespace, and reserved document fields accepted by the installed version are legal; any other `_`-prefixed name is rejected. Profile nodes carry no reserved document fields.
 
@@ -68,7 +68,7 @@ value     := string | bare | reference | raw-prose
 ## Document nodes
 
 - Every document node requires `_nid` and `_hash`; the engine never derives `_nid` from the ID. Create nodes through `apply create`.
-- A node header is `kind ID { ... }` using the canonical kind. Children are nested aggregates in semantic order; the parent type must allow the child's canonical kind.
+- A node header is `kind ID { ... }` using the canonical kind, or its alias when an import of the file gives that name to another type. Children are nested aggregates in semantic order; the parent type must allow the child's canonical kind.
 - Required fields must be present; repeating a field that is not repeatable is an error; unknown keys are errors.
 - Field validation covers the effective field kind: string, prose, scalar, enum, date, number, bool, asset, external, and ref. Consult `schema --json` for required fields, enum values, targets, and roles, and follow diagnostics.
 - Reference fields validate that the target exists and that its canonical type and role are allowed. Fields marked acyclic reject cycles.
@@ -91,14 +91,14 @@ Profile definitions are roots of kind `_type` in any `.dall` file. They use the 
   - `format`: optional; prose only; how outputs present the text: `markdown` (default), `text` (literal) or `code` (one block of code). It never changes the document syntax or hashes. For prose that mixes text and code, keep `markdown` and use inner fences.
   - `required`: optional bare boolean (`true`/`false`), default false.
   - `many`: optional bare boolean, default false; allows repeated field lines.
-  - `values`: repeatable; enum only; at least one required.
+  - `values`: repeatable; enum only; at least one required, each one a bare scalar (`in_progress`, not `in progress`).
   - `target`: repeatable; ref only; canonical type name or `*` for any type.
-  - `role`: repeatable; ref only; declared roles become mandatory for references to that field.
+  - `role`: repeatable; ref only; with the rules of an ID; declared roles become mandatory for references to that field.
   - `acyclic`: optional bare boolean; ref only; forbids reference cycles.
 
 ### Configuration
 
-`documentall.toml` has a mandatory `name` and, optionally, `ack_limit`, `start` (the ID of the document where reading begins) and:
+`documentall.toml` has a mandatory `name` and, optionally, `ack_limit`, `start` (the ID of the document where reading begins; it must exist, and `rename` updates it) and:
 
 ```toml
 [tests.unit]
@@ -117,8 +117,8 @@ timeout = 60               # seconds; default 60
 |---|---|---|---|
 | `code` | `paths`, `unlinked` | `path::name` | The test exists. Its code is part of `h2_`. |
 | `file` | — | `path` | The file exists. Its bytes are part of `h2_`. |
-| `url` | — | `https://...` | Only its form; there is no network. |
-| `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
+| `url` | — | `https://...` | Only its form, with a host; there is no network, so its check stays `unchecked`. |
+| `command` | `command`, `timeout` | any text | The program exits with 0. Only with `dall check --run`, for the paths given, and `unchecked` otherwise; without a shell, in `root`. `{target}` is replaced in the arguments; without it, the target is the last one. |
 | `junit` | `paths` (`*.xml`) | `classname::name`, or `*` | The last run passed. |
 | `lcov` | `paths` (`*.info`), `min` (0-100) | file, folder or `*` | Executed lines reach `min`. |
 

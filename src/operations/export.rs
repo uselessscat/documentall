@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde::Serialize;
 
-use crate::adapters::workspace::{file_size_under_root, LoadedProject};
+use crate::adapters::workspace::{asset_path, LoadedProject};
 use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, FLAG_VALUES,
@@ -24,10 +24,10 @@ use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{
     CheckKind, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
 };
-use crate::operations::ack::AckIndex;
+use crate::operations::ack_index::AckIndex;
 use crate::operations::fmt::plan_format;
 use crate::operations::query::{
-    display_value, field_mentions, field_text, value_kind,
+    display_value, field_text, value_kind,
 };
 use crate::operations::validate::{check_answers, check_gaps, AnswerStatus, CheckAnswer};
 
@@ -171,6 +171,8 @@ pub struct GapRecord {
 #[serde(rename_all = "snake_case")]
 pub enum CheckState {
     Fails,
+    /// Nobody looked at the evidence of some document.
+    Unchecked,
     Passes,
     NotApplicable,
 }
@@ -258,9 +260,10 @@ fn asset_records(project: &LoadedProject, node: &Node) -> Vec<AssetRecord> {
                 Value::String { value } if is_asset => Some(AssetRecord {
                     field: field.key.clone(),
                     path: value.clone(),
-                    url: asset_url(value),
+                    // Browsers resolve `..` before asking for it.
+                    url: asset_url(asset_path(value).as_deref().unwrap_or(value)),
                     media_type: media_type(value),
-                    bytes: file_size_under_root(&project.root_dir, value),
+                    bytes: project.asset_size(value),
                 }),
                 _ => None,
             }
@@ -271,7 +274,7 @@ fn asset_records(project: &LoadedProject, node: &Node) -> Vec<AssetRecord> {
 fn mention_records(project: &LoadedProject, node: &Node, by_id: &HashMap<&str, &Node>) -> Vec<MentionRecord> {
     let mut out: Vec<MentionRecord> = Vec::new();
     for field in &node.fields {
-        for target in field_mentions(project, node, field) {
+        for target in project.mentions(node, field) {
             let repeated = out
                 .iter()
                 .any(|seen| seen.field == field.key && seen.target == target);
@@ -329,6 +332,8 @@ fn check_records(project: &LoadedProject) -> Vec<CheckRecord> {
             let any = |wanted: &[AnswerStatus]| found.answers.iter().any(|answer| wanted.contains(&answer.status));
             let state = if any(&[AnswerStatus::Missing, AnswerStatus::Failed]) {
                 CheckState::Fails
+            } else if any(&[AnswerStatus::Unchecked]) {
+                CheckState::Unchecked
             } else if any(&[AnswerStatus::Met]) {
                 CheckState::Passes
             } else {
@@ -475,15 +480,14 @@ pub fn to_jsonl(records: &[Record]) -> Result<String, String> {
     Ok(out)
 }
 
-/// Paths declared by asset fields: the only project files a viewer may serve.
-pub fn declared_assets(project: &LoadedProject) -> Vec<String> {
-    let mut paths: Vec<String> = project
+/// Paths declared by asset fields, each with the file of the project that it
+/// names: the only ones that a viewer may serve.
+pub fn declared_assets(project: &LoadedProject) -> BTreeMap<String, String> {
+    project
         .all_nodes()
         .into_iter()
         .flat_map(|node| asset_records(project, node))
-        .map(|asset| asset.path)
-        .collect();
-    paths.sort();
-    paths.dedup();
-    paths
+        .filter_map(|asset| Some((asset_path(&asset.path)?, asset.path)))
+        .map(|(file, declared)| (declared, file))
+        .collect()
 }

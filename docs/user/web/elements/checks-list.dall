@@ -1,13 +1,14 @@
 selfdoc::user::web::element checks-list {
   _nid: n_e7659a1da4ae6122c8871128d4d04978
-  _hash: h1_44b8c25acc82d29c785503b6e8afc915
+  _hash: h1_d52e351e0570975487837b0cd977b0f3
   _ack: h2_3bfebd20b4987c9e93d03454c4931a32
   _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
   _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
   _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows what the engine answered, what fails first"
   _test: "tests/cli/test_links.rs::the_export_answers_each_check_for_each_document_of_its_type"
+  _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > does not count as met what nobody checked"
   description: ```
-Table with a row for each check of each type that has documents: its mark, its type, why it is asked, how many of the documents asked meet it and its severity. The mark is green when it passes, red when it fails and grey when it asks no document; the red ones come first and the grey ones last.
+Table with a row for each check of each type that has documents: its mark, its type, why it is asked, how many of the documents asked meet it and its severity. The mark is green when it passes, red when it fails, a question mark when nobody checked its evidence and grey when it asks no document; the red ones come first and the grey ones last.
 
 The card of a check says its rule in words, how many documents of the type it asks, the strategy of its evidence, its severity and, when it is inherited, the type that declares it. Below, the documents that fail, those that meet it and those that it does not ask yet, with their title and the state of their evidence. After twelve documents in a list, the rest unfold.
 ```

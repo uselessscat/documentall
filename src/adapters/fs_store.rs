@@ -9,6 +9,7 @@ use std::path::{Component, Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use sha2::{Digest, Sha256};
 use tempfile::{Builder, NamedTempFile};
 
 use crate::domain::model::Diagnostic;
@@ -298,16 +299,59 @@ pub fn apply_changes(root: &Path, changes: &[FileChange]) -> Result<(), Diagnost
     commit(steps)
 }
 
-/// Write the files of a derived folder, all or none. Its other files stay.
+/// The files that the last export left in a folder, as `sha256sum` writes them.
+pub const FOLDER_RECORD: &str = "dall-export.sha256";
+
+fn sha256(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+
+/// Files that the previous export left in `folder` and this one does not have.
+/// One that somebody changed since is theirs, and stays.
+fn retired_files(folder: &Path, files: &BTreeMap<String, Vec<u8>>) -> Vec<(String, Vec<u8>)> {
+    let record = fs::read_to_string(folder.join(FOLDER_RECORD)).unwrap_or_default();
+    record
+        .lines()
+        .filter_map(|line| line.split_once("  "))
+        .filter(|(_, path)| !files.contains_key(*path) && *path != FOLDER_RECORD)
+        .filter_map(|(digest, path)| {
+            let file = folder.join(safe_relative(path)?);
+            refuse_model_source(&file).ok()?;
+            // Nor through a link to another folder.
+            let inside = file.parent()?.canonicalize().ok()?.starts_with(folder.canonicalize().ok()?);
+            let is_file = fs::symlink_metadata(&file).is_ok_and(|found| found.is_file());
+            let bytes = (inside && is_file).then(|| fs::read(&file).ok()).flatten()?;
+            (sha256(&bytes) == digest).then(|| (path.to_string(), bytes))
+        })
+        .collect()
+}
+
+/// Write the files of a derived folder, all or none, and remove those that the
+/// previous export wrote and are no longer part of it. Its other files stay.
 pub fn write_folder(folder: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
-    let mut steps = Vec::with_capacity(files.len());
-    for (path, bytes) in files {
+    let retired = retired_files(folder, files);
+    let record: String = files.iter().map(|(path, bytes)| format!("{}  {path}
+", sha256(bytes))).collect();
+    let mut steps = Vec::with_capacity(files.len() + retired.len() + 1);
+    // First what goes: where case does not count, a new file can have its name.
+    for (path, bytes) in &retired {
+        steps.push(Step::new(folder, path, Expected::Content(Some(bytes)), None).map_err(|failure| failure.message)?);
+    }
+    let record = (FOLDER_RECORD, record.as_bytes());
+    for (path, bytes) in files.iter().map(|(path, bytes)| (path.as_str(), bytes.as_slice())).chain([record]) {
         let step = Step::new(folder, path, Expected::Anything, Some(bytes))
             .map_err(|failure| failure.message)?;
         refuse_model_source(&step.destination)?;
         steps.push(step);
     }
-    commit(steps).map_err(|failure| failure.message)
+    commit(steps).map_err(|failure| failure.message)?;
+    for (path, _) in &retired {
+        // Only the folders that were left empty can be removed.
+        for parent in Path::new(path).ancestors().skip(1).filter(|parent| !parent.as_os_str().is_empty()) {
+            let _ = fs::remove_dir(folder.join(parent));
+        }
+    }
+    Ok(())
 }
 
 fn refuse_model_source(path: &Path) -> Result<(), String> {

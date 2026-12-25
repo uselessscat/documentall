@@ -465,3 +465,53 @@ fn the_documentation_of_this_project_is_up_to_date() {
         .collect();
     assert!(found.is_empty(), "{found:#?}");
 }
+
+/// What the export says of the check of the only type.
+fn answer(dir: &TempDir) -> (Value, Value) {
+    let records = records(&export(&dir.path().join("docs")));
+    let check = records.iter().find(|record| record["record"] == "check").unwrap();
+    (check["state"].clone(), check["answers"][0]["status"].clone())
+}
+
+#[test]
+fn evidence_that_nobody_looked_at_is_not_a_pass() {
+    let dir = evidence("kind = \"command\"\ncommand = [\"false\"]", "a.rs");
+    assert_eq!(answer(&dir), ("unchecked".into(), "unchecked".into()));
+    let dir = evidence("kind = \"url\"", "https://ci.example/run/7");
+    assert_eq!(answer(&dir), ("unchecked".into(), "unchecked".into()));
+    for bad in ["https://", "https:///run", "https://x.test:port"] {
+        document(&dir, &format!("req R {{\n  _test: \"{bad}\"\n}}\n"));
+        assert!(codes(&dir).contains(&"E-TEST-INVALID".to_string()), "{bad}");
+    }
+}
+
+#[test]
+fn a_damaged_report_never_passes() {
+    let dir = evidence("kind = \"lcov\"\npaths = [\"lcov.info\"]\nmin = 60", "src/a.rs");
+    dir.write("docs/lcov.info", "SF:src/a.rs\nDA:1,1\nend_of_record\n");
+    assert_eq!(answer(&dir), ("passes".into(), "met".into()));
+    dir.write("docs/lcov.info", "SF:src/a.rs\nDA:1,1\nDA:broken\nend_of_record\n");
+    let mut found = codes(&dir);
+    found.sort();
+    assert_eq!(found, ["W-TEST-NO-RESULT", "W-TEST-REPORT"]);
+    assert_eq!(answer(&dir), ("fails".into(), "failed".into()));
+}
+
+#[cfg(unix)]
+#[test]
+fn only_the_programs_of_what_is_asked_for_run() {
+    let dir = evidence("kind = \"command\"\ncommand = [\"sh\", \"-c\", \"echo $0 >> ran\"]", "a.rs");
+    let root = dir.path().join("docs");
+    write_doc(&dir, "docs/other/S.dall", "req S {\n  _test: \"b.rs\"\n}\n");
+    let ran = || {
+        let text = std::fs::read_to_string(root.join("ran")).unwrap_or_default();
+        let _ = std::fs::remove_file(root.join("ran"));
+        text
+    };
+    dall(&root, &["check", "--run", "R.dall"]);
+    assert_eq!(ran(), "a.rs\n");
+    dall(&root, &["check", "--run", "other"]);
+    assert_eq!(ran(), "b.rs\n");
+    dall(&root, &["check", "--run"]);
+    assert_eq!(ran(), "a.rs\nb.rs\n");
+}

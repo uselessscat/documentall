@@ -9,9 +9,8 @@ use crate::adapters::workspace::LoadedProject;
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
-use crate::domain::mentions::mentions;
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
-use crate::operations::ack::{AckIndex, AckStatus};
+use crate::operations::ack_index::{AckIndex, AckStatus};
 use crate::operations::validate::{is_unmet_check, validate_project};
 
 pub use crate::adapters::workspace::project_revision;
@@ -91,22 +90,6 @@ pub fn get_node(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diag
     project.find_node(id).map(|node| node_json(project, node)).ok_or_else(|| not_found(id))
 }
 
-/// IDs that a field mentions in its text, in textual order.
-pub(crate) fn field_mentions<'a>(
-    project: &LoadedProject,
-    node: &Node,
-    field: &'a Field,
-) -> Vec<&'a str> {
-    match &field.value {
-        Value::Prose { value } | Value::String { value }
-            if project.profile.has_mentions(&node.kind, &field.key) =>
-        {
-            mentions(value)
-        }
-        _ => Vec::new(),
-    }
-}
-
 pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diagnostic>> {
     let Some(node) = project.find_node(id) else {
         return Err(not_found(id));
@@ -157,7 +140,7 @@ pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diag
     let mut mention_set: BTreeSet<(String, String, String)> = BTreeSet::new();
     for candidate in project.all_nodes() {
         for field in &candidate.fields {
-            if field_mentions(project, candidate, field).contains(&id) {
+            if project.mentions(candidate, field).contains(&id) {
                 mention_set.insert((candidate.id.clone(), field.key.clone(), id.to_string()));
             }
         }
@@ -276,7 +259,7 @@ pub fn impact_of(project: &LoadedProject, id: &str) -> Result<Vec<Dependent>, Ve
             continue;
         }
         for field in &candidate.fields {
-            if field_mentions(project, candidate, field).contains(&id) {
+            if project.mentions(candidate, field).contains(&id) {
                     mention_fields
                         .entry(candidate.id.clone())
                         .and_modify(|existing| {
@@ -492,7 +475,7 @@ pub fn context_for(
         }
     }
     let mentioned: BTreeSet<&str> =
-        node.fields.iter().flat_map(|field| field_mentions(project, node, field)).collect();
+        node.fields.iter().flat_map(|field| project.mentions(node, field)).collect();
     for target in mentioned {
         items.push(ContextItem {
             label: format!("mention @{target}"),
@@ -700,7 +683,7 @@ pub fn check_summary_scoped(
         .entries()
         .iter()
         .filter(|entry| in_scope(&entry.file))
-        .filter(|entry| entry.status != crate::operations::ack::AckStatus::Ok)
+        .filter(|entry| entry.status != AckStatus::Ok)
         .count();
     json!({
         "ok": errors == 0,

@@ -23,7 +23,7 @@
   /** Followed from the card of a check, or from a finding. */
   const opened = $derived(model.world.elements.get(params.get("open") ?? ""));
 
-  const asked = ({ failures, passes }: CheckResult) => failures.length + passes.length;
+  const asked = ({ failures, passes, unchecked }: CheckResult) => failures.length + passes.length + unchecked.length;
   const metBy = (result: CheckResult) => (asked(result) > 0 ? `${result.passes.length} of ${asked(result)}` : "no documents");
 
   function cell(result: CheckResult, column: string): string {

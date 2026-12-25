@@ -77,7 +77,7 @@ fn template_structure(template: &TypeDef) -> Value {
     let fields: Map<_, _> = template
         .fields
         .iter()
-        .map(|(name, field)| (name.clone(), schema_attributes(field, &["origin"])))
+        .map(|(name, field)| (name.clone(), schema_attributes(field, &["origin", "position"])))
         .collect();
     let mut structure = json!({ "fields": fields });
     if !template.children.is_empty() {

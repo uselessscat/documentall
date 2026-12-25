@@ -1,6 +1,6 @@
 selfdoc::user::cli check {
   _nid: n_c297be10f12ea8c3b1e55a79936ad6ef
-  _hash: h1_c622bceda984926021c2e8f4554cb149
+  _hash: h1_3273f0cec98fbf51cbd58c3b5902ac19
   arguments: "paths: files or directories relative to the root; does not accept `..`, absolute paths, or symlink escapes. If omitted, validates the whole project."
   command: "check"
   description: ```
@@ -22,7 +22,7 @@ dall --root docs check --json user/config/project.dall
 ````
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: promotes validation warnings to errors."
-  options: "--run: executes the programs of the `command` strategies, which the project declares in `documentall.toml`; use it only in projects that you trust. Without it they are not checked."
+  options: "--run: executes the programs of the `command` strategies that the given paths use, which the project declares in `documentall.toml`; use it only in projects that you trust. Without it they are not checked."
   title: "check command"
   usage: "dall check [paths...] [--run]"
 }

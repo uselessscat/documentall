@@ -7,11 +7,12 @@
 
 use std::path::Path;
 
+use similar::TextDiff;
+
 use crate::adapters::fs_store::{apply_changes, FileChange, ProjectLock, E_REVISION_CONFLICT};
 use crate::adapters::workspace::load_project;
 use crate::domain::model::Diagnostic;
-use crate::operations::edit::unified_diff;
-use crate::operations::query::project_revision;
+use crate::adapters::workspace::project_revision;
 
 #[derive(Clone, Debug)]
 pub struct PlannedChange {
@@ -108,5 +109,93 @@ impl PlannedChange {
         self.check_revision(root)?;
         apply_changes(root, &self.files).map_err(|diagnostic| vec![diagnostic])?;
         Ok(current_revision(root))
+    }
+}
+
+/// `similar` omits the `,1` count for single-line ranges, while documentall's
+/// unified diff contract always renders explicit ranges (`-start,count`).
+fn normalize_hunk_headers(diff: &str) -> String {
+    let mut out = String::with_capacity(diff.len() + 16);
+    for line in diff.split_inclusive('\n') {
+        let (body, newline) = match line.strip_suffix('\n') {
+            Some(body) => (body, "\n"),
+            None => (line, ""),
+        };
+        let parts: Vec<&str> = body.split_whitespace().collect();
+        if body.starts_with("@@ ") && parts.len() == 4 && parts[3] == "@@" {
+            let with_count = |range: &str| {
+                if range.contains(',') {
+                    range.to_string()
+                } else {
+                    format!("{range},1")
+                }
+            };
+            out.push_str(&format!(
+                "{} {} {} {}{newline}",
+                parts[0],
+                with_count(parts[1]),
+                with_count(parts[2]),
+                parts[3]
+            ));
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
+pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
+    let diff = TextDiff::from_lines(old, new);
+    let old_header = format!("a/{path}");
+    let new_header = format!("b/{path}");
+    let mut unified = diff.unified_diff();
+    unified.context_radius(3).header(&old_header, &new_header);
+    normalize_hunk_headers(&unified.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unified_diff;
+
+    #[test]
+    fn unified_diff_keeps_explicit_ranges_and_context() {
+        let diff = unified_diff("requirements/FR-1.dall", "a\nb\nc\n", "a\nB\nc\n");
+        assert_eq!(
+            diff,
+            "--- a/requirements/FR-1.dall\n+++ b/requirements/FR-1.dall\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n"
+        );
+    }
+
+    #[test]
+    fn unified_diff_handles_empty_side_and_single_line_ranges() {
+        let diff = unified_diff("new.dall", "", "x\n");
+        assert_eq!(
+            diff,
+            "--- a/new.dall\n+++ b/new.dall\n@@ -0,0 +1,1 @@\n+x\n"
+        );
+        assert_eq!(unified_diff("same.dall", "same\n", "same\n"), "");
+    }
+
+    #[test]
+    fn unified_diff_marks_missing_newline_at_eof() {
+        let diff = unified_diff("eof.dall", "a\nold", "a\nnew");
+        assert_eq!(
+            diff,
+            "--- a/eof.dall\n+++ b/eof.dall\n@@ -1,2 +1,2 @@\n a\n-old\n\\ No newline at end of file\n+new\n\\ No newline at end of file\n"
+        );
+    }
+
+    #[test]
+    fn unified_diff_merges_close_hunks_and_splits_far_ones() {
+        let old = (1..=12).map(|i| format!("line {i}\n")).collect::<String>();
+        let mut close_new = old.replace("line 3\n", "line 3 changed\n");
+        close_new = close_new.replace("line 7\n", "line 7 changed\n");
+        let close = unified_diff("close.dall", &old, &close_new);
+        assert_eq!(close.matches("@@ -").count(), 1, "{close}");
+
+        let mut far_new = old.replace("line 1\n", "line 1 changed\n");
+        far_new = far_new.replace("line 10\n", "line 10 changed\n");
+        let far = unified_diff("far.dall", &old, &far_new);
+        assert_eq!(far.matches("@@ -").count(), 2, "{far}");
     }
 }

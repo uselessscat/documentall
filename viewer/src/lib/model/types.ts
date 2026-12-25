@@ -37,6 +37,8 @@ export interface FieldDef {
   targets: string[];
   roles: string[];
   acyclic: boolean;
+  /** Place among the fields of its type. */
+  position: number;
   origin: string;
 }
 
@@ -174,10 +176,10 @@ export interface Gap {
   message: string;
 }
 
-/** What a check says of one document. Failed: its evidence does not support it. */
+/** What a check says of one document. Failed: its evidence does not support it. Unchecked: nobody looked at it. */
 export interface CheckAnswer {
   node: string;
-  status: "met" | "missing" | "failed" | "not_applicable";
+  status: "met" | "missing" | "failed" | "unchecked" | "not_applicable";
   /** State of its evidence. */
   detail?: string;
 }
@@ -186,6 +188,6 @@ export interface CheckAnswer {
 export interface CheckRecord {
   kind: string;
   check: string;
-  state: "fails" | "passes" | "not_applicable";
+  state: "fails" | "unchecked" | "passes" | "not_applicable";
   answers: CheckAnswer[];
 }

@@ -5,8 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::Serialize;
 
 use crate::adapters::clock::validate_date_literal;
-use crate::adapters::workspace::{asset_exists_under_root};
-use crate::domain::evidence::{parse_link, Evidence, EvidenceStatus, StrategyKind, Unlinked};
+use crate::domain::evidence::{is_web_address, parse_link, Evidence, EvidenceStatus, StrategyKind, Unlinked};
 use crate::domain::identity::{
     is_reserved_field, is_valid_flag, is_valid_hash, is_valid_nid, is_valid_subtree_hash,
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
@@ -14,9 +13,8 @@ use crate::domain::identity::{
 };
 use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
 use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType, TypeDef};
-use crate::operations::ack::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
+use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
 
-use crate::operations::query::field_mentions;
 
 pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 
@@ -139,6 +137,17 @@ fn when_matches(node: &Node, check: &CheckDef) -> bool {
         || values.iter().any(|value| check.when_value.iter().any(|expected| value_matches(value, expected)))
 }
 
+/// `start` is a reference of the project to one of its documents.
+pub fn missing_start(project: &LoadedProject) -> Option<Diagnostic> {
+    let start = project.config.start.as_deref()?;
+    if project.find_node(start).is_some() {
+        return None;
+    }
+    let file = project.config_path.as_str();
+    let message = format!("{file} declares 'start' document '{start}', which does not exist");
+    Some(Diagnostic::error("E-PROFILE-INVALID", message, file))
+}
+
 fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let file_texts: HashMap<String, &str> = project
@@ -172,18 +181,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
         }
     }
 
-    if let Some(start) = project.config.start.as_deref() {
-        if !first_by_id.contains_key(start) {
-            diagnostics.push(Diagnostic::error(
-                "E-PROFILE-INVALID",
-                format!(
-                    "{} declares 'start' document '{start}', which does not exist",
-                    project.config_path
-                ),
-                project.config_path.as_str(),
-            ));
-        }
-    }
+    diagnostics.extend(missing_start(project));
 
     let mut seen_nids: HashMap<String, String> = HashMap::new();
 
@@ -361,7 +359,7 @@ fn check_tests(
                 ),
                 Ok(link) => {
                     let url = project.tests.get(link.0).is_some_and(|known| known.config.kind == StrategyKind::Url);
-                    if url && !link.1.starts_with("https://") && !link.1.starts_with("http://") {
+                    if url && !is_web_address(link.1) {
                         push(
                             field,
                             "E-TEST-INVALID",
@@ -831,7 +829,7 @@ fn scan_unresolved_mentions(
     for (node, entry) in nodes.iter().zip(index.entries()) {
         for target in &entry.unresolved {
             for field in &node.fields {
-                if !field_mentions(project, node, field).contains(&target.as_str()) {
+                if !project.mentions(node, field).contains(&target.as_str()) {
                     continue;
                 }
                 diagnostics.push(
@@ -989,7 +987,7 @@ fn validate_field_value(
         },
         FieldType::Asset => match &field.value {
             Value::String { value } => {
-                if !asset_exists_under_root(&project.root_dir, value) {
+                if project.asset_size(value).is_none() {
                     push(
                         diagnostics,
                         value_span(field),
@@ -1245,6 +1243,9 @@ pub enum AnswerStatus {
     Missing,
     /// It has evidence, which does not support it.
     Failed,
+    /// It has evidence that nobody looked at: a program that did not run, or a
+    /// URL, which the engine never visits.
+    Unchecked,
     /// Not asked, or not yet at the stage of the document.
     NotApplicable,
 }
@@ -1289,9 +1290,11 @@ pub fn check_answers(project: &LoadedProject) -> Vec<CheckAnswers<'_>> {
                     .iter()
                     .filter(|found| check.kind == CheckKind::Test && found.strategy == check.strategy)
                     .collect();
-                let against: Vec<&Evidence> = given.iter().copied().filter(|found| !found.status.supports()).collect();
+                let against: Vec<&Evidence> = given.iter().copied().filter(|found| found.status.is_against()).collect();
                 let status = if !against.is_empty() {
                     AnswerStatus::Failed
+                } else if given.iter().any(|found| !found.status.supports()) {
+                    AnswerStatus::Unchecked
                 } else if !given.is_empty() {
                     AnswerStatus::Met
                 } else if check.optional || !when_matches(node, check) {

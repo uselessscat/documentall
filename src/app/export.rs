@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use crate::adapters::{fs_store, viewer_assets, workspace};
+use crate::adapters::{fs_store, viewer_assets};
 use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl, Record};
 
 use super::read::{load_for_read, ReadContext};
@@ -62,7 +62,7 @@ pub fn export(base_root: &Path, format: &ExportFormat) -> Outcome {
             fs_store::write_output(out, jsonl.as_bytes())?;
             Ok(written("jsonl", out, jsonl.len(), Vec::new()))
         }),
-        ExportFormat::Html { out } => write_html(&root, &bundle, out.as_deref()),
+        ExportFormat::Html { out } => write_html(&bundle, out.as_deref()),
     };
     match data {
         // Diagnostics already travel inside the export as records.
@@ -108,7 +108,7 @@ fn project_folder(project: &str) -> Option<String> {
     Some(name.to_str()?.to_string())
 }
 
-fn write_html(root: &Path, bundle: &ExportBundle, out: Option<&Path>) -> Result<Value, String> {
+fn write_html(bundle: &ExportBundle, out: Option<&Path>) -> Result<Value, String> {
     let directory = match out {
         Some(out) => export_folder(out),
         None => {
@@ -120,16 +120,10 @@ fn write_html(root: &Path, bundle: &ExportBundle, out: Option<&Path>) -> Result<
         }
     };
     let mut assets: Vec<(String, String, Vec<u8>)> = Vec::new();
-    for path in declared_assets(&bundle.context.project) {
-        let Some(bytes) = workspace::read_under_root(root, &path) else {
-            continue;
-        };
-        // Declared paths may contain `..` segments that stay inside the project;
-        // copies must stay inside the export folder, so those are skipped.
-        let Some(relative) = fs_store::safe_relative(&path) else {
-            continue;
-        };
-        assets.push((path, relative.to_string_lossy().into_owned(), bytes));
+    let project = &bundle.context.project;
+    for (path, relative) in declared_assets(project) {
+        let bytes = project.read_asset(&path).ok_or_else(|| format!("Could not read the asset '{path}'"))?;
+        assets.push((path, relative, bytes));
     }
     // `assets/assets/` is avoided only when every file is in `assets/`: next to
     // others, `assets/x` and `x` would take the same place.

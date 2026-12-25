@@ -16,7 +16,7 @@ A single serializer produces the canonical form of each `.dall`: UTF-8 without B
 
   selfdoc::requirements::ac lang-canonical-1 {
     _nid: n_357cb89f03543cc8f5c7c9f15fd7c0ad
-    _hash: h1_47e9373743d2657a3f6c395f0f63515e
+    _hash: h1_fcb2e1822b5d91594d1caadef80325a7
     _test: "src/domain/format.rs::canonical_imports_are_sorted_and_idempotent"
     _test: "src/domain/format.rs::empty_node_and_fields_only_are_canonical_and_idempotent"
     _test: "tests/language/format.rs::canonical_serialization_handles_multiple_top_level_nodes"
@@ -27,8 +27,9 @@ A single serializer produces the canonical form of each `.dall`: UTF-8 without B
     _test: "src/domain/format.rs::composed_type_header_is_canonical"
     _test: "tests/cli/ack.rs::fmt_keeps_ack_in_canonical_reserved_order"
     _test: "tests/project/invalid.rs::canonical_use_block_is_preserved_by_serialization"
+    _test: "tests/cli/apply.rs::writing_a_document_keeps_the_type_of_its_nodes"
     statement: ```
-Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`.
+Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`. A type is written with its canonical name, unless an import of the file gives that name to another one: then it is written with its alias, so its nodes keep their type.
 ```
     status: implemented
   }
@@ -47,11 +48,11 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-3 {
     _nid: n_aa75323b9c3bd13bad1bae3040504c1a
-    _hash: h1_70a37ffacaba5fff240b0033b9dc945d
+    _hash: h1_4739dde0e4aac7afa83db8199a4c1cdc
     _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
     _test: "tests/cli/commands.rs::help_and_version_json_envelopes_and_fmt_help"
     statement: ```
-`fmt` requires exactly one of `--check` or `--write`, accepts paths inside the root to limit its scope, validates before formatting, and applies formatting to both documents and profile definitions.
+`fmt` requires exactly one of `--check` or `--write`, accepts paths inside the root to limit its scope, validates the project before formatting it and as it will be left, and writes nothing if that is not valid, and applies formatting to both documents and profile definitions.
 ```
     status: implemented
   }

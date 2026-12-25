@@ -71,6 +71,15 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
         return Outcome::completed(ok, data, diagnostics, Some(revision));
     }
 
+    // What is written has to be as valid as what was read.
+    let validation = match fmt_ops::formatted(&project, &change.files) {
+        Ok(formatted) => ExitPolicy::apply_strict(validate::validate_project(&formatted), strict),
+        Err(diagnostics) => return Outcome::load_failure(diagnostics, Some(revision)),
+    };
+    if validation.iter().any(|diagnostic| diagnostic.severity == Severity::Error) {
+        return Outcome::domain_failure(validation, Some(revision));
+    }
+
     let written = !changed_files.is_empty();
     let mut revision = Some(revision);
     if let Some(lock) = lock.filter(|_| written) {

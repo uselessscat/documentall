@@ -896,3 +896,51 @@ fn fmt_write_returns_the_revision_that_results() {
     let after = parse_json(&run(root, &["check", "--json"]));
     assert_eq!(written["revision"], after["revision"]);
 }
+
+#[test]
+fn a_missing_start_document_is_reported_whatever_is_asked_for() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\nstart = \"MISSING\"\n");
+    for args in [&["check", "--json"][..], &["check", "requirements/FR-07.dall", "--json"], &["schema", "--json"]] {
+        let output = run(root, args);
+        assert_eq!(exit_code(&output), 1, "{args:?}");
+        let found = parse_json(&output);
+        let of_the_start = |item: &Value| {
+            item["code"] == "E-PROFILE-INVALID" && item["message"].as_str().unwrap().contains("'MISSING'")
+        };
+        assert!(found["diagnostics"].as_array().unwrap().iter().any(of_the_start), "{args:?}: {found}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn names_that_are_not_utf_8_are_refused_with_a_diagnostic() {
+    use std::os::unix::ffi::OsStrExt;
+    let name = |bytes: &[u8]| std::ffi::OsStr::from_bytes(bytes).to_os_string();
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    // Other files can have any name.
+    std::fs::write(root.join(name(b"x\xFF.txt")), "").unwrap();
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+
+    let argument = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+        .current_dir(root)
+        .args([name(b"check"), name(b"x\xFF.dall"), name(b"--json")])
+        .output()
+        .unwrap();
+    assert_eq!(exit_code(&argument), 2);
+    assert_eq!(parse_json(&argument)["diagnostics"][0]["code"], "E-USAGE");
+
+    for bytes in [b"x\xFE.dall", b"x\xFF.dall"] {
+        std::fs::write(root.join(name(bytes)), "library::fr X {\n}\n").unwrap();
+    }
+    for args in [&["check", "--json"][..], &["get", "FR-07", "--json"]] {
+        let output = run(root, args);
+        assert_eq!(exit_code(&output), 1, "{args:?}");
+        let found = parse_json(&output);
+        let found = found["diagnostics"].as_array().unwrap();
+        assert_eq!(found.iter().filter(|item| item["code"] == "E-FILE-NAME").count(), 2, "{found:?}");
+        assert!(found[0]["message"].as_str().unwrap().contains("x\\xFE.dall"), "{found:?}");
+    }
+}

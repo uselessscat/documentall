@@ -43,6 +43,7 @@ export type CheckState = CheckRecord["state"];
 
 export const STATE_LABELS: Record<CheckState, string> = {
   fails: "fails",
+  unchecked: "has evidence nobody checked",
   passes: "passes",
   not_applicable: "asks no document",
 };
@@ -51,6 +52,7 @@ export const ANSWER_LABELS: Record<CheckAnswer["status"], string> = {
   met: "met",
   missing: "missing",
   failed: "evidence fails",
+  unchecked: "evidence not checked",
   not_applicable: "does not apply yet",
 };
 
@@ -69,11 +71,13 @@ export interface CheckResult {
   answers: CheckAnswer[];
   failures: CheckAnswer[];
   passes: CheckAnswer[];
+  /** Documents whose evidence nobody checked. */
+  unchecked: CheckAnswer[];
   /** Documents that it does not ask, or not yet. */
   others: CheckAnswer[];
 }
 
-const ORDER: readonly CheckState[] = ["fails", "passes", "not_applicable"];
+const ORDER: readonly CheckState[] = ["fails", "unchecked", "passes", "not_applicable"];
 
 /** The checks of the export: first those that fail, last those that ask nobody. */
 export function checkResults({ checks, profile }: Pick<Bundle, "checks" | "profile">): CheckResult[] {
@@ -83,9 +87,10 @@ export function checkResults({ checks, profile }: Pick<Bundle, "checks" | "profi
       if (!check) return [];
       const rule = describeCheck(profile, { kind, name, check });
       const passes = answers.filter(({ status }) => status === "met");
+      const unchecked = answers.filter(({ status }) => status === "unchecked");
       const others = answers.filter(({ status }) => status === "not_applicable");
       const failures = answers.filter(({ status }) => status === "missing" || status === "failed");
-      return [{ id: `${kind}.${name}`, kind, name, state, check, text: check.message ?? rule, rule, answers, failures, passes, others }];
+      return [{ id: `${kind}.${name}`, kind, name, state, check, text: check.message ?? rule, rule, answers, failures, passes, unchecked, others }];
     })
     .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
 }
@@ -102,7 +107,7 @@ export interface NodeCheck {
   evidence: Evidence[];
 }
 
-const URGENCY: readonly CheckAnswer["status"][] = ["failed", "missing", "met", "not_applicable"];
+const URGENCY: readonly CheckAnswer["status"][] = ["failed", "missing", "unchecked", "met", "not_applicable"];
 
 /** The answers of the engine for one document, what needs work first. */
 export function nodeChecks({ checks, profile }: Pick<Bundle, "checks" | "profile">, node: ModelNode): NodeCheck[] {

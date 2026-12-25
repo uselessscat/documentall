@@ -273,7 +273,7 @@ impl Session {
         response.with_header("ETag", etag)
     }
 
-    /// Serve a project file only when some asset field declares exactly it.
+    /// Serve a project file only when some asset field names it.
     fn asset(&self, raw: &str) -> HttpResponse {
         let not_found = || failure(404, "E-HTTP-NOT-FOUND", "unknown asset");
         let Some(path) = http::percent_decode(raw) else {
@@ -282,10 +282,10 @@ impl Session {
         let Ok(project) = workspace::load_project(&self.root) else {
             return not_found();
         };
-        if !declared_assets(&project).contains(&path) {
+        if !declared_assets(&project).values().any(|file| *file == path) {
             return not_found();
         }
-        match workspace::read_under_root(&self.root, &path) {
+        match project.read_asset(&path) {
             // Project files are untrusted content: never let one run script on
             // the origin that can reach the write API.
             Some(bytes) => HttpResponse::new(200, media_type(&path), bytes).with_header(

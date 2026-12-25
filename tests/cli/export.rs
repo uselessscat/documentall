@@ -211,7 +211,7 @@ fn html_export_that_fails_leaves_the_previous_one() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names, ["app.css", "app.js", "assets", "data.js", "index.html"]);
+    assert_eq!(names, ["app.css", "app.js", "assets", "dall-export.sha256", "data.js", "index.html"]);
 }
 
 #[test]
@@ -308,4 +308,97 @@ fn unused_standard_definitions_are_never_shown() {
         let types: Vec<&String> = shown["types"].as_object().unwrap().keys().collect();
         assert_eq!(types, ["note"]);
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_is_never_a_success() {
+    let project = TempDir::copy_of("library");
+    for args in [&["export", "--jsonl"][..], &["export", "--jsonl", "--json"], &["check", "--json"], &["check"]] {
+        let full = std::fs::File::options().write(true).open("/dev/full").unwrap();
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+            .arg("--root")
+            .arg(project.path())
+            .args(args)
+            .stdout(full)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("could not write to stdout"), "{args:?}");
+    }
+}
+
+#[test]
+fn html_export_finds_every_asset_that_check_accepts() {
+    let project = with_assets(&["report.txt"]);
+    project.write("folder/keep.txt", "");
+    write_doc(&project, "E.dall", "doc E {\n  file: \"folder/.././report.txt\"\n}\n");
+    dall_ok(project.path(), &["check"]);
+    let out = TempDir::empty();
+    dall_ok(project.path(), &["export", "--html", out.path().to_str().unwrap()]);
+    assert_eq!(out.read("assets/report.txt"), "report.txt");
+    assert!(out.read("data.js").contains("\\\"folder/.././report.txt\\\":\\\"assets/report.txt\\\""));
+    let nodes = records(&export(project.path()));
+    let node = nodes.iter().find(|record| record["id"] == "E").unwrap();
+    assert_eq!(node["assets"][0]["path"], "folder/.././report.txt");
+    assert_eq!(node["assets"][0]["url"], "asset/report.txt");
+}
+
+#[test]
+fn html_export_removes_only_what_it_wrote_and_no_longer_has() {
+    let project = with_assets(&["a.txt", "deep/er/b.txt", "deep/c.txt"]);
+    let out = TempDir::empty();
+    let args = ["export", "--html", out.path().to_str().unwrap()];
+    dall_ok(project.path(), &args);
+    out.write("mine.txt", "mine");
+    out.write("assets/a.txt", "edited by hand");
+    for name in ["D0.dall", "D1.dall"] {
+        fs::remove_file(project.path().join(name)).unwrap();
+    }
+    dall_ok(project.path(), &args);
+    assert!(!out.path().join("assets/deep/er").exists() && !out.read("data.js").contains("b.txt"));
+    assert_eq!(out.read("assets/deep/c.txt"), "deep/c.txt");
+    assert_eq!((out.read("mine.txt").as_str(), out.read("assets/a.txt").as_str()), ("mine", "edited by hand"));
+
+    // The record is only a file: it cannot name others outside the folder.
+    let digest = "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"; // "x"
+    let outside = TempDir::empty();
+    outside.write("x", "x");
+    out.write("dall-export.sha256", &format!("{digest}  {}\n{digest}  ../x\nbroken\n", outside.path().join("x").display()));
+    dall_ok(project.path(), &args);
+    assert_eq!(outside.read("x"), "x");
+}
+
+#[test]
+fn the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    let field = |name: &str| format!("  _field {name} {{\n    kind: string\n  }}\n");
+    let types = format!(
+        "_type beta {{\n{}\n{}}}\n\n_type alpha {{\n{}}}\n\n_type both + beta alpha {{\n{}}}\n",
+        field("z"), field("b"), field("y"), field("a"),
+    );
+    project.write("types.dall", &types);
+    let order = |fields: &serde_json::Value| {
+        let mut names: Vec<_> = fields.as_object().unwrap().iter().map(|(name, field)| (field["position"].as_u64().unwrap(), name.clone())).collect();
+        names.sort();
+        names.into_iter().map(|(_, name)| name).collect::<Vec<_>>()
+    };
+    let look = || {
+        let jsonl = export(project.path());
+        let places: Vec<_> = ["\"y\":", "\"z\":", "\"b\":", "\"a\":"].iter().map(|name| {
+            let both = &jsonl[jsonl.find("\"both\":").unwrap()..];
+            both.find(name).unwrap()
+        }).collect();
+        assert!(places.is_sorted(), "{places:?}");
+        let json: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["export", "--json"])).unwrap();
+        let schema: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+        let of_type = |types: &serde_json::Value| order(&types["both"]["fields"]);
+        assert_eq!(of_type(&json["data"]["records"][1]["types"]), ["y", "z", "b", "a"]);
+        assert_eq!(of_type(&schema["data"]["types"]), ["y", "z", "b", "a"]);
+    };
+    look();
+    dall_ok(project.path(), &["fmt", "--write"]);
+    assert!(project.read("types.dall").contains("_type both + alpha beta {"));
+    look();
 }

@@ -19,8 +19,10 @@ use sha2::{Digest, Sha256};
 
 use crate::adapters::fs_store::FileChange;
 use crate::domain::evidence::{parse_link, Evidence, Strategies, Strategy, StrategyConfig, StrategyKind};
+use crate::domain::format::serialize_file;
 use crate::domain::identity::RESERVED_TEST;
-use crate::domain::model::{Diagnostic, Import, Node, ParsedFile, Span, Value};
+use crate::domain::mentions::mentions;
+use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Span, Value};
 use crate::domain::profile::{
     assemble_profile, build_file_imports, build_registry, load_stdlib_definitions, parse_config,
     parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile,
@@ -33,6 +35,9 @@ use crate::domain::syntax::{
 use crate::domain::testcode::language_of;
 
 const MAX_DIR_DEPTH: usize = 64;
+
+/// A file whose name cannot be written in the project nor in its outputs.
+pub const E_FILE_NAME: &str = "E-FILE-NAME";
 
 #[derive(Clone, Debug, Serialize)]
 pub struct LoadedFile {
@@ -72,35 +77,113 @@ pub struct LoadedProject {
     /// target. They are read once, so every result of an operation agrees.
     #[serde(skip)]
     pub file_digests: BTreeMap<(String, String), Option<String>>,
+    /// Text of the files that a change writes, or `None` if it deletes them:
+    /// whoever reads a file of the project sees it as it will be.
+    #[serde(skip)]
+    pub pending: BTreeMap<String, Option<String>>,
+}
+
+/// A file as the project has it, or as it will after a change.
+enum Located<'a> {
+    Pending(Option<&'a str>),
+    Disk(PathBuf),
+}
+
+impl Located<'_> {
+    fn read(self) -> Option<Vec<u8>> {
+        match self {
+            Self::Pending(text) => text.map(|text| text.as_bytes().to_vec()),
+            Self::Disk(file) => fs::read(file).ok(),
+        }
+    }
 }
 
 impl LoadedProject {
-    /// The project that `load_project` would read once `changes` to its
-    /// documents are written: their exact bytes go through the same rules.
+    /// The project that `load_project` would read once `changes` are written:
+    /// every file goes through the same rules, with the bytes that it will have.
+    /// The code of the tests and the reports are not read again.
     pub fn with_changes(&self, changes: &[FileChange]) -> Result<Self, Vec<Diagnostic>> {
-        let mut project = self.clone();
-        let mut diagnostics = Vec::new();
+        let mut config = self.config_bytes.clone();
+        let mut texts: BTreeMap<String, String> = self
+            .files
+            .iter()
+            .chain(&self.profile_files)
+            .map(|file| (file.path.clone(), file.bytes.clone()))
+            .collect();
+        let mut pending = self.pending.clone();
         for change in changes {
-            project.files.retain(|file| file.path != change.path);
-            let Some(text) = &change.after else {
-                continue;
-            };
-            match parse_file_bytes(&change.path, text.as_bytes()) {
-                Ok(parsed) => {
-                    let scanned = ScannedFile::new(change.path.clone(), text.clone(), parsed);
-                    let file = resolve_document(scanned, &self.registry, &mut diagnostics);
-                    project.files.push(file);
-                }
-                Err(mut errors) => diagnostics.append(&mut errors),
+            pending.insert(change.path.clone(), change.after.clone());
+            match &change.after {
+                Some(text) if change.path == self.config_path => config = text.clone(),
+                Some(text) => drop(texts.insert(change.path.clone(), text.clone())),
+                None => drop(texts.remove(&change.path)),
             }
         }
-        if !diagnostics.is_empty() {
-            sort_diagnostics(&mut diagnostics);
-            return Err(diagnostics);
-        }
-        project.files.sort_by(|a, b| a.path.cmp(&b.path));
+        let sources = ProjectSources {
+            config: Some(config),
+            files: texts.into_iter().map(|(path, text)| (path, text.into_bytes())).collect(),
+            pending,
+            tests: Some(self.tests.clone()),
+        };
+        let mut project = build_project(&self.root_dir, sources, Vec::new())?;
+        project.file_digests = self.file_digests.clone();
+        project.forget_changed_evidence();
         project.read_evidence();
         Ok(project)
+    }
+
+    /// Canonical text of a document, whose types are in canonical form. A type
+    /// keeps its alias where its own name is that of another type.
+    pub fn document_text(&self, path: &str, mut file: ParsedFile) -> Result<String, String> {
+        let names = build_file_imports(path, "", &file.imports, &self.registry, USER_DIALECT).map_err(|errors| {
+            errors.into_iter().map(|error| error.message).collect::<Vec<_>>().join("; ")
+        })?;
+        let mut pending: Vec<&mut Node> = std::iter::once(&mut file.root).chain(&mut file.extra_roots).collect();
+        while let Some(node) = pending.pop() {
+            node.kind = names
+                .written_name(&node.kind)
+                .ok_or_else(|| format!("in this file '{}' is the name of another type; import it with an alias", node.kind))?
+                .to_string();
+            pending.extend(&mut node.children);
+        }
+        serialize_file(&file)
+    }
+
+    /// Where `path`, inside `base`, really is, without following links out of it.
+    fn locate(&self, base: &Path, path: &str) -> Option<Located<'_>> {
+        let base = base.canonicalize().ok()?;
+        let file = base.join(path);
+        let (file, exists) = match file.canonicalize() {
+            Ok(file) => (file, true),
+            // It can still be a file that a change creates, in folders that
+            // do not exist either.
+            Err(_) => (real_parent(&file)?, false),
+        };
+        if !file.starts_with(&base) {
+            return None;
+        }
+        let root = self.root_dir.canonicalize().ok()?;
+        let changed = file.strip_prefix(root).ok().and_then(portable).and_then(|path| self.pending.get(&path));
+        match changed {
+            Some(after) => Some(Located::Pending(after.as_deref())),
+            None => (exists && file.is_file()).then_some(Located::Disk(file)),
+        }
+    }
+
+    fn locate_asset(&self, raw: &str) -> Option<Located<'_>> {
+        self.locate(&self.root_dir, &asset_path(raw)?)
+    }
+
+    /// Size of an asset, or `None` if the project does not have it.
+    pub fn asset_size(&self, raw: &str) -> Option<u64> {
+        match self.locate_asset(raw)? {
+            Located::Pending(text) => text.map(|text| text.len() as u64),
+            Located::Disk(file) => fs::metadata(file).ok().map(|metadata| metadata.len()),
+        }
+    }
+
+    pub fn read_asset(&self, raw: &str) -> Option<Vec<u8>> {
+        self.locate_asset(raw)?.read()
     }
 
     /// What the project declares or uses, for every output.
@@ -130,12 +213,25 @@ impl LoadedProject {
         for node in self.all_nodes() {
             for (strategy, name, target) in self.links(node) {
                 if strategy.config.kind == StrategyKind::File {
-                    digests
-                        .entry((name.to_string(), target.to_string()))
-                        .or_insert_with(|| file_digest(&self.root_dir.join(&strategy.config.root), target));
+                    digests.entry((name.to_string(), target.to_string())).or_insert_with(|| {
+                        let bytes = self.locate(&self.root_dir.join(&strategy.config.root), target)?.read()?;
+                        Some(hex::encode(&Sha256::digest(bytes)[..16]))
+                    });
                 }
             }
         }
+        self.file_digests = digests;
+    }
+
+    /// Evidence that is a file of the project changes with it.
+    fn forget_changed_evidence(&mut self) {
+        let mut digests = std::mem::take(&mut self.file_digests);
+        digests.retain(|(name, target), _| {
+            self.tests.get(name).is_some_and(|strategy| {
+                let found = self.locate(&self.root_dir.join(&strategy.config.root), target);
+                !matches!(found, Some(Located::Pending(_)))
+            })
+        });
         self.file_digests = digests;
     }
 
@@ -148,6 +244,18 @@ impl LoadedProject {
                 })
             })
             .collect()
+    }
+
+    /// IDs that a field mentions in its text, in textual order.
+    pub fn mentions<'a>(&self, node: &Node, field: &'a Field) -> Vec<&'a str> {
+        match &field.value {
+            Value::Prose { value } | Value::String { value }
+                if self.profile.has_mentions(&node.kind, &field.key) =>
+            {
+                mentions(value)
+            }
+            _ => Vec::new(),
+        }
     }
 
     pub fn all_nodes(&self) -> Vec<&Node> {
@@ -181,6 +289,19 @@ impl LoadedProject {
         }
         None
     }
+}
+
+/// `path` through the folders that really exist, without its links.
+fn real_parent(path: &Path) -> Option<PathBuf> {
+    let parent = path.parent()?;
+    let parent = parent.canonicalize().ok().or_else(|| real_parent(parent))?;
+    Some(parent.join(path.file_name()?))
+}
+
+/// A relative path as the project names its files, if it can be written so.
+fn portable(path: &Path) -> Option<String> {
+    let names: Option<Vec<&str>> = path.iter().map(|name| name.to_str()).collect();
+    names.map(|names| names.join("/"))
 }
 
 fn relative_display(path: &Path) -> String {
@@ -258,16 +379,6 @@ fn collect_dall_files(
     Ok(())
 }
 
-/// Digest of a file inside `base`, without following links out of it.
-fn file_digest(base: &Path, path: &str) -> Option<String> {
-    let base = base.canonicalize().ok()?;
-    let file = base.join(path).canonicalize().ok()?;
-    if !file.starts_with(&base) || !file.is_file() {
-        return None;
-    }
-    Some(hex::encode(&Sha256::digest(fs::read(file).ok()?)[..16]))
-}
-
 /// Files of `path`, sorted. Like documents, it skips hidden directories,
 /// `target`, `node_modules` and symbolic links.
 fn visit_files(
@@ -317,6 +428,9 @@ fn load_strategy(root: &Path, config: &StrategyConfig) -> Result<Strategy, Strin
             let report = |extension: &str| name == path || name.ends_with(extension);
             match config.kind {
                 StrategyKind::Code if small && language_of(name).is_some() => {
+                    if file.strip_prefix(&base).is_ok_and(|inside| inside.to_str().is_none()) {
+                        return Err(std::io::Error::other(format!("the name {file:?} is not valid UTF-8")));
+                    }
                     strategy.code.add_file(name, &text()?);
                 }
                 StrategyKind::Junit if report(".xml") => strategy.add_junit(name, &text()?),
@@ -379,10 +493,10 @@ impl ScannedFile {
     }
 }
 
-fn read_config(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<(ProjectConfig, String)> {
+fn read_config(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<String> {
     let path = root.join(CONFIG_FILE);
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
+    match fs::read_to_string(&path) {
+        Ok(text) => Some(text),
         Err(err) => {
             let code = if err.kind() == std::io::ErrorKind::NotFound {
                 "E-PROFILE-MISSING"
@@ -394,34 +508,33 @@ fn read_config(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<(Projec
                 format!("Could not read {CONFIG_FILE}: {err}"),
                 CONFIG_FILE,
             ));
-            return None;
-        }
-    };
-    match parse_config(CONFIG_FILE, &text) {
-        Ok(config) => Some((config, text)),
-        Err(mut errors) => {
-            diagnostics.append(&mut errors);
             None
         }
     }
+}
+
+/// What a project is built from.
+struct ProjectSources {
+    config: Option<String>,
+    /// Definitions and documents, by path.
+    files: Vec<(String, Vec<u8>)>,
+    pending: BTreeMap<String, Option<String>>,
+    /// What `_test` can point to, if it was already read.
+    tests: Option<Strategies>,
 }
 
 /// Load the project profile (`documentall.toml`, definition files and the
 /// embedded standard library). Documents are scanned and validated as well so
 /// parse, import and classification errors surface consistently.
 pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
-    load_bundle(root).map(|project| project.profile)
+    load_project(root).map(|project| project.profile)
 }
 
 /// Load the profile and every `*.dall` file under `root`.
 pub fn load_project(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
-    load_bundle(root)
-}
-
-fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
 
-    let config_pair = read_config(root, &mut diagnostics);
+    let config = read_config(root, &mut diagnostics);
 
     let mut relative_paths = Vec::new();
     if let Err(err) = collect_dall_files(root, root, 0, &mut relative_paths) {
@@ -431,14 +544,21 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             "",
         ));
     }
-    let mut doc_paths: Vec<(String, PathBuf)> = relative_paths
-        .into_iter()
-        .map(|rel| (relative_display(&rel), rel))
-        .collect();
+    let mut doc_paths: Vec<(String, PathBuf)> = Vec::new();
+    for path in relative_paths {
+        match portable(&path) {
+            Some(name) => doc_paths.push((name, path)),
+            // Written in any other way it could be the name of another file.
+            None => diagnostics.push(Diagnostic::error(
+                E_FILE_NAME,
+                format!("The name of the file {path:?} is not valid UTF-8: rename it"),
+                relative_display(&path),
+            )),
+        }
+    }
     doc_paths.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut scanned: Vec<ScannedFile> = Vec::new();
-    let mut sources: BTreeMap<String, String> = BTreeMap::new();
+    let mut files = Vec::new();
     for (relative, path) in doc_paths {
         let full_path = root.join(&path);
         if let Ok(metadata) = fs::metadata(&full_path) {
@@ -457,17 +577,36 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
                 continue;
             }
         }
-        let raw_bytes = match fs::read(&full_path) {
-            Ok(bytes) => bytes,
-            Err(err) => {
-                diagnostics.push(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not read {relative}: {err}"),
-                    relative,
-                ));
-                continue;
-            }
-        };
+        match fs::read(&full_path) {
+            Ok(bytes) => files.push((relative, bytes)),
+            Err(err) => diagnostics.push(Diagnostic::error(
+                "E-IO",
+                format!("Could not read {relative}: {err}"),
+                relative,
+            )),
+        }
+    }
+    build_project(root, ProjectSources { config, files, pending: BTreeMap::new(), tests: None }, diagnostics)
+}
+
+/// Build the project from its files; `diagnostics` are those of reading them.
+fn build_project(
+    root: &Path,
+    project_sources: ProjectSources,
+    mut diagnostics: Vec<Diagnostic>,
+) -> Result<LoadedProject, Vec<Diagnostic>> {
+    let ProjectSources { config, files, pending, tests } = project_sources;
+    let config_pair = config.and_then(|text| match parse_config(CONFIG_FILE, &text) {
+        Ok(config) => Some((config, text)),
+        Err(mut errors) => {
+            diagnostics.append(&mut errors);
+            None
+        }
+    });
+
+    let mut scanned: Vec<ScannedFile> = Vec::new();
+    let mut sources: BTreeMap<String, String> = BTreeMap::new();
+    for (relative, raw_bytes) in files {
         match parse_file_bytes(&relative, &raw_bytes) {
             Ok(parsed) => {
                 let bytes = String::from_utf8_lossy(&raw_bytes).into_owned();
@@ -597,17 +736,20 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         }
     };
 
-    let mut tests = Strategies::new();
-    for (name, strategy) in &config.tests {
-        match load_strategy(root, strategy) {
-            Ok(strategy) => drop(tests.insert(name.clone(), strategy)),
-            Err(message) => diagnostics.push(Diagnostic::error(
-                "E-IO",
-                format!("[tests.{name}]: {message}"),
-                CONFIG_FILE,
-            )),
+    let tests = tests.unwrap_or_else(|| {
+        let mut tests = Strategies::new();
+        for (name, strategy) in &config.tests {
+            match load_strategy(root, strategy) {
+                Ok(strategy) => drop(tests.insert(name.clone(), strategy)),
+                Err(message) => diagnostics.push(Diagnostic::error(
+                    "E-IO",
+                    format!("[tests.{name}]: {message}"),
+                    CONFIG_FILE,
+                )),
+            }
         }
-    }
+        tests
+    });
 
     let mut files: Vec<LoadedFile> = document_files
         .into_iter()
@@ -643,6 +785,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         tests,
         registry,
         file_digests: BTreeMap::new(),
+        pending,
     };
     project.read_evidence();
     Ok(project)
@@ -768,66 +911,22 @@ fn resolve_document_node(
     ancestors.pop();
 }
 
-fn normalized_relative(raw: &str) -> Option<PathBuf> {
-    if raw.is_empty() || raw.starts_with('/') || raw.starts_with('\\') || raw.contains('\\') {
+/// The file that an asset field names, from the root and without `.` or `..`:
+/// the same for everyone that checks, copies or serves it.
+pub fn asset_path(raw: &str) -> Option<String> {
+    if raw.contains('\\') {
         return None;
     }
-    let mut normalized = PathBuf::new();
-    let mut depth = 0usize;
+    let mut names: Vec<&str> = Vec::new();
     for component in Path::new(raw).components() {
         match component {
             Component::CurDir => {}
-            Component::Normal(part) => {
-                normalized.push(part);
-                depth += 1;
-            }
-            Component::ParentDir => {
-                if depth == 0 {
-                    return None;
-                }
-                normalized.pop();
-                depth -= 1;
-            }
+            Component::Normal(name) => names.push(name.to_str()?),
+            Component::ParentDir => drop(names.pop()?),
             Component::RootDir | Component::Prefix(_) => return None,
         }
     }
-    if normalized.as_os_str().is_empty() {
-        None
-    } else {
-        Some(normalized)
-    }
-}
-
-/// Resolve a project-relative path safely under `root`, rejecting absolute
-/// paths, `..` escapes and symlinks that resolve outside the project root.
-pub fn resolve_under_root(root: &Path, raw: &str) -> Option<PathBuf> {
-    let relative = normalized_relative(raw)?;
-    let path = root.join(&relative);
-    if !path.is_file() {
-        return None;
-    }
-    let root_canon = root.canonicalize().ok()?;
-    let path_canon = path.canonicalize().ok()?;
-    if !path_canon.starts_with(&root_canon) {
-        return None;
-    }
-    Some(path_canon)
-}
-
-pub fn asset_exists_under_root(root: &Path, raw: &str) -> bool {
-    resolve_under_root(root, raw).is_some()
-}
-
-/// Read a project-relative file only when it resolves inside the project root.
-pub fn read_under_root(root: &Path, raw: &str) -> Option<Vec<u8>> {
-    let path = resolve_under_root(root, raw)?;
-    fs::read(path).ok()
-}
-
-/// Size in bytes of a project-relative file confined to the project root.
-pub fn file_size_under_root(root: &Path, raw: &str) -> Option<u64> {
-    let path = resolve_under_root(root, raw)?;
-    fs::metadata(path).ok().map(|metadata| metadata.len())
+    (!names.is_empty()).then(|| names.join("/"))
 }
 
 /// Deterministic project revision over a path-ordered manifest of files:
@@ -917,7 +1016,10 @@ pub fn resolve_check_scopes(root: &Path, paths: &[String]) -> Result<Vec<String>
         let mut parts = Vec::new();
         for component in relative.components() {
             if let Component::Normal(part) = component {
-                parts.push(part.to_string_lossy().into_owned());
+                let Some(part) = part.to_str() else {
+                    return Err(format!("Path '{raw}' leads to a name that is not valid UTF-8"));
+                };
+                parts.push(part.to_string());
             }
         }
         scopes.push(parts.join("/"));

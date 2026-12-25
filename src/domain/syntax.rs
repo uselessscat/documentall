@@ -701,6 +701,13 @@ impl<'a> Parser<'a> {
                 ));
             }
         }
+        if bytes.ends_with(b".") {
+            return Err(self.diagnostic(
+                format!("invalid {what}: it cannot end with '.', which a mention takes for the end of a sentence"),
+                token.end - 1,
+                token.end,
+            ));
+        }
         Ok(())
     }
 
@@ -1618,10 +1625,12 @@ pub fn is_bare_value(text: &str) -> bool {
     })
 }
 
-/// True when `text` is an instance ID token that does not start with `_`.
+/// True when `text` is an instance ID token that does not start with `_`. It
+/// does not end with `.` either: in a text, that dot of `@ID.` is of the phrase.
 pub fn is_instance_id(text: &str) -> bool {
     !text.is_empty()
         && !text.starts_with('_')
+        && !text.ends_with('.')
         && text
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))

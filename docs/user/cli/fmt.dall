@@ -1,10 +1,10 @@
 selfdoc::user::cli fmt {
   _nid: n_5514033ed71a1db936b7dc2328fd4665
-  _hash: h1_3cdca174eca1fe20a74f4926bed12604
+  _hash: h1_384350be5c6e79b2b3210da66e0d8be0
   arguments: "paths: files or directories relative to the root; if omitted, the whole project is processed."
   command: "fmt"
   description: ```
-Requires exactly one of `--check` or `--write` (both or neither is a usage error). Validates the project first: validation errors block formatting. `--check` returns `mode`, `changed_files`, `diff`, and `written: false`, without touching files. `--write` rewrites using a temporary file, `sync_all`, and rename, preserving permissions, and returns the changed files, the diff and the resulting revision. Formats both documents and profile definitions. Exit codes: 0 everything canonical or written; 1 non-canonical files in `--check` or validation errors; 2 usage or I/O.
+Requires exactly one of `--check` or `--write` (both or neither is a usage error). Validates the project first, and before writing also as it will be left: validation errors block formatting. `--check` returns `mode`, `changed_files`, `diff`, and `written: false`, without touching files. `--write` rewrites using a temporary file, `sync_all`, and rename, preserving permissions, and returns the changed files, the diff and the resulting revision. Formats both documents and profile definitions. Exit codes: 0 everything canonical or written; 1 non-canonical files in `--check` or validation errors; 2 usage or I/O.
 ```
   examples: ````
 Check the canonical format of the whole project:

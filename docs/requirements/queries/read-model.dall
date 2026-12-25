@@ -64,14 +64,16 @@ trace --gaps names the unmet checks and the diagnostics; --strict promotes warni
 
   selfdoc::requirements::ac query-read-5 {
     _nid: n_b330596ee31974abf4df6fbd75fd40f5
-    _hash: h1_eb403bca3fd3716c637276bf90df626a
+    _hash: h1_8d6f041df6792a3788f21254359a8698
     _test: "src/adapters/clock.rs::accepts_real_calendar_dates_and_leap_days"
     _test: "src/adapters/clock.rs::rejects_non_leap_and_invalid_calendar_dates"
     _test: "src/adapters/clock.rs::rejects_non_strict_formats_and_year_zero"
     _test: "tests/cli/commands.rs::global_root_json_and_equals_forms_work_before_or_after_subcommand"
     _test: "tests/cli/commands.rs::help_and_version_json_envelopes_and_fmt_help"
+    _test: "tests/cli/export.rs::a_full_disk_is_never_a_success"
+    _test: "tests/cli/commands.rs::names_that_are_not_utf_8_are_refused_with_a_diagnostic"
     statement: ```
-The --json envelope contains ok, version, revision, data, and diagnostics; --json also works with --help and --version; exit codes are 0 success, 1 domain rejection, and 2 usage or IO; there are no logs on stdout.
+The --json envelope contains ok, version, revision, data, and diagnostics; --json also works with --help and --version; exit codes are 0 success, 1 domain rejection, and 2 usage or IO; there are no logs on stdout. It also holds for arguments that are not UTF-8, and a `.dall` file with such a name is E-FILE-NAME.
 ```
     status: implemented
   }

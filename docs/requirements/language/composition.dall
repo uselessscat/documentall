@@ -48,11 +48,11 @@ A local type `Parent::Child` is automatically added as an allowed child of `Pare
 
   selfdoc::requirements::ac lang-composition-4 {
     _nid: n_492fa4c9da20c64c1595e7b3ef46ddff
-    _hash: h1_aa897caf9f5cd2b9c106ea5a04671ae2
+    _hash: h1_634131676772203ac92ad712318f74a6
     _test: "tests/language/syntax.rs::parses_type_composition_headers_and_rejects_malformed_ones"
     _test: "tests/language/types.rs::node_components_are_preserved_by_the_parser_and_serializer"
     statement: ```
-Components are serialized in canonical lexicographic order and empty bodies work as explicit aliases.
+Components are serialized in canonical lexicographic order, which is also that of their fields in the composed type, and empty bodies work as explicit aliases.
 ```
     status: implemented
   }

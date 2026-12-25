@@ -668,3 +668,38 @@ fn a_composed_type_keeps_the_checks_of_its_components() {
         assert!(has_code(&errors, "E-TYPE-COMPOSE-COLLISION"), "{errors:?}");
     }
 }
+
+fn built(types: &str) -> Result<documentall::domain::profile::Profile, Vec<documentall::domain::model::Diagnostic>> {
+    build_profile_from_sources(config("p"), &[("types.dall", types)], true)
+}
+
+#[test]
+fn a_check_is_possible_if_some_type_of_the_profile_can_meet_it() {
+    let parts = "_type alpha {\n}\n\n_type beta {\n}\n";
+    let parent = "\n_type parent {\n  child: alpha\n\n  _check has_beta {\n    strategy: child\n    child: beta\n  }\n}\n";
+    let combined = "\n_type combined + alpha beta {\n}\n";
+    assert!(built(&format!("{parts}{parent}")).is_err());
+    built(&format!("{parts}{parent}{combined}")).unwrap();
+
+    let asked = "_type base {\n}\n\n_type wanted {\n  _check used {\n    strategy: incoming\n    from: base\n    field: uses\n  }\n}\n";
+    let user = "\n_type user + base {\n  _field uses {\n    kind: ref\n  }\n}\n";
+    assert!(built(asked).is_err());
+    built(&format!("{asked}{user}")).unwrap();
+    // Another type with that field does not answer for it.
+    assert!(built(&format!("{asked}{}", user.replace(" + base", ""))).is_err());
+}
+
+#[test]
+fn a_type_only_offers_values_and_roles_that_can_be_written() {
+    let with = |attribute: &str, value: &str| {
+        let kind = if attribute == "values" { "enum" } else { "ref" };
+        built(&format!("_type note {{\n  _field x {{\n    kind: {kind}\n    {attribute}: \"{value}\"\n  }}\n}}\n"))
+    };
+    for (attribute, value) in [("values", "in progress"), ("values", "a:b"), ("values", "sí"), ("role", "related to"), ("role", "_own"), ("role", "x.")] {
+        let errors = with(attribute, value).unwrap_err();
+        assert!(errors[0].message.contains(&format!("cannot be '{value}'")) && errors[0].span.is_some(), "{errors:?}");
+    }
+    for (attribute, value) in [("values", "in_progress"), ("values", "1.5+x"), ("role", "related-to")] {
+        with(attribute, value).unwrap();
+    }
+}

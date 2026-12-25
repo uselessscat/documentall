@@ -40,11 +40,13 @@ A file does not mix profile definitions with document nodes and does not require
 
   selfdoc::requirements::ac lang-profile-3 {
     _nid: n_6599bf43ba9b7188d414cd74380eb9a0
-    _hash: h1_bfef198aa7fdf1442eed062c3bb372f5
+    _hash: h1_681f6816dbc20e0764183c3eee72933b
     _test: "tests/project/validation.rs::parses_custom_dall_profile_without_stdlib"
     _test: "tests/project/validation.rs::profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes"
+    _test: "tests/language/types.rs::a_type_only_offers_values_and_roles_that_can_be_written"
+    _test: "tests/language/types.rs::a_check_is_possible_if_some_type_of_the_profile_can_meet_it"
     statement: ```
-Types declare `label`, repeatable `child:`, checks via `_check`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type.
+Types declare `label`, repeatable `child:`, checks via `_check`, and fields via `_field` with mandatory `kind` and attributes `format`, `required`, `many`, `values`, `target`, `role`, and `acyclic` validated according to their type. Each of `values` and `role` is one word that documents can write. A check that no type of the profile could meet, counting those composed from the ones that it names, is an error.
 ```
     status: implemented
   }
@@ -75,10 +77,11 @@ A prose field can declare `format` with a registered format (`markdown` by defau
 
   selfdoc::requirements::ac lang-profile-6 {
     _nid: n_1ba8e0f9eb838b8d61c00019481bc6d4
-    _hash: h1_ca33d15d74a709daef42a8deb5bf223f
+    _hash: h1_47dd3daa4f4797699d97fc256e735f6f
     _test: "tests/cli/commands.rs::start_document_is_validated_and_exposed_in_schema_and_export"
+    _test: "tests/cli/commands.rs::a_missing_start_document_is_reported_whatever_is_asked_for"
     statement: ```
-`start` in `documentall.toml` names the document where reading begins; `schema` and the export expose it. An ID that does not exist fails with E-PROFILE-INVALID.
+`start` in `documentall.toml` is a reference of the project to the document where reading begins; `schema` and the export expose it, and `rename` updates it. An ID that does not exist fails with E-PROFILE-INVALID in `schema`, in `check`, also when it is asked for some paths only, and in any edit that would leave it so, such as deleting that document.
 ```
     status: implemented
   }

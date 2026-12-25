@@ -30,11 +30,13 @@ use crate::domain::evidence::{StrategyConfig, StrategyKind};
 /// What a program may write before it is stopped.
 const MAX_OUTPUT: u64 = 64 * 1024 * 1024;
 
-/// Ask the programs about every target that the documents name.
-pub fn run_commands(project: &mut LoadedProject) {
+/// Ask the programs about every target that the documents of the files that
+/// `asked_for` accepts name. The rest stays unchecked.
+pub fn run_commands(project: &mut LoadedProject, asked_for: impl Fn(&str) -> bool) {
     let mut asked: Vec<(String, String)> = project
         .all_nodes()
         .into_iter()
+        .filter(|node| asked_for(&node.file))
         .flat_map(|node| project.evidence(node))
         .filter(|found| found.kind == StrategyKind::Command)
         .map(|found| (found.strategy, found.target))

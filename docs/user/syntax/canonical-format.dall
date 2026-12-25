@@ -1,6 +1,6 @@
 selfdoc::user::syntax canonical-format {
   _nid: n_f0342ee32a9e37f00d2455dc1960a435
-  _hash: h1_a812b03be710d511ea8bd83f3dbb2a9d
+  _hash: h1_5cf7f4249755a172d3e2a8b624c38c18
   description: ```
 The canonical serializer is unique and always writes from the model: UTF-8 without BOM, LF line breaks, one trailing newline, two-space indentation, and no generated trailing spaces. `dall fmt --check` never writes and fails with `E-FMT-NONCANONICAL` for each non-canonical file; `dall fmt --write` validates first and atomically rewrites only the files that need it.
 ```
@@ -39,7 +39,7 @@ dall --root mi-proyecto fmt --write --json
 ````
   grammar: ```
 - Imports `use` first, sorted by path and alias, one per line, followed by exactly one blank line.
-- Header `kind ID {`, or `kind NAME + comp comp {` with components in lexicographic order for a composed `_type`. The closing `}` stays at the node's indentation.
+- Header `kind ID {`, where a type whose name an import of the file gives to another one keeps its alias, or `kind NAME + comp comp {` with components in lexicographic order for a composed `_type`. The closing `}` stays at the node's indentation.
 - One field per line `key: value`. First `_nid`, `_hash`, `_ack`, `_flag`, and `_test` in that order; then non-reserved keys in lexicographic order. Repeated values of a key remain grouped in their semantic order and children preserve their order.
 - A blank line between the field block and the first child, and between sibling children; no double blank lines or lines before the closing brace. An empty node is written `kind ID {\n}\n`; a node with fields only has no blank line.
 - Strings with only escapes `\"` and `\\`; bare scalars and references preserve their canonical text.

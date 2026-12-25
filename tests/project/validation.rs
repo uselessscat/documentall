@@ -114,6 +114,7 @@ fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -
         tests: Default::default(),
         registry: Default::default(),
         file_digests: Default::default(),
+        pending: Default::default(),
         root_dir: root_dir.to_path_buf(),
         config: config(&profile.project),
         config_path: "documentall.toml".to_string(),

@@ -17,24 +17,23 @@ The apply command edits the model through semantic operations directed by ID, no
 
   selfdoc::requirements::ac edit-apply-1 {
     _nid: n_d086ce1124ddd09c1a3ea9b7c52ca938
-    _hash: h1_24712d87c8fa692c190ea0bb63ece6db
+    _hash: h1_3f4817b9552aa72a8d4219b13e475840
     _test: "tests/cli/apply.rs::apply_add_first_value_remove_field_and_remove_mismatch"
     _test: "tests/cli/apply.rs::apply_create_root_creates_missing_file_and_directories_with_imports"
     _test: "tests/cli/apply.rs::apply_semantic_ops_set_add_remove_create_move_rename"
     _test: "tests/cli/apply.rs::apply_move_to_another_file_brings_the_imports"
+    _test: "tests/cli/apply.rs::a_local_type_is_created_at_any_depth_inside_its_owner"
+    _test: "tests/cli/apply.rs::renaming_the_start_document_updates_the_configuration"
+    _test: "tests/cli/apply.rs::renaming_leaves_code_alone_and_gives_ids_that_can_be_mentioned"
     statement: ```
-Given a valid batch with set, add, remove, create, move, rename, flag or delete, the engine validates the complete candidate project in memory, reading the text to be written with the same rules as any load, generates _nid for new nodes, recalculates _hash on touched nodes and serializes each affected file canonically. rename preserves _nid and updates typed references and mentions; move preserves _nid and relocates the node, with the imports that it needs in its new file; flag sets or clears suspicious without changing hashes.
+Given a valid batch with set, add, remove, create, move, rename, flag or delete, the engine validates the complete candidate project in memory, reading the text to be written with the same rules as any load, generates _nid for new nodes, recalculates _hash on touched nodes and serializes each affected file canonically. rename preserves _nid and updates typed references, mentions, which code never holds, and the start of documentall.toml; move preserves _nid and relocates the node, with the imports that it needs in its new file; create accepts a local type at any depth inside its owner; flag sets or clears suspicious without changing hashes.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac edit-apply-2 {
     _nid: n_b04b5227eda785af0a47a8b27c9923c7
-    _hash: h1_d7983fff16e0e18fe2ed43ae35f3e153
-    _test: "src/operations/edit.rs::unified_diff_handles_empty_side_and_single_line_ranges"
-    _test: "src/operations/edit.rs::unified_diff_keeps_explicit_ranges_and_context"
-    _test: "src/operations/edit.rs::unified_diff_marks_missing_newline_at_eof"
-    _test: "src/operations/edit.rs::unified_diff_merges_close_hunks_and_splits_far_ones"
+    _hash: h1_08d6979857c2578c0d97710372799f5d
     _test: "tests/cli/apply.rs::apply_is_atomic_preserves_permissions_and_rewrites_canonically"
     _test: "tests/cli/apply.rs::apply_large_file_diff_is_fast"
     _test: "tests/language/properties.rs::apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_stays_ok"
@@ -47,8 +46,16 @@ Given a valid batch with set, add, remove, create, move, rename, flag or delete,
     _test: "tests/cli/apply.rs::an_expected_hash_that_cannot_match_is_explained"
     _test: "tests/cli/apply.rs::only_one_of_those_that_read_the_same_node_writes_it"
     _test: "tests/cli/apply.rs::simultaneous_writes_queue_instead_of_colliding"
+    _test: "src/operations/change.rs::unified_diff_handles_empty_side_and_single_line_ranges"
+    _test: "src/operations/change.rs::unified_diff_keeps_explicit_ranges_and_context"
+    _test: "src/operations/change.rs::unified_diff_marks_missing_newline_at_eof"
+    _test: "src/operations/change.rs::unified_diff_merges_close_hunks_and_splits_far_ones"
+    _test: "tests/cli/apply.rs::a_problem_in_a_new_field_is_located_in_the_text_to_be_written"
+    _test: "tests/cli/apply.rs::the_impact_includes_what_depends_on_the_parent_left_behind"
+    _test: "tests/cli/apply.rs::a_change_is_validated_with_the_files_that_it_leaves"
+    _test: "tests/cli/apply.rs::a_change_of_a_file_given_as_evidence_is_seen_before_writing"
     statement: ```
-apply --dry-run returns canonical diff, diagnostics, impact and pending acknowledgements without writing or creating files; apply --write writes atomically with temporary files, sync_all and rename, and applies rollback if it fails; an original that cannot be restored keeps its backup and the error names it. Every write, also those of ack, fmt and the viewer, locks the project before reading it and until it has written, so that nothing that was checked changes in between and simultaneous writers queue instead of colliding; after 5 seconds waiting for another dall it gives up with E-PROJECT-BUSY. What another program changes meanwhile without that lock, or since the revision that the caller asks for, rejects the write with E-REVISION-CONFLICT. With expect_hash, a node that is not the one that was read rejects the whole batch with E-HASH-CONFLICT and names it; without it, the last one to write wins. Without --strict it writes and warns; with --strict it fails without writing while any warning remains.
+apply --dry-run returns canonical diff, diagnostics of the project as it will be left, assets and files given as evidence included, located in the text to be written, impact, which includes what depends on the parent that a moved or deleted node leaves, and pending acknowledgements, without writing or creating files; apply --write writes atomically with temporary files, sync_all and rename, and applies rollback if it fails; an original that cannot be restored keeps its backup and the error names it. Every write, also those of ack, fmt and the viewer, locks the project before reading it and until it has written, so that nothing that was checked changes in between and simultaneous writers queue instead of colliding; after 5 seconds waiting for another dall it gives up with E-PROJECT-BUSY. What another program changes meanwhile without that lock, or since the revision that the caller asks for, rejects the write with E-REVISION-CONFLICT. With expect_hash, a node that is not the one that was read rejects the whole batch with E-HASH-CONFLICT and names it; without it, the last one to write wins. Without --strict it writes and warns; with --strict it fails without writing while any warning remains.
 ```
     status: implemented
   }

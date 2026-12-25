@@ -1,10 +1,10 @@
 selfdoc::user::cli export {
   _nid: n_b7a3c7d9e5a863024a75774bdffdd097
-  _hash: h1_30c274924f5e5ef5c853d97c2618fce9
+  _hash: h1_002f4bfcdab3dc7648623eb58238f00a
   arguments: "No positional arguments."
   command: "export"
   description: ```
-Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. `--jsonl` together with `--json` without `--out` places the records in `data.records`; `--json` alone is also accepted. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist; it opens from `file://` or from any static server. Existing files with those names are overwritten and nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; unmet checks are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
+Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. `--jsonl` together with `--json` without `--out` places the records in `data.records`; `--json` alone is also accepted. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist; it opens from `file://` or from any static server. Existing files with those names are overwritten, and those that the previous export wrote and this one does not have, according to `dall-export.sha256`, are removed unless somebody changed them; nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; unmet checks are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
 ```
   examples: ````
 Generate JSON Lines on stdout:

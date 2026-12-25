@@ -32,6 +32,19 @@ describe("checks of the types", () => {
     ]);
   });
 
+  it("does not count as met what nobody checked", () => {
+    const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
+    if (!first) throw new Error("no check");
+    const record = (state: CheckRecord["state"], ...status: CheckAnswer["status"][]): CheckRecord => ({
+      kind: OBLIGATION, check: first.name, state, answers: status.map((status, index) => ({ node: `N${index}`, status })),
+    });
+    const checks = [record("passes", "met"), record("unchecked", "met", "unchecked"), record("fails", "missing")];
+    const [failed, unchecked] = checkResults({ checks, profile });
+    expect(failed?.state).toBe("fails");
+    expect(unchecked).toMatchObject({ state: "unchecked", passes: [{ node: "N0" }], unchecked: [{ node: "N1" }], failures: [], others: [] });
+    expect(failingChecks({ checks })).toBe(1);
+  });
+
   it("says in words what each strategy asks", () => {
     const say = (check: Partial<CheckDef>) =>
       describeCheck(profile, {

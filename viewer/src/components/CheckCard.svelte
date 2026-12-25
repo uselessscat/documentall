@@ -14,7 +14,7 @@
 
   /** Documents shown at once in each list; the rest unfold. */
   const SHOWN = 12;
-  const { kind, name, state, text, answers, failures, passes, others } = $derived(result);
+  const { kind, name, state, text, answers, failures, passes, unchecked, others } = $derived(result);
 </script>
 
 {#snippet rows(list: CheckAnswer[])}
@@ -65,6 +65,7 @@
       <dd>{answers.length - others.length} of {answers.length} {answers.length === 1 ? "document" : "documents"} of the type</dd>
     </CheckRule>
     {@render documents("Fail", failures)}
+    {@render documents("Evidence not checked", unchecked)}
     {@render documents("Meet it", passes)}
     {@render documents("Does not apply yet", others)}
   </div>

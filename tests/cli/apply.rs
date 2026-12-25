@@ -1673,3 +1673,207 @@ fn write_without_turn(root: &Path, ops: &str) {
     assert_eq!(exit_code(&run(&work, &["apply", "--write", "--ops", ops.to_str().unwrap()])), 0);
     fs::write(root.join(file), fs::read(work.join(file)).unwrap()).unwrap();
 }
+
+/// What a dry run of one operation answers.
+fn preview(root: &Path, op: Value) -> Value {
+    let ops = write_ops(root, "ops.json", json!({"ops": [op]}));
+    parse_json(&run(root, &["apply", "--dry-run", "--ops", ops.to_str().unwrap(), "--json"]))
+}
+
+fn ids(list: &Value) -> Vec<&str> {
+    list.as_array().unwrap().iter().map(|item| item["id"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn a_local_type_is_created_at_any_depth_inside_its_owner() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type own {\n  child: mid\n\n  _type loc {\n  }\n}\n\n_type mid {\n  child: \"*\"\n}\n");
+    write_doc(root, "O.dall", "own O {\n  mid M {\n    mid N {\n    }\n  }\n}\n");
+    write_doc(root, "M.dall", "mid OUT {\n}\n");
+    let create = |parent: &str| json!({"op": "create", "parent": parent, "type": "own::loc", "id": "L"});
+    assert_rejected(root, json!({"ops": [create("OUT")]}), "E-LOCAL-TYPE-OUTSIDE");
+    let ops = write_ops(root, "ops.json", json!({"ops": [create("N")]}));
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+}
+
+#[test]
+fn the_impact_includes_what_depends_on_the_parent_left_behind() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  child: note\n\n  _field see {\n    kind: ref\n  }\n}\n");
+    write_doc(root, "OLD.dall", "note OLD {\n  note C {\n  }\n}\n");
+    write_doc(root, "NEW.dall", "note NEW {\n}\n");
+    write_doc(root, "R.dall", "note R {\n  see: @OLD\n}\n");
+    for op in [json!({"op": "move", "id": "C", "parent": "NEW"}), json!({"op": "delete", "id": "C"})] {
+        let result = preview(root, op.clone());
+        assert_eq!(ids(&result["data"]["impact"]), ["R"], "{op}: {result}");
+    }
+}
+
+#[test]
+fn renaming_the_start_document_updates_the_configuration() {
+    let project = notes();
+    let root = project.path();
+    let config = "# Where to begin\nstart = 'N' # the first\nname = \"notes\"\n";
+    project.write("documentall.toml", config);
+    write_doc(root, "O.dall", "note O {\n}\n");
+    let ops = json!({"ops": [
+        {"op": "rename", "id": "O", "new_id": "P"},
+        {"op": "rename", "id": "N", "new_id": "M"},
+        {"op": "rename", "id": "M", "new_id": "HOME"},
+    ]});
+    let ops = write_ops(root, "ops.json", ops);
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    let result = parse_json(&output);
+    assert_eq!(exit_code(&output), 0, "{result}");
+    assert_eq!(result["data"]["changed_files"], json!(["N.dall", "O.dall", "documentall.toml"]));
+    // Only its value changes.
+    assert_eq!(project.read("documentall.toml"), config.replace("'N'", "\"HOME\""));
+    let check = run(root, &["check", "--json"]);
+    assert_eq!(exit_code(&check), 0);
+    assert_eq!(parse_json(&check)["revision"], result["revision"]);
+    // Deleting it would leave the project without its start.
+    assert_rejected(root, json!({"ops": [{"op": "delete", "id": "HOME"}]}), "E-PROFILE-INVALID");
+}
+
+#[test]
+fn renaming_leaves_code_alone_and_gives_ids_that_can_be_mentioned() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  _field text {\n    kind: prose\n  }\n}\n");
+    write_doc(root, "A.dall", "note A {\n}\n");
+    write_doc(root, "B.dall", "note B {\n  text: ```\nSee @A.\n~~~\n@A\n~~~\n```\n}\n");
+    for bad in ["X.", "X..", "."] {
+        assert_rejected(root, json!({"ops": [{"op": "rename", "id": "A", "new_id": bad}]}), "E-APPLY");
+        assert_rejected(root, json!({"ops": [{"op": "create", "file": "X.dall", "type": "note", "id": bad}]}), "E-APPLY");
+    }
+    let ops = write_ops(root, "ops.json", json!({"ops": [{"op": "rename", "id": "A", "new_id": "X.1"}]}));
+    assert_eq!(exit_code(&run(root, &["apply", "--write", "--ops", ops.to_str().unwrap()])), 0);
+    assert!(project.read("B.dall").contains("See @X.1.\n~~~\n@A\n~~~\n"));
+    // Nor is it valid when written by hand.
+    let text = project.read("A.dall").replace("note X.1 {", "note X. {");
+    project.write("A.dall", &text);
+    let output = parse_json(&run(root, &["check", "--json"]));
+    assert!(output["diagnostics"][0]["message"].as_str().unwrap().contains("cannot end with '.'"), "{output}");
+}
+
+#[test]
+fn a_problem_in_a_new_field_is_located_in_the_text_to_be_written() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  _field when {\n    kind: date\n  }\n}\n");
+    write_doc(root, "A.dall", "note A {\n}\n");
+    let op = json!({"op": "set", "id": "A", "field": "when", "value": {"kind": "bare", "value": "2026-13-45"}});
+    let result = preview(root, op);
+    let found = &result["diagnostics"][0];
+    assert_eq!((&found["file"], &found["field"]), (&json!("A.dall"), &json!("when")), "{result}");
+    assert!(found["line"].as_u64().unwrap() > 1, "{result}");
+    let width = found["span"]["end"].as_u64().unwrap() - found["span"]["start"].as_u64().unwrap();
+    assert_eq!(width, "2026-13-45".len() as u64, "{result}");
+}
+
+/// Two types, `foo` and `bar`, and a document where `foo` is the name of `bar`.
+fn swapped_names() -> TempDir {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type foo {\n  child: \"*\"\n}\n\n_type bar {\n  child: \"*\"\n}\n");
+    write_doc(root, "F.dall", "foo F {\n  foo G {\n  }\n}\n");
+    write_doc(root, "A.dall", "foo A {\n  bar B {\n  }\n}\n");
+    let text = project.read("A.dall");
+    project.write("A.dall", &format!("use bar as foo\nuse foo as x\n{}", text.replace("foo A", "x  A").replace("bar B", "foo B")));
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+    project
+}
+
+#[test]
+fn writing_a_document_keeps_the_type_of_its_nodes() {
+    let project = swapped_names();
+    let root = project.path();
+    let kind = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["kind"].clone();
+    let before = (kind("A"), kind("B"));
+    assert_eq!(before, (json!("foo"), json!("bar")));
+    assert_eq!(exit_code(&run(root, &["fmt", "--write"])), 0);
+    assert!(project.read("A.dall").contains("\nx A {"), "{}", project.read("A.dall"));
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+    assert_eq!(exit_code(&run(root, &["fmt", "--check"])), 0);
+    assert_eq!((kind("A"), kind("B")), before);
+
+    // What arrives from elsewhere gets a name that no other type has.
+    project.write("A.dall", &project.read("A.dall").replace("use foo as x\n", "").replace("\nx A {", "\nbar A {"));
+    rewrite_doc(root, "A.dall", str::to_string);
+    let ops = json!({"ops": [
+        {"op": "create", "parent": "A", "type": "foo", "id": "C"},
+        {"op": "move", "id": "G", "parent": "A"},
+    ]});
+    let ops = write_ops(root, "ops.json", ops);
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    assert_eq!((kind("B"), kind("C"), kind("G")), (json!("bar"), json!("foo"), json!("foo")));
+    assert_eq!(project.read("A.dall").matches("use foo as ").count(), 1);
+}
+
+/// `A` declares `B.dall` as its asset and `[tests.audit]` as its evidence.
+fn using_a_document_as_a_file() -> TempDir {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n\n[tests.audit]\nkind = \"file\"\n");
+    project.write(
+        "types.dall",
+        "_type note {\n  _field file {\n    kind: asset\n  }\n\n  _field text {\n    kind: string\n  }\n\n  _check audit {\n    strategy: audit\n    optional: true\n  }\n}\n",
+    );
+    write_doc(root, "B.dall", "note B {\n}\n");
+    project
+}
+
+#[test]
+fn a_change_is_validated_with_the_files_that_it_leaves() {
+    let project = using_a_document_as_a_file();
+    let root = project.path();
+    std::fs::create_dir(project.path().join("sub")).unwrap();
+    write_doc(root, "A.dall", "note A {\n  file: \"sub/../B.dall\"\n}\n");
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+    assert_rejected(root, json!({"ops": [{"op": "delete", "id": "B"}]}), "E-ASSET");
+    // A file of the same batch is there, wherever it is created.
+    let ops = json!({"ops": [
+        {"op": "create", "file": "new/deep/C.dall", "type": "note", "id": "C"},
+        {"op": "set", "id": "A", "field": "file", "value": {"kind": "string", "text": "new/deep/C.dall"}},
+        {"op": "delete", "id": "B"},
+    ]});
+    let ops = write_ops(root, "ops.json", ops);
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+}
+
+#[test]
+fn a_change_of_a_file_given_as_evidence_is_seen_before_writing() {
+    let project = using_a_document_as_a_file();
+    let root = project.path();
+    write_doc(root, "A.dall", "note A {\n  _test: \"B.dall\"\n}\n");
+    let hash = parse_json(&run(root, &["get", "A", "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
+    assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &hash])), 0);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
+    let op = json!({"op": "set", "id": "B", "field": "text", "value": {"kind": "string", "text": "new"}});
+    let result = preview(root, op.clone());
+    assert_eq!(ids(&result["data"]["stale_acks"]), ["A"], "{result}");
+    let ops = write_ops(root, "ops.json", json!({"ops": [op]}));
+    let args = ["apply", "--write", "--strict", "--ops", ops.to_str().unwrap(), "--json"];
+    let output = run(root, &args);
+    assert_eq!(exit_code(&output), 1);
+    assert_eq!(parse_json(&output)["diagnostics"][0]["code"], "W-REF-STALE");
+    assert!(!project.read("B.dall").contains("new"));
+    // Nor does formatting do it in silence.
+    project.write("B.dall", &format!("\n{}", project.read("B.dall")));
+    let hash = parse_json(&run(root, &["get", "A", "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
+    assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &hash])), 0);
+    assert_eq!(exit_code(&run(root, &["fmt", "--write", "--strict"])), 1);
+    assert!(project.read("B.dall").starts_with('\n'));
+}

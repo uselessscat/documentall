@@ -71,10 +71,12 @@ pub fn pretty_json(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| "{}".to_string())
 }
 
-/// Any other failure to write, such as a full disk, is an I/O error.
+/// Write everything now. A closed pipe (`export --jsonl | head`) is not an
+/// error; any other failure, such as a full disk, is an I/O one.
 pub(crate) fn write_stdout(text: std::fmt::Arguments) {
     use std::io::{ErrorKind, Write};
-    if let Err(err) = std::io::stdout().write_fmt(text) {
+    let mut stdout = std::io::stdout().lock();
+    if let Err(err) = stdout.write_fmt(text).and_then(|()| stdout.flush()) {
         if err.kind() != ErrorKind::BrokenPipe {
             eprintln!("could not write to stdout: {err}");
             std::process::exit(2);

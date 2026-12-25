@@ -41,12 +41,14 @@ The exported HTML is strictly read-only: it has no backend or mutating routes, d
 
   selfdoc::requirements::ac export-html-3 {
     _nid: n_975632826c6a29657cf7a95da5b39f26
-    _hash: h1_bc7b8836c54dc556d1ad711afe9d44b1
+    _hash: h1_99337750b043be427c6b37a17d7a4728
     _test: "tests/cli/export.rs::html_export_is_a_folder_with_separate_assets_data_and_scripts"
     _test: "tests/cli/export.rs::html_export_keeps_assets_with_similar_paths_apart"
     _test: "tests/cli/export.rs::html_export_that_fails_leaves_the_previous_one"
+    _test: "tests/cli/export.rs::html_export_finds_every_asset_that_check_accepts"
+    _test: "tests/cli/export.rs::html_export_removes_only_what_it_wrote_and_no_longer_has"
     statement: ```
-Declared assets that exist are copied into `assets/` inside the folder and linked with relative paths. When all of them are under `assets/` that folder is not repeated; otherwise each one keeps its whole path, so two assets never share a copy. The folder is written completely or, if anything fails, left as it was. Assets whose path goes through `..` are not copied, and the command returns the list of the copied ones.
+Declared assets that exist are copied into `assets/` inside the folder and linked with relative paths. When all of them are under `assets/` that folder is not repeated; otherwise each one keeps its whole path, so two assets never share a copy. The folder is written completely or, if anything fails, left as it was. A path that goes through `.` or `..` is copied as the file that it names, and the command returns the list of the copied ones. `dall-export.sha256` says which files the export wrote and their content: the next one to the same folder removes those that it no longer has, unless somebody changed them, and touches no other.
 ```
     status: implemented
   }

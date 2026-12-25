@@ -7,6 +7,8 @@
 //! - `render.rs`: human-readable node and reference views.
 //! - `output.rs`: JSON envelope vs. human output selection and exit codes.
 
+use std::ffi::OsString;
+
 use clap::Parser;
 
 use crate::adapters::http::open_browser;
@@ -25,12 +27,12 @@ use output::{finish, View};
 const VERSION: &str = contract::VERSION;
 
 pub fn run() -> i32 {
-    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let raw: Vec<OsString> = std::env::args_os().skip(1).collect();
     // clap does not expose the global `--json` flag on help/version/parse
     // errors, so pre-scan argv to honor it in any position.
     let json_hint = raw.iter().any(|arg| arg == "--json");
 
-    let cli = match Cli::try_parse_from(std::iter::once("dall".to_string()).chain(raw)) {
+    let cli = match Cli::try_parse_from(std::iter::once("dall".into()).chain(raw)) {
         Ok(cli) => cli,
         Err(err) => return handle_parse_error(err, json_hint),
     };

@@ -55,7 +55,9 @@ pub fn check(
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
     };
     if run {
-        runner::run_commands(&mut project);
+        runner::run_commands(&mut project, |file| {
+            scopes.as_deref().is_none_or(|scopes| path_in_scopes(file, scopes))
+        });
     }
     let revision = query::project_revision(&project);
     let mut all_diagnostics = validate::validate_project(&project);
@@ -64,7 +66,10 @@ pub fn check(
         None => all_diagnostics,
         Some(scopes) => all_diagnostics
             .into_iter()
-            .filter(|diagnostic| path_in_scopes(&diagnostic.file, scopes))
+            // The configuration is of the whole project, whatever is asked for.
+            .filter(|diagnostic| {
+                diagnostic.file == project.config_path || path_in_scopes(&diagnostic.file, scopes)
+            })
             .collect(),
     };
     // `--strict` turns warnings (including pending `_ack` diagnostics) into

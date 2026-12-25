@@ -131,12 +131,15 @@ pub enum EvidenceStatus {
 }
 
 impl EvidenceStatus {
-    /// Whether it supports its document, or at least says nothing against it.
+    /// Whether it supports its document.
     pub fn supports(self) -> bool {
-        match self {
-            Self::Found | Self::Passed | Self::Covered | Self::Unchecked => true,
-            Self::NotFound | Self::Failed | Self::NoResult | Self::LowCoverage => false,
-        }
+        matches!(self, Self::Found | Self::Passed | Self::Covered)
+    }
+
+    /// Whether it says something against its document. What nobody looked at
+    /// neither supports it nor goes against it.
+    pub fn is_against(self) -> bool {
+        !self.supports() && self != Self::Unchecked
     }
 
     pub fn label(self) -> &'static str {
@@ -241,35 +244,19 @@ impl Strategy {
     }
 
     /// Read an lcov report. `base` is the absolute root of the strategy, to
-    /// make relative the files that a report names with their whole path.
+    /// make relative the files that a report names with their whole path. A
+    /// damaged report counts for nothing: half of it would say what it does not.
     pub fn add_lcov(&mut self, path: &str, source: &str, base: &str) {
-        let mut file: Option<String> = None;
-        let mut records = 0;
-        for line in source.lines().map(str::trim) {
-            if let Some(name) = line.strip_prefix("SF:") {
-                let name = name.replace('\\', "/");
-                let relative = name
-                    .strip_prefix(base)
-                    .and_then(|rest| rest.strip_prefix('/'))
-                    .unwrap_or(&name);
-                file = Some(relative.trim_start_matches("./").to_string());
-                records += 1;
-            } else if line == "end_of_record" {
-                file = None;
-            } else if let (Some(file), Some(data)) = (&file, line.strip_prefix("DA:")) {
-                let mut parts = data.split(',');
-                let number = parts.next().and_then(|text| text.parse::<u64>().ok());
-                let hits = parts.next().and_then(|text| text.parse::<f64>().ok());
-                let (Some(number), Some(hits)) = (number, hits) else {
-                    self.broken.push((path.to_string(), format!("invalid line '{line}'")));
-                    return;
-                };
-                let lines = self.lines.entry(file.clone()).or_default();
-                *lines.entry(number).or_default() |= hits > 0.0;
+        match read_lcov(source, base) {
+            Ok(files) => {
+                for (file, found) in files {
+                    let lines = self.lines.entry(file).or_default();
+                    for (number, executed) in found {
+                        *lines.entry(number).or_default() |= executed;
+                    }
+                }
             }
-        }
-        if records == 0 {
-            self.broken.push((path.to_string(), "it has no files".to_string()));
+            Err(reason) => self.broken.push((path.to_string(), reason)),
         }
     }
 
@@ -327,6 +314,15 @@ impl Strategy {
     }
 
     fn result(&self, target: &str) -> (EvidenceStatus, String) {
+        let (status, detail) = self.reported(target);
+        // Nobody can speak for everything without one of the reports.
+        if target == EVERYTHING && status.supports() && !self.broken.is_empty() {
+            return (EvidenceStatus::NoResult, format!("{detail}, but a report cannot be read"));
+        }
+        (status, detail)
+    }
+
+    fn reported(&self, target: &str) -> (EvidenceStatus, String) {
         use EvidenceStatus::*;
         let missing = || (NoResult, "no report has it".to_string());
         match self.config.kind {
@@ -359,6 +355,90 @@ impl Strategy {
             _ => (Unchecked, "the engine uses no network".to_string()),
         }
     }
+}
+
+type Lines = BTreeMap<u64, bool>;
+
+/// Every file of an lcov report, with whether each line was executed.
+fn read_lcov(source: &str, base: &str) -> Result<BTreeMap<String, Lines>, String> {
+    let mut files: BTreeMap<String, Lines> = BTreeMap::new();
+    let mut open: Option<String> = None;
+    for line in source.lines().map(str::trim) {
+        let invalid = || format!("invalid line '{line}'");
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line == "end_of_record" {
+            open.take().ok_or_else(invalid)?;
+            continue;
+        }
+        let (key, data) = line.split_once(':').ok_or_else(invalid)?;
+        match key {
+            "SF" => {
+                let name = data.replace('\\', "/");
+                let relative = name.strip_prefix(base).and_then(|rest| rest.strip_prefix('/')).unwrap_or(&name);
+                let name = relative.trim_start_matches("./").to_string();
+                if name.is_empty() || open.is_some() {
+                    return Err(invalid());
+                }
+                files.entry(name.clone()).or_default();
+                open = Some(name);
+            }
+            "DA" => {
+                let file = open.as_ref().ok_or_else(invalid)?;
+                let mut parts = data.split(',');
+                let number = parts.next().and_then(|text| text.parse::<u64>().ok()).ok_or_else(invalid)?;
+                let hits = parts.next().and_then(|text| text.parse::<f64>().ok()).filter(|hits| hits.is_finite());
+                let executed = hits.ok_or_else(invalid)? > 0.0;
+                *files.entry(file.clone()).or_default().entry(number).or_default() |= executed;
+            }
+            // Functions, branches, totals and what other versions add.
+            _ if !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_uppercase() || byte == b'_') => {}
+            _ => return Err(invalid()),
+        }
+    }
+    if let Some(file) = open {
+        return Err(format!("it ends in the middle of '{file}'"));
+    }
+    if files.is_empty() {
+        return Err("it has no files".to_string());
+    }
+    Ok(files)
+}
+
+/// Whether a text is a whole `http` or `https` address: with a host, and with
+/// a port only if it is a valid one.
+pub fn is_web_address(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) else {
+        return false;
+    };
+    if text.chars().any(|ch| ch.is_whitespace() || ch.is_control() || matches!(ch, '<' | '>' | '"' | '\\')) {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let server = authority.rsplit_once('@').map_or(authority, |(_, server)| server);
+    let (host, port) = match server.strip_prefix('[') {
+        Some(inside) => {
+            let Some((address, after)) = inside.split_once(']') else { return false };
+            if address.parse::<std::net::Ipv6Addr>().is_err() || !(after.is_empty() || after.starts_with(':')) {
+                return false;
+            }
+            (None, after.strip_prefix(':'))
+        }
+        None => match server.split_once(':') {
+            Some((host, port)) => (Some(host), Some(port)),
+            None => (Some(server), None),
+        },
+    };
+    let label = |label: &str| {
+        !label.is_empty()
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label.chars().all(|ch| ch.is_alphanumeric() || matches!(ch, '-' | '_'))
+    };
+    host.is_none_or(|host| host.strip_suffix('.').unwrap_or(host).split('.').all(label))
+        && port.is_none_or(|port| port.bytes().all(|byte| byte.is_ascii_digit()) && port.parse::<u16>().is_ok())
 }
 
 #[cfg(test)]
@@ -438,5 +518,50 @@ mod tests {
         assert_eq!(check(&lines, "src/a.rs").0, EvidenceStatus::Covered);
         lines.add_lcov("bad.info", "nothing", "/code");
         assert_eq!(lines.broken.len(), 1);
+    }
+
+    #[test]
+    fn a_damaged_report_counts_for_nothing() {
+        for damaged in [
+            "SF:src/a.rs\nDA:1,1\nDA:broken\nend_of_record\n",
+            "SF:src/a.rs\nDA:1,1\nDA:2,NaN\nend_of_record\n",
+            "SF:src/a.rs\nDA:1,1\n<html>\nend_of_record\n",
+            // Cut short, between records and inside one.
+            "SF:src/a.rs\nDA:1,1\n",
+            "SF:src/a.rs\nDA:1,1\nSF:src/b.rs\nDA:1,0\nend_of_record\n",
+            "SF:src/a.rs\nDA:1,1\nend_of_record\nDA:2,0\n",
+            "SF:\nDA:1,1\nend_of_record\n",
+        ] {
+            let mut lines = strategy(StrategyKind::Lcov, 75.0);
+            lines.add_lcov("bad.info", damaged, "/code");
+            assert_eq!(lines.broken.len(), 1, "{damaged}");
+            assert!(lines.lines.is_empty(), "{damaged}");
+            assert_eq!(check(&lines, "*").0, EvidenceStatus::NoResult);
+            // Another report still speaks for its files, but not for everything.
+            lines.add_lcov("good.info", "SF:src/c.rs\nFN:1,main\nDA:1,1,checksum\nLF:1\nend_of_record\n", "/code");
+            assert_eq!(check(&lines, "src/c.rs").0, EvidenceStatus::Covered);
+            assert_eq!(check(&lines, "*").0, EvidenceStatus::NoResult);
+        }
+    }
+
+    #[test]
+    fn a_web_address_has_a_host() {
+        for good in [
+            "https://ci.example/run/7",
+            "HTTP://localhost:8080?q=1#a",
+            "https://user@x.test.",
+            "http://[::1]:80/a",
+            "https://münchen.example/ñ",
+            "http://127.0.0.1",
+        ] {
+            assert!(is_web_address(good), "{good}");
+        }
+        for bad in [
+            "https://", "https:///run", "https://?q", "https://:80", "https://a b.test", "https://a..b", "https://-a.test",
+            "https://x.test:port", "https://x.test:99999", "https://[::1", "https://[zz]/", "ftp://x.test", "x.test", "https:/x.test",
+            "https://user@", "",
+        ] {
+            assert!(!is_web_address(bad), "{bad}");
+        }
     }
 }

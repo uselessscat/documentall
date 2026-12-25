@@ -3,7 +3,8 @@
 //!
 //! An `@` that is not a mention needs no escape of its own, only Markdown:
 //!
-//! - what is in `` `code` `` or in a fenced block is never a mention, so a
+//! - what is in `` `code` `` or in a block fenced with ```` ``` ```` or `~~~` is
+//!   never a mention, so a
 //!   handle such as `` `@someone` `` or a package such as `` `@types/node` ``
 //!   goes between backticks;
 //! - an `@` inside a word, a path or an address (`me@example.com`,
@@ -18,8 +19,9 @@ fn is_id_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-')
 }
 
+/// How many times the byte at `start` is repeated.
 fn run_length(bytes: &[u8], start: usize) -> usize {
-    bytes[start..].iter().take_while(|byte| **byte == b'`').count()
+    bytes[start..].iter().take_while(|byte| **byte == bytes[start]).count()
 }
 
 /// Whether only spaces precede `at` in its line.
@@ -28,14 +30,30 @@ fn starts_line(bytes: &[u8], at: usize) -> bool {
     before.is_none_or(|byte| *byte == b'\n')
 }
 
-/// End of the code that the `length` backticks at `start` open, if they do.
+/// Whether only spaces follow `at` in its line.
+fn ends_line(bytes: &[u8], at: usize) -> bool {
+    let after = bytes[at..].iter().find(|byte| !matches!(byte, b' ' | b'\t' | b'\r'));
+    after.is_none_or(|byte| *byte == b'\n')
+}
+
+/// End of the code that the `length` backticks or tildes at `start` open, if
+/// they do. Tildes only open whole blocks.
 fn code_end(bytes: &[u8], start: usize, length: usize) -> Option<usize> {
-    let fence = length >= 3 && starts_line(bytes, start);
+    let mark = bytes[start];
+    let line = bytes[start + length..].split(|byte| *byte == b'\n').next().unwrap_or_default();
+    let fence = length >= 3 && starts_line(bytes, start) && (mark == b'~' || !line.contains(&b'`'));
+    if mark == b'~' && !fence {
+        return None;
+    }
     let mut at = start + length;
     while at < bytes.len() {
-        if bytes[at] == b'`' {
+        if bytes[at] == mark {
             let found = run_length(bytes, at);
-            let closes = if fence { found >= length && starts_line(bytes, at) } else { found == length };
+            let closes = if fence {
+                found >= length && starts_line(bytes, at) && ends_line(bytes, at + found)
+            } else {
+                found == length
+            };
             at += found;
             if closes {
                 return Some(at);
@@ -58,7 +76,7 @@ fn positions(text: &str) -> Vec<Range<usize>> {
     let mut at = 0;
     while at < bytes.len() {
         match bytes[at] {
-            b'`' => {
+            b'`' | b'~' => {
                 let length = run_length(bytes, at);
                 at = code_end(bytes, at, length).unwrap_or(at + length);
             }
@@ -108,6 +126,10 @@ mod tests {
         assert_eq!(mentions("```ts\n@Component()\n```\n@A"), ["A"]);
         assert_eq!(mentions("````\n```\n@no\n````\n@A"), ["A"]);
         assert!(mentions("```\n@open").is_empty());
+        assert_eq!(mentions("~~~ts\n@no\n```\n@no\n~~~~\n@A ~~@B~~ ~~~@C"), ["A", "B", "C"]);
+        assert_eq!(mentions("```\n~~~\n```ts\n@no\n```\n@A"), ["A"]);
+        // A fence has no backticks after it: this is code in a line.
+        assert_eq!(mentions("```a``` @A"), ["A"]);
         // A lone backtick opens nothing.
         assert_eq!(mentions("a ` b @A\n\nc ` @B"), ["A", "B"]);
         assert_eq!(mentions("ñ@A ¿@B?"), ["A", "B"]);

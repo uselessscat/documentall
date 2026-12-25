@@ -37,7 +37,7 @@ pub fn plan_format(
     let mut changes = Vec::new();
     let mut diagnostics = Vec::new();
 
-    let mut plan = |file: &LoadedFile, diagnostics: &mut Vec<Diagnostic>| {
+    let mut plan = |file: &LoadedFile, is_document: bool, diagnostics: &mut Vec<Diagnostic>| {
         if !in_scope(&file.path, scopes) {
             return;
         }
@@ -46,7 +46,9 @@ pub fn plan_format(
             root: file.root.clone(),
             extra_roots: file.extra_roots.clone(),
         };
-        match serialize_file(&parsed) {
+        // The types of a definition file are still as they were written.
+        let text = if is_document { project.document_text(&file.path, parsed) } else { serialize_file(&parsed) };
+        match text {
             Ok(canonical) => {
                 if canonical.as_bytes() != file.bytes.as_bytes() {
                     changes.push(FileChange {
@@ -61,10 +63,10 @@ pub fn plan_format(
     };
 
     for file in &project.files {
-        plan(file, &mut diagnostics);
+        plan(file, true, &mut diagnostics);
     }
     for file in &project.profile_files {
-        plan(file, &mut diagnostics);
+        plan(file, false, &mut diagnostics);
     }
 
     if diagnostics.is_empty() {
@@ -73,4 +75,14 @@ pub fn plan_format(
     } else {
         Err(diagnostics)
     }
+}
+
+/// The project once formatted. The format only changes how files are written, so
+/// anything that then says something else is a failure of the format.
+pub fn formatted(project: &LoadedProject, changes: &[FileChange]) -> Result<LoadedProject, Vec<Diagnostic>> {
+    let formatted = project.with_changes(changes)?;
+    if formatted.profile != project.profile {
+        return Err(vec![serialization_diagnostic("Formatting would change the types; nothing was written".to_string(), "")]);
+    }
+    Ok(formatted)
 }

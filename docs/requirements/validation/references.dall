@@ -38,12 +38,12 @@ No read or write operation returns a graph with broken typed references; `apply`
 
   selfdoc::requirements::ac val-refs-3 {
     _nid: n_54f9ba292c08bf7a7b776a8dcca6730d
-    _hash: h1_d3b6abf3df050a88cb9c5eb741537dc0
+    _hash: h1_d1b6bb7491c368618b9d04b2ff07b527
     _test: "tests/cli/commands.rs::refs_filters_mentions_and_trims_trailing_punctuation"
     _test: "tests/project/validation.rs::unresolved_mentions_warn_and_resolved_mentions_do_not"
     _test: "src/domain/mentions.rs::code_and_addresses_are_not_mentions"
     statement: ```
-Free mentions in prose resolve by ID without becoming typed edges and unresolved ones generate W-MENTION-UNRESOLVED until an `_ack` accepts them, promoted to an error with `--strict`. An at sign in inline or fenced code, in a field with `format: code`, or in an address such as `me@example.com` is not a mention.
+Free mentions in prose resolve by ID without becoming typed edges and unresolved ones generate W-MENTION-UNRESOLVED until an `_ack` accepts them, promoted to an error with `--strict`. An ID cannot end with a dot, which in `@ID.` belongs to the sentence. An at sign in inline code, in code fenced with backticks or tildes, in a field with `format: code`, or in an address such as `me@example.com` is not a mention.
 ```
     status: implemented
   }

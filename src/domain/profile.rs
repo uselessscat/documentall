@@ -28,8 +28,8 @@ use crate::domain::model::{
 };
 use crate::domain::prose;
 use crate::domain::syntax::{
-    is_canonical_name, parse_file_str, PROFILE_KIND_CHECK, PROFILE_KIND_FIELD,
-    PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
+    is_bare_value, is_canonical_name, is_instance_id, parse_file_str, PROFILE_KIND_CHECK,
+    PROFILE_KIND_FIELD, PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
 };
 
 pub const CONFIG_FILE: &str = "documentall.toml";
@@ -98,8 +98,8 @@ pub struct FieldDef {
     /// Canonical name of the type that declared this field.
     pub origin: String,
     /// Place among the fields of its type: those of its components first, and
-    /// each group as it was written.
-    #[serde(skip)]
+    /// each group as it was written. Not every reader of JSON keeps the order
+    /// of the keys, so it is also said.
     pub position: usize,
 }
 
@@ -379,6 +379,19 @@ fn is_plain_path(path: &str, climbs: bool) -> bool {
         && path
             .split('/')
             .all(|part| !part.is_empty() && (climbs || !matches!(part, "." | "..")))
+}
+
+/// The configuration with `start` pointing to `new`, if it pointed to `old`.
+/// Everything else stays as it was written.
+pub fn rename_start(source: &str, old: &str, new: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Start {
+        start: Option<toml::Spanned<String>>,
+    }
+    let start = toml::from_str::<Start>(source).ok()?.start.filter(|start| start.get_ref() == old)?;
+    let mut out = source.to_string();
+    out.replace_range(start.span(), &format!("\"{new}\""));
+    Some(out)
 }
 
 /// Parse and validate `documentall.toml`.
@@ -1059,12 +1072,23 @@ fn parse_meta_field(
                 }
             }
             "values" | "role" => {
-                let slot = if field.key == "values" {
-                    &mut values
+                let (slot, writable, grammar): (_, fn(&str) -> bool, _) = if field.key == "values" {
+                    (&mut values, is_bare_value, "[A-Za-z0-9_.+-]+ segments joined by '::'")
                 } else {
-                    &mut roles
+                    (&mut roles, is_instance_id, "[A-Za-z0-9_.-]+ that does not start with '_' or end with '.'")
                 };
                 match scalar_field_text(field) {
+                    // A document could never write any other.
+                    Some(value) if !value.is_empty() && !writable(value) => diagnostics.push(profile_error(
+                        path,
+                        source,
+                        field.span,
+                        dialect.invalid_code,
+                        format!(
+                            "Attribute '{}' in field '{owner}.{field_name}' cannot be '{value}': documents write it as one word, {grammar}",
+                            field.key
+                        ),
+                    )),
                     Some(value) if !value.is_empty() => slot.push(value.to_string()),
                     Some(_) => diagnostics.push(profile_error(
                         path,
@@ -1360,6 +1384,16 @@ impl FileImports {
         self.covered_namespaces
             .iter()
             .any(|namespace| canonical.starts_with(&format!("{namespace}::")))
+    }
+
+    /// The name that means `canonical` in this file: its own, unless here it is
+    /// that of another type, and then the one that the file gives it, if any.
+    pub fn written_name<'a>(&'a self, canonical: &'a str) -> Option<&'a str> {
+        // Names with `::` are never looked up among the local ones.
+        if canonical.contains("::") || self.local.get(canonical).is_none_or(|named| named == canonical) {
+            return Some(canonical);
+        }
+        self.local.iter().find(|(_, named)| *named == canonical).map(|(name, _)| name.as_str())
     }
 }
 
@@ -1938,11 +1972,12 @@ fn compose_type(
 
     let mut order: Vec<(usize, usize, String)> = Vec::new();
     for (field_name, field) in &fields {
-        let from = def.components.iter().enumerate().find_map(|(index, component)| {
+        // In canonical order, so that formatting the type does not move them.
+        let from = components.iter().enumerate().find_map(|(index, component)| {
             let inherited = out.get(component)?.fields.get(field_name)?;
             Some((index, inherited.position))
         });
-        let (group, position) = from.unwrap_or((def.components.len(), field.position));
+        let (group, position) = from.unwrap_or((components.len(), field.position));
         order.push((group, position, field_name.clone()));
     }
     order.sort();
@@ -2001,7 +2036,8 @@ fn invalid_profile(diagnostics: &mut Vec<Diagnostic>, message: String) {
 }
 
 /// Why a check could never work as written: nobody would notice, because it
-/// would always fail or never apply.
+/// would always fail or never apply. A type can answer for others that it is
+/// composed from, so what counts is whether some type of the profile would do.
 fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(name) = &check.when_field {
@@ -2019,20 +2055,20 @@ fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<Str
             out.push(format!("asks for the field '{name}', which its type does not have"));
         }
         (CheckKind::Incoming, Some(name)) => {
-            let is_ref = |kind: &TypeDef| kind.fields.get(name).is_some_and(|field| field.field_type == FieldType::Ref);
-            let any = check.from.is_empty() || check.from.iter().any(|kind| kind == "*");
-            if any && !profile.types.values().any(is_ref) {
+            let is_ref = |def: &TypeDef| def.fields.get(name).is_some_and(|field| field.field_type == FieldType::Ref);
+            let possible = |from: &str| profile.types.iter().any(|(kind, def)| profile.accepts(from, kind) && is_ref(def));
+            if (check.from.is_empty() || check.from.iter().any(|from| from == "*")) && !possible("*") {
                 out.push(format!("counts references in '{name}', which is not a reference of any type"));
             }
-            for kind in check.from.iter().filter(|kind| profile.types.get(*kind).is_some_and(|kind| !is_ref(kind))) {
-                out.push(format!("counts references in '{name}', which is not a reference of '{kind}'"));
+            for from in check.from.iter().filter(|from| *from != "*" && !possible(from)) {
+                out.push(format!("counts references in '{name}', which is not a reference of '{from}'"));
             }
         }
         _ => {}
     }
     if let Some(child) = &check.child {
-        let possible = |allowed: &String| profile.accepts(allowed, child) || profile.accepts(child, allowed);
-        if !def.children.iter().any(possible) {
+        let allowed = |kind: &str| def.children.iter().any(|allowed| profile.accepts(allowed, kind));
+        if !profile.types.keys().any(|kind| profile.accepts(child, kind) && allowed(kind)) {
             out.push(format!("asks for a child '{child}', which its type does not accept"));
         }
     }

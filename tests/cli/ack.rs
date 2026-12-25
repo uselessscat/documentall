@@ -15,7 +15,7 @@ use documentall::identity::{
     explicit_ack, explicit_hash, explicit_nid, materialize_hash, set_ack, set_nid,
 };
 use documentall::model::Node;
-use documentall::operations::ack::AckIndex;
+use documentall::operations::ack_index::AckIndex;
 use documentall::syntax::parse_file_str;
 use documentall::validate::load_project;
 
@@ -971,7 +971,7 @@ fn ack_all_pending(root: &Path) {
     let pending: Vec<String> = index
         .entries()
         .iter()
-        .filter(|entry| entry.status != documentall::operations::ack::AckStatus::Ok)
+        .filter(|entry| entry.status != documentall::operations::ack_index::AckStatus::Ok)
         .map(|entry| format!("{}={}", entry.id, entry.subtree_hash))
         .collect();
     if pending.is_empty() {

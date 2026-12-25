@@ -216,9 +216,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
         }
         View::Export => {
             if let Some(content) = data.get("content").and_then(Value::as_str) {
-                use std::io::Write;
-                // A closed pipe (`export --jsonl | head`) is not an error.
-                let _ = std::io::stdout().write_all(content.as_bytes());
+                out!("{content}");
             } else if let Some(path) = data.get("path").and_then(Value::as_str) {
                 outln!("written: {path} ({} bytes)", data["bytes"]);
                 for asset in data["copied_assets"].as_array().into_iter().flatten() {

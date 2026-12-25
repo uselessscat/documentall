@@ -42,13 +42,14 @@ A test found by a `code` strategy that no document links is reported as W-TEST-U
 
   selfdoc::requirements::ac val-tests-3 {
     _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
-    _hash: h1_a579393393e8876878f566eba39937bd
+    _hash: h1_0821c6a83982c4a33a8febb1fb716d15
     _test: "src/domain/testcode.rs::the_digest_sees_code_but_not_layout_or_comments"
     _test: "tests/cli/test_links.rs::a_lone_document_with_tests_needs_an_acknowledgement"
     _test: "tests/cli/test_links.rs::changing_a_linked_test_makes_its_documents_stale"
     _test: "tests/cli/test_links.rs::a_changed_evidence_file_makes_its_document_stale"
+    _test: "src/domain/testcode.rs::the_digest_sees_commas_and_spaces_that_mean_something"
     statement: ```
-Changing the code of a linked test, or the bytes of a linked file, makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
+Changing the code of a linked test, or the bytes of a linked file, makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count, unless they mean something: the comma of a tuple with one element, a line break that ends a JavaScript statement, as after `return`, or a space that separates two operators. In doubt they count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
 ```
     status: implemented
   }
@@ -87,34 +88,38 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-7 {
     _nid: n_54407dda3106a96c210136fd449761c8
-    _hash: h1_fa3d3a6e3223800999df45896de1f8f2
+    _hash: h1_cb03f1a37c4e7df376cd61bfec11e093
     _test: "tests/cli/test_links.rs::programs_run_only_on_request_and_their_exit_code_decides"
     _test: "tests/cli/test_links.rs::nothing_that_a_program_starts_outlives_it"
     _test: "tests/cli/test_links.rs::a_program_that_never_stops_writing_is_stopped"
+    _test: "tests/cli/test_links.rs::only_the_programs_of_what_is_asked_for_run"
     statement: ```
-`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default, or writes more than 64 MiB. On Unix, what the program starts ends with it, with its limits or when `dall` is interrupted, unless it leaves its process group. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs: reading, editing, viewing or checking a project never executes what it declares.
+`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default, or writes more than 64 MiB. On Unix, what the program starts ends with it, with its limits or when `dall` is interrupted, unless it leaves its process group. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs, and only those of the paths that it is given: reading, editing, viewing or checking a project never executes what it declares.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-tests-8 {
     _nid: n_81a3082e58adfefef63238934a601627
-    _hash: h1_c316e719f797ac20ddd7f71dbaaa25a2
+    _hash: h1_8705d443d24792354d7f117a98accb5a
     _test: "src/domain/evidence.rs::coverage_counts_executed_lines_of_a_file_a_folder_or_everything"
     _test: "src/domain/evidence.rs::junit_results_are_read_by_class_and_name"
     _test: "tests/cli/test_links.rs::reports_are_read_without_making_acknowledgements_stale"
+    _test: "src/domain/evidence.rs::a_damaged_report_counts_for_nothing"
+    _test: "tests/cli/test_links.rs::a_damaged_report_never_passes"
     statement: ```
-`junit` looks for `classname::name` in JUnit reports and `lcov` measures the executed lines of a file or folder against `min`; `*` takes everything in them. A failed test is W-TEST-FAILED, a percentage below the minimum W-TEST-COVERAGE, a skipped or absent result W-TEST-NO-RESULT and an unreadable report W-TEST-REPORT. A new result never makes an `_ack` stale. The engine does not know whether the report is older than the code.
+`junit` looks for `classname::name` in JUnit reports and `lcov` measures the executed lines of a file or folder against `min`; `*` takes everything in them. A failed test is W-TEST-FAILED, a percentage below the minimum W-TEST-COVERAGE, a skipped or absent result W-TEST-NO-RESULT and an unreadable report W-TEST-REPORT. A report that is damaged or cut short counts for nothing, and then `*` has no result, because nobody can speak for everything. A new result never makes an `_ack` stale. The engine does not know whether the report is older than the code.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-tests-9 {
     _nid: n_32cc7e9973e2e35b93efe7a479fd8995
-    _hash: h1_d642c6692bb8df4eab4bd374519ddd0e
+    _hash: h1_088b1f09991eb10c3fcb443b2de5af20
     _test: "tests/cli/test_links.rs::a_url_is_only_checked_by_its_form"
+    _test: "src/domain/evidence.rs::a_web_address_has_a_host"
     statement: ```
-`url` records an address that a person can open. Its form is validated, but the engine uses no network and never says that it supports the document.
+`url` records an address that a person can open. Its form is validated, with a host and a valid port, but the engine uses no network and never says that it supports the document.
 ```
     status: implemented
   }
