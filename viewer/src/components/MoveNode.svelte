@@ -25,7 +25,7 @@
 
 <form class="editor" aria-label={`Move ${node.id}`} onsubmit={(event) => {
     event.preventDefault();
-    void app.editor.propose(build);
+    void app.editor.save(build);
   }}>
   <div class="grid">
     <div>
@@ -42,7 +42,8 @@
     </label>
   </div>
   <footer class="row">
-    <button class="primary" disabled={!valid}>Preview move</button>
+    <button class="primary" disabled={!valid}>Move here</button>
+    <button type="button" disabled={!valid} onclick={() => app.editor.propose(build)}>Preview move</button>
     <button type="button" onclick={onclose}>{form.lost ? "Discard draft" : "Cancel"}</button>
   </footer>
 </form>

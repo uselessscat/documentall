@@ -51,7 +51,7 @@
   function setFlag(flag: string | null) {
     const title = flag ? `Flag ${node.id} as ${flag}` : `Clear the flag of ${node.id}`;
     const change = { type: "ops" as const, ops: [{ op: "flag" as const, id: node.id, flag }] };
-    void app.editor.propose(() => ({ title, change }));
+    void app.editor.save(() => ({ title, change }));
   }
   /** What acknowledging this node accepts as text: its children count too. */
   const onlyText = $derived.by(() => {
@@ -66,11 +66,11 @@
   });
 
   function acknowledge() {
-    // The hash that was read, also when previewed again over another revision:
+    // The hash that was read, also when tried again over another revision:
     // if the node changed since, the engine asks to read it first.
     const change = { type: "ack" as const, targets: [{ id: node.id, at: node.subtree_hash }], as_text: onlyText };
     const title = `Acknowledge ${node.id}`;
-    void app.editor.propose(() => ({ title, change }));
+    void app.editor.save(() => ({ title, change }));
   }
 </script>
 

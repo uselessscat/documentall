@@ -1,10 +1,13 @@
-//! Filesystem store adapter: atomic multi-file writes with backups/rollback,
-//! permission preservation, safe relative paths and confined `--ops` input.
+//! Filesystem store adapter: atomic multi-file writes with backups/rollback, one
+//! writer at a time, permission preservation, safe relative paths and confined `--ops` input.
 
-use std::fs;
+use std::collections::BTreeMap;
+use std::fmt::Display;
+use std::fs::{self, File, TryLockError};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::thread::sleep;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tempfile::{Builder, NamedTempFile};
 
@@ -29,296 +32,291 @@ pub fn safe_relative(path: &str) -> Option<PathBuf> {
     }
 }
 
-/// Whether a project file holds exactly `expected`; `None` means that it does
-/// not exist.
-pub fn has_content(root: &Path, path: &str, expected: Option<&str>) -> Result<bool, Diagnostic> {
-    let Some(relative) = safe_relative(path) else {
-        return Err(Diagnostic::error(
-            "E-IO",
-            format!("Path outside the project root: {path}"),
-            path,
-        ));
+/// The project is not the one that a change was computed from.
+pub const E_REVISION_CONFLICT: &str = "E-REVISION-CONFLICT";
+
+/// One file of a batch. `None` means the file does not exist on that side.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileChange {
+    pub path: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
+}
+
+/// The turn to write a project: whoever writes takes it before reading what the
+/// change is computed from, so simultaneous writers queue instead of colliding.
+#[derive(Debug)]
+pub struct ProjectLock(#[allow(dead_code)] Option<File>);
+
+/// Another `dall` did not finish writing in time.
+pub const E_PROJECT_BUSY: &str = "E-PROJECT-BUSY";
+
+/// How long a writer waits for its turn, and how often it looks.
+const LOCK_WAIT: Duration = Duration::from_secs(5);
+const LOCK_POLL: Duration = Duration::from_millis(10);
+
+/// Wait until no other `dall` is writing the project, and keep it so until the
+/// result is dropped: what is read meanwhile is still so when it is written.
+/// The lock is on the folder itself, because a change is validated with all of
+/// the project, and it leaves no file. The system frees it if the program dies.
+///
+/// Where a folder cannot be locked (Windows, some network drives) there is no
+/// lock: files changed by others are still detected by their content.
+pub fn lock_project(root: &Path) -> Result<ProjectLock, Diagnostic> {
+    lock_within(root, LOCK_WAIT)
+}
+
+fn lock_within(root: &Path, limit: Duration) -> Result<ProjectLock, Diagnostic> {
+    let Ok(folder) = File::open(root) else {
+        return Ok(ProjectLock(None));
     };
-    match fs::read(root.join(relative)) {
-        Ok(bytes) => Ok(expected.is_some_and(|text| text.as_bytes() == bytes)),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(expected.is_none()),
-        Err(err) => Err(Diagnostic::error(
-            "E-IO",
-            format!("Could not read {path}: {err}"),
-            path,
-        )),
-    }
-}
-
-struct PreparedWrite {
-    relative: String,
-    destination: PathBuf,
-    temp: Option<NamedTempFile>,
-    backup: PathBuf,
-    has_backup: bool,
-}
-
-struct PreparedDelete {
-    relative: String,
-    destination: PathBuf,
-    backup: PathBuf,
-    has_backup: bool,
-}
-
-fn cleanup_prepared(items: &mut [PreparedWrite]) {
-    for item in items {
-        // Dropping the NamedTempFile removes it if it was never persisted.
-        let _ = item.temp.take();
-        if item.has_backup {
-            let _ = fs::remove_file(&item.backup);
-        }
-    }
-}
-
-fn cleanup_deletes(items: &mut [PreparedDelete]) {
-    for item in items {
-        if item.has_backup {
-            let _ = fs::remove_file(&item.backup);
-        }
-    }
-}
-
-pub fn write_all_atomic(root: &Path, files: &[(String, &str)]) -> Result<(), Diagnostic> {
-    apply_atomic_changes(root, files, &[])
-}
-
-/// Write and delete files as one atomic batch: every write is fsynced to a
-/// temporary file before any destination is touched, originals are backed up,
-/// and a failure restores replaced files and re-creates already deleted ones.
-pub fn apply_atomic_changes(
-    root: &Path,
-    files: &[(String, &str)],
-    deletes: &[String],
-) -> Result<(), Diagnostic> {
-    if files.is_empty() && deletes.is_empty() {
-        return Ok(());
-    }
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or(0);
-    let pid = std::process::id();
-    let mut prepared: Vec<PreparedWrite> = Vec::new();
-    let mut prepared_deletes: Vec<PreparedDelete> = Vec::new();
-
-    // Phase 1: prepare and fsync every temporary file, preserving permissions.
-    for (idx, (relative, text)) in files.iter().enumerate() {
-        let Some(relative_path) = safe_relative(relative) else {
-            cleanup_prepared(&mut prepared);
-            return Err(Diagnostic::error(
-                "E-IO",
-                format!("Path outside the project root: {relative}"),
-                relative.as_str(),
-            ));
-        };
-        let destination = root.join(&relative_path);
-        let parent = destination.parent().unwrap_or(root);
-        if !parent.exists() {
-            if let Err(err) = fs::create_dir_all(parent) {
-                cleanup_prepared(&mut prepared);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not create parent directory for {relative}: {err}"),
-                    relative.as_str(),
-                ));
+    let start = Instant::now();
+    loop {
+        match folder.try_lock() {
+            Ok(()) => return Ok(ProjectLock(Some(folder))),
+            Err(TryLockError::Error(_)) => return Ok(ProjectLock(None)),
+            Err(TryLockError::WouldBlock) if start.elapsed() < limit => sleep(LOCK_POLL),
+            Err(TryLockError::WouldBlock) => {
+                let message = format!(
+                    "Another dall has been writing this project for more than {} seconds; nothing was written, try again",
+                    limit.as_secs()
+                );
+                return Err(Diagnostic::error(E_PROJECT_BUSY, message, ""));
             }
         }
-        let file_name = destination
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "file".to_string());
-        let backup = parent.join(format!(".{file_name}.bak.{pid}.{nanos}.{idx}"));
-        let permissions = fs::metadata(&destination)
-            .ok()
-            .map(|metadata| metadata.permissions());
+    }
+}
 
-        let create_result = (|| -> std::io::Result<NamedTempFile> {
-            let mut temp = Builder::new()
-                .prefix(&format!(".{file_name}.tmp."))
-                .tempfile_in(parent)?;
-            temp.write_all(text.as_bytes())?;
+/// What a destination must hold for a step to replace it.
+enum Expected<'a> {
+    Anything,
+    Content(Option<&'a [u8]>),
+}
+
+/// One file of an atomic batch, from its temporary file to its destination.
+struct Step<'a> {
+    path: &'a str,
+    destination: PathBuf,
+    expected: Expected<'a>,
+    after: Option<&'a [u8]>,
+    temp: Option<NamedTempFile>,
+    /// Copy of what the destination held.
+    backup: Option<PathBuf>,
+    /// The destination was already replaced or deleted.
+    done: bool,
+}
+
+impl<'a> Step<'a> {
+    fn new(
+        root: &Path,
+        path: &'a str,
+        expected: Expected<'a>,
+        after: Option<&'a [u8]>,
+    ) -> Result<Self, Diagnostic> {
+        let Some(relative) = safe_relative(path) else {
+            return Err(Diagnostic::error(
+                "E-IO",
+                format!("Path outside the project root: {path}"),
+                path,
+            ));
+        };
+        Ok(Self {
+            path,
+            destination: root.join(relative),
+            expected,
+            after,
+            temp: None,
+            backup: None,
+            done: false,
+        })
+    }
+
+    fn error(&self, action: &str, err: impl Display) -> Diagnostic {
+        Diagnostic::error("E-IO", format!("Could not {action} {}: {err}", self.path), self.path)
+    }
+
+    fn conflict(&self) -> Diagnostic {
+        Diagnostic::error(
+            E_REVISION_CONFLICT,
+            format!("{} changed on disk while the change was being prepared", self.path),
+            self.path,
+        )
+    }
+
+    /// A hidden name next to the destination, which project scans skip.
+    fn sibling(&self, suffix: &str) -> PathBuf {
+        let name = self.destination.file_name().unwrap_or_default().to_string_lossy();
+        self.destination.with_file_name(format!(".{name}.{suffix}"))
+    }
+
+    /// Write and fsync the new content next to the destination, with the
+    /// permissions of the file that it replaces.
+    fn stage(&mut self) -> Result<(), Diagnostic> {
+        let Some(after) = self.after else {
+            return Ok(());
+        };
+        let parent = self.destination.parent().unwrap_or(Path::new("."));
+        fs::create_dir_all(parent).map_err(|err| self.error("create the folder of", err))?;
+        let write = || -> io::Result<NamedTempFile> {
+            let prefix = self.sibling("tmp.");
+            let prefix = prefix.file_name().unwrap_or_default();
+            let mut builder = Builder::new();
+            builder.prefix(prefix);
+            // Like any new file, and not only for its owner.
+            #[cfg(unix)]
+            builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+            let mut temp = builder.tempfile_in(parent)?;
+            temp.write_all(after)?;
             temp.as_file().sync_all()?;
-            if let Some(perms) = &permissions {
-                temp.as_file().set_permissions(perms.clone())?;
+            if let Ok(metadata) = fs::metadata(&self.destination) {
+                temp.as_file().set_permissions(metadata.permissions())?;
             }
             Ok(temp)
-        })();
-        let temp = match create_result {
-            Ok(temp) => temp,
-            Err(err) => {
-                cleanup_prepared(&mut prepared);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not write {relative}: {err}"),
-                    relative.as_str(),
-                ));
-            }
         };
-        prepared.push(PreparedWrite {
-            relative: relative.clone(),
-            destination,
-            temp: Some(temp),
-            backup,
-            has_backup: false,
-        });
+        self.temp = Some(write().map_err(|err| self.error("write", err))?);
+        Ok(())
     }
 
-    for (idx, relative) in deletes.iter().enumerate() {
-        let Some(relative_path) = safe_relative(relative) else {
-            cleanup_prepared(&mut prepared);
-            return Err(Diagnostic::error(
-                "E-IO",
-                format!("Path outside the project root: {relative}"),
-                relative.as_str(),
-            ));
-        };
-        let destination = root.join(&relative_path);
-        let parent = destination.parent().unwrap_or(root);
-        let file_name = destination
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "file".to_string());
-        let backup_index = files.len() + idx;
-        let backup = parent.join(format!(".{file_name}.bak.{pid}.{nanos}.{backup_index}"));
-        prepared_deletes.push(PreparedDelete {
-            relative: relative.clone(),
-            destination,
-            backup,
-            has_backup: false,
-        });
-    }
-
-    // Phase 2: back up every original before touching destinations.
-    for item in prepared.iter_mut() {
-        if item.destination.exists() {
-            if let Err(err) = fs::copy(&item.destination, &item.backup) {
-                let backup = item.backup.clone();
-                let relative = item.relative.clone();
-                cleanup_prepared(&mut prepared);
-                cleanup_deletes(&mut prepared_deletes);
-                let _ = fs::remove_file(&backup);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not back up {relative}: {err}"),
-                    relative,
-                ));
+    /// Copy the destination, and check on that copy that it is as expected.
+    fn back_up(&mut self, batch: &str) -> Result<(), Diagnostic> {
+        let exists = fs::symlink_metadata(&self.destination).is_ok();
+        match self.expected {
+            Expected::Content(expected) if expected.is_some() != exists => {
+                return Err(self.conflict());
             }
-            item.has_backup = true;
+            _ if !exists => return Ok(()),
+            _ => {}
         }
-    }
-    for item in prepared_deletes.iter_mut() {
-        if item.destination.exists() {
-            if let Err(err) = fs::copy(&item.destination, &item.backup) {
-                let backup = item.backup.clone();
-                let relative = item.relative.clone();
-                cleanup_prepared(&mut prepared);
-                cleanup_deletes(&mut prepared_deletes);
-                let _ = fs::remove_file(&backup);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not back up {relative}: {err}"),
-                    relative,
-                ));
+        let backup = self.sibling(&format!("bak.{batch}"));
+        self.backup = Some(backup.clone());
+        fs::copy(&self.destination, &backup).map_err(|err| self.error("back up", err))?;
+        if let Expected::Content(Some(expected)) = self.expected {
+            let found = fs::read(&backup).map_err(|err| self.error("back up", err))?;
+            if found != expected {
+                return Err(self.conflict());
             }
-            item.has_backup = true;
         }
+        Ok(())
     }
 
-    // Phase 3: persist all temporaries atomically; on failure restore
-    // already-replaced files and drop/persist-fail temporaries for cleanup.
-    let mut renamed: Vec<usize> = Vec::new();
-    for idx in 0..prepared.len() {
-        let relative = prepared[idx].relative.clone();
-        let destination = prepared[idx].destination.clone();
-        let temp = prepared[idx]
-            .temp
-            .take()
-            .expect("prepared temporary file present");
-        match temp.persist(&destination) {
-            Ok(_) => {
-                renamed.push(idx);
-            }
-            Err(err) => {
-                // Dropping the persisted file handle removes the still-unpersisted temp.
-                drop(err.file);
-                for &ridx in renamed.iter().rev() {
-                    let item = &prepared[ridx];
-                    if item.has_backup {
-                        if fs::rename(&item.backup, &item.destination).is_err() {
-                            if fs::copy(&item.backup, &item.destination).is_ok() {
-                                let _ = fs::remove_file(&item.backup);
-                            }
-                        }
+    fn publish(&mut self) -> Result<(), Diagnostic> {
+        match self.temp.take() {
+            // Nothing was there: whatever appeared since is not overwritten.
+            Some(temp) if self.backup.is_none() => {
+                temp.persist_noclobber(&self.destination).map_err(|err| {
+                    if err.error.kind() == io::ErrorKind::AlreadyExists {
+                        self.conflict()
                     } else {
-                        let _ = fs::remove_file(&item.destination);
+                        self.error("replace", err.error)
                     }
-                }
-                cleanup_prepared(&mut prepared);
-                cleanup_deletes(&mut prepared_deletes);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not replace {relative}: {}", err.error),
-                    relative,
-                ));
+                })?;
             }
+            Some(temp) => {
+                temp.persist(&self.destination)
+                    .map_err(|err| self.error("replace", err.error))?;
+            }
+            None if self.backup.is_some() => {
+                fs::remove_file(&self.destination).map_err(|err| self.error("delete", err))?;
+            }
+            None => return Ok(()),
+        }
+        self.done = true;
+        Ok(())
+    }
+
+    /// Leave the destination as it was.
+    fn undo(&self) -> io::Result<()> {
+        if !self.done {
+            return Ok(());
+        }
+        match &self.backup {
+            Some(backup) => fs::rename(backup, &self.destination)
+                .or_else(|_| fs::copy(backup, &self.destination).map(drop)),
+            None => fs::remove_file(&self.destination),
         }
     }
 
-    // Phase 4: remove deleted files; on failure restore every deleted file and
-    // every already-replaced write so the batch stays all-or-nothing.
-    let mut removed: Vec<usize> = Vec::new();
-    for idx in 0..prepared_deletes.len() {
-        if !prepared_deletes[idx].destination.exists() {
-            continue;
-        }
-        let relative = prepared_deletes[idx].relative.clone();
-        let destination = prepared_deletes[idx].destination.clone();
-        match fs::remove_file(&destination) {
-            Ok(()) => removed.push(idx),
-            Err(err) => {
-                for &didx in removed.iter().rev() {
-                    let item = &prepared_deletes[didx];
-                    if item.has_backup {
-                        let _ = fs::copy(&item.backup, &item.destination);
-                    }
-                }
-                for &ridx in renamed.iter().rev() {
-                    let item = &prepared[ridx];
-                    if item.has_backup {
-                        if fs::rename(&item.backup, &item.destination).is_err() {
-                            if fs::copy(&item.backup, &item.destination).is_ok() {
-                                let _ = fs::remove_file(&item.backup);
-                            }
-                        }
-                    } else {
-                        let _ = fs::remove_file(&item.destination);
-                    }
-                }
-                cleanup_prepared(&mut prepared);
-                cleanup_deletes(&mut prepared_deletes);
-                return Err(Diagnostic::error(
-                    "E-IO",
-                    format!("Could not delete {relative}: {err}"),
-                    relative,
-                ));
-            }
+    fn discard_backup(&self) {
+        if let Some(backup) = &self.backup {
+            let _ = fs::remove_file(backup);
         }
     }
+}
 
-    for item in &prepared {
-        if item.has_backup {
-            let _ = fs::remove_file(&item.backup);
+/// Undo a batch that failed. What cannot be restored keeps its backup, and the
+/// error says where it is.
+fn roll_back(steps: &[Step], mut failure: Diagnostic) -> Diagnostic {
+    for step in steps.iter().rev() {
+        match (step.undo(), &step.backup) {
+            (Ok(()), _) => step.discard_backup(),
+            (Err(err), Some(backup)) => failure.message.push_str(&format!(
+                "; {} could not be restored either ({err}): its previous content is in {}",
+                step.path,
+                backup.display()
+            )),
+            (Err(err), None) => failure.message.push_str(&format!(
+                "; {}, which is new, could not be removed ({err})",
+                step.path
+            )),
         }
     }
-    for item in &prepared_deletes {
-        if item.has_backup {
-            let _ = fs::remove_file(&item.backup);
+    failure
+}
+
+/// Write and delete files as one batch: every write is fsynced to a temporary
+/// file and every original is backed up before any destination is touched, and
+/// a failure restores them all.
+fn commit(mut steps: Vec<Step>) -> Result<(), Diagnostic> {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos());
+    let batch = format!("{}.{nanos}", std::process::id());
+    let result = steps
+        .iter_mut()
+        .try_for_each(Step::stage)
+        .and_then(|()| steps.iter_mut().try_for_each(|step| step.back_up(&batch)))
+        .and_then(|()| steps.iter_mut().try_for_each(Step::publish));
+    match result {
+        Ok(()) => {
+            steps.iter().for_each(Step::discard_backup);
+            Ok(())
         }
+        Err(failure) => Err(roll_back(&steps, failure)),
+    }
+}
+
+/// Write a batch of project files, unless one of them no longer holds what the
+/// batch was computed from.
+pub fn apply_changes(root: &Path, changes: &[FileChange]) -> Result<(), Diagnostic> {
+    let steps = changes
+        .iter()
+        .map(|change| {
+            let expected = Expected::Content(change.before.as_deref().map(str::as_bytes));
+            Step::new(root, &change.path, expected, change.after.as_deref().map(str::as_bytes))
+        })
+        .collect::<Result<_, _>>()?;
+    commit(steps)
+}
+
+/// Write the files of a derived folder, all or none. Its other files stay.
+pub fn write_folder(folder: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+    let mut steps = Vec::with_capacity(files.len());
+    for (path, bytes) in files {
+        let step = Step::new(folder, path, Expected::Anything, Some(bytes))
+            .map_err(|failure| failure.message)?;
+        refuse_model_source(&step.destination)?;
+        steps.push(step);
+    }
+    commit(steps).map_err(|failure| failure.message)
+}
+
+fn refuse_model_source(path: &Path) -> Result<(), String> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    if name.ends_with(".dall") || name == "documentall.toml" {
+        return Err(format!(
+            "Refusing to overwrite a model source with an export: {}",
+            path.display()
+        ));
     }
     Ok(())
 }
@@ -326,16 +324,7 @@ pub fn apply_atomic_changes(
 /// Write a derived artifact to a user-chosen path (which may be outside the
 /// project). Model sources are never a valid destination.
 pub fn write_output(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    if name.ends_with(".dall") || name == "documentall.toml" {
-        return Err(format!(
-            "Refusing to overwrite a model source with an export: {}",
-            path.display()
-        ));
-    }
+    refuse_model_source(path)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|err| format!("Could not create {}: {err}", parent.display()))?;
@@ -416,5 +405,89 @@ pub fn read_ops_text(root: &Path, source: &str) -> Result<String, FsError> {
         let path = resolve_ops_file(root, source)?;
         fs::read_to_string(&path)
             .map_err(|err| FsError::io(format!("Could not read operations file '{source}': {err}")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(path: &str, before: Option<&str>, after: Option<&str>) -> FileChange {
+        FileChange {
+            path: path.to_string(),
+            before: before.map(str::to_string),
+            after: after.map(str::to_string),
+        }
+    }
+
+    fn names(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_batch_over_other_content_writes_nothing() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("a"), "a").unwrap();
+        fs::write(root.path().join("b"), "edited").unwrap();
+        for stale in [
+            change("b", Some("b"), Some("new")),
+            change("b", Some("b"), None),
+            change("b", None, Some("new")),
+            change("c", Some("c"), Some("new")),
+        ] {
+            let changes = [change("a", Some("a"), Some("new")), stale];
+            let failure = apply_changes(root.path(), &changes).unwrap_err();
+            assert_eq!(failure.code, E_REVISION_CONFLICT);
+            assert_eq!(names(root.path()), ["a", "b"]);
+            assert_eq!(fs::read(root.path().join("a")).unwrap(), b"a");
+            assert_eq!(fs::read(root.path().join("b")).unwrap(), b"edited");
+        }
+    }
+
+    #[test]
+    fn a_backup_that_cannot_be_restored_is_kept() {
+        let root = tempfile::tempdir().unwrap();
+        let mut steps = Vec::new();
+        for path in ["a", "b"] {
+            fs::write(root.path().join(path), path).unwrap();
+            let mut step = Step::new(root.path(), path, Expected::Anything, Some(b"new")).unwrap();
+            step.stage().unwrap();
+            step.back_up("0").unwrap();
+            step.publish().unwrap();
+            steps.push(step);
+        }
+        // Nothing can take the place of a folder with files.
+        fs::remove_file(root.path().join("a")).unwrap();
+        fs::create_dir_all(root.path().join("a/files")).unwrap();
+
+        let failure = roll_back(&steps, Diagnostic::error("E-IO", "it failed", "b"));
+        assert_eq!(fs::read(root.path().join("b")).unwrap(), b"b");
+        assert_eq!(names(root.path()), [".a.bak.0", "a", "b"]);
+        assert_eq!(fs::read(root.path().join(".a.bak.0")).unwrap(), b"a");
+        assert!(failure.message.starts_with("it failed; a could not be restored"));
+        assert!(failure.message.contains(".a.bak.0"), "{}", failure.message);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_one_writer_has_the_project() {
+        let root = tempfile::tempdir().unwrap();
+        let brief = Duration::from_millis(30);
+        let first = lock_within(root.path(), brief).unwrap();
+        let start = Instant::now();
+        let busy = lock_within(root.path(), brief).unwrap_err();
+        assert_eq!(busy.code, E_PROJECT_BUSY);
+        assert!(start.elapsed() >= brief);
+        // Whoever waits gets its turn as soon as the other ends.
+        let path = root.path().to_path_buf();
+        let waiting = std::thread::spawn(move || lock_project(&path).is_ok());
+        sleep(brief);
+        drop(first);
+        assert!(waiting.join().unwrap());
     }
 }

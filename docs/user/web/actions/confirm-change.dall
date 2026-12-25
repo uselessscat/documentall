@@ -1,12 +1,13 @@
 selfdoc::user::web::action confirm-change {
   _nid: n_9fa88f7a28977540a7d4e4a64577e0bb
-  _hash: h1_854e58ed6dc868053a4f83447d948efe
+  _hash: h1_54eadb959965411328f205b91e83e5b6
   _ack: h2_abe5e3af0f9328e80678ae38d944bf50
   _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
   _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
   _test: "tests/cli/view_server.rs::repeating_a_confirmation_never_writes_again"
   _test: "viewer/tests/unit/editing/editor.test.ts::editor > confirms the proposal it previewed, once"
   _test: "viewer/tests/unit/editing/editor.test.ts::editor > does not confirm over a model that was not previewed"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > keeps the preview when another program is writing"
   description: ```
 Writes to the working tree exactly the bytes produced by the preview, without editing `.dall` from JavaScript.
 ```
@@ -14,7 +15,7 @@ Writes to the working tree exactly the bytes produced by the preview, without ed
 Sends the confirmation of the `proposal_id`; if the entire revision and the affected files did not change, it writes atomically and shows the `Written: ...` notice. Repeating the confirmation returns the first result without writing twice and then reloads the model.
 ```
   failure: ```
-If anything changed after the preview, it responds 409 and does not write; an expired or unknown proposal responds 410 `E-PROPOSAL-GONE`. Without a network response the result is uncertain and the user is warned that retrying is safe.
+A preview is of the whole project: if anything changed after it, it responds 409 and does not write; an expired or unknown proposal responds 410 `E-PROPOSAL-GONE`. If another `dall` is still writing it responds 503 and the preview can be confirmed again. Without a network response the result is uncertain and the user is warned that retrying is safe.
 ```
   title: "Confirm and write change"
   trigger: "Click Write to working tree in the change dialog."

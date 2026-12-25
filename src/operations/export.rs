@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde::Serialize;
 
-use crate::adapters::workspace::{file_size_under_root, project_revision, LoadedProject};
+use crate::adapters::workspace::{file_size_under_root, LoadedProject};
 use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, FLAG_VALUES,
@@ -29,7 +29,7 @@ use crate::operations::fmt::plan_format;
 use crate::operations::query::{
     display_value, field_mentions, field_text, value_kind,
 };
-use crate::operations::validate::{check_answers, check_gaps, validate_project, AnswerStatus, CheckAnswer};
+use crate::operations::validate::{check_answers, check_gaps, AnswerStatus, CheckAnswer};
 
 pub const EXPORT_FORMAT: &str = "documentall.export";
 /// Version of the profile language (`_type`/`_field`/`_check`).
@@ -339,8 +339,13 @@ fn check_records(project: &LoadedProject) -> Vec<CheckRecord> {
         .collect()
 }
 
-/// Build every export record in canonical order.
-pub fn build_export(project: &LoadedProject) -> Vec<Record> {
+/// Build every export record in canonical order, with the revision and the
+/// diagnostics that were already computed for the project.
+pub fn build_export(
+    project: &LoadedProject,
+    revision: &str,
+    diagnostics: &[Diagnostic],
+) -> Vec<Record> {
     let nodes = project.all_nodes();
     let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
     let mut parents: HashMap<&str, &str> = HashMap::with_capacity(nodes.len());
@@ -411,7 +416,6 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
         });
     }
 
-    let diagnostics = validate_project(project);
     let gaps = gap_records(project, &by_id);
     let checks = check_records(project);
     let noncanonical_files = plan_format(project, None)
@@ -424,7 +428,7 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
         format: EXPORT_FORMAT,
         profile_version: PROFILE_VERSION,
         project: project.profile.project.clone(),
-        revision: project_revision(project),
+        revision: revision.to_string(),
         generator: Generator {
             name: "dall",
             version: env!("CARGO_PKG_VERSION"),
@@ -454,7 +458,7 @@ pub fn build_export(project: &LoadedProject) -> Vec<Record> {
     }));
     records.extend(node_records.into_iter().map(Record::Node));
     records.extend(relations.into_iter().map(Record::Relation));
-    records.extend(diagnostics.into_iter().map(Record::Diagnostic));
+    records.extend(diagnostics.iter().cloned().map(Record::Diagnostic));
     records.extend(gaps.into_iter().map(Record::Gap));
     records.extend(checks.into_iter().map(Record::Check));
     records

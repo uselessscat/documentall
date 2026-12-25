@@ -11,7 +11,8 @@ Routes:
 | `GET /api/session` | Whether editing is enabled. |
 | `GET /api/export` | The `documentall.export` JSONL export. |
 | `GET /asset/<path>` | A declared asset under the project root. |
-| `POST /api/ops` | `{ops, expect_revision, dry_run}` (all required); same operations and result as `apply`. |
-| `POST /api/ack` | `{targets: [{id, at}], expect_revision, dry_run?}`; same rules as `ack`. |
+| `POST /api/ops` | `{ops, dry_run, expect_revision?}`; same operations and result as `apply`, but here every operation on an existing node must carry `expect_hash` (400 without it). |
+| `POST /api/ack` | `{targets: [{id, at}], dry_run?, expect_revision?}`; same rules as `ack`. |
+| `POST /api/changes/<id>/confirm` | `{}`; writes the previewed change whose `proposal_id` is `<id>`. |
 
-Write requests require the edit token header (`X-Dall-Token`) and JSON content type; requests are size- and operation-count-limited. Responses use the JSON envelope; revision conflicts and domain rejections map to non-success HTTP statuses. The viewer never edits `.dall` text directly, never commits, and never acknowledges on its own. `POST /api/ack` takes in `as_text` the mentions without a node to accept as text.
+Write requests require the edit token header (`X-Dall-Token`) and JSON content type; requests are size- and operation-count-limited. Responses use the JSON envelope; hash and revision conflicts are 409, a project that another `dall` is writing is 503, and domain rejections 422. The viewer never edits `.dall` text directly, never commits, and never acknowledges on its own. `POST /api/ack` takes in `as_text` the mentions without a node to accept as text.

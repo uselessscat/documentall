@@ -1,6 +1,6 @@
 selfdoc::user::web::element change-dialog {
   _nid: n_df5523442ec407f6ea0b82f876d95ebd
-  _hash: h1_07e54231480541de4dd8a519ce6df64a
+  _hash: h1_6e2f2c535e2d3730c8bb5d6ed3c66ba5
   _ack: h2_5991b866faa55c1bfc9e48e34db45e00
   _test: "viewer/tests/e2e/edit.spec.ts::shows domain errors and writes nothing"
   description: ```
@@ -10,6 +10,6 @@ Modal dialog that shows the change title, the canonical diff with added and remo
 It has Write to working tree, Cancel, Close, Try again, or Load current version and retry buttons depending on the state. Links to affected nodes open their card; Escape or Cancel closes if no write is in progress.
 ```
   kind: dialog
-  location: "Modal centered over the application during any preview or confirmation."
-  title: "Preview dialog"
+  location: "Modal centered over the application during a preview or confirmation, and when a write without a preview fails."
+  title: "Change dialog"
 }

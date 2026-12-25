@@ -18,12 +18,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::adapters::workspace::{load_profile, load_project};
+use crate::adapters::workspace::load_profile;
 use crate::domain::profile::DEFAULT_ACK_LIMIT;
 use crate::operations::ack::prepare_ack;
-use crate::operations::query::project_revision;
 
-use super::proposals::Prepared;
+use super::proposals::{run, Prepared};
 use super::{prepare_root, Outcome};
 
 /// Parsed `ack` invocation.
@@ -114,20 +113,8 @@ pub fn ack(base_root: &Path, request: &AckRequest) -> Outcome {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let prepared = match prepare(&root, request, None) {
-        Ok(prepared) => prepared,
-        Err(outcome) => return outcome,
-    };
-    if request.dry_run {
-        return prepared.outcome;
-    }
-    let mut outcome = prepared.write(&root);
-    if outcome.ok {
-        outcome.revision = load_project(&root)
-            .ok()
-            .map(|project| project_revision(&project));
-    }
-    outcome
+    run(&root, !request.dry_run, || prepare(&root, request, None))
+        .map_or_else(|outcome| outcome, |prepared| prepared.outcome)
 }
 
 /// Verify the acknowledgements over a resolved root and compute what they

@@ -3,9 +3,10 @@
 use crate::common::{exit_code, parse_json, project_dir, TempDir};
 use crate::support::*;
 use std::fs;
+use std::path::Path;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde_json::json;
+use serde_json::{json, Value};
 
 use documentall::identity::{explicit_hash, explicit_nid, is_valid_nid};
 use documentall::syntax::parse_str;
@@ -612,10 +613,88 @@ fn revision_and_expect_revision_guard_apply() {
     );
     assert_eq!(exit_code(&flagged), 0);
     assert_ne!(fs::read(&fr_path).unwrap(), original);
-    let flagged_json = parse_json(&flagged);
-    assert_eq!(flagged_json["revision"], revision);
-    let new_check = parse_json(&run(root, &["check", "--json"]));
-    assert_ne!(new_check["revision"], revision);
+    // What a write returns is the revision to expect in the next one.
+    let written = parse_json(&flagged)["revision"].clone();
+    assert_ne!(written, revision);
+    assert_eq!(written, parse_json(&run(root, &["check", "--json"]))["revision"]);
+    let next = [
+        "apply", "--write", "--ops", &plain_arg, "--expect-revision",
+        written.as_str().unwrap(), "--json",
+    ];
+    assert_eq!(exit_code(&run(root, &next)), 0);
+}
+
+/// A project whose notes can hold notes.
+fn notes() -> TempDir {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"notes\"\n");
+    project.write("types.dall", "_type note {\n  child: note\n}\n");
+    write_doc(project.path(), "N.dall", "note N {\n}\n");
+    project
+}
+
+fn assert_rejected(root: &Path, ops: Value, code: &str) {
+    let before = parse_json(&run(root, &["check", "--json"]));
+    assert_eq!(before["ok"], true, "{before}");
+    let path = write_ops(root, "ops.json", ops);
+    for mode in ["--dry-run", "--write"] {
+        let output = run(root, &["apply", mode, "--ops", path.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 1, "{mode}");
+        assert_eq!(parse_json(&output)["diagnostics"][0]["code"], code, "{mode}");
+    }
+    assert_eq!(parse_json(&run(root, &["check", "--json"]))["revision"], before["revision"]);
+}
+
+#[test]
+fn apply_move_to_another_file_brings_the_imports() {
+    let project = TempDir::copy_of("demo");
+    let root = project.path();
+    write_doc(root, "from.dall", "use _std::docs::ac\nuse _std::docs::fr\n\n_std::docs::fr FR-A {\n  title: \"A\"\n  status: draft\n  statement: \"A\"\n\n  _std::docs::ac AC-A {\n    statement: \"A\"\n  }\n}\n");
+    write_doc(root, "to.dall", "use _std::docs::fr\n\n_std::docs::fr FR-B {\n  title: \"B\"\n  status: draft\n  statement: \"B\"\n}\n");
+    let ops = write_ops(root, "move.json", json!({"ops": [{"op": "move", "id": "AC-A", "parent": "FR-B"}]}));
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    assert!(project.read("to.dall").contains("use _std::docs::ac\n"));
+    let check = run(root, &["check", "--json"]);
+    assert_eq!(exit_code(&check), 0, "{}", String::from_utf8_lossy(&check.stdout));
+}
+
+#[test]
+fn apply_rejects_what_could_not_be_loaded_again() {
+    let project = notes();
+    let root = project.path();
+    let nested = |levels: usize| {
+        let ops: Vec<Value> = (1..levels)
+            .map(|level| {
+                let parent = if level == 1 { "N".to_string() } else { format!("N{}", level - 1) };
+                json!({"op": "create", "parent": parent, "type": "note", "id": format!("N{level}")})
+            })
+            .collect();
+        json!({ "ops": ops })
+    };
+    assert_rejected(root, nested(65), "E-DEPTH");
+
+    let create = |file: &str| json!({"ops": [{"op": "create", "file": file, "type": "note", "id": "M"}]});
+    let under = |folders: usize| format!("{}M.dall", "d/".repeat(folders));
+    assert_rejected(root, create(&under(65)), "E-APPLY");
+    assert_rejected(root, create("N.dall/M.dall"), "E-APPLY");
+    #[cfg(unix)]
+    {
+        let outside = TempDir::empty();
+        symlink(outside.path(), root.join("link")).unwrap();
+        assert_rejected(root, create("link/M.dall"), "E-APPLY");
+        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+    }
+
+    // The limits themselves are valid.
+    for ops in [nested(64), create(&under(64))] {
+        let path = write_ops(root, "ops.json", ops);
+        let output = run(root, &["apply", "--write", "--ops", path.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    }
+    for id in ["N63", "M"] {
+        assert_eq!(exit_code(&run(root, &["get", id])), 0, "{id}");
+    }
 }
 
 #[test]
@@ -1407,4 +1486,190 @@ fn rename_updates_mentions_but_not_code_or_addresses() {
     assert_eq!(exit_code(&written), 0);
     let text = fs::read_to_string(root.join("B.dall")).unwrap();
     assert!(text.contains("See @Z, `@A`, @A-1 and me@A.") && text.contains("\n@A()\n"), "{text}");
+}
+
+#[test]
+fn simultaneous_writes_never_leave_an_invalid_project() {
+    let project = notes();
+    let root = project.path();
+    let files: Vec<String> = (0..8).map(|index| format!("M{index}.dall")).collect();
+    // Each one is valid alone, but they all create the same ID.
+    let batches = files
+        .iter()
+        .map(|file| json!({"ops": [{"op": "create", "file": file, "type": "note", "id": "M"}]}))
+        .collect();
+    assert_eq!(apply_at_once(root, batches), 1);
+    assert_eq!(files.iter().filter(|file| root.join(file).exists()).count(), 1);
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+}
+
+/// Start one `apply --write` per batch, all at once. Returns how many succeeded.
+fn apply_at_once(root: &Path, batches: Vec<Value>) -> usize {
+    let writers: Vec<_> = batches
+        .into_iter()
+        .enumerate()
+        .map(|(index, ops)| {
+            let ops = write_ops(root, &format!("ops-{index}.json"), ops);
+            std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+                .current_dir(root)
+                .args(["apply", "--write", "--json", "--ops"])
+                .arg(ops)
+                .stdout(std::process::Stdio::null())
+                .spawn()
+                .unwrap()
+        })
+        .collect();
+    writers
+        .into_iter()
+        .filter_map(|mut writer| writer.wait().unwrap().success().then_some(()))
+        .count()
+}
+
+// Where the folder cannot be locked, a writer may be rejected instead.
+#[cfg(unix)]
+#[test]
+fn simultaneous_writes_queue_instead_of_colliding() {
+    let project = notes();
+    let root = project.path();
+    let batches = (0..8)
+        .map(|index| json!({"ops": [{"op": "create", "parent": "N", "type": "note", "id": format!("M{index}")}]}))
+        .collect();
+    assert_eq!(apply_at_once(root, batches), 8);
+    // All of them in the same file, and none lost.
+    let text = project.read("N.dall");
+    assert!((0..8).all(|index| text.contains(&format!("note M{index} {{"))), "{text}");
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+}
+
+fn hashes(root: &Path, id: &str) -> (Value, Value) {
+    let state = crate::common::records(&crate::common::export(root));
+    let node = crate::common::node(&state, id);
+    (node["local_hash"].clone(), node["subtree_hash"].clone())
+}
+
+#[test]
+fn only_one_of_those_that_read_the_same_node_writes_it() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    let (hash, _) = hashes(root, "FR-07");
+    let batches = (0..6)
+        .map(|index| {
+            let value = json!({"kind": "string", "text": format!("Title {index}")});
+            json!({"ops": [{"op": "set", "id": "FR-07", "expect_hash": hash, "field": "title", "value": value}]})
+        })
+        .collect();
+    assert_eq!(apply_at_once(root, batches), 1);
+}
+
+#[test]
+fn an_expected_hash_guards_only_its_node() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    let title = |id: &str, hash: Option<&Value>| {
+        let mut op = json!({"op": "set", "id": id, "field": "title", "value": {"kind": "string", "text": "New"}});
+        if let Some(hash) = hash {
+            op["expect_hash"] = hash.clone();
+        }
+        op
+    };
+    let write = |op: Value| {
+        let ops = write_ops(root, "ops.json", json!({"ops": [op]}));
+        let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+    };
+    let (own, subtree) = hashes(root, "FR-07");
+
+    // A child changes: the texts of the node are still those that were read.
+    write(json!({"op": "set", "id": "AC-LOAN-1", "field": "statement", "value": {"kind": "prose", "text": "Other."}}));
+    assert_rejected(root, json!({"ops": [title("FR-07", Some(&subtree))]}), "E-HASH-CONFLICT");
+    write(title("FR-07", Some(&own)));
+
+    // Now the node itself did. One stale hash stops the whole batch.
+    let (other, _) = hashes(root, "AC-LOAN-1");
+    let flag = json!({"op": "flag", "id": "AC-LOAN-1", "flag": "suspicious", "expect_hash": other});
+    assert_rejected(root, json!({"ops": [flag, title("FR-07", Some(&own))]}), "E-HASH-CONFLICT");
+    // Without a hash the last one wins.
+    write(title("FR-07", None));
+
+    // Both hashes work, also twice in a batch: they are of what was read.
+    let (own, subtree) = hashes(root, "FR-07");
+    let mut again = title("FR-07", Some(&subtree));
+    again["value"]["text"] = json!("Again");
+    let ops = write_ops(root, "ops.json", json!({"ops": [title("FR-07", Some(&own)), again]}));
+    let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap()]);
+    assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn an_expected_hash_that_cannot_match_is_explained() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    let (own, _) = hashes(root, "FR-07");
+    assert_rejected(root, json!({"ops": [{"op": "delete", "id": "GONE", "expect_hash": own}]}), "E-HASH-CONFLICT");
+    for bad in ["", "sha256:abc", "n_123"] {
+        assert_rejected(root, json!({"ops": [{"op": "flag", "id": "FR-07", "flag": null, "expect_hash": bad}]}), "E-APPLY");
+    }
+    // Nobody read a node that does not exist yet.
+    let create = json!({"op": "create", "file": "M.dall", "type": "note", "id": "M", "expect_hash": own});
+    assert_rejected(root, json!({"ops": [create]}), "E-APPLY");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_writer_waits_a_few_seconds_for_its_turn() {
+    let project = TempDir::copy_of("library");
+    let root = project.path();
+    let title = |text: &str| json!({"ops": [{"op": "set", "id": "FR-07", "field": "title", "value": {"kind": "string", "text": text}}]});
+    let ops = write_ops(root, "ops.json", title("Mine"));
+    let ops = ops.to_str().unwrap();
+    let before = project.read("requirements/FR-07.dall");
+
+    let writing = fs::File::open(root).unwrap();
+    writing.lock().unwrap();
+    // Reading and previewing need no turn.
+    assert_eq!(exit_code(&run(root, &["check"])), 0);
+    assert_eq!(exit_code(&run(root, &["apply", "--dry-run", "--ops", ops])), 0);
+    let start = Instant::now();
+    let commands: [&[&str]; 2] = [&["apply", "--write", "--ops", ops, "--json"], &["fmt", "--write", "--json"]];
+    std::thread::scope(|scope| {
+        for command in commands {
+            scope.spawn(move || {
+                let output = run(root, command);
+                assert_eq!(exit_code(&output), 1);
+                assert_eq!(parse_json(&output)["diagnostics"][0]["code"], "E-PROJECT-BUSY");
+            });
+        }
+    });
+    assert!(start.elapsed() >= Duration::from_secs(5));
+    assert_eq!(project.read("requirements/FR-07.dall"), before);
+
+    // The node is read once the other ends, not before waiting.
+    let (hash, _) = hashes(root, "FR-07");
+    let mut late = title("Late");
+    late["ops"][0]["expect_hash"] = hash;
+    let late = write_ops(root, "late.json", late);
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| run(root, &["apply", "--write", "--ops", late.to_str().unwrap(), "--json"]));
+        std::thread::sleep(Duration::from_millis(500));
+        let theirs = title("Theirs").to_string();
+        // Still holding the turn, as the other `dall` would.
+        write_without_turn(root, &theirs);
+        drop(writing);
+        let output = waiting.join().unwrap();
+        assert_eq!(parse_json(&output)["diagnostics"][0]["code"], "E-HASH-CONFLICT");
+    });
+    assert!(project.read("requirements/FR-07.dall").contains("title: \"Theirs\""));
+}
+
+/// Write a batch as the program that already has the project would.
+#[cfg(unix)]
+fn write_without_turn(root: &Path, ops: &str) {
+    let copy = TempDir::empty();
+    let file = "requirements/FR-07.dall";
+    let status = std::process::Command::new("cp").arg("-r").arg(root).arg(copy.path().join("p")).status().unwrap();
+    assert!(status.success());
+    let work = copy.path().join("p");
+    let ops = write_ops(&work, "theirs.json", serde_json::from_str(ops).unwrap());
+    assert_eq!(exit_code(&run(&work, &["apply", "--write", "--ops", ops.to_str().unwrap()])), 0);
+    fs::write(root.join(file), fs::read(work.join(file)).unwrap()).unwrap();
 }

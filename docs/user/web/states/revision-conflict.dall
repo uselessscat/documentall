@@ -1,19 +1,21 @@
 selfdoc::user::web::state revision-conflict {
   _nid: n_ad0bfc46c90b948ffc588da85f2202ce
-  _hash: h1_a741b9bef7b628d4333eebaa4ca68542
+  _hash: h1_08a72ba1d59ac8381d58272f953417f1
   _ack: h2_b9452e8ba83d450c9ea069d60245d841
   _test: "tests/cli/view_server.rs::a_stale_proposal_is_rejected_for_good"
   _test: "viewer/tests/e2e/sync.spec.ts::a change after the preview needs another preview"
-  _test: "viewer/tests/e2e/sync.spec.ts::previews again after a conflict and keeps both edits"
+  _test: "viewer/tests/e2e/sync.spec.ts::saves over the current model after a conflict and keeps both edits"
+  _test: "viewer/tests/e2e/sync.spec.ts::saving never overwrites what the page did not show"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > saves again what the form says over the current model"
   description: ```
-Error state when the project revision changed between loading or previewing and confirmation. The server responds 409 and writes nothing; the dialog indicates that you must load the current version and preview again.
+Error state when a node changed between being loaded and being saved, or anything in the project between a preview and its confirmation. The server responds 409 and writes nothing; the dialog indicates that you must load the current version and try again.
 ```
   kind: error
   recovery: ```
-Press Load current version and retry to reload the model and repeat the preview; there is never a silent merge. After reloading, reconcile conflicting fields if the draft also changed.
+Press Load current version and retry to reload the model and save, or preview, again what the form says; there is never a silent merge. After reloading, reconcile conflicting fields if the draft also changed.
 ```
   title: "Revision conflict"
   trigger: ```
-Another tab, the CLI, or an editor modified the project after previewing, or confirmation detects that the revision or the affected files no longer match.
+Another tab, the CLI, an agent, or an editor modified the node that is being saved, or any file of the project after a preview.
 ```
 }

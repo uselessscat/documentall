@@ -58,7 +58,7 @@
 
 <form class="editor" aria-label={parent ? `Add child to ${parent.id}` : "New document"} onsubmit={(event) => {
     event.preventDefault();
-    void app.editor.propose(build);
+    void app.editor.save(build);
   }}>
   <div class="grid">
     <label>
@@ -90,7 +90,8 @@
   </div>
   {#if type}<NodeForm {model} {type} bind:draft={creation.draft} />{/if}
   <footer class="row">
-    <button class="primary" disabled={!ready}>Preview creation</button>
+    <button class="primary" disabled={!ready}>Create</button>
+    <button type="button" disabled={!ready} onclick={() => app.editor.propose(build)}>Preview creation</button>
     <button type="button" onclick={onclose}>{lost ? "Discard draft" : "Cancel"}</button>
     {#if id && idError}
       <span class="muted">{idError}</span>

@@ -5,23 +5,25 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value as JsonValue;
 use similar::TextDiff;
 
-use crate::adapters::fs_store::safe_relative;
-use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
+use crate::adapters::fs_store::{lock_project, safe_relative, FileChange};
+use crate::adapters::workspace::{load_project, unreachable_document, LoadedProject};
 use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token, serialize_file};
 use crate::domain::identity::{
-    generate_nid, is_valid_flag, materialize_hash, set_flag, FLAG_VALUES, RESERVED_FLAG,
-    RESERVED_NID, RESERVED_TEST,
+    generate_nid, is_valid_flag, materialize_hash, node_hash, set_flag, FLAG_VALUES, HASH_PREFIX,
+    RESERVED_FLAG, RESERVED_NID, RESERVED_TEST, SUBTREE_PREFIX,
 };
 use crate::domain::mentions::rename_mentions;
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{FieldDef, Profile};
 use crate::operations::ack::{AckIndex, AckPreview};
-use crate::operations::change::{revision_conflict, PlannedChange, PlannedFile};
-use crate::operations::query::{impact_of, project_revision};
+use crate::operations::change::{revision_conflict, PlannedChange};
+use crate::operations::query::{impact_of, project_revision, Dependent};
 use crate::operations::validate::validate_project;
+
+/// A node is not the one that the caller read.
+pub const E_HASH_CONFLICT: &str = "E-HASH-CONFLICT";
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ApplyResult {
@@ -29,7 +31,7 @@ pub struct ApplyResult {
     pub changed_files: Vec<String>,
     pub diff: String,
     pub diagnostics: Vec<Diagnostic>,
-    pub impact: Vec<JsonValue>,
+    pub impact: Vec<Dependent>,
     /// Nodes whose `_ack` no longer matches their current subtree hash after
     /// the batch. `apply` never rewrites `_ack`: acknowledging is an explicit
     /// `ack` operation.
@@ -54,21 +56,29 @@ enum MovePosition {
     End,
 }
 
+/// `expect_hash` is the hash of the node that the caller read: its own content
+/// (`h1_`), or also what it holds and points to (`h2_`).
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Op {
     Set {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         field: String,
         value: RawValue,
     },
     Add {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         field: String,
         value: RawValue,
     },
     Remove {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         field: String,
         #[serde(default)]
         value: Option<RawValue>,
@@ -88,6 +98,8 @@ enum Op {
     },
     Move {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         parent: String,
         #[serde(default)]
         after: Option<String>,
@@ -96,12 +108,16 @@ enum Op {
     },
     Rename {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         new_id: String,
     },
     /// Review annotation (`_flag`). `flag` must be present: a value sets it and
     /// an explicit `null` clears it.
     Flag {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
         #[serde(deserialize_with = "required_nullable")]
         flag: Option<String>,
     },
@@ -109,6 +125,8 @@ enum Op {
     /// its `.dall` file.
     Delete {
         id: String,
+        #[serde(default)]
+        expect_hash: Option<String>,
     },
 }
 
@@ -121,6 +139,20 @@ where
 }
 
 impl Op {
+    /// Node that must still be as the caller read it, with its hash.
+    fn expectation(&self) -> Option<(&str, &str)> {
+        match self {
+            Op::Create { .. } => None,
+            Op::Set { id, expect_hash, .. }
+            | Op::Add { id, expect_hash, .. }
+            | Op::Remove { id, expect_hash, .. }
+            | Op::Move { id, expect_hash, .. }
+            | Op::Rename { id, expect_hash, .. }
+            | Op::Flag { id, expect_hash, .. }
+            | Op::Delete { id, expect_hash } => Some((id, expect_hash.as_deref()?)),
+        }
+    }
+
     fn impact_ids(&self) -> Vec<String> {
         match self {
             Op::Set { id, .. } | Op::Add { id, .. } | Op::Remove { id, .. } => vec![id.clone()],
@@ -129,7 +161,7 @@ impl Op {
             Op::Rename { id, .. } => vec![id.clone()],
             // A review annotation changes neither content nor relationships.
             Op::Flag { .. } => Vec::new(),
-            Op::Delete { id } => vec![id.clone()],
+            Op::Delete { id, .. } => vec![id.clone()],
         }
     }
 }
@@ -687,34 +719,20 @@ fn normalize_new_document_path(
             None,
         ));
     };
-    let mut parts = Vec::new();
-    for component in relative.components() {
-        let std::path::Component::Normal(part) = component else {
-            continue;
-        };
-        let part = part.to_string_lossy().into_owned();
-        if part.starts_with('.') || matches!(part.as_str(), "target" | "node_modules") {
-            return Err(apply_error(
-                format!(
-                    "Invalid document file path '{raw}': path components starting with '.' and 'target'/'node_modules' are not loaded by the engine"
-                ),
-                raw,
-                None,
-                None,
-            ));
-        }
-        parts.push(part);
-    }
-    if parts.is_empty() || !parts.last().is_some_and(|name| name.ends_with(".dall")) {
+    if let Some(reason) = unreachable_document(root, &relative) {
         return Err(apply_error(
-            format!("Invalid document file path '{raw}': document files must end with '.dall'"),
+            format!("Invalid document file path '{raw}': {reason}"),
             raw,
             None,
             None,
         ));
     }
-    let path = parts.join("/");
-    if work.iter().any(|file| file.path == path) || root.join(&path).exists() {
+    let path = relative
+        .iter()
+        .map(|part| part.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/");
+    if work.iter().any(|file| file.path == path) || root.join(&path).symlink_metadata().is_ok() {
         return Err(apply_error(
             format!("Document file '{path}' already exists"),
             &path,
@@ -1008,6 +1026,7 @@ fn has_ancestor_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
 }
 
 fn apply_move(
+    profile: &Profile,
     work: &mut Vec<WorkFile>,
     id: &str,
     parent: &str,
@@ -1083,6 +1102,11 @@ fn apply_move(
         ));
     };
     set_file_recursive(&mut moved, &dest_path);
+    let mut nodes = Vec::new();
+    moved.walk(&mut nodes);
+    for node in nodes {
+        ensure_std_import(profile, &mut work[dest_file_idx], &node.kind);
+    }
     let parent_node = find_node_mut(work, parent).expect("parent exists");
     match (after, position) {
         (Some(after), None) => {
@@ -1337,9 +1361,9 @@ fn apply_one(
 ) -> Result<(), Diagnostic> {
     let profile = &project.profile;
     match op {
-        Op::Set { id, field, value } => apply_set(profile, work, id, field, RawValue::clone(value)),
-        Op::Add { id, field, value } => apply_add(profile, work, id, field, RawValue::clone(value)),
-        Op::Remove { id, field, value } => apply_remove(
+        Op::Set { id, field, value, .. } => apply_set(profile, work, id, field, RawValue::clone(value)),
+        Op::Add { id, field, value, .. } => apply_add(profile, work, id, field, RawValue::clone(value)),
+        Op::Remove { id, field, value, .. } => apply_remove(
             profile,
             work,
             id,
@@ -1375,10 +1399,11 @@ fn apply_one(
             parent,
             after,
             position,
-        } => apply_move(work, id, parent, after.as_deref(), *position),
-        Op::Rename { id, new_id } => apply_rename(profile, work, id, new_id),
-        Op::Flag { id, flag } => apply_flag(project, work, id, flag.as_deref()),
-        Op::Delete { id } => apply_delete(project, work, removed, id),
+            ..
+        } => apply_move(profile, work, id, parent, after.as_deref(), *position),
+        Op::Rename { id, new_id, .. } => apply_rename(profile, work, id, new_id),
+        Op::Flag { id, flag, .. } => apply_flag(project, work, id, flag.as_deref()),
+        Op::Delete { id, .. } => apply_delete(project, work, removed, id),
     }
 }
 
@@ -1423,6 +1448,42 @@ pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
     normalize_hunk_headers(&unified.to_string())
 }
 
+/// Nodes that are not as the operations expect. The whole batch is compared
+/// with the project before any of it is applied.
+fn changed_nodes(project: &LoadedProject, ops: &[Op]) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let mut index: Option<AckIndex> = None;
+    let mut conflicts = Vec::new();
+    for (id, expected) in ops.iter().filter_map(Op::expectation) {
+        let node = project.find_node(id);
+        let current = if expected.starts_with(HASH_PREFIX) {
+            node.map(node_hash)
+        } else if expected.starts_with(SUBTREE_PREFIX) {
+            let index = index.get_or_insert_with(|| AckIndex::build(project));
+            index.entry(id).map(|entry| entry.subtree_hash.clone())
+        } else {
+            return Err(vec![apply_error(
+                format!("Invalid expect_hash '{expected}' for '{id}': expected the hash (h1_) or the subtree_hash (h2_) of the node"),
+                node.map_or("", |node| node.file.as_str()),
+                Some(id),
+                None,
+            )]);
+        };
+        let message = match current {
+            Some(current) if current == expected => continue,
+            Some(current) => format!(
+                "Node '{id}' changed since it was read: its hash is '{current}', not '{expected}'; read it again (`dall get {id}`)"
+            ),
+            None => format!("Node '{id}' no longer exists: it was deleted or renamed since it was read"),
+        };
+        let file = node.map_or("", |node| node.file.as_str());
+        let conflict = apply_code(E_HASH_CONFLICT, message, file, Some(id), None);
+        if !conflicts.contains(&conflict) {
+            conflicts.push(conflict);
+        }
+    }
+    Ok(conflicts)
+}
+
 pub fn apply_ops(
     root: &Path,
     ops_json: &str,
@@ -1452,11 +1513,10 @@ pub fn apply_ops_with_options(
     expected_revision: Option<&str>,
     strict: bool,
 ) -> Result<ApplyResult, Vec<Diagnostic>> {
+    let lock = write.then(|| lock_project(root)).transpose().map_err(|busy| vec![busy])?;
     let (change, mut result) = prepare_ops(root, ops_json, expected_revision, strict)?;
-    if write {
-        change
-            .persist(root)
-            .map_err(|diagnostic| vec![diagnostic])?;
+    if let Some(lock) = &lock {
+        change.persist(root, lock)?;
         result.dry_run = false;
     }
     Ok(result)
@@ -1490,6 +1550,11 @@ pub fn prepare_ops(
         return Err(vec![revision_conflict(expected, &revision)]);
     }
 
+    let conflicts = changed_nodes(&project, &parsed.ops)?;
+    if !conflicts.is_empty() {
+        return Err(conflicts);
+    }
+
     let mut work: Vec<WorkFile> = project
         .files
         .iter()
@@ -1509,35 +1574,33 @@ pub fn prepare_ops(
             .map_err(|diagnostic| vec![diagnostic])?;
     }
 
-    // Serialize touched files canonically before validating the full candidate.
-    let mut canonical: Vec<Option<String>> = vec![None; work.len()];
-    for (idx, file) in work.iter().enumerate() {
-        if file.touched {
-            let parsed = ParsedFile {
-                imports: file.imports.clone(),
-                root: file.root.clone(),
-                extra_roots: file.extra_roots.clone(),
-            };
-            let text = serialize_file(&parsed)
-                .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
-            canonical[idx] = Some(text);
-        }
+    let mut files: Vec<FileChange> = Vec::new();
+    for file in work.into_iter().filter(|file| file.touched) {
+        let parsed = ParsedFile {
+            imports: file.imports,
+            root: file.root,
+            extra_roots: file.extra_roots,
+        };
+        let text = serialize_file(&parsed)
+            .map_err(|message| vec![apply_error(message, &file.path, None, None)])?;
+        files.push(FileChange {
+            path: file.path,
+            // Files created by this batch start without content.
+            before: (!file.original.is_empty()).then_some(file.original),
+            after: Some(text),
+        });
     }
+    for (path, original) in removed {
+        files.push(FileChange {
+            path,
+            before: Some(original),
+            after: None,
+        });
+    }
+    let change = PlannedChange::new(revision, files);
 
-    let candidate_files: Vec<LoadedFile> = work
-        .iter()
-        .enumerate()
-        .map(|(idx, wf)| LoadedFile {
-            path: wf.path.clone(),
-            bytes: canonical[idx]
-                .clone()
-                .unwrap_or_else(|| wf.original.clone()),
-            imports: wf.imports.clone(),
-            root: wf.root.clone(),
-            extra_roots: wf.extra_roots.clone(),
-        })
-        .collect();
-    let candidate = project.with_files(candidate_files);
+    // Validate what the files will say, not the model they were written from.
+    let candidate = project.with_changes(&change.files)?;
     let mut diagnostics = validate_project(&candidate);
     if strict {
         for diagnostic in &mut diagnostics {
@@ -1566,70 +1629,25 @@ pub fn prepare_ops(
             impact_ids.insert(id);
         }
     }
-    let mut impact_map: BTreeMap<String, JsonValue> = BTreeMap::new();
+    // A node reached from several changes keeps its shortest path.
+    fn path(found: &Dependent) -> (usize, &str, Option<&str>) {
+        (found.distance, &found.via_field, found.via_role.as_deref())
+    }
+    let mut nearest: BTreeMap<String, Dependent> = BTreeMap::new();
     for touched_id in &impact_ids {
-        if let Ok(value) = impact_of(&project, touched_id) {
-            if let Some(dependents) = value.get("dependents").and_then(|v| v.as_array()) {
-                for dep in dependents {
-                    let Some(dep_id) = dep.get("id").and_then(|v| v.as_str()) else {
-                        continue;
-                    };
-                    let replace = match impact_map.get(dep_id) {
-                        None => true,
-                        Some(existing) => {
-                            let existing_key = (
-                                existing["distance"].as_u64().unwrap_or(u64::MAX),
-                                existing["via_field"].as_str().unwrap_or(""),
-                                existing["via_role"].as_str().unwrap_or(""),
-                            );
-                            let candidate_key = (
-                                dep["distance"].as_u64().unwrap_or(u64::MAX),
-                                dep["via_field"].as_str().unwrap_or(""),
-                                dep["via_role"].as_str().unwrap_or(""),
-                            );
-                            candidate_key < existing_key
-                        }
-                    };
-                    if replace {
-                        impact_map.insert(dep_id.to_string(), dep.clone());
-                    }
-                }
+        // What this batch creates has no dependents yet.
+        for found in impact_of(&project, touched_id).unwrap_or_default() {
+            let shorter = nearest
+                .get(&found.id)
+                .is_none_or(|known| path(&found) < path(known));
+            if shorter {
+                nearest.insert(found.id.clone(), found);
             }
         }
     }
-    let mut impact: Vec<JsonValue> = impact_map.into_values().collect();
-    impact.sort_by(|a, b| {
-        let a_key = (
-            a["distance"].as_u64().unwrap_or(0),
-            a["id"].as_str().unwrap_or(""),
-        );
-        let b_key = (
-            b["distance"].as_u64().unwrap_or(0),
-            b["id"].as_str().unwrap_or(""),
-        );
-        a_key.cmp(&b_key)
-    });
+    let mut impact: Vec<Dependent> = nearest.into_values().collect();
+    impact.sort_by(|a, b| (a.distance, &a.id).cmp(&(b.distance, &b.id)));
 
-    let mut files: Vec<PlannedFile> = Vec::new();
-    for (file, text) in work.into_iter().zip(canonical) {
-        if let Some(text) = text {
-            // Files created by this batch start without content.
-            let created = file.original.is_empty();
-            files.push(PlannedFile {
-                path: file.path,
-                before: (!created).then_some(file.original),
-                after: Some(text),
-            });
-        }
-    }
-    for (path, original) in removed {
-        files.push(PlannedFile {
-            path,
-            before: Some(original),
-            after: None,
-        });
-    }
-    let change = PlannedChange::new(revision, files);
     let result = ApplyResult {
         dry_run: true,
         changed_files: change.changed_files(),

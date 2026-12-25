@@ -14,6 +14,8 @@ The `--ops` input (default stdin, `-` for stdin, otherwise a project-relative fi
 ```
 
 - `expect_revision` is optional; `--expect-revision HASH` is an alternative. If the current project revision differs, the command fails without writing.
+- Any operation except `create` accepts an optional `expect_hash`: the `local_hash` (`h1_`, the node's own texts and values) or the `subtree_hash` (`h2_`, also its references, children and what it points to) that `get` or `context` returned. If the node is another now, or is gone, the batch fails with `E-HASH-CONFLICT` without writing. It is compared with the project on disk, not with earlier operations of the batch. Prefer it to `expect_revision` when others may be editing: changes in other nodes do not get in the way. Without it, the last one to write wins.
+- `--write` locks the project from before reading it until it has written, so simultaneous writers queue; after 5 seconds it fails with `E-PROJECT-BUSY` and can be repeated.
 - Operations execute in order in memory. The complete candidate project is validated after all operations; any failure writes nothing.
 - Without `--write`, `--dry-run` reports the planned changes without writing; it never creates files or directories. Exactly one of `--dry-run` or `--write` is required.
 - `apply` never writes `_ack`. Nodes needing acknowledgement or holding stale acknowledgements are reported in `ack_needed` and `stale_acks` as findings; `changed` lists the nodes it points to that made each one stale.

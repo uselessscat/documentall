@@ -1,6 +1,6 @@
 selfdoc::user::web::action acknowledge {
   _nid: n_78f7bb4c79395cc74aa355c620522b44
-  _hash: h1_faed28546bc4c87aaf84318abc67885a
+  _hash: h1_6bf0da8dd65146d610a2aa1565faa1e9
   _ack: h2_b63477e1c97abf8dcd8468a8ad588d37
   _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
   _test: "tests/cli/view_server.rs::a_mention_without_a_node_is_accepted_by_name"
@@ -9,7 +9,7 @@ selfdoc::user::web::action acknowledge {
 Registers an explicit `_ack` with the node's current `subtree_hash` after reviewing its content and dependencies.
 ```
   effect: ```
-Previews the `ack` operation with the hash read; on confirmation it writes the ack only if that hash matches the current one. If the node or its children mention something that is not a node, the button names it and accepts it as text. The viewer never auto-acks after editing and never makes commits.
+Writes the `ack` operation at once with the hash read, only if it matches the current one. If the node or its children mention something that is not a node, the button names it and accepts it as text. The viewer never auto-acks after editing and never makes commits.
 ```
   failure: ```
 If the node changed after reading, the engine responds with a hash mismatch and you must re-read before acknowledging; the dialog lets you load the current version and retry.

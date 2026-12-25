@@ -1,6 +1,6 @@
 selfdoc::user::web::action create {
   _nid: n_c75cd9772811c2193fd9248f7b5cbde0
-  _hash: h1_22563bb49256a042d8bcc13ff4145706
+  _hash: h1_934e2496a4b66fdc26d40564f25b0865
   _ack: h2_275086e1b091e6f843d5e518e110b037
   _test: "viewer/tests/e2e/edit.spec.ts::a created node keeps the identity that was previewed"
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
@@ -11,10 +11,10 @@ selfdoc::user::web::action create {
 Creates a root document or an allowed child with type, ID, and initial fields; the engine generates `_nid` and `_hash` and never materializes `_ack` on its own.
 ```
   effect: ```
-The preview shows the addition and its diff; on confirmation the node and its file (if applicable) are created, the model is refreshed, and the view navigates to the new node.
+Create writes the node and its file (if applicable) at once, refreshes the model, and navigates to the new node. Preview creation, optional, shows the diff first.
 ```
   failure: ```
-An invalid or duplicate ID, empty required fields, a disallowed type, or an invalid file prevent previewing; the engine also validates the whole project and rejects the operation if anything does not add up.
+An invalid or duplicate ID, empty required fields, a disallowed type, or an invalid file prevent creating; the engine also validates the whole project and rejects the operation if anything does not add up.
 ```
   input: ```
 Type allowed by the profile (a root without an owning type or a child accepted by the parent, which includes the types composed from an accepted one), unique ID, relative file for a root document or position for a child, and required and optional fields.

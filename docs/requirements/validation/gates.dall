@@ -50,11 +50,11 @@ With `--json`, stdout contains only the documented envelope and diagnostics incl
 
   selfdoc::requirements::ac val-gates-4 {
     _nid: n_7c369c4a0b8968cf37145f534ff7279c
-    _hash: h1_b69fa48fb1ec5b14e42e92cc77179ec8
+    _hash: h1_652417576b6515c3f93cb31ca40d0967
     _test: "tests/cli/apply.rs::revision_and_expect_revision_guard_apply"
     _test: "tests/project/validation.rs::definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions"
     statement: ```
-The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile.
+The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile. After a successful write it is the revision that results, the one to expect in the next.
 ```
     status: implemented
   }

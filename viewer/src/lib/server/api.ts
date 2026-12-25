@@ -1,4 +1,4 @@
-import type { ChangeWriter, Envelope, WriteResult } from "../editing/change";
+import type { Change, ChangeWriter, Envelope, WriteResult } from "../editing/change";
 import { ApiError } from "../session/failure";
 import type { ReadModel } from "../session/live.svelte";
 
@@ -34,7 +34,7 @@ export const fetchModel: ReadModel = async (etag, signal) => {
   return { text: await response.text(), etag: response.headers.get("ETag") };
 };
 
-async function write(path: string, token: string, body: unknown): Promise<Envelope<WriteResult>> {
+async function post(path: string, token: string, body: unknown): Promise<Envelope<WriteResult>> {
   const response = await request(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Dall-Token": token },
@@ -43,14 +43,18 @@ async function write(path: string, token: string, body: unknown): Promise<Envelo
   return (await response.json()) as Envelope<WriteResult>;
 }
 
+function send({ type, ...change }: Change, token: string, how: object): Promise<Envelope<WriteResult>> {
+  return post(`api/${type}`, token, { ...change, ...how });
+}
+
 export const changeWriter: ChangeWriter = {
+  write(change, token) {
+    return send(change, token, { dry_run: false });
+  },
   preview(change, { token, revision }) {
-    const common = { expect_revision: revision, dry_run: true };
-    return change.type === "ops"
-      ? write("api/ops", token, { ops: change.ops, ...common })
-      : write("api/ack", token, { targets: change.targets, as_text: change.as_text, ...common });
+    return send(change, token, { expect_revision: revision, dry_run: true });
   },
   confirm(proposalId, token) {
-    return write(`api/changes/${encodeURIComponent(proposalId)}/confirm`, token, {});
+    return post(`api/changes/${encodeURIComponent(proposalId)}/confirm`, token, {});
   },
 };

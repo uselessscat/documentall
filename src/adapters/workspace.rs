@@ -17,9 +17,10 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::adapters::fs_store::FileChange;
 use crate::domain::evidence::{parse_link, Evidence, Strategies, Strategy, StrategyConfig, StrategyKind};
 use crate::domain::identity::RESERVED_TEST;
-use crate::domain::model::{Diagnostic, Import, Node, Span, Value};
+use crate::domain::model::{Diagnostic, Import, Node, ParsedFile, Span, Value};
 use crate::domain::profile::{
     assemble_profile, build_file_imports, build_registry, load_stdlib_definitions, parse_config,
     parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile,
@@ -64,21 +65,42 @@ pub struct LoadedProject {
     pub files: Vec<LoadedFile>,
     /// What `_test` can point to, by strategy.
     pub tests: Strategies,
+    /// Names that documents can use, to read edited documents by the same rules.
+    #[serde(skip)]
+    pub registry: Registry,
+    /// Digests of the files that documents give as evidence, by strategy and
+    /// target. They are read once, so every result of an operation agrees.
+    #[serde(skip)]
+    pub file_digests: BTreeMap<(String, String), Option<String>>,
 }
 
 impl LoadedProject {
-    /// The same project with other documents.
-    pub fn with_files(&self, files: Vec<LoadedFile>) -> Self {
-        Self {
-            root_dir: self.root_dir.clone(),
-            profile: self.profile.clone(),
-            config: self.config.clone(),
-            config_path: self.config_path.clone(),
-            config_bytes: self.config_bytes.clone(),
-            profile_files: self.profile_files.clone(),
-            files,
-            tests: self.tests.clone(),
+    /// The project that `load_project` would read once `changes` to its
+    /// documents are written: their exact bytes go through the same rules.
+    pub fn with_changes(&self, changes: &[FileChange]) -> Result<Self, Vec<Diagnostic>> {
+        let mut project = self.clone();
+        let mut diagnostics = Vec::new();
+        for change in changes {
+            project.files.retain(|file| file.path != change.path);
+            let Some(text) = &change.after else {
+                continue;
+            };
+            match parse_file_bytes(&change.path, text.as_bytes()) {
+                Ok(parsed) => {
+                    let scanned = ScannedFile::new(change.path.clone(), text.clone(), parsed);
+                    let file = resolve_document(scanned, &self.registry, &mut diagnostics);
+                    project.files.push(file);
+                }
+                Err(mut errors) => diagnostics.append(&mut errors),
+            }
         }
+        if !diagnostics.is_empty() {
+            sort_diagnostics(&mut diagnostics);
+            return Err(diagnostics);
+        }
+        project.files.sort_by(|a, b| a.path.cmp(&b.path));
+        project.read_evidence();
+        Ok(project)
     }
 
     /// What the project declares or uses, for every output.
@@ -87,20 +109,43 @@ impl LoadedProject {
             .in_use(self.all_nodes().into_iter().map(|node| node.kind.as_str()))
     }
 
-    /// What every well-formed `_test` of a node points to.
-    pub fn evidence(&self, node: &Node) -> Vec<Evidence> {
+    /// Every well-formed `_test` of a node: strategy, its name and the target.
+    fn links<'a>(&'a self, node: &'a Node) -> impl Iterator<Item = (&'a Strategy, &'a str, &'a str)> {
         let declared = self.profile.types.get(&node.kind).map_or(&[][..], |def| &def.tests);
         node.fields
             .iter()
             .filter(|field| field.key == RESERVED_TEST)
-            .filter_map(|field| match &field.value {
+            .filter_map(move |field| match &field.value {
                 Value::String { value } => {
                     let (name, target) = parse_link(value, declared).ok()?;
-                    let strategy = self.tests.get(name)?;
-                    let base = self.root_dir.join(&strategy.config.root);
-                    Some(strategy.evidence(name, target, |path| file_digest(&base, path)))
+                    Some((self.tests.get(name)?, name, target))
                 }
                 _ => None,
+            })
+    }
+
+    /// Read the files given as evidence that were not read yet.
+    fn read_evidence(&mut self) {
+        let mut digests = std::mem::take(&mut self.file_digests);
+        for node in self.all_nodes() {
+            for (strategy, name, target) in self.links(node) {
+                if strategy.config.kind == StrategyKind::File {
+                    digests
+                        .entry((name.to_string(), target.to_string()))
+                        .or_insert_with(|| file_digest(&self.root_dir.join(&strategy.config.root), target));
+                }
+            }
+        }
+        self.file_digests = digests;
+    }
+
+    /// What every well-formed `_test` of a node points to.
+    pub fn evidence(&self, node: &Node) -> Vec<Evidence> {
+        self.links(node)
+            .map(|(strategy, name, target)| {
+                strategy.evidence(name, target, |path| {
+                    self.file_digests.get(&(name.to_string(), path.to_string())).cloned().flatten()
+                })
             })
             .collect()
     }
@@ -145,6 +190,33 @@ fn relative_display(path: &Path) -> String {
         .join("/")
 }
 
+/// Hidden folders and those of build tools are never read.
+fn is_skipped(name: &str) -> bool {
+    name.starts_with('.') || matches!(name, "target" | "node_modules")
+}
+
+/// Why `load_project` would not find a new document at `path`, if so.
+pub fn unreachable_document(root: &Path, path: &Path) -> Option<String> {
+    let names: Vec<_> = path.iter().map(|name| name.to_string_lossy()).collect();
+    if names.iter().any(|name| is_skipped(name)) {
+        return Some(
+            "path components starting with '.' and 'target'/'node_modules' are not loaded by the engine"
+                .to_string(),
+        );
+    }
+    if !names.last().is_some_and(|name| name.ends_with(".dall")) {
+        return Some("document files must end with '.dall'".to_string());
+    }
+    if names.len() - 1 > MAX_DIR_DEPTH {
+        return Some(format!("documents under more than {MAX_DIR_DEPTH} folders are not loaded by the engine"));
+    }
+    let blocked = path.ancestors().skip(1).find(|folder| {
+        fs::symlink_metadata(root.join(folder)).is_ok_and(|found| !found.is_dir())
+            && !folder.as_os_str().is_empty()
+    })?;
+    Some(format!("'{}' is a link or a file, and only folders are searched", relative_display(blocked)))
+}
+
 fn collect_dall_files(
     dir: &Path,
     base: &Path,
@@ -170,7 +242,7 @@ fn collect_dall_files(
             if depth >= MAX_DIR_DEPTH {
                 continue;
             }
-            if name.starts_with('.') || matches!(name.as_str(), "target" | "node_modules") {
+            if is_skipped(&name) {
                 continue;
             }
             collect_dall_files(&path, base, depth + 1, out)?;
@@ -210,7 +282,7 @@ fn visit_files(
         entries.sort_by_key(|entry| entry.file_name());
         for entry in entries {
             let child = entry.file_name().to_string_lossy().into_owned();
-            if !child.starts_with('.') && !matches!(child.as_str(), "target" | "node_modules") {
+            if !is_skipped(&child) {
                 visit_files(&entry.path(), &format!("{name}/{child}"), depth + 1, read)?;
             }
         }
@@ -288,6 +360,16 @@ struct ScannedFile {
 }
 
 impl ScannedFile {
+    fn new(path: String, bytes: String, parsed: ParsedFile) -> Self {
+        Self {
+            path,
+            bytes,
+            imports: parsed.imports,
+            root: parsed.root,
+            extra_roots: parsed.extra_roots,
+        }
+    }
+
     fn roots(&self) -> impl Iterator<Item = &Node> {
         std::iter::once(&self.root).chain(self.extra_roots.iter())
     }
@@ -390,13 +472,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             Ok(parsed) => {
                 let bytes = String::from_utf8_lossy(&raw_bytes).into_owned();
                 sources.insert(relative.clone(), bytes.clone());
-                scanned.push(ScannedFile {
-                    path: relative,
-                    bytes,
-                    imports: parsed.imports,
-                    root: parsed.root,
-                    extra_roots: parsed.extra_roots,
-                });
+                scanned.push(ScannedFile::new(relative, bytes, parsed));
             }
             Err(mut parse_errors) => {
                 let text = String::from_utf8_lossy(&raw_bytes).into_owned();
@@ -450,7 +526,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             definition_files.push(DefinitionFile {
                 path: file.path.clone(),
                 source: file.bytes.clone(),
-                parsed: crate::domain::model::ParsedFile {
+                parsed: ParsedFile {
                     imports: file.imports.clone(),
                     root: file.root.clone(),
                     extra_roots: file.extra_roots.clone(),
@@ -533,46 +609,10 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         }
     }
 
-    // Resolve document kinds and validate file-local imports.
-    let mut files: Vec<LoadedFile> = Vec::new();
-    {
-        for mut file in document_files {
-            let source = sources.get(&file.path).cloned().unwrap_or_default();
-            let table = match build_file_imports(
-                &file.path,
-                &source,
-                &file.imports,
-                &registry,
-                USER_DIALECT,
-            ) {
-                Ok(table) => table,
-                Err(mut errors) => {
-                    diagnostics.append(&mut errors);
-                    FileImports::default()
-                }
-            };
-            let file_path = file.path.clone();
-            for root in file.roots_mut() {
-                let mut ancestors: Vec<String> = Vec::new();
-                resolve_document_node(
-                    root,
-                    &table,
-                    &registry,
-                    &file_path,
-                    &source,
-                    &mut ancestors,
-                    &mut diagnostics,
-                );
-            }
-            files.push(LoadedFile {
-                path: file.path,
-                bytes: file.bytes,
-                imports: file.imports,
-                root: file.root,
-                extra_roots: file.extra_roots,
-            });
-        }
-    }
+    let mut files: Vec<LoadedFile> = document_files
+        .into_iter()
+        .map(|file| resolve_document(file, &registry, &mut diagnostics))
+        .collect();
 
     if !diagnostics.is_empty() {
         sort_diagnostics(&mut diagnostics);
@@ -592,7 +632,7 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     profile_files.sort_by(|a, b| a.path.cmp(&b.path));
     files.sort_by(|a, b| a.path.cmp(&b.path));
 
-    Ok(LoadedProject {
+    let mut project = LoadedProject {
         root_dir: root.to_path_buf(),
         profile,
         config,
@@ -601,7 +641,35 @@ fn load_bundle(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
         profile_files,
         files,
         tests,
-    })
+        registry,
+        file_digests: BTreeMap::new(),
+    };
+    project.read_evidence();
+    Ok(project)
+}
+
+/// Resolve the kinds of a document and validate its file-local imports.
+fn resolve_document(
+    mut file: ScannedFile,
+    registry: &Registry,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> LoadedFile {
+    let table = build_file_imports(&file.path, &file.bytes, &file.imports, registry, USER_DIALECT)
+        .unwrap_or_else(|mut errors| {
+            diagnostics.append(&mut errors);
+            FileImports::default()
+        });
+    let (path, source) = (file.path.clone(), file.bytes.clone());
+    for root in file.roots_mut() {
+        resolve_document_node(root, &table, registry, &path, &source, &mut Vec::new(), diagnostics);
+    }
+    LoadedFile {
+        path: file.path,
+        bytes: file.bytes,
+        imports: file.imports,
+        root: file.root,
+        extra_roots: file.extra_roots,
+    }
 }
 
 fn stdlib_sources() -> Vec<(String, String)> {

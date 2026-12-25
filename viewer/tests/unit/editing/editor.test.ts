@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "../../../src/lib/editing/editor.svelte";
 import { changeWriter } from "../../../src/lib/server/api";
+import type { ModelNode } from "../../../src/lib/model/types";
 import { ApiError } from "../../../src/lib/session/failure";
 import { LiveSession } from "../../../src/lib/session/live.svelte";
 import type { Model } from "../../../src/lib/session/model";
@@ -56,6 +57,53 @@ describe("editor", () => {
     expect(calls.slice(1)).toEqual([{ path: "api/changes/p1/confirm", body: {} }]);
     expect(editor.proposal).toBeNull();
     expect(editor.notice).toBe("Written: a");
+  });
+
+  it("saves at once, with the hash of what is on screen", async () => {
+    const { editor, disk, model } = editing();
+    await disk(exported("r1"));
+    let closed = 0;
+    answers = [() => envelope({ changed_files: ["a"] })];
+    const build = () => ({ ...flag(), onwritten: () => (closed += 1) });
+    const saved = editor.save(build);
+    expect([editor.saving, editor.proposal?.writing]).toEqual([true, true]);
+    // Neither twice, nor hidden behind a preview.
+    await Promise.all([saved, editor.save(build), editor.propose(build)]);
+    const [op] = flag().change.ops;
+    expect(calls).toEqual([
+      { path: "api/ops", body: { ops: [{ ...op, expect_hash: nodeOf(model(), "FR-07").local_hash }], dry_run: false } },
+    ]);
+    expect([editor.proposal, editor.saving, closed, editor.notice]).toEqual([null, false, 1, "Written: a"]);
+  });
+
+  it("saves again what the form says over the current model", async () => {
+    const { editor, disk } = editing();
+    await disk(exported("r1"));
+    const changed = (node: ModelNode) => (node.id === "FR-07" ? { ...node, local_hash: "h1_now" } : node);
+    answers = [
+      () => Response.json({ ok: false, diagnostics: [{ code: "E-HASH-CONFLICT", message: "changed" }] }, { status: 409 }),
+      () => envelope({ changed_files: ["a"] }),
+    ];
+    await editor.save(flag);
+    expect(editor.saving).toBe(false);
+    expect(editor.proposal).toMatchObject({ direct: true, writing: false, failure: { status: 409 } });
+    await disk(exported("r2", changed));
+    await editor.retry();
+    expect(calls[1]?.body).toMatchObject({ ops: [{ expect_hash: "h1_now" }], dry_run: false });
+    expect(editor.proposal).toBeNull();
+  });
+
+  it("keeps the preview when another program is writing", async () => {
+    const { editor, disk } = editing();
+    await disk(exported("r1"));
+    const busy = () => Response.json({ ok: false, diagnostics: [{ code: "E-PROJECT-BUSY", message: "busy" }] }, { status: 503 });
+    answers = [() => envelope({ proposal_id: "p1", changed_files: ["a"] }), busy, () => envelope({ changed_files: ["a"] })];
+    await editor.propose(flag);
+    await editor.confirm();
+    expect(editor.proposal).toMatchObject({ writing: false, failure: { status: 503 } });
+    await editor.confirm();
+    expect(calls.slice(1).map(({ path }) => path)).toEqual(["api/changes/p1/confirm", "api/changes/p1/confirm"]);
+    expect(editor.proposal).toBeNull();
   });
 
   it("does not confirm over a model that was not previewed", async () => {

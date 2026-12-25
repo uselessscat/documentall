@@ -87,10 +87,12 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-7 {
     _nid: n_54407dda3106a96c210136fd449761c8
-    _hash: h1_10f11bde079889260574c66231555011
+    _hash: h1_fa3d3a6e3223800999df45896de1f8f2
     _test: "tests/cli/test_links.rs::programs_run_only_on_request_and_their_exit_code_decides"
+    _test: "tests/cli/test_links.rs::nothing_that_a_program_starts_outlives_it"
+    _test: "tests/cli/test_links.rs::a_program_that_never_stops_writing_is_stopped"
     statement: ```
-`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs: reading, editing, viewing or checking a project never executes what it declares.
+`command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default, or writes more than 64 MiB. On Unix, what the program starts ends with it, with its limits or when `dall` is interrupted, unless it leaves its process group. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs: reading, editing, viewing or checking a project never executes what it declares.
 ```
     status: implemented
   }

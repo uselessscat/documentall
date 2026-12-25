@@ -1,6 +1,6 @@
 // What can be written, and what is asked of whoever writes it.
 
-import type { Diagnostic } from "../model/types";
+import type { Diagnostic, ModelNode } from "../model/types";
 
 export type RawValue =
   | { kind: "string"; text: string }
@@ -8,9 +8,13 @@ export type RawValue =
   | { kind: "bare"; value: string }
   | { kind: "ref"; id: string; role?: string };
 
+/** Hash of the node that was read: if it is another now, nothing is written. */
+interface Expecting {
+  expect_hash?: string;
+}
+
 export type Op =
-  | { op: "set" | "add"; id: string; field: string; value: RawValue }
-  | { op: "remove"; id: string; field: string; value?: RawValue }
+  | ChangeOp
   | {
       op: "create";
       type: string;
@@ -19,11 +23,44 @@ export type Op =
       parent?: string;
       after?: string;
       file?: string;
-    }
-  | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end" }
-  | { op: "rename"; id: string; new_id: string }
-  | { op: "flag"; id: string; flag: string | null }
-  | { op: "delete"; id: string };
+    };
+
+type ChangeOp = Expecting &
+  (
+    | { op: "set" | "add"; id: string; field: string; value: RawValue }
+    | { op: "remove"; id: string; field: string; value?: RawValue }
+    | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end" }
+    | { op: "rename"; id: string; new_id: string }
+    | { op: "flag"; id: string; flag: string | null }
+    | { op: "delete"; id: string }
+  );
+
+/**
+ * The operations with the hash of each node as the model has it. The server
+ * asks for it, so that nobody overwrites what they did not see. The hash of a
+ * node is only of its texts: what touches references, or deletes what the node
+ * holds, needs the one of its subtree.
+ */
+export function guarded(ops: readonly Op[], nodes: ReadonlyMap<string, ModelNode>): Op[] {
+  const wide = new Set(
+    ops
+      .filter(
+        (op) =>
+          op.op === "delete" ||
+          (op.op !== "create" &&
+            "field" in op &&
+            (op.value?.kind === "ref" ||
+              nodes.get(op.id)?.fields.some(({ key, value_kind }) => key === op.field && value_kind === "ref"))),
+      )
+      .map(({ id }) => id),
+  );
+  return ops.map((op) => {
+    const node = nodes.get(op.id);
+    // What this batch creates was not read.
+    if (op.op === "create" || !node) return op;
+    return { ...op, expect_hash: wide.has(op.id) ? node.subtree_hash : node.local_hash };
+  });
+}
 
 export interface AckPreview {
   id: string;
@@ -58,6 +95,8 @@ export type Change =
 
 /** Port to whatever applies changes. Rejections are thrown as `ApiError`. */
 export interface ChangeWriter {
+  /** Validate a change and write it at once, if its nodes are as it expects. */
+  write(change: Change, token: string): Promise<Envelope<WriteResult>>;
   /** Validate a change over `revision`; the result can be confirmed by its `proposal_id`. */
   preview(change: Change, at: { token: string; revision: string }): Promise<Envelope<WriteResult>>;
   /** Write a previewed change. Repeating it returns the first result. */

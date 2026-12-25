@@ -18,6 +18,7 @@ export const setField = (field: string, value: { kind: string; text?: string; va
 ];
 export const setTitle = (text: string) => setField("title", { kind: "string", text });
 export const could = setField("priority", { kind: "bare", value: "could" });
+export const saveButton = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
 export const writeButton = (page: Page) => page.getByRole("button", { name: "Write to working tree" });
 export const retryButton = (page: Page) => page.getByRole("button", { name: "Load current version and retry" });
 

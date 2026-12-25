@@ -1,6 +1,6 @@
 selfdoc::user::web::task move-node {
   _nid: n_f039f0dfd6decb17c5642c71af3a6f98
-  _hash: h1_f5cdcd53b43cad736ce45e7f1d069b76
+  _hash: h1_d12d0596a8f3e2f61f5a7049f3046427
   _ack: h2_305937f6bdfc3c9a4461056b727af9d8
   goal: ```
 Change the parent or position of a child node without losing its identity or breaking the profile's child constraints.
@@ -11,12 +11,12 @@ Have `dall view --edit` with a token and a node that has a parent or a destinati
   related: @create-node
   related: @delete-node
   result: ```
-The node appears under the new parent at the chosen position, keeps its `_nid`, and its descendants move with it in the preview and in the model.
+The node appears under the new parent at the chosen position, keeps its `_nid`, and its descendants move with it in the model.
 ```
   start: @explore
   title: "Move a child node"
   troubleshooting: ```
-The Preview move button remains disabled if the destination does not accept the type, if it is the node itself or one of its descendants. If the node or parent disappeared on a reload, the form remains as a lost draft until discarded.
+The Move here button remains disabled if the destination does not accept the type, if it is the node itself or one of its descendants. If the node or parent disappeared on a reload, the form remains as a lost draft until discarded.
 ```
 
   selfdoc::user::web::step move-open-panel {
@@ -32,10 +32,10 @@ The form is shown with New parent and Position (First, Last, or after a sibling)
 
   selfdoc::user::web::step move-choose {
     _nid: n_2860b0250ae1e3f45e2fe0216924e756
-    _hash: h1_b3a492e824f23ac78c68132ea6750bd3
+    _hash: h1_9c33d00c414451777dd8dd1fde6cd0d2
     action: @move
     expected: ```
-Only valid candidates are offered and the Preview move button becomes enabled when the combination is accepted.
+Only valid candidates are offered and the Move here button becomes enabled when the combination is accepted.
 ```
     instruction: "Choose the new parent with the selector and the desired position."
     screen: @explore
@@ -43,23 +43,23 @@ Only valid candidates are offered and the Preview move button becomes enabled wh
 
   selfdoc::user::web::step move-preview {
     _nid: n_3af2bab26df03b4057da4974cd728083
-    _hash: h1_a4eb6a9201651f746dc34e0d8b13dd43
+    _hash: h1_b4c23655890331613cf2b70051d636c6
     action: @move
     expected: ```
 The dialog shows the move diff and the impact; descendants travel with the node.
 ```
-    instruction: "Click Preview move."
+    instruction: "Optional: click Preview move to see the diff first."
     screen: @explore
   }
 
   selfdoc::user::web::step move-confirm {
     _nid: n_4ca9a12677e2b9cfd30bb87b6a8aa2f2
-    _hash: h1_b77e8d1e4b223945960433ab6516eebc
-    action: @confirm-change
+    _hash: h1_5da354c3be9a76a208db7e25fc402540
+    action: @move
     expected: ```
 The card shows the new parent and order, and the node keeps its identity and references.
 ```
-    instruction: "Confirm with Write to working tree."
+    instruction: "Click Move here, or Write to working tree in the preview."
     screen: @explore
   }
 }

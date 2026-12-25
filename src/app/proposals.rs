@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::operations::change::PlannedChange;
+use crate::adapters::fs_store::{lock_project, ProjectLock};
+use crate::operations::change::{current_revision, PlannedChange};
 
 use super::Outcome;
 
@@ -24,15 +25,38 @@ pub(super) struct Prepared {
     pub outcome: Outcome,
 }
 
+/// Validate a change and, if asked to, write it. A writer has the project for
+/// itself from before `prepare` reads it until it is written, so what was
+/// checked cannot change in between.
+pub(super) fn run(
+    root: &Path,
+    write: bool,
+    prepare: impl FnOnce() -> Result<Prepared, Outcome>,
+) -> Result<Prepared, Outcome> {
+    if !write {
+        return prepare();
+    }
+    let lock = turn(root)?;
+    let mut prepared = prepare()?;
+    prepared.outcome = prepared.write(root, &lock);
+    Ok(prepared)
+}
+
+/// The turn to write, or the outcome of not getting it in time.
+pub(super) fn turn(root: &Path) -> Result<ProjectLock, Outcome> {
+    lock_project(root).map_err(|busy| Outcome::load_failure(vec![busy], None))
+}
+
 impl Prepared {
     /// Persist the prepared bytes. The outcome is the previewed one, no longer
-    /// marked as a dry run.
-    pub fn write(&self, root: &Path) -> Outcome {
-        if let Err(diagnostic) = self.change.persist(root) {
-            let revision = Some(self.change.base_revision.clone());
-            return Outcome::load_failure(vec![diagnostic], revision);
-        }
+    /// marked as a dry run and with the revision that the project has now.
+    pub fn write(&self, root: &Path, lock: &ProjectLock) -> Outcome {
+        let revision = match self.change.persist(root, lock) {
+            Ok(revision) => revision,
+            Err(diagnostics) => return Outcome::load_failure(diagnostics, current_revision(root)),
+        };
         let mut outcome = self.outcome.clone();
+        outcome.revision = revision;
         outcome.data["dry_run"] = json!(false);
         outcome
     }
@@ -121,10 +145,10 @@ impl Proposals {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::operations::change::PlannedFile;
+    use crate::adapters::fs_store::FileChange;
 
     fn prepared(bytes: usize) -> Prepared {
-        let file = PlannedFile {
+        let file = FileChange {
             path: "a.dall".to_string(),
             before: None,
             after: Some("x".repeat(bytes)),

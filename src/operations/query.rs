@@ -1,12 +1,11 @@
 //! Read-only, deterministic queries over a loaded documentall project.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::Path;
 
 use serde::Serialize;
 use serde_json::{json, Value as JsonValue};
 
-use crate::adapters::workspace::{load_profile, LoadedProject};
+use crate::adapters::workspace::LoadedProject;
 use crate::domain::identity::{
     explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
@@ -190,12 +189,25 @@ pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diag
     }))
 }
 
+/// A node that a change to another one may affect, and how it depends on it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Dependent {
+    pub id: String,
+    pub kind: String,
+    pub distance: usize,
+    pub via_field: String,
+    pub via_role: Option<String>,
+    /// It only mentions the node in a text.
+    pub mention: bool,
+}
+
 struct ReverseEdge {
     field: String,
     role: Option<String>,
 }
 
-pub fn impact_of(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diagnostic>> {
+/// Everything that depends on a node, nearest first.
+pub fn impact_of(project: &LoadedProject, id: &str) -> Result<Vec<Dependent>, Vec<Diagnostic>> {
     if project.find_node(id).is_none() {
         return Err(not_found(id));
     }
@@ -277,46 +289,37 @@ pub fn impact_of(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Dia
         }
     }
 
-    let mut dependents: Vec<JsonValue> = Vec::new();
-    for (node_id, dep) in &ref_dependents {
-        let kind = project
-            .find_node(node_id)
-            .map(|n| n.kind.clone())
-            .unwrap_or_default();
-        dependents.push(json!({
-            "id": node_id,
-            "kind": kind,
-            "distance": dep.distance,
-            "via_field": dep.via_field,
-            "via_role": dep.via_role,
-            "mention": false,
-        }));
-    }
-    for (node_id, field) in &mention_fields {
-        if ref_dependents.contains_key(node_id) {
-            continue;
+    let kind_of = |id: &str| {
+        project
+            .find_node(id)
+            .map(|node| node.kind.clone())
+            .unwrap_or_default()
+    };
+    let mut dependents: Vec<Dependent> = Vec::new();
+    for (node_id, field) in mention_fields {
+        if !ref_dependents.contains_key(&node_id) {
+            dependents.push(Dependent {
+                kind: kind_of(&node_id),
+                id: node_id,
+                distance: 1,
+                via_field: field,
+                via_role: None,
+                mention: true,
+            });
         }
-        let kind = project
-            .find_node(node_id)
-            .map(|n| n.kind.clone())
-            .unwrap_or_default();
-        dependents.push(json!({
-            "id": node_id,
-            "kind": kind,
-            "distance": 1,
-            "via_field": field,
-            "via_role": JsonValue::Null,
-            "mention": true,
-        }));
     }
-    dependents.sort_by(|a, b| {
-        let a_distance = a["distance"].as_u64().unwrap_or(0);
-        let b_distance = b["distance"].as_u64().unwrap_or(0);
-        (a_distance, a["id"].as_str().unwrap_or(""))
-            .cmp(&(b_distance, b["id"].as_str().unwrap_or("")))
-    });
-
-    Ok(json!({ "dependents": dependents }))
+    for (node_id, dep) in ref_dependents {
+        dependents.push(Dependent {
+            kind: kind_of(&node_id),
+            id: node_id,
+            distance: dep.distance,
+            via_field: dep.via_field,
+            via_role: dep.via_role,
+            mention: false,
+        });
+    }
+    dependents.sort_by(|a, b| (a.distance, &a.id).cmp(&(b.distance, &b.id)));
+    Ok(dependents)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -361,8 +364,10 @@ struct ContextItem {
     text: String,
 }
 
+/// `diagnostics` are those of the whole project, already computed.
 pub fn context_for(
     project: &LoadedProject,
+    diagnostics: &[Diagnostic],
     id: &str,
     max_bytes: Option<usize>,
 ) -> ContextResult {
@@ -525,7 +530,6 @@ pub fn context_for(
     }
 
     // Checks and other diagnostics for the node and its direct children.
-    let diagnostics = validate_project(project);
     let mut scope: BTreeSet<String> = BTreeSet::new();
     scope.insert(node.id.clone());
     for child in &node.children {
@@ -642,11 +646,6 @@ pub fn trace_has_blocking_gaps(project: &LoadedProject) -> bool {
     validate_project(project)
         .iter()
         .any(|diagnostic| diagnostic.severity == Severity::Error)
-}
-
-pub fn schema_json(root: &Path) -> Result<JsonValue, Vec<Diagnostic>> {
-    let profile = load_profile(root)?;
-    Ok(crate::contract::profile_schema_json(&profile))
 }
 
 pub fn check_summary(project: &LoadedProject, diagnostics: &[Diagnostic]) -> JsonValue {

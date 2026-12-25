@@ -1,34 +1,24 @@
 //! A prepared change: the exact bytes one edit will persist, computed and
 //! validated without touching the project.
 //!
-//! `apply`, `ack` and the viewer share it, so what was previewed can be
-//! written later without running the operations (and their random `_nid`s)
-//! again.
+//! `apply`, `ack`, `fmt` and the viewer share it: they all write with the same
+//! guarantees, and what was previewed can be written later without running the
+//! operations (and their random `_nid`s) again.
 
 use std::path::Path;
 
-use crate::adapters::fs_store::{apply_atomic_changes, has_content};
+use crate::adapters::fs_store::{apply_changes, FileChange, ProjectLock, E_REVISION_CONFLICT};
 use crate::adapters::workspace::load_project;
 use crate::domain::model::Diagnostic;
 use crate::operations::edit::unified_diff;
 use crate::operations::query::project_revision;
-
-pub const E_REVISION_CONFLICT: &str = "E-REVISION-CONFLICT";
-
-/// One file of the batch. `None` means the file does not exist on that side.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PlannedFile {
-    pub path: String,
-    pub before: Option<String>,
-    pub after: Option<String>,
-}
 
 #[derive(Clone, Debug)]
 pub struct PlannedChange {
     /// Revision of the project the change was computed from.
     pub base_revision: String,
     /// Files that really change, ordered by path.
-    pub files: Vec<PlannedFile>,
+    pub files: Vec<FileChange>,
 }
 
 pub(crate) fn revision_conflict(expected: &str, current: &str) -> Diagnostic {
@@ -39,8 +29,15 @@ pub(crate) fn revision_conflict(expected: &str, current: &str) -> Diagnostic {
     )
 }
 
+/// Revision of the project as it is on disk now, if it loads.
+pub fn current_revision(root: &Path) -> Option<String> {
+    load_project(root)
+        .ok()
+        .map(|project| project_revision(&project))
+}
+
 impl PlannedChange {
-    pub fn new(base_revision: String, mut files: Vec<PlannedFile>) -> Self {
+    pub fn new(base_revision: String, mut files: Vec<FileChange>) -> Self {
         files.retain(|file| file.before != file.after);
         files.sort_by(|a, b| a.path.cmp(&b.path));
         Self {
@@ -72,7 +69,7 @@ impl PlannedChange {
 
     /// Fail unless the whole project is still at the base revision. A project
     /// that no longer loads was edited too, so it is the same conflict.
-    pub fn check_revision(&self, root: &Path) -> Result<(), Vec<Diagnostic>> {
+    fn check_revision(&self, root: &Path) -> Result<(), Vec<Diagnostic>> {
         match load_project(root) {
             Ok(project) => {
                 let current = project_revision(&project);
@@ -97,30 +94,19 @@ impl PlannedChange {
         }
     }
 
-    /// Write the batch atomically. Every affected file is compared with the
-    /// content the change was computed from right before writing, so an edit
-    /// made meanwhile by another program is never overwritten.
-    pub fn persist(&self, root: &Path) -> Result<(), Diagnostic> {
-        for file in &self.files {
-            if !has_content(root, &file.path, file.before.as_deref())? {
-                return Err(Diagnostic::error(
-                    E_REVISION_CONFLICT,
-                    format!(
-                        "{} changed on disk while the change was being prepared",
-                        file.path
-                    ),
-                    file.path.as_str(),
-                ));
-            }
-        }
-        let mut writes: Vec<(String, &str)> = Vec::new();
-        let mut deletes: Vec<String> = Vec::new();
-        for file in &self.files {
-            match &file.after {
-                Some(text) => writes.push((file.path.clone(), text.as_str())),
-                None => deletes.push(file.path.clone()),
-            }
-        }
-        apply_atomic_changes(root, &writes, &deletes)
+    /// Write the batch atomically and return the revision that results. The
+    /// whole project must still be at the base revision, because the change was
+    /// validated with all of it. With the lock no other `dall` writes meanwhile.
+    ///
+    /// Editors do not wait for `dall`, so every affected file is compared once
+    /// more with the content the change was computed from while it is replaced.
+    pub fn persist(
+        &self,
+        root: &Path,
+        _lock: &ProjectLock,
+    ) -> Result<Option<String>, Vec<Diagnostic>> {
+        self.check_revision(root)?;
+        apply_changes(root, &self.files).map_err(|diagnostic| vec![diagnostic])?;
+        Ok(current_revision(root))
     }
 }

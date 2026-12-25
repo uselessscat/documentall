@@ -21,7 +21,7 @@
   const failing = $derived(model ? failingChecks(model) : 0);
   const lost = $derived(editor.forms.filter((form) => form.lost));
   const sync = $derived(
-    live.failure === null ? "live" : live.failure.status === 0 ? "disconnected" : "problems on disk",
+    editor.saving ? "saving…" : live.failure === null ? "live" : live.failure.status === 0 ? "disconnected" : "problems on disk",
   );
 
   function onkeydown(event: KeyboardEvent) {
@@ -73,7 +73,8 @@
       </a>
     {/each}
   </nav>
-    <main id="main" tabindex="-1">
+    <!-- What is typed or clicked while saving would be lost when its form closes. -->
+    <main id="main" tabindex="-1" inert={editor.saving}>
       {#if live.failure}
         <div class="banner bad" role="alert">
           {#if editor.unread}
@@ -122,7 +123,7 @@
       {/if}
     </main>
   {#if app.paletteOpen}<Palette {model} />{/if}
-  {#if editor.proposal}<ChangeDialog proposal={editor.proposal} />{/if}
+  {#if editor.proposal && !editor.saving}<ChangeDialog proposal={editor.proposal} />{/if}
   <HoverCard />
 {:else if live.failure}
   <main id="main" class="fatal" tabindex="-1">

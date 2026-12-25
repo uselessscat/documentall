@@ -35,6 +35,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use crate::adapters::fs_store::{lock_project, FileChange};
 use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
 use crate::domain::format::serialize_file;
 use crate::domain::evidence::Evidence;
@@ -43,7 +44,7 @@ use crate::domain::identity::{
     UNRESOLVED_MARKER,
 };
 use crate::domain::model::{Diagnostic, Node, ParsedFile, Severity, Span, Value};
-use crate::operations::change::{revision_conflict, PlannedChange, PlannedFile};
+use crate::operations::change::{revision_conflict, PlannedChange};
 use crate::operations::query::{field_mentions, project_revision};
 use crate::operations::validate::validate_project;
 
@@ -500,11 +501,10 @@ pub fn ack_nodes(
     limit: u64,
     write: bool,
 ) -> Result<AckResult, Vec<Diagnostic>> {
+    let lock = write.then(|| lock_project(root)).transpose().map_err(|busy| vec![busy])?;
     let (change, mut result) = prepare_ack(root, targets, as_text, limit, None)?;
-    if write {
-        change
-            .persist(root)
-            .map_err(|diagnostic| vec![diagnostic])?;
+    if let Some(lock) = &lock {
+        change.persist(root, lock)?;
         result.dry_run = false;
     }
     Ok(result)
@@ -594,13 +594,13 @@ pub fn prepare_ack(
         });
     }
 
-    // Materialize `_ack` on a copy of the project, then serialize canonically.
-    let mut files: Vec<LoadedFile> = project.files.clone();
-    let mut canonical: Vec<Option<String>> = vec![None; files.len()];
-    for (position, file) in files.iter_mut().enumerate() {
+    // Materialize `_ack` on a copy of each file, then serialize canonically.
+    let mut files: Vec<FileChange> = Vec::new();
+    for original in &project.files {
+        let mut file = original.clone();
         let mut touched = false;
         for (id, at) in targets {
-            if let Some(node) = find_node_mut_in_file(file, id) {
+            if let Some(node) = find_node_mut_in_file(&mut file, id) {
                 if explicit_ack(node) != Some(at.as_str()) {
                     set_ack(node, at);
                     touched = true;
@@ -609,40 +609,27 @@ pub fn prepare_ack(
         }
         if touched {
             let parsed = ParsedFile {
-                imports: file.imports.clone(),
-                root: file.root.clone(),
-                extra_roots: file.extra_roots.clone(),
+                imports: file.imports,
+                root: file.root,
+                extra_roots: file.extra_roots,
             };
-            match serialize_file(&parsed) {
-                Ok(text) => canonical[position] = Some(text),
-                Err(message) => {
-                    return Err(vec![ack_error(
-                        "E-FMT",
-                        format!("Could not serialize {}: {message}", file.path),
-                        None,
-                    )])
-                }
-            }
+            let text = serialize_file(&parsed).map_err(|message| {
+                vec![ack_error(
+                    "E-FMT",
+                    format!("Could not serialize {}: {message}", file.path),
+                    None,
+                )]
+            })?;
+            files.push(FileChange {
+                path: file.path,
+                before: Some(file.bytes),
+                after: Some(text),
+            });
         }
     }
 
-    let candidate_files: Vec<LoadedFile> = project
-        .files
-        .iter()
-        .zip(files.iter())
-        .enumerate()
-        .map(|(position, (original, updated))| LoadedFile {
-            path: updated.path.clone(),
-            bytes: canonical[position]
-                .clone()
-                .unwrap_or_else(|| original.bytes.clone()),
-            imports: updated.imports.clone(),
-            root: updated.root.clone(),
-            extra_roots: updated.extra_roots.clone(),
-        })
-        .collect();
-    let candidate = project.with_files(candidate_files);
-    let diagnostics = validate_project(&candidate);
+    let change = PlannedChange::new(revision, files);
+    let diagnostics = validate_project(&project.with_changes(&change.files)?);
     if diagnostics
         .iter()
         .any(|diagnostic| diagnostic.severity == Severity::Error)
@@ -650,19 +637,6 @@ pub fn prepare_ack(
         return Err(diagnostics);
     }
 
-    let files = project
-        .files
-        .into_iter()
-        .zip(canonical)
-        .filter_map(|(original, text)| {
-            Some(PlannedFile {
-                path: original.path,
-                before: Some(original.bytes),
-                after: Some(text?),
-            })
-        })
-        .collect();
-    let change = PlannedChange::new(revision, files);
     let result = AckResult {
         acked,
         changed_files: change.changed_files(),

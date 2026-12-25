@@ -2,7 +2,7 @@ import type { ModelNode } from "../model/types";
 import { failureOf, type Failure } from "../session/failure";
 import type { LiveSession } from "../session/live.svelte";
 import type { Model } from "../session/model";
-import type { Change, ChangeWriter, Envelope, WriteResult } from "./change";
+import { guarded, type Change, type ChangeWriter, type Envelope, type WriteResult } from "./change";
 import { draftOf, reconcile, sameValues, type Draft } from "./draft";
 
 export type Panel = "edit" | "child" | "move" | "rename" | "delete";
@@ -97,13 +97,15 @@ export interface Request {
 }
 
 /**
- * Computes the change from the present state of its form, for every preview.
+ * Computes the change from the present state of its form, for every attempt.
  * `null` when it cannot be asked for: the form tells why.
  */
 export type Build = () => Request | null;
 
 export interface Proposal extends Request {
   build: Build;
+  /** Written without a preview. */
+  direct: boolean;
   /** Revision the preview was asked for. */
   revision: string;
   /** Dry-run outcome; both are null while it is being computed. */
@@ -125,6 +127,11 @@ export class Editor {
     private readonly token: () => string | null,
     private readonly writer: ChangeWriter,
   ) {}
+
+  /** A change is being written without a preview. */
+  get saving(): boolean {
+    return this.proposal?.direct === true && this.proposal.failure === null;
+  }
 
   /** The model is no longer the one that was previewed. */
   get outdated(): boolean {
@@ -175,26 +182,50 @@ export class Editor {
     if (!this.proposal?.writing) this.proposal = null;
   }
 
+  /** The change that a form asks for, over the model on screen. */
+  private request(build: Build, direct: boolean): Proposal | null {
+    const { model } = this.live;
+    const request = model && build();
+    if (!request) return null;
+    const { change } = request;
+    return {
+      ...request,
+      change: change.type === "ops" ? { ...change, ops: guarded(change.ops, model.byId) } : change,
+      build,
+      direct,
+      revision: model.manifest.revision,
+      preview: null,
+      failure: null,
+      writing: direct,
+    };
+  }
+
+  /** Write a change at once. Only a problem is shown. */
+  async save(build: Build): Promise<void> {
+    if (this.proposal?.writing) return;
+    const token = this.token();
+    const writing = token ? this.request(build, true) : null;
+    this.proposal = writing;
+    if (token && writing) await this.finish(writing, () => this.writer.write(writing.change, token));
+  }
+
   /** Preview a change; nothing is written until `confirm`. */
   async propose(build: Build): Promise<void> {
+    if (this.proposal?.writing) return;
     const token = this.token();
-    const revision = this.live.model?.manifest.revision;
-    const request = token ? build() : null;
-    if (!token || !revision || !request) {
-      this.proposal = null;
-      return;
-    }
-    const proposal: Proposal = { ...request, build, revision, preview: null, failure: null, writing: false };
+    const proposal = token ? this.request(build, false) : null;
     this.proposal = proposal;
+    if (!token || !proposal) return;
+    const { revision } = proposal;
     try {
-      const preview = await this.writer.preview(request.change, { token, revision });
+      const preview = await this.writer.preview(proposal.change, { token, revision });
       if (this.proposal === proposal) this.proposal = { ...proposal, preview };
     } catch (error) {
       if (this.proposal === proposal) this.proposal = { ...proposal, failure: failureOf(error) };
     }
   }
 
-  /** Load the current model and preview again what the form asks for now. */
+  /** Load the current model and ask again for what the form says now. */
   async retry(): Promise<void> {
     if (!this.proposal) return;
     const waiting: Proposal = { ...this.proposal, preview: null, failure: null };
@@ -203,6 +234,7 @@ export class Editor {
     // Closed meanwhile.
     if (this.proposal !== waiting) return;
     if (this.live.failure) this.proposal = null;
+    else if (waiting.direct) await this.save(waiting.build);
     else await this.propose(waiting.build);
   }
 
@@ -214,22 +246,28 @@ export class Editor {
     if (!proposal || !id || !token || proposal.writing || this.outdated) return;
     const writing: Proposal = { ...proposal, failure: null, writing: true };
     this.proposal = writing;
+    await this.finish(writing, () => this.writer.confirm(id, token));
+  }
+
+  private async finish(writing: Proposal, write: () => Promise<Envelope<WriteResult>>): Promise<void> {
     // Only opening a static export takes it away: what is written stays
     // written, but nothing here is about that model any more.
     const abandoned = () => this.proposal !== writing;
     let written: WriteResult | null;
     try {
-      written = (await this.writer.confirm(id, token)).data;
+      written = (await write()).data;
     } catch (error) {
       if (abandoned()) return;
       const failure = failureOf(error);
       // Without an answer it may be written or not. The preview stays, because
-      // confirming it again never writes twice.
-      this.proposal = { ...proposal, preview: failure.status === 0 ? proposal.preview : null, failure };
+      // confirming it again never writes twice. Nor is it spent when another
+      // program was writing.
+      const preview = failure.status === 0 || failure.status === 503 ? writing.preview : null;
+      this.proposal = { ...writing, writing: false, preview, failure };
       return;
     }
     if (abandoned()) return;
-    proposal.onwritten?.();
+    writing.onwritten?.();
     // From here on only the reading can fail. The dialog stays until then:
     // acting on the old model would be a conflict with ourselves.
     await this.live.reload();
@@ -238,6 +276,6 @@ export class Editor {
     this.proposal = null;
     const files = written?.changed_files ?? [];
     this.notice = files.length > 0 ? `Written: ${files.join(", ")}` : "No changes were needed";
-    if (proposal.next) location.hash = proposal.next;
+    if (writing.next) location.hash = writing.next;
   }
 }

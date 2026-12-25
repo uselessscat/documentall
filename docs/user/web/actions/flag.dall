@@ -1,13 +1,13 @@
 selfdoc::user::web::action flag {
   _nid: n_dfc432d7719f91f3896cc941d063937d
-  _hash: h1_21ca8f3e56f37a2ae452cb6711a8046a
+  _hash: h1_fc424dc10aea1b998a163b392fd3aee9
   _ack: h2_11fd05646b9271230ebbe4a386c4565f
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   description: ```
 Marks a node with `_flag: suspicious` or removes the mark without changing the content, hashes, or acknowledgements.
 ```
   effect: ```
-Sends the `flag` operation; the mark becomes visible in the box, the card, the Needs attention filter, and the Git diff, without invalidating `_ack`. It can be previewed and confirmed like any other change.
+Sends the `flag` operation; the mark becomes visible in the box, the card, the Needs attention filter, and the Git diff, without invalidating `_ack`. It is written at once.
 ```
   failure: ```
 It only applies to document nodes and with a value allowed by the profile; an invalid value or a profile node is rejected.

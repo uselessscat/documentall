@@ -5,11 +5,13 @@
 //! writes exist only with `--edit` and are limited to the semantic operations
 //! of `apply` and to `ack`, both executed by the engine.
 //!
-//! A dry run is also kept as a proposal: `/api/changes/{id}/confirm` writes the
-//! bytes that were previewed, only over the revision they were computed from.
+//! A change is written at once or, as a dry run, kept as a proposal:
+//! `/api/changes/{id}/confirm` writes the bytes that were previewed, only over
+//! the revision they were computed from.
 //!
-//! Every write requires the per-run token, a same-origin request, JSON and the
-//! revision the client is looking at.
+//! Every write requires the per-run token, a same-origin request, JSON and, for
+//! each node that it changes, the hash of the node that the client is looking
+//! at. Agents may be editing the rest of the project at the same time.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -19,19 +21,20 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::adapters::fs_store::{E_PROJECT_BUSY, E_REVISION_CONFLICT};
 use crate::adapters::http::{self, HttpRequest, HttpResponse, LoopbackServer};
 use crate::adapters::{viewer_assets, workspace};
 use crate::contract::envelope;
 use crate::domain::model::Diagnostic;
 use crate::domain::profile::CONFIG_FILE;
-use crate::operations::change::E_REVISION_CONFLICT;
+use crate::operations::change::current_revision;
+use crate::operations::edit::E_HASH_CONFLICT;
 use crate::operations::export::{declared_assets, media_type};
-use crate::operations::query::project_revision;
 
 use super::ack::{self, AckRequest};
 use super::edit::prepare_text;
 use super::export::load_bundle;
-use super::proposals::{Prepared, Proposals, State};
+use super::proposals::{run, turn, Prepared, Proposals, State};
 use super::{prepare_root, ExitClass, Outcome};
 
 /// Maximum number of operations or acknowledgements per request.
@@ -118,7 +121,9 @@ struct ConfirmBody {}
 #[serde(deny_unknown_fields)]
 struct OpsBody {
     ops: Vec<Value>,
-    expect_revision: String,
+    /// To ask also that nothing else changed.
+    #[serde(default)]
+    expect_revision: Option<String>,
     dry_run: bool,
 }
 
@@ -128,7 +133,8 @@ struct AckBody {
     targets: Vec<AckTarget>,
     #[serde(default)]
     as_text: Vec<String>,
-    expect_revision: String,
+    #[serde(default)]
+    expect_revision: Option<String>,
     #[serde(default)]
     dry_run: bool,
 }
@@ -155,6 +161,8 @@ fn outcome_response(outcome: Outcome) -> HttpResponse {
         200
     } else if is_conflict(&outcome) {
         409
+    } else if outcome.diagnostics.iter().any(|diagnostic| diagnostic.code == E_PROJECT_BUSY) {
+        503
     } else if outcome.exit == ExitClass::UsageOrIo {
         500
     } else {
@@ -175,7 +183,23 @@ fn is_conflict(outcome: &Outcome) -> bool {
     outcome
         .diagnostics
         .iter()
-        .any(|diagnostic| diagnostic.code == E_REVISION_CONFLICT)
+        .any(|diagnostic| [E_REVISION_CONFLICT, E_HASH_CONFLICT].contains(&diagnostic.code.as_str()))
+}
+
+/// ID of the first node that a batch changes without the hash that was read.
+/// Those that the batch itself creates or renames were never read.
+fn without_hash(ops: &[Value]) -> Option<&str> {
+    let mut own: Vec<&str> = Vec::new();
+    for op in ops {
+        let id = op["id"].as_str().unwrap_or_default();
+        match op["op"].as_str() {
+            Some("create") => own.push(id),
+            _ if own.contains(&id) || op["expect_hash"].is_string() => {}
+            _ => return Some(id),
+        }
+        own.extend(op["new_id"].as_str());
+    }
+    None
 }
 
 /// `If-None-Match` uses the weak comparison and accepts a list or `*`.
@@ -224,8 +248,11 @@ impl Session {
 
     fn export(&self) -> HttpResponse {
         match load_bundle(&self.root) {
-            Ok(bundle) => HttpResponse::new(200, "application/x-ndjson", bundle.jsonl)
-                .with_header("X-Dall-Revision", bundle.context.revision),
+            Ok(bundle) => match bundle.jsonl() {
+                Ok(jsonl) => HttpResponse::new(200, "application/x-ndjson", jsonl)
+                    .with_header("X-Dall-Revision", bundle.context.revision),
+                Err(message) => outcome_response(Outcome::io(message)),
+            },
             Err(outcome) => outcome_response(outcome),
         }
     }
@@ -319,25 +346,25 @@ impl Session {
         }
     }
 
-    /// Answer a validated change: keep it for confirmation or write it now.
-    fn finish(&self, prepared: Prepared, dry_run: bool) -> HttpResponse {
-        if !dry_run {
-            return outcome_response(self.write(&prepared));
-        }
+    /// Validate a change and keep it for confirmation or write it now.
+    fn answer(
+        &self,
+        dry_run: bool,
+        prepare: impl FnOnce() -> Result<Prepared, Outcome>,
+    ) -> HttpResponse {
+        let prepared = match run(&self.root, !dry_run, prepare) {
+            Ok(prepared) => prepared,
+            Err(outcome) => return outcome_response(outcome),
+        };
         let mut outcome = prepared.outcome.clone();
+        if !dry_run {
+            return outcome_response(outcome);
+        }
         match self.proposals.borrow_mut().add(prepared, Instant::now()) {
             Ok(id) => outcome.data["proposal_id"] = json!(id),
             Err(message) => return outcome_response(Outcome::io(message)),
         }
         outcome_response(outcome)
-    }
-
-    fn write(&self, prepared: &Prepared) -> Outcome {
-        let mut outcome = prepared.write(&self.root);
-        if outcome.ok || is_conflict(&outcome) {
-            outcome.revision = self.current_revision();
-        }
-        outcome
     }
 
     /// Write a previewed change exactly as it was shown.
@@ -351,9 +378,9 @@ impl Session {
                      check the current state before trying again",
             ),
             Some(State::Settled(outcome)) => return outcome_response(outcome.clone()),
-            Some(State::Pending(prepared)) => match prepared.change.check_revision(&self.root) {
-                Ok(()) => self.write(prepared),
-                Err(diagnostics) => Outcome::domain_failure(diagnostics, self.current_revision()),
+            Some(State::Pending(prepared)) => match turn(&self.root) {
+                Ok(lock) => prepared.write(&self.root, &lock),
+                Err(outcome) => outcome,
             },
         };
         // Any other failure was rolled back and may be confirmed again.
@@ -361,12 +388,6 @@ impl Session {
             proposals.settle(id, outcome.clone(), Instant::now());
         }
         outcome_response(outcome)
-    }
-
-    fn current_revision(&self) -> Option<String> {
-        workspace::load_project(&self.root)
-            .ok()
-            .map(|project| project_revision(&project))
     }
 
     fn ops(&self, body: OpsBody) -> HttpResponse {
@@ -377,11 +398,17 @@ impl Session {
                 format!("expected between 1 and {MAX_BATCH} operations"),
             );
         }
-        let ops = json!({ "ops": body.ops }).to_string();
-        match prepare_text(&self.root, &ops, Some(&body.expect_revision), false) {
-            Ok(prepared) => self.finish(prepared, body.dry_run),
-            Err(outcome) => outcome_response(outcome),
+        if let Some(id) = without_hash(&body.ops) {
+            return failure(
+                400,
+                "E-HTTP-BODY",
+                format!("the operation on '{id}' needs 'expect_hash', the hash of the node that was read"),
+            );
         }
+        let ops = json!({ "ops": body.ops }).to_string();
+        self.answer(body.dry_run, || {
+            prepare_text(&self.root, &ops, body.expect_revision.as_deref(), false)
+        })
     }
 
     fn ack(&self, body: AckBody) -> HttpResponse {
@@ -403,14 +430,13 @@ impl Session {
             limit: None,
             dry_run: body.dry_run,
         };
-        match ack::prepare(&self.root, &request, Some(&body.expect_revision)) {
-            Ok(prepared) => self.finish(prepared, body.dry_run),
-            Err(mut outcome) => {
+        self.answer(body.dry_run, || {
+            ack::prepare(&self.root, &request, body.expect_revision.as_deref()).map_err(|mut outcome| {
                 if is_conflict(&outcome) {
-                    outcome.revision = self.current_revision();
+                    outcome.revision = current_revision(&self.root);
                 }
-                outcome_response(outcome)
-            }
-        }
+                outcome
+            })
+        })
     }
 }

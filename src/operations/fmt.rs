@@ -1,23 +1,11 @@
-//! Canonical formatting planning and execution for corpus and profile files.
-
-use std::path::Path;
+//! Canonical formatting planning for corpus and profile files.
 
 use serde::Serialize;
 
-use crate::adapters::fs_store::write_all_atomic;
+use crate::adapters::fs_store::FileChange;
 use crate::adapters::workspace::{LoadedFile, LoadedProject};
 use crate::domain::format::serialize_file;
 use crate::domain::model::{Diagnostic, ParsedFile};
-use crate::operations::edit::unified_diff;
-
-#[derive(Clone, Debug, Serialize)]
-pub struct FormatChange {
-    #[serde(skip)]
-    pub original: String,
-    #[serde(skip)]
-    pub canonical: String,
-    pub path: String,
-}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct FmtResult {
@@ -45,7 +33,7 @@ fn serialization_diagnostic(message: String, path: &str) -> Diagnostic {
 pub fn plan_format(
     project: &LoadedProject,
     scopes: Option<&[String]>,
-) -> Result<Vec<FormatChange>, Vec<Diagnostic>> {
+) -> Result<Vec<FileChange>, Vec<Diagnostic>> {
     let mut changes = Vec::new();
     let mut diagnostics = Vec::new();
 
@@ -61,11 +49,10 @@ pub fn plan_format(
         match serialize_file(&parsed) {
             Ok(canonical) => {
                 if canonical.as_bytes() != file.bytes.as_bytes() {
-                    let original = file.bytes.clone();
-                    changes.push(FormatChange {
+                    changes.push(FileChange {
                         path: file.path.clone(),
-                        original,
-                        canonical,
+                        before: Some(file.bytes.clone()),
+                        after: Some(canonical),
                     });
                 }
             }
@@ -86,24 +73,4 @@ pub fn plan_format(
     } else {
         Err(diagnostics)
     }
-}
-
-pub fn format_diff(changes: &[FormatChange]) -> String {
-    let mut diff = String::new();
-    for change in changes {
-        diff.push_str(&unified_diff(
-            &change.path,
-            &change.original,
-            &change.canonical,
-        ));
-    }
-    diff
-}
-
-pub fn write_formatted(root: &Path, changes: &[FormatChange]) -> Result<(), Diagnostic> {
-    let writes: Vec<(String, &str)> = changes
-        .iter()
-        .map(|change| (change.path.clone(), change.canonical.as_str()))
-        .collect();
-    write_all_atomic(root, &writes)
 }

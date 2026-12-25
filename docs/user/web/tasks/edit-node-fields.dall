@@ -1,12 +1,12 @@
 selfdoc::user::web::task edit-node-fields {
   _nid: n_ec64e8e72172e314e5a1e15f3e58ddf6
-  _hash: h1_8e9bc5a64079bd850f61ea4b1138fe69
+  _hash: h1_343a21a6ff2d39a50250dc518a782f25
   _ack: h2_5983707613a9be44117cbef2d491f61b
   goal: ```
-Change one or more fields of a node with profile validation, preview the canonical diff, and write only after confirming it.
+Change one or more fields of a node with profile validation, without overwriting what others changed meanwhile.
 ```
   prerequisites: ```
-Have started `dall view --edit` and opened the URL with the session token in the same tab. The node must exist and simultaneous external writes should be avoided.
+Have started `dall view --edit` and opened the URL with the session token in the same tab. The node must exist. Others, such as agents, may keep editing the project.
 ```
   related: @ack-node
   related: @create-node
@@ -17,7 +17,7 @@ The fields are written to the working tree with engine authentication, the node 
   start: @explore
   title: "Edit node fields"
   troubleshooting: ```
-If Edit fields does not appear, check that the provenance bar says mode `edit` and that the tab has a token; open the printed URL. If a field has two values due to a change on disk, choose which one to keep before previewing. On a 409 conflict, use Load current version and retry; on an expired proposal, request another preview.
+If Edit fields does not appear, check that the provenance bar says mode `edit` and that the tab has a token; open the printed URL. If a field has two values due to a change on disk, choose which one to keep before saving. On a 409 conflict, use Load current version and retry; on an expired proposal, request another preview.
 ```
 
   selfdoc::user::web::step edit-open-node {
@@ -44,10 +44,10 @@ The type form expands with all fields; repeated fields are edited as a unit and 
 
   selfdoc::user::web::step edit-modify {
     _nid: n_58104836e29b62f827bb4a66be534d82
-    _hash: h1_26c2a6b62897c451ddeb27b79b755e50
+    _hash: h1_456da934e6cb3892709d8b16a07c5193
     action: @edit-field
     expected: ```
-The Preview changes button becomes enabled and a field with two pending values blocks the preview until you decide.
+The Save and Preview changes buttons become enabled; a field with two pending values blocks both until you decide.
 ```
     instruction: "Modify the desired value and keep required fields filled in."
     screen: @explore
@@ -55,23 +55,23 @@ The Preview changes button becomes enabled and a field with two pending values b
 
   selfdoc::user::web::step edit-preview {
     _nid: n_64b9817be13efe954e650b8fb42672d7
-    _hash: h1_bca119b3af432233d4807250b2f312a9
+    _hash: h1_b9fff4fc2211d19c6d4a904b612cedd9
     action: @edit-field
     expected: ```
 The change dialog shows the canonical diff, the diagnostics, and the Will need acknowledgement list if applicable; nothing has been written yet.
 ```
-    instruction: "Click Preview changes."
+    instruction: "Optional: click Preview changes to see the diff first."
     screen: @explore
   }
 
   selfdoc::user::web::step edit-confirm {
     _nid: n_40d28f6384953b5970ded4096f0f00a5
-    _hash: h1_76ff94a2d6468f5344aef4c712f12ff7
-    action: @confirm-change
+    _hash: h1_7544538e8c5c0c1b0bb4d1978b036e77
+    action: @edit-field
     expected: ```
-The notice `Written: ...` appears, the dialog closes after reloading, and the card shows the new values and the updated revision.
+The notice `Written: ...` appears, the form closes, and the card shows the new values and the updated revision.
 ```
-    instruction: "Review the diff and click Write to working tree."
+    instruction: "Click Save, or Write to working tree in the preview."
     screen: @explore
   }
 

@@ -3,10 +3,10 @@
 use std::path::Path;
 
 use crate::adapters::fs_store::{self, FsErrorKind};
-use crate::adapters::workspace::load_project;
-use crate::operations::{edit, query};
+use crate::operations::change::current_revision;
+use crate::operations::edit;
 
-use super::proposals::Prepared;
+use super::proposals::{run, Prepared};
 use super::{prepare_root, Outcome};
 
 /// Apply a batch of semantic operations.
@@ -49,11 +49,8 @@ pub(super) fn apply_text(
     expect_revision: Option<&str>,
     strict: bool,
 ) -> Outcome {
-    match prepare_text(root, ops_text, expect_revision, strict) {
-        Ok(prepared) if write => prepared.write(root),
-        Ok(prepared) => prepared.outcome,
-        Err(outcome) => outcome,
-    }
+    run(root, write, || prepare_text(root, ops_text, expect_revision, strict))
+        .map_or_else(|outcome| outcome, |prepared| prepared.outcome)
 }
 
 /// Validate operations JSON and compute what it would write, without writing.
@@ -64,12 +61,7 @@ pub(super) fn prepare_text(
     strict: bool,
 ) -> Result<Prepared, Outcome> {
     let (change, result) = edit::prepare_ops(root, ops_text, expect_revision, strict)
-        .map_err(|diagnostics| {
-            let revision = load_project(root)
-                .ok()
-                .map(|project| query::project_revision(&project));
-            Outcome::load_failure(diagnostics, revision)
-        })?;
+        .map_err(|diagnostics| Outcome::load_failure(diagnostics, current_revision(root)))?;
     let data = serde_json::to_value(&result).unwrap_or(serde_json::Value::Null);
     let revision = Some(change.base_revision.clone());
     Ok(Prepared {

@@ -1,6 +1,6 @@
 selfdoc::user::web::task ack-node {
   _nid: n_1f927a45e576966b31a672d9432b53c7
-  _hash: h1_4ccc6c1dcb1006063d83473848fd3375
+  _hash: h1_8f1ba85553b73197df2753884a0d1cef
   _ack: h2_940557380629d50606729252195a6788
   goal: ```
 Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.
@@ -16,7 +16,7 @@ The node stops appearing as pending ack and its `_ack` matches the read subtree 
   start: @explore
   title: "Acknowledge a read node"
   troubleshooting: ```
-If the node changed between reading and confirmation, the engine rejects the ack with a hash mismatch: reload the current version, re-read the node, and acknowledge again. If the button says that it accepts a mention as text, check that it is a name and not a misspelled ID. Remember that editing or creating never auto-acks.
+If the node changed between reading and acknowledging, the engine rejects the ack with a hash mismatch: reload the current version, re-read the node, and acknowledge again. If the button says that it accepts a mention as text, check that it is a name and not a misspelled ID. Remember that editing or creating never auto-acks.
 ```
 
   selfdoc::user::web::step ack-open-node {
@@ -32,10 +32,10 @@ The card shows an ack badge `missing` or `stale` and the action bar offers Ackno
 
   selfdoc::user::web::step ack-request {
     _nid: n_7d03b37bd6bd620258b63457fa06d609
-    _hash: h1_b2b5fde32b5f7b56e1df147ec3fefd36
+    _hash: h1_32f5ed0590ad09ed71f01d111ec21209
     action: @acknowledge
     expected: ```
-The dialog previews the ack with the read subtree hash and shows it in the diff before writing.
+The ack is written at once with the read subtree hash; the page says so with `Written: ...`.
 ```
     instruction: "Click Acknowledge as read."
     screen: @explore
@@ -43,12 +43,12 @@ The dialog previews the ack with the read subtree hash and shows it in the diff 
 
   selfdoc::user::web::step ack-confirm {
     _nid: n_cba1c1fa8a97243e20e4a8dfd4cc168a
-    _hash: h1_10dff25674bb50cbea0cbfc8cb594ad6
-    action: @confirm-change
+    _hash: h1_ef6757156d83d378e2378c3f870ae7af
+    action: @acknowledge
     expected: ```
 The node reloads with the updated ack, the badge changes to `ack ok`, and the node leaves the attention filter for ack.
 ```
-    instruction: "Confirm with Write to working tree."
+    instruction: "Check the state of the node."
     screen: @explore
   }
 }

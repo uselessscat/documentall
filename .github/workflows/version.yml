@@ -14,10 +14,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      
       - name: Fetch target branch
         env:
           TARGET_BRANCH: ${{ github.base_ref }}
         run: git fetch --no-tags origin "+refs/heads/${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}"
+      
       - name: Validate version bump
         env:
           TARGET_BRANCH: ${{ github.base_ref }}

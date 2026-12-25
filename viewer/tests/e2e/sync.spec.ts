@@ -1,19 +1,61 @@
 import { expect, go, test } from "./support/dall";
-import { card, could, deafen, edit, FILE, retryButton, setTitle, title, writeButton } from "./support/page";
+import { card, could, deafen, edit, FILE, retryButton, saveButton, setTitle, title, writeButton } from "./support/page";
 
-test("previews again after a conflict and keeps both edits", async ({ page, library }) => {
+test("saves over the current model after a conflict and keeps both edits", async ({ page, library }) => {
   await page.goto(await library.view("--edit"));
   await edit(page, "Mine");
   const listen = await deafen(page);
   library.apply(could);
-  await page.getByRole("button", { name: "Preview changes" }).click();
+  await saveButton(page).click();
   await expect(page.getByRole("dialog")).toContainText("nothing was written");
+  expect(library.read(FILE)).not.toContain("Mine");
   await listen();
   await retryButton(page).click();
-  await writeButton(page).click();
   await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Mine");
   expect(library.read(FILE)).toContain("priority: could");
   expect(library.read(FILE)).toContain('title: "Mine"');
+});
+
+test("saving never overwrites what the page did not show", async ({ page, library }) => {
+  await page.goto(await library.view("--edit"));
+  await edit(page, "Mine");
+  const listen = await deafen(page);
+  library.apply(setTitle("Theirs"));
+  await saveButton(page).click();
+  await expect(page.getByRole("dialog")).toContainText("nothing was written");
+  await listen();
+  await retryButton(page).click();
+  // The same field: back to the form to decide.
+  const conflict = page.getByRole("alert", { name: "title also changed on disk" });
+  await expect(conflict).toContainText("Theirs");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(saveButton(page)).toBeDisabled();
+  expect(library.read(FILE)).toContain('title: "Theirs"');
+  await conflict.getByRole("button", { name: "Keep mine" }).click();
+  await saveButton(page).click();
+  await expect(title(page)).toHaveCount(0);
+  expect(library.read(FILE)).toContain('title: "Mine"');
+});
+
+test("saving again after an answer that never came does not write twice", async ({ page, library }) => {
+  await page.goto(await library.view("--edit"));
+  await edit(page, "Mine");
+  // It is written, but the answer is lost.
+  await page.route("**/api/ops", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const listen = await deafen(page);
+  await saveButton(page).click();
+  await expect(page.getByRole("dialog")).toContainText("may or may not have been written");
+  await page.unroute("**/api/ops");
+  await listen();
+  const text = library.read(FILE);
+  expect(text).toContain('title: "Mine"');
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("Mine");
+  expect(library.read(FILE)).toBe(text);
 });
 
 test("two tabs follow the files, in the state each one is in", async ({ page, context, library }) => {

@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_a13383649a3d1fcbc71f78dd93d2ebe8
+  _hash: h1_84030d12fe7b80cb736ea3c123b31132
   _ack: h2_2b1616634177c285ac35bd364c329d88
   category: functional
   derives_from: @derived-viewer
@@ -11,7 +11,7 @@ selfdoc::requirements::requirement viewer-local {
   relates: @id-anti-rot as depends_on
   relates: @val-checks as relates_to
   statement: ```
-dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation with a history shared by Explore and Traceability, search, filters that stay when going to another view, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation with a history shared by Explore and Traceability, search, filters that stay when going to another view, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing that writes at once, with an optional preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed; only deleting and renaming, which affect other nodes, always go through it. Every operation on an existing node must carry expect_hash, the hash of the node on screen: if it changed since, the write is rejected, a reload is requested, and there is never a silent merge. Changes in other nodes do not get in the way. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
@@ -45,11 +45,17 @@ Without --edit the viewer exposes no mutating routes and hides editing controls.
 
   selfdoc::requirements::ac viewer-local-3 {
     _nid: n_a8e40fed9664b48cde345073bd6a0a2b
-    _hash: h1_1b26af929568305d9ebb71438307405e
+    _hash: h1_0220905314047d431bf10eb6da0b562e
     _test: "tests/cli/view_server.rs::invalid_operations_keep_their_domain_codes"
     _test: "tests/cli/view_server.rs::ops_preview_write_and_conflict"
+    _test: "tests/cli/view_server.rs::the_viewer_always_says_what_it_read"
+    _test: "tests/cli/view_server.rs::a_direct_write_only_minds_the_nodes_that_it_changes"
+    _test: "tests/cli/view_server.rs::a_busy_project_is_not_a_conflict"
+    _test: "viewer/tests/unit/editing/change.test.ts::hashes of what was read > has none for what the same batch creates"
+    _test: "viewer/tests/unit/editing/change.test.ts::hashes of what was read > minds only the texts of a node when only they change"
+    _test: "viewer/tests/unit/editing/change.test.ts::hashes of what was read > minds what the texts leave out when that is what changes"
     statement: ```
-Editing sends semantic operations set, add, remove, create, move, rename, flag, and delete to the engine; the dry_run preview shows the canonical diff, diagnostics, impact, stale_acks, and ack_needed before confirming; expect_revision is mandatory, a conflict is rejected with a reload message, and there is no silent merge, auto-ack, or auto-commit.
+Editing sends semantic operations set, add, remove, create, move, rename, flag, and delete to the engine; it writes at once, or after a dry_run preview that shows the canonical diff, diagnostics, impact, stale_acks, and ack_needed, always for delete and rename. expect_hash is mandatory in every operation on an existing node, also in previews, and expect_revision is optional; a conflict is rejected with a reload message, a project that another dall is writing with one to try again, and there is no silent merge, auto-ack, or auto-commit.
 ```
     status: implemented
   }

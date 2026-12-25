@@ -262,6 +262,61 @@ fn programs_run_only_on_request_and_their_exit_code_decides() {
     }
 }
 
+/// A project with a shell script as the program of its strategy.
+#[cfg(unix)]
+fn script(source: &str, timeout: u64) -> TempDir {
+    let dir = evidence(
+        &format!("kind = \"command\"\ncommand = [\"sh\", \"run.sh\"]\ntimeout = {timeout}"),
+        "target",
+    );
+    dir.write("docs/run.sh", source);
+    dir
+}
+
+#[cfg(unix)]
+#[test]
+fn nothing_that_a_program_starts_outlives_it() {
+    use std::time::Duration;
+    let late = "(sleep 2; touch late) &\n";
+    let ended = script(late, 30);
+    let expired = script(&format!("{late}sleep 30\n"), 1);
+    let interrupted = script(&format!("touch started\n{late}sleep 30\n"), 30);
+
+    let root = interrupted.path().join("docs");
+    let mut waiting = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
+        .args(["--root", root.to_str().unwrap(), "check", "--run"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    while !root.join("started").exists() {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let interrupt = ["-INT", &waiting.id().to_string()];
+    assert!(std::process::Command::new("kill").args(interrupt).status().unwrap().success());
+    // It ends by the signal, as a program that does nothing about it.
+    let status = waiting.wait().unwrap();
+    assert_eq!(std::os::unix::process::ExitStatusExt::signal(&status), Some(2));
+
+    let check = |dir: &TempDir| {
+        parse_json(&dall(&dir.path().join("docs"), &["check", "--run", "--json"]))["diagnostics"].to_string()
+    };
+    assert_eq!(check(&ended), "[]");
+    assert!(check(&expired).contains("more than 1 s"));
+    std::thread::sleep(Duration::from_millis(2500));
+    for dir in [&ended, &expired, &interrupted] {
+        assert!(!dir.path().join("docs/late").exists());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_program_that_never_stops_writing_is_stopped() {
+    let dir = script("exec yes 'the same line again and again'\n", 60);
+    let output = dall(&dir.path().join("docs"), &["check", "--run", "--json"]);
+    let found = parse_json(&output)["diagnostics"].to_string();
+    assert!(found.contains("it wrote more than 64 MiB"), "{found}");
+}
+
 #[test]
 fn a_type_with_several_strategies_needs_their_names() {
     let dir = project();

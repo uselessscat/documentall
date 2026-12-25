@@ -13,7 +13,7 @@ dall --version
 
 - Package name: `documentall`
 - Executable: `dall`
-- Rust: 1.85+
+- Rust: 1.89+
 
 ## Why documentall
 

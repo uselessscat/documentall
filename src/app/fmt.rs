@@ -4,8 +4,10 @@ use std::path::Path;
 
 use crate::adapters::workspace::{self, load_project};
 use crate::domain::model::{Diagnostic, Severity};
+use crate::operations::change::{current_revision, PlannedChange};
 use crate::operations::{fmt as fmt_ops, query, validate};
 
+use super::proposals::turn;
 use super::{prepare_root, ExitPolicy, Outcome};
 
 fn noncanonical_diagnostic(path: &str) -> Diagnostic {
@@ -29,6 +31,10 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
             Err(message) => return Outcome::usage(message),
         }
     };
+    let lock = match write.then(|| turn(&root)).transpose() {
+        Ok(lock) => lock,
+        Err(outcome) => return outcome,
+    };
     let project = match load_project(&root) {
         Ok(project) => project,
         Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
@@ -42,19 +48,19 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
     {
         return Outcome::domain_failure(validation, Some(revision));
     }
-    let changes = match fmt_ops::plan_format(&project, scopes.as_deref()) {
-        Ok(changes) => changes,
+    let change = match fmt_ops::plan_format(&project, scopes.as_deref()) {
+        Ok(files) => PlannedChange::new(revision.clone(), files),
         Err(diagnostics) => return Outcome::load_failure(diagnostics, Some(revision)),
     };
-    let changed_files: Vec<String> = changes.iter().map(|change| change.path.clone()).collect();
-    let diff = fmt_ops::format_diff(&changes);
+    let changed_files = change.changed_files();
+    let diff = change.diff();
 
     if check {
         let mut diagnostics = validation;
-        for change in &changes {
-            diagnostics.push(noncanonical_diagnostic(&change.path));
+        for path in &changed_files {
+            diagnostics.push(noncanonical_diagnostic(path));
         }
-        let ok = changes.is_empty();
+        let ok = changed_files.is_empty();
         let data = fmt_ops::FmtResult {
             mode: "check".to_string(),
             changed_files,
@@ -65,11 +71,13 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
         return Outcome::completed(ok, data, diagnostics, Some(revision));
     }
 
-    let written = !changes.is_empty();
-    if write && written {
-        if let Err(diagnostic) = fmt_ops::write_formatted(&root, &changes) {
-            return Outcome::load_failure(vec![diagnostic], Some(revision));
-        }
+    let written = !changed_files.is_empty();
+    let mut revision = Some(revision);
+    if let Some(lock) = lock.filter(|_| written) {
+        revision = match change.persist(&root, &lock) {
+            Ok(revision) => revision,
+            Err(diagnostics) => return Outcome::load_failure(diagnostics, current_revision(&root)),
+        };
     }
     let data = fmt_ops::FmtResult {
         mode: "write".to_string(),
@@ -78,5 +86,5 @@ pub fn fmt(base_root: &Path, check: bool, write: bool, paths: &[String], strict:
         written,
     };
     let data = serde_json::to_value(&data).unwrap_or(serde_json::Value::Null);
-    Outcome::completed(true, data, validation, Some(revision))
+    Outcome::completed(true, data, validation, revision)
 }

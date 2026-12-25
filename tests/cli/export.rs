@@ -164,6 +164,56 @@ fn html_export_is_a_folder_with_separate_assets_data_and_scripts() {
     assert!(!html.contains("data:application"));
 }
 
+/// A project with one document for each asset.
+fn with_assets(paths: &[&str]) -> TempDir {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type doc {\n  _field file {\n    kind: asset\n  }\n}\n");
+    for (index, path) in paths.iter().enumerate() {
+        project.write(path, path);
+        write_doc(&project, &format!("D{index}.dall"), &format!("doc D{index} {{\n  file: \"{path}\"\n}}\n"));
+    }
+    project
+}
+
+#[test]
+fn html_export_keeps_assets_with_similar_paths_apart() {
+    let paths = ["assets/data/x.txt", "assets/report.txt", "data", "report.txt"];
+    let project = with_assets(&paths);
+    let out = TempDir::empty();
+    dall_ok(project.path(), &["export", "--html", out.path().to_str().unwrap()]);
+    let data = out.read("data.js");
+    for path in paths {
+        assert_eq!(out.read(&format!("assets/{path}")), path);
+        assert!(data.contains(&format!("\\\"{path}\\\":\\\"assets/{path}\\\"")), "{path}");
+    }
+}
+
+#[test]
+fn html_export_that_fails_leaves_the_previous_one() {
+    let project = with_assets(&["a.txt", "b.txt"]);
+    let out = TempDir::empty();
+    let args = ["export", "--html", out.path().to_str().unwrap()];
+    dall_ok(project.path(), &args);
+    let entry = out.path().join("index.html");
+    fs::write(&entry, "previous").unwrap();
+    project.write("a.txt", "changed");
+    // No file can take the place of a folder.
+    fs::remove_file(out.path().join("data.js")).unwrap();
+    fs::create_dir(out.path().join("data.js")).unwrap();
+
+    let output = dall(project.path(), &args);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(fs::read_to_string(&entry).unwrap(), "previous");
+    assert_eq!(out.read("assets/a.txt"), "a.txt");
+    let mut names: Vec<_> = fs::read_dir(out.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["app.css", "app.js", "assets", "data.js", "index.html"]);
+}
+
 #[test]
 fn html_export_accepts_the_html_filename_shorthand() {
     let copy = TempDir::copy_of("library");

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::adapters::{fs_store, viewer_assets, workspace};
-use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl};
+use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl, Record};
 
 use super::read::{load_for_read, ReadContext};
 use super::{prepare_root, Outcome};
@@ -21,18 +21,23 @@ pub enum ExportFormat {
     Html { out: Option<PathBuf> },
 }
 
-/// Loaded project plus its serialized export.
+/// Loaded project plus its export.
 pub(super) struct ExportBundle {
     pub context: ReadContext,
-    pub jsonl: String,
+    records: Vec<Record>,
 }
 
-/// Load, validate (with the read policy) and serialize the export.
+impl ExportBundle {
+    pub fn jsonl(&self) -> Result<String, String> {
+        to_jsonl(&self.records).map_err(|err| format!("Could not serialize export: {err}"))
+    }
+}
+
+/// Load, validate (with the read policy) and build the export.
 pub(super) fn load_bundle(root: &Path) -> Result<ExportBundle, Outcome> {
     let context = load_for_read(root)?;
-    let jsonl = to_jsonl(&build_export(&context.project))
-        .map_err(|err| Outcome::io(format!("Could not serialize export: {err}")))?;
-    Ok(ExportBundle { context, jsonl })
+    let records = build_export(&context.project, &context.revision, &context.diagnostics);
+    Ok(ExportBundle { context, records })
 }
 
 pub fn export(base_root: &Path, format: &ExportFormat) -> Outcome {
@@ -46,15 +51,17 @@ pub fn export(base_root: &Path, format: &ExportFormat) -> Outcome {
     };
     let data = match format {
         ExportFormat::Records => {
-            serde_json::to_value(build_export(&bundle.context.project))
+            serde_json::to_value(&bundle.records)
                 .map(|records| json!({ "records": records }))
                 .map_err(|err| format!("Could not serialize export: {err}"))
         }
-        ExportFormat::Jsonl { out: None } => Ok(json!({ "content": bundle.jsonl })),
-        ExportFormat::Jsonl { out: Some(out) } => {
-            fs_store::write_output(out, bundle.jsonl.as_bytes())
-                .map(|()| written("jsonl", out, bundle.jsonl.len(), Vec::new()))
+        ExportFormat::Jsonl { out: None } => {
+            bundle.jsonl().map(|jsonl| json!({ "content": jsonl }))
         }
+        ExportFormat::Jsonl { out: Some(out) } => bundle.jsonl().and_then(|jsonl| {
+            fs_store::write_output(out, jsonl.as_bytes())?;
+            Ok(written("jsonl", out, jsonl.len(), Vec::new()))
+        }),
         ExportFormat::Html { out } => write_html(&root, &bundle, out.as_deref()),
     };
     match data {
@@ -112,9 +119,7 @@ fn write_html(root: &Path, bundle: &ExportBundle, out: Option<&Path>) -> Result<
             PathBuf::from(folder)
         }
     };
-    let mut urls: BTreeMap<String, String> = BTreeMap::new();
-    let mut copies: Vec<(PathBuf, Vec<u8>)> = Vec::new();
-    let mut copied = Vec::new();
+    let mut assets: Vec<(String, String, Vec<u8>)> = Vec::new();
     for path in declared_assets(&bundle.context.project) {
         let Some(bytes) = workspace::read_under_root(root, &path) else {
             continue;
@@ -124,37 +129,45 @@ fn write_html(root: &Path, bundle: &ExportBundle, out: Option<&Path>) -> Result<
         let Some(relative) = fs_store::safe_relative(&path) else {
             continue;
         };
-        let relative = relative.to_string_lossy();
-        let inside = relative.strip_prefix("assets/").unwrap_or(&relative);
-        copies.push((directory.join("assets").join(inside), bytes));
+        assets.push((path, relative.to_string_lossy().into_owned(), bytes));
+    }
+    // `assets/assets/` is avoided only when every file is in `assets/`: next to
+    // others, `assets/x` and `x` would take the same place.
+    let prefix = if assets.iter().all(|(_, relative, _)| relative.starts_with("assets/")) {
+        "assets/"
+    } else {
+        ""
+    };
+    let mut urls: BTreeMap<String, String> = BTreeMap::new();
+    let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut copied = Vec::new();
+    for (path, relative, bytes) in assets {
+        let inside = &relative[prefix.len()..];
         let encoded = asset_url(inside);
         urls.insert(
             path.clone(),
             format!("assets/{}", encoded.trim_start_matches("asset/")),
         );
+        files.insert(format!("assets/{inside}"), bytes);
         copied.push(path);
     }
 
-    let export_js = js_json(&bundle.jsonl)?;
+    let export_js = js_json(&bundle.jsonl()?)?;
     let assets_js = js_json(&serde_json::to_string(&urls).map_err(|err| err.to_string())?)?;
     let data = format!(
         "globalThis.__DALL_EXPORT__ = {export_js};\nglobalThis.__DALL_ASSETS__ = {assets_js};\n"
     );
     let html = viewer_assets::EXPORT_HTML;
-    let entry = directory.join("index.html");
-    let files = [
-        (entry.clone(), html),
-        (directory.join("app.js"), viewer_assets::APP_JS),
-        (directory.join("app.css"), viewer_assets::APP_CSS),
-        (directory.join("data.js"), &data),
-    ];
-    for (path, text) in &files {
-        fs_store::write_output(path, text.as_bytes())?;
+    for (path, text) in [
+        ("index.html", html),
+        ("app.js", viewer_assets::APP_JS),
+        ("app.css", viewer_assets::APP_CSS),
+        ("data.js", &data),
+    ] {
+        files.insert(path.to_string(), text.as_bytes().to_vec());
     }
-    for (path, bytes) in &copies {
-        fs_store::write_output(path, bytes)?;
-    }
-    Ok(written("html", &entry, html.len(), copied))
+    fs_store::write_folder(&directory, &files)?;
+    Ok(written("html", &directory.join("index.html"), html.len(), copied))
 }
 
 /// JSON text as a JavaScript string literal. `</script>` cannot close an

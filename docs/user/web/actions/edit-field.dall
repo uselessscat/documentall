@@ -1,21 +1,23 @@
 selfdoc::user::web::action edit-field {
   _nid: n_6a027fd9282c1f41051a86355516815d
-  _hash: h1_9096a2d1aabf888be11ac616a8feb403
+  _hash: h1_c157e2660669a1d56e824476b4069c78
   _ack: h2_644bebb0757dc3b2100cd9866e53dd26
-  _test: "viewer/tests/e2e/edit.spec.ts::edits with a preview and writes only on confirmation"
   _test: "viewer/tests/unit/editing/draft.test.ts::fieldOps > adds and removes single values of repeated references"
   _test: "viewer/tests/unit/editing/draft.test.ts::fieldOps > ignores values left empty"
   _test: "viewer/tests/unit/editing/draft.test.ts::fieldOps > produces nothing for an untouched draft"
   _test: "viewer/tests/unit/editing/draft.test.ts::fieldOps > sets, clears and keeps the declared value kinds"
   _test: "viewer/tests/unit/editing/draft.test.ts::offers only compatible reference targets"
+  _test: "viewer/tests/e2e/edit.spec.ts::previews on request and writes only on confirmation"
+  _test: "viewer/tests/e2e/edit.spec.ts::saves at once, without a dialog"
+  _test: "viewer/tests/unit/editing/editor.test.ts::editor > saves at once, with the hash of what is on screen"
   description: ```
 Opens the node edit panel and prepares semantic `set`, `add`, or `remove` operations according to the profile, without editing `.dall` text.
 ```
   effect: ```
-When Preview changes is requested, a `dry_run` is sent to the engine; the dialog shows the canonical diff, diagnostics, impact, and pending acknowledgements. On confirmation, exactly the previewed bytes are written and the panel closes.
+Save sends the operations with the hash of the node on screen, writes at once and closes the panel; the page waits until it is done. Preview changes, optional, asks for a `dry_run` instead: the dialog shows the canonical diff, diagnostics, impact, and pending acknowledgements, and on confirmation exactly the previewed bytes are written.
 ```
   failure: ```
-The engine may reject with diagnostics; if the file changed on disk and collides with the draft, both values are shown and one must be chosen before previewing. A revision collision invalidates the preview and requires retrying.
+The engine may reject with diagnostics. If the node changed since the page loaded it, nothing is written: load the current version and retry. If the change is in the same field as the draft, both values are shown and one must be chosen before saving.
 ```
   input: ```
 Values of the type's fields; repeated fields are edited as a unit and references use a selector filtered by destination type and role. Required fields cannot be left empty.

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::adapters::workspace::{load_project, LoadedProject};
 use crate::domain::model::Diagnostic;
@@ -71,7 +71,7 @@ pub fn impact(base_root: &Path, id: &str) -> Outcome {
         Err(outcome) => return outcome,
     };
     match query::impact_of(&context.project, id) {
-        Ok(data) => Outcome::success(data, context.diagnostics, Some(context.revision)),
+        Ok(dependents) => Outcome::success(json!({ "dependents": dependents }), context.diagnostics, Some(context.revision)),
         Err(diagnostics) => Outcome::domain_failure(diagnostics, Some(context.revision)),
     }
 }
@@ -92,7 +92,7 @@ pub fn context(
     if context.project.find_node(id).is_none() {
         return Outcome::domain_failure(vec![not_found_diagnostic(id)], Some(context.revision));
     }
-    let result = query::context_for(&context.project, id, max_bytes);
+    let result = query::context_for(&context.project, &context.diagnostics, id, max_bytes);
     let data = serde_json::to_value(&result).unwrap_or(Value::Null);
     Outcome::success(data, context.diagnostics, Some(context.revision))
 }

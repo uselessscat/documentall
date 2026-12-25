@@ -1,10 +1,10 @@
 selfdoc::user::cli view {
   _nid: n_65b4fa5746c29eb59281224d8ff06bc0
-  _hash: h1_24d1c238f8dc40d5c00b5538957b328e
+  _hash: h1_d40c5a1f4df1da7ac7b247c0c8365bf2
   arguments: "No positional arguments."
   command: "view"
   description: ```
-Serves the embedded viewer listening only on `127.0.0.1`. It is read-only unless `--edit` is used; in that case the URL includes the write token, which must be treated as a password while the server is active. The viewer sends the same operations as `apply`/`ack`, previews the diff, diagnostics, and pending acknowledgements, and writes only after confirmation; it never commits or acknowledges on its own. Main routes: `GET /api/session`, `GET /api/export`, `GET /api/model`, `GET /asset/<path>`, `POST /api/ops`, `POST /api/ack`, and `POST /api/changes/<id>/confirm`. Exit codes: 0 normal operation or server started successfully; 1 domain error on write routes or invalid graph; 2 usage or I/O.
+Serves the embedded viewer listening only on `127.0.0.1`. It is read-only unless `--edit` is used; in that case the URL includes the write token, which must be treated as a password while the server is active. The viewer sends the same operations as `apply`/`ack`, always with the `expect_hash` of each node on screen, so it never overwrites what it did not show. It writes at once, with an optional preview of the diff, diagnostics, and pending acknowledgements, mandatory to delete or rename; it never commits or acknowledges on its own. Main routes: `GET /api/session`, `GET /api/export`, `GET /api/model`, `GET /asset/<path>`, `POST /api/ops`, `POST /api/ack`, and `POST /api/changes/<id>/confirm`. Exit codes: 0 normal operation or server started successfully; 1 domain error on write routes or invalid graph; 2 usage or I/O.
 ```
   examples: ````
 Open the read-only viewer on a fixed port without a browser:

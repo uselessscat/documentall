@@ -65,13 +65,13 @@ The commands below assume the working directory is the project root (the directo
    dall apply --dry-run --ops ops.json --json
    ```
 
-   Review the reported diff, diagnostics, impact, and acknowledgement findings. Dry-run previews for newly created nodes use provisional identities/hashes and never create files or directories. When the preview is correct, write using the revision you just read:
+   Review the reported diff, diagnostics, impact, and acknowledgement findings. Dry-run previews for newly created nodes use provisional identities/hashes and never create files or directories. When the preview is correct, write. Put in each operation the `expect_hash` of the node you read, so that you never overwrite what somebody else changed since:
 
    ```bash
-   dall apply --write --ops ops.json --expect-revision <revision> --json
+   dall apply --write --ops ops.json --json
    ```
 
-   If the revision conflicts, reload with `check --json`, reconcile the operations, and preview again. `apply` never writes `_ack`.
+   On `E-HASH-CONFLICT`, read that node again, reconcile the operation, and retry. `--expect-revision` is stricter: it fails if anything in the project changed. On `E-PROJECT-BUSY`, retry. `apply` never writes `_ack`.
 
 4. **Acknowledgements are task-dependent.** Pending or stale acknowledgements (`ack_needed`, `stale_acks`, warnings in `check --json`) are findings to report; do not acknowledge automatically. Run `dall ack` only when the user's task includes accepting the reviewed state. If so, always re-read the node after `--write` to get the current `subtree_hash` (preview hashes are not the written ones), then acknowledge exactly that hash:
 

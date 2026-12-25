@@ -1,17 +1,18 @@
 selfdoc::user::web::state write-unknown {
   _nid: n_44af7b32ec29720ec6ce2b51d4a5a845
-  _hash: h1_dd4ad8fab1d55b07912e5438034b428a
+  _hash: h1_2bfac22028283bf9f77b97664552bf45
   _ack: h2_58d71e423d88c9ed7dc1e59fbd7fb60e
   _test: "viewer/tests/unit/editing/editor.test.ts::editor > repeats a confirmation without an answer, and only the reading once written"
+  _test: "viewer/tests/e2e/sync.spec.ts::saving again after an answer that never came does not write twice"
   description: ```
-State when the confirmation received no response (for example, a network failure or server down): the write may or may not have happened. The preview is kept so that retrying is safe, because repeating the confirmation does not write twice.
+State when a write received no response (for example, a network failure or server down): it may or may not have happened. Retrying is safe: repeating a confirmation does not write twice, and what was saved without a preview is compared again with the current model.
 ```
   kind: error
   recovery: ```
-Press Try again to repeat the same confirmation; the server returns the first result if it had already been written. Then reload to see the real state.
+Press Try again. A confirmation returns its first result if it had already been written; a form is saved again only if the current model still lacks its changes.
 ```
   title: "Uncertain write result"
   trigger: ```
-Error with HTTP status 0 during `POST /api/changes/<id>/confirm`.
+Error with HTTP status 0 during `POST /api/ops`, `POST /api/ack` or `POST /api/changes/<id>/confirm`.
 ```
 }

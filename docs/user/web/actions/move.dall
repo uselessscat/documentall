@@ -1,6 +1,6 @@
 selfdoc::user::web::action move {
   _nid: n_e134601f158919350e19795715f4d60c
-  _hash: h1_4b13d8b3b3133c7178420b9a8f6c3ee2
+  _hash: h1_321dd2d6603e67e25289eaed5695d7a9
   _ack: h2_b6af78c798986fd97231979358b10c9e
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > moves only where the type is accepted"
@@ -10,10 +10,10 @@ selfdoc::user::web::action move {
 Changes the parent or position of a child node while preserving its identity and its `_nid`.
 ```
   effect: ```
-Sends the `move` operation to the engine; the preview shows the new order and confirmation applies the change atomically.
+Move here sends the `move` operation to the engine, which applies it atomically. Preview move, optional, shows the new order first.
 ```
   failure: ```
-Parents that do not accept the type, moves into a descendant, or destinations that would form cycles are rejected; the preview button remains disabled while the destination is not valid.
+Parents that do not accept the type, moves into a descendant, or destinations that would form cycles are rejected; the buttons remain disabled while the destination is not valid.
 ```
   input: ```
 New parent that accepts the node's type and position First, Last, or after a specific sibling.

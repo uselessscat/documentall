@@ -882,3 +882,17 @@ fn a_reader_that_stops_early_does_not_change_the_result() {
         .unwrap();
     assert_eq!((output.status.code(), output.stderr), (Some(0), Vec::new()));
 }
+
+#[test]
+fn fmt_write_returns_the_revision_that_results() {
+    let project = TempDir::copy_of("demo");
+    let root = project.path();
+    let file = "requirements/FR-07.dall";
+    project.write(file, &project.read(file).replace("  priority:", "  priority:  "));
+    let before = parse_json(&run(root, &["check", "--json"]));
+    let written = parse_json(&run(root, &["fmt", "--write", "--json"]));
+    assert_eq!(written["data"]["changed_files"][0], file);
+    assert_ne!(written["revision"], before["revision"]);
+    let after = parse_json(&run(root, &["check", "--json"]));
+    assert_eq!(written["revision"], after["revision"]);
+}

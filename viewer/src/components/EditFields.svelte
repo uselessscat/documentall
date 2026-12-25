@@ -9,13 +9,14 @@
   const type = $derived(model.profile.types[form.node.kind]);
   // Only what was changed here is written: the rest follows the disk.
   const ops = $derived(type ? fieldOps(form.node, type, form.base, $state.snapshot(form.draft)) : []);
+  const ready = $derived(!form.lost && !form.undecided && ops.length > 0);
   const missing = $derived(type ? missingRequired(type, form.draft) : []);
   // Changed here, while the type was losing the field.
   const homeless = $derived(Object.keys(form.conflicts).filter((field) => !type?.fields[field]));
   const text = (values: DraftValue[] = []) => values.map(({ value }) => value).join(", ");
 
   const build = () => {
-    if (form.lost || form.undecided || ops.length === 0) return null;
+    if (!ready) return null;
     return { title: `Edit ${form.node.id}`, change: { type: "ops" as const, ops }, onwritten: onclose };
   };
 </script>
@@ -26,7 +27,7 @@
     aria-label={`Edit ${form.node.id}`}
     onsubmit={(event) => {
       event.preventDefault();
-      void app.editor.propose(build);
+      void app.editor.save(build);
     }}
   >
     <NodeForm {model} {type} bind:draft={form.draft} conflicts={form.conflicts} onresolve={(field, keep) => form.resolve(field, keep)} />
@@ -37,7 +38,8 @@
       </p>
     {/each}
     <footer class="row">
-      <button class="primary" disabled={form.lost || form.undecided || ops.length === 0}>Preview changes</button>
+      <button class="primary" disabled={!ready}>Save</button>
+      <button type="button" disabled={!ready} onclick={() => app.editor.propose(build)}>Preview changes</button>
       <button type="button" onclick={onclose}>{form.lost ? "Discard draft" : "Cancel"}</button>
       {#if form.undecided}
         <span class="muted">Decide first what to keep in: {Object.keys(form.conflicts).join(", ")}</span>

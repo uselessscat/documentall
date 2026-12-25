@@ -31,9 +31,11 @@
   const editor = app.editor;
   const close = () => editor.dismiss();
   const status = $derived(proposal.failure?.status);
-  /** The confirmation got no answer: only repeating it tells what happened. */
-  const unknown = $derived(status === 0 && proposal.preview !== null);
-  /** Another preview may work: the model changed or this one expired. */
+  /** The write got no answer: only repeating it tells what happened. */
+  const unknown = $derived(status === 0 && (proposal.direct || proposal.preview !== null));
+  /** Another program was writing. */
+  const busy = $derived(status === 503);
+  /** Another attempt may work: the model changed or the preview expired. */
   const again = $derived(status === 409 || status === 410 || editor.outdated);
 </script>
 
@@ -53,10 +55,12 @@
         {proposal.failure.message} The change may or may not have been written. Trying again is safe: it is never
         written twice.
       </p>
+    {:else if busy}
+      <p role="alert">Another program is still writing this project, so nothing was written. Try again in a moment.</p>
     {:else if status === 409}
       <p role="alert">
-        The model changed since this page loaded it, so nothing was written. Load the current version and preview
-        this change again.
+        The model changed since this page loaded it, so nothing was written. Load the current version and
+        {proposal.direct ? "try again" : "preview this change again"}.
       </p>
     {:else}
       <p role="alert">The change was rejected and nothing was written.</p>
@@ -101,8 +105,8 @@
   <footer class="row">
     {#if again}
       <button class="primary" onclick={() => editor.retry()}>Load current version and retry</button>
-    {:else if unknown}
-      <button class="primary" onclick={() => editor.confirm()}>Try again</button>
+    {:else if unknown || busy}
+      <button class="primary" onclick={() => (proposal.direct ? editor.retry() : editor.confirm())}>Try again</button>
     {:else if result && !unchanged && !proposal.failure}
       <button class="primary" disabled={proposal.writing} onclick={() => editor.confirm()}>
         {proposal.writing ? "Writing…" : "Write to working tree"}

@@ -122,6 +122,15 @@ fn title_op(text: &str) -> Value {
     json!({ "op": "set", "id": "FR-07", "field": "title", "value": { "kind": "string", "text": text } })
 }
 
+/// An operation with the hash of its node as it is now.
+fn seen(project: &TempDir, mut op: Value) -> Value {
+    if op["op"] != "create" {
+        let state = records(&export(project.path()));
+        op["expect_hash"] = node(&state, op["id"].as_str().unwrap())["subtree_hash"].clone();
+    }
+    op
+}
+
 #[test]
 fn read_only_server_serves_the_viewer_and_the_export() {
     let project = TempDir::copy_of("library");
@@ -156,7 +165,7 @@ fn read_only_server_has_no_write_routes() {
     let before = project.read(FILE);
     let server = Server::start(project.path(), false);
     let body =
-        json!({ "ops": [title_op("x")], "expect_revision": revision(&project), "dry_run": false });
+        json!({ "ops": [seen(&project, title_op("x"))], "dry_run": false });
     assert_eq!(server.post("/api/ops", &body).status, 404);
     assert_eq!(server.post("/api/ack", &body).status, 404);
     for method in ["PUT", "DELETE", "PATCH", "OPTIONS"] {
@@ -219,7 +228,7 @@ fn writes_require_token_origin_and_json() {
     }
 
     let body =
-        json!({ "ops": [title_op("x")], "expect_revision": revision(&project), "dry_run": false })
+        json!({ "ops": [seen(&project, title_op("x"))], "dry_run": false })
             .to_string();
     let json_type = ("Content-Type", "application/json");
     let good = ("X-Dall-Token", token.as_str());
@@ -245,8 +254,8 @@ fn malformed_and_oversized_bodies_are_rejected() {
     for body in [
         json!({}),
         json!({ "ops": [], "expect_revision": revision, "dry_run": true }),
-        json!({ "ops": [title_op("x")], "dry_run": true }),
-        json!({ "ops": [title_op("x")], "expect_revision": revision, "dry_run": true, "extra": 1 }),
+        json!({ "ops": [seen(&project, title_op("x"))] }),
+        json!({ "ops": [seen(&project, title_op("x"))], "dry_run": true, "extra": 1 }),
     ] {
         assert_eq!(server.post("/api/ops", &body).status, 400, "{body}");
     }
@@ -265,7 +274,12 @@ fn ops_preview_write_and_conflict() {
     let before = project.read(FILE);
     let server = Server::start(project.path(), true);
     let base = revision(&project);
-    let body = |text: &str, dry_run: bool| json!({ "ops": [title_op(text)], "expect_revision": base, "dry_run": dry_run });
+    let read = seen(&project, title_op(""));
+    let body = |text: &str, dry_run: bool| {
+        let mut op = read.clone();
+        op["value"]["text"] = json!(text);
+        json!({ "ops": [op], "expect_revision": base, "dry_run": dry_run })
+    };
 
     let preview = server.post("/api/ops", &body("Preview", true));
     assert_eq!(preview.status, 200);
@@ -292,7 +306,7 @@ fn invalid_operations_keep_their_domain_codes() {
     let before = project.read(FILE);
     let server = Server::start(project.path(), true);
     let op = json!({ "op": "add", "id": "FR-07", "field": "derives_from", "value": { "kind": "ref", "id": "NOPE" } });
-    let body = json!({ "ops": [op], "expect_revision": revision(&project), "dry_run": false });
+    let body = json!({ "ops": [seen(&project, op)], "dry_run": false });
     let rejected = server.post("/api/ops", &body);
     assert_eq!(rejected.status, 422);
     assert_eq!(rejected.json()["ok"], false);
@@ -304,7 +318,7 @@ fn invalid_operations_keep_their_domain_codes() {
 fn acknowledgement_needs_the_hash_that_was_read() {
     let project = TempDir::copy_of("library");
     let server = Server::start(project.path(), true);
-    let change = json!({ "ops": [title_op("New")], "expect_revision": revision(&project), "dry_run": false });
+    let change = json!({ "ops": [seen(&project, title_op("New"))], "dry_run": false });
     assert_eq!(server.post("/api/ops", &change).status, 200);
 
     let state = records(&export(project.path()));
@@ -325,7 +339,7 @@ fn acknowledgement_needs_the_hash_that_was_read() {
 fn a_mention_without_a_node_is_accepted_by_name() {
     let project = TempDir::copy_of("library");
     let server = Server::start(project.path(), true);
-    let change = json!({ "ops": [title_op("By @someone")], "expect_revision": revision(&project), "dry_run": false });
+    let change = json!({ "ops": [seen(&project, title_op("By @someone"))], "dry_run": false });
     assert_eq!(server.post("/api/ops", &change).status, 200);
     let state = records(&export(project.path()));
     let fr = node(&state, "FR-07");
@@ -375,7 +389,7 @@ impl Server {
         self.post(&format!("/api/changes/{id}/confirm"), &json!({}))
     }
     fn preview(&self, project: &TempDir, op: Value) -> Response {
-        let body = json!({ "ops": [op], "expect_revision": revision(project), "dry_run": true });
+        let body = json!({ "ops": [seen(project, op)], "expect_revision": revision(project), "dry_run": true });
         self.post("/api/ops", &body)
     }
 }
@@ -582,4 +596,74 @@ fn deletions_and_acknowledgements_are_confirmed_too() {
     assert!(project.path().join("legal/LEGAL-NEW.dall").exists());
     assert_eq!(server.confirm(&id).status, 200);
     assert!(!project.path().join("legal/LEGAL-NEW.dall").exists());
+}
+
+#[test]
+fn the_viewer_always_says_what_it_read() {
+    let project = TempDir::copy_of("library");
+    let server = Server::start(project.path(), true);
+    let before = export(project.path());
+    let write = |ops: Value| server.post("/api/ops", &json!({ "ops": ops, "dry_run": false }));
+    let text = json!({ "kind": "string", "text": "x" });
+    for op in [
+        json!({ "op": "set", "id": "FR-07", "field": "title", "value": text }),
+        json!({ "op": "add", "id": "FR-07", "field": "tags", "value": text }),
+        json!({ "op": "remove", "id": "FR-07", "field": "title" }),
+        json!({ "op": "move", "id": "AC-LOAN-2", "parent": "FR-07", "position": "start" }),
+        json!({ "op": "rename", "id": "FR-07", "new_id": "FR-08" }),
+        json!({ "op": "flag", "id": "FR-07", "flag": "suspicious" }),
+        json!({ "op": "delete", "id": "AC-LOAN-2" }),
+    ] {
+        // The revision does not stand in for it, and previews need it too.
+        for dry_run in [true, false] {
+            let body = json!({ "ops": [op], "expect_revision": revision(&project), "dry_run": dry_run });
+            let refused = server.post("/api/ops", &body);
+            assert_eq!((refused.status, refused.code().as_str()), (400, "E-HTTP-BODY"), "{op}");
+            assert!(refused.body.contains("expect_hash"), "{}", refused.body);
+        }
+    }
+    assert_eq!(export(project.path()), before);
+
+    // Nobody could read what the batch itself creates.
+    let title = json!({ "op": "set", "id": "LEGAL-NEW", "field": "title", "value": text });
+    let created = write(json!([new_document("legal/LEGAL-NEW.dall"), title]));
+    assert_eq!(created.status, 200, "{}", created.body);
+}
+
+#[test]
+fn a_direct_write_only_minds_the_nodes_that_it_changes() {
+    let project = TempDir::copy_of("library");
+    let server = Server::start(project.path(), true);
+    let state = records(&export(project.path()));
+    let mut mine = title_op("Mine");
+    mine["expect_hash"] = node(&state, "FR-07")["local_hash"].clone();
+    let write = || server.post("/api/ops", &json!({ "ops": [mine], "dry_run": false }));
+
+    // Somebody else, in another document.
+    apply(&project, new_document("legal/LEGAL-NEW.dall"));
+    let written = write();
+    assert_eq!(written.status, 200, "{}", written.body);
+    assert_eq!(written.json()["revision"], revision(&project).as_str());
+
+    // Somebody else, in the same node.
+    apply(&project, title_op("Theirs"));
+    let conflict = write();
+    assert_eq!((conflict.status, conflict.code().as_str()), (409, "E-HASH-CONFLICT"));
+    assert_eq!(conflict.json()["revision"], revision(&project).as_str());
+    assert!(project.read(FILE).contains("title: \"Theirs\""));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_busy_project_is_not_a_conflict() {
+    let project = TempDir::copy_of("library");
+    let server = Server::start(project.path(), true);
+    let id = server.preview(&project, title_op("Mine")).proposal();
+    let writing = std::fs::File::open(project.path()).unwrap();
+    writing.lock().unwrap();
+    let busy = server.confirm(&id);
+    assert_eq!((busy.status, busy.code().as_str()), (503, "E-PROJECT-BUSY"));
+    drop(writing);
+    // The preview is not spent.
+    assert_eq!(server.confirm(&id).status, 200);
 }

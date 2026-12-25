@@ -2,7 +2,7 @@
 name = "documentall"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.89"
 description = "Local, structured, verifiable documentation for systems and agents"
 license = "MIT"
 repository = "https://github.com/uselessscat/documentall"
@@ -31,3 +31,7 @@ similar = "3.3.0"
 tempfile = "3.27.0"
 tiny_http = { version = "0.12", default-features = false }
 toml = "1.2.3"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["process"] }
+signal-hook = { version = "0.4.6", default-features = false }
