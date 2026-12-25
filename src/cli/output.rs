@@ -5,12 +5,13 @@ use serde_json::Value;
 use crate::app::Outcome;
 use crate::contract;
 
-use super::render::{human_print_node, human_print_refs};
+use super::render::{human_print_node, human_print_refs, human_print_search};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum View {
     Check,
     Get,
+    Search,
     Refs,
     Impact,
     Context,
@@ -66,6 +67,13 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
         View::Get => {
             if ok {
                 human_print_node(&data);
+            } else {
+                contract::print_diagnostics(&diagnostics);
+            }
+        }
+        View::Search => {
+            if ok {
+                human_print_search(&data);
             } else {
                 contract::print_diagnostics(&diagnostics);
             }

@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement query-read {
   _nid: n_e77bb0cac3829785edda405bdc0e834a
-  _hash: h1_5ca8a76ecb950c017f067c93a71df724
+  _hash: h1_f2f23d529d322fb1d6d9adf6a3abdac5
   _ack: h2_762945d5adf81afc12b5b2870205d006
   category: functional
   derives_from: @bounded-context
@@ -8,7 +8,7 @@ selfdoc::requirements::requirement query-read {
   relates: @val-refs as depends_on
   relates: @val-gates as depends_on
   statement: ```
-The queries get, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
+The queries get, search, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. search is @query-search. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
 ```
   status: approved
   title: "Deterministic read model by CLI and JSON"

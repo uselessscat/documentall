@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
-use clap::{ColorChoice, Parser, Subcommand};
+use clap::{ColorChoice, Parser, Subcommand, ValueEnum};
+
+use crate::operations::search::Match;
 
 pub(super) const HELP_TEMPLATE: &str = "{name} {version} — structured, verifiable documentation\n\
 \n\
@@ -49,6 +51,23 @@ pub(super) struct Cli {
     pub(super) command: Option<Command>,
 }
 
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub(super) enum MatchLevel {
+    /// Every word, also its start or with typos
+    Fuzzy,
+    /// Also only some of the words
+    Related,
+}
+
+impl From<MatchLevel> for Match {
+    fn from(level: MatchLevel) -> Self {
+        match level {
+            MatchLevel::Fuzzy => Match::Fuzzy,
+            MatchLevel::Related => Match::Related,
+        }
+    }
+}
+
 #[derive(Debug, Subcommand)]
 pub(super) enum Command {
     /// Validate profile, syntax, links, `_test` and the checks of each type
@@ -63,6 +82,30 @@ pub(super) enum Command {
     Get {
         #[arg(value_name = "ID")]
         id: String,
+    },
+    /// Find nodes by ID or text, the best matches first
+    Search {
+        /// Words to look for, in any order; an ID or a part of it also works
+        #[arg(value_name = "QUERY")]
+        query: Vec<String>,
+        /// How much of the query a node needs; those without typos come first
+        #[arg(long = "match", value_name = "LEVEL", value_enum, default_value_t = MatchLevel::Fuzzy)]
+        level: MatchLevel,
+        /// Only the nodes with this ID, where `*` is any text, as in 'FR-*'; repeatable
+        #[arg(long, value_name = "PATTERN")]
+        id: Vec<String>,
+        /// Look for the words only in this field, or in `id`; repeatable
+        #[arg(long, value_name = "FIELD")]
+        field: Vec<String>,
+        /// Only this type and those composed from it, by its whole name; repeatable
+        #[arg(long, value_name = "TYPE")]
+        kind: Vec<String>,
+        /// Only files under this first-level folder; repeatable
+        #[arg(long, value_name = "FOLDER")]
+        folder: Vec<String>,
+        /// Maximum number of results
+        #[arg(long, value_name = "N", default_value_t = 20)]
+        limit: usize,
     },
     /// Outgoing, incoming/inverse references and mentions
     Refs {

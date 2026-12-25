@@ -1,4 +1,4 @@
-//! Read scope: node inspection commands (`get`, `refs`, `impact`, `context`).
+//! Read scope: node inspection commands (`get`, `search`, `refs`, `impact`, `context`).
 
 use std::path::Path;
 
@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 
 use crate::adapters::workspace::{load_project, LoadedProject};
 use crate::domain::model::Diagnostic;
-use crate::operations::{query, validate};
+use crate::operations::{query, search as finder, validate};
 
 use super::{not_found_diagnostic, prepare_root, ExitPolicy, Outcome};
 
@@ -42,6 +42,29 @@ pub fn get(base_root: &Path, id: &str) -> Outcome {
     };
     match query::get_node(&context.project, id) {
         Ok(data) => Outcome::success(data, context.diagnostics, Some(context.revision)),
+        Err(diagnostics) => Outcome::domain_failure(diagnostics, Some(context.revision)),
+    }
+}
+
+pub fn search(base_root: &Path, request: &finder::Request) -> Outcome {
+    let nothing = |values: &[String]| values.iter().all(|value| value.trim().is_empty());
+    let filters = [&request.ids, &request.kinds, &request.folders];
+    if request.query.trim().is_empty() && filters.into_iter().all(|values| nothing(values)) {
+        return Outcome::usage("search requires a query, --id, --kind or --folder");
+    }
+    let root = match prepare_root(base_root) {
+        Ok(root) => root,
+        Err(outcome) => return outcome,
+    };
+    let context = match load_for_read(&root) {
+        Ok(context) => context,
+        Err(outcome) => return outcome,
+    };
+    match finder::search(&context.project, request) {
+        Ok(found) => {
+            let data = serde_json::to_value(&found).unwrap_or(Value::Null);
+            Outcome::success(data, context.diagnostics, Some(context.revision))
+        }
         Err(diagnostics) => Outcome::domain_failure(diagnostics, Some(context.revision)),
     }
 }

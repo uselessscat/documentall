@@ -1,13 +1,13 @@
 selfdoc::user::web::element reader {
   _nid: n_510b1e45a32c628e32d606b8ab693521
-  _hash: h1_915d923c51d7d60559667635d66fe66f
+  _hash: h1_da5005184ae408c858ac049b2ff4ce52
   _ack: h2_dd3b797b1a0d38e6fd2cff27d815ebd8
   _test: "viewer/tests/e2e/canvas.spec.ts::a prose field is read over all the space of the cards"
   description: ```
 One prose field of a node over all the space of the cards, with the type and ID of its node, the name of the field and a button to copy it.
 ```
   interaction: ```
-Opened with the Expand button of a prose field and closed with × or Escape, which return the focus to that button. A link to a node closes it and shows that node; external links open another tab and leave it open.
+Opened with the Expand button of a prose field and closed with × or Escape, which return the focus to that button. A link to a node closes it and shows that node; external links and links to project assets open another tab and leave it open.
 ```
   kind: panel
   location: "Over the space of the cards in Explore and Traceability, and over the side panel in Table and Checks."

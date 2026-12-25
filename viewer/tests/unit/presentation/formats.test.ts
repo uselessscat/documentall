@@ -99,6 +99,31 @@ describe("markdown", () => {
     ]);
   });
 
+  it("resolves relative links and images that name assets", () => {
+    const withAssets = {
+      ...context,
+      asset: (target: string) =>
+        target === "pic.svg"
+          ? { url: "assets/pic.svg", image: true }
+          : target === "file.txt"
+            ? { url: "assets/file.txt", image: false }
+            : undefined,
+    };
+    expect(markdown.parse("[Picture](pic.svg) ![Pic](pic.svg) [File](file.txt) [Missing](nope.txt)", withAssets)).toEqual([
+      {
+        type: "paragraph",
+        inline: [
+          { type: "link", href: "assets/pic.svg", inline: [{ type: "text", text: "Picture" }] },
+          { type: "text", text: " " },
+          { type: "image", src: "assets/pic.svg", alt: "Pic" },
+          { type: "text", text: " " },
+          { type: "link", href: "assets/file.txt", inline: [{ type: "text", text: "File" }] },
+          { type: "text", text: " [Missing](nope.txt)" },
+        ],
+      },
+    ]);
+  });
+
   it("shows HTML and unsafe links as written", () => {
     expect(read("a <b>x</b> [y](javascript:alert(1))")).toEqual([
       { type: "paragraph", inline: [{ type: "text", text: "a <b>x</b> [y](javascript:alert(1))" }] },

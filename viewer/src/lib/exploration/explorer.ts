@@ -166,10 +166,11 @@ export function prune(state: Exploration, world: World): Exploration {
 
 /** The first column when nothing is filtered: what no visible element holds. */
 export function topIds(world: World, layers: ReadonlySet<Layer>): string[] {
-  const { types, folders, nodes } = world.tops;
+  const { folders, types, nodes } = world.tops;
   return [
-    ...(layers.has("types") ? types : []),
+    // Folders come first, then types, then the instances of a type.
     ...(layers.has("folders") ? folders : []),
+    ...(layers.has("types") ? types : []),
     ...(layers.has("nodes") && !layers.has("types")
       ? nodes.filter((id) => !(world.holders.get(id) ?? []).some((other) => layers.has(layerOf(other))))
       : []),

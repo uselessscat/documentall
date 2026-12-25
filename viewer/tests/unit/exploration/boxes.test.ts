@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nextLimit, traceBoxes, type ElementBox } from "../../../src/lib/exploration/boxes";
 import { EMPTY, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
+import { cardRank } from "../../../src/lib/model/ids";
 import { trace } from "../../../src/lib/model/trace";
 import { boxesOf, graph, keys, world } from "../support/library";
 
@@ -25,6 +26,15 @@ describe("boxes", () => {
     // A filter leaves what it asks for next to the start.
     const only = traceBoxes(steps, EMPTY, { path: new Set(), via: () => "", only: new Set(["FR-07"]) });
     expect(only.map((box) => box.key)).toEqual(["n:OBL-07", "n:FR-07"]);
+  });
+
+  it("puts folders first, then types, then instances", () => {
+    const steps = trace(world.graph, "FR-07", { ...all, depth: 1, direction: "both" });
+    const boxes = traceBoxes(steps, EMPTY, { path: new Set(), via: () => "" });
+    const children = boxes.filter((box): box is ElementBox => box.type === "element" && box.parent === "n:FR-07");
+    const ranks = children.map((box) => cardRank(box.id));
+    expect(new Set(ranks)).toEqual(new Set([0, 1, 2]));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
   });
 
   it("lists more after the last one, in the same order", () => {

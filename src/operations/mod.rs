@@ -8,6 +8,7 @@ pub mod edit;
 pub mod export;
 pub mod fmt;
 pub mod query;
+pub mod search;
 pub mod validate;
 
 #[cfg(test)]

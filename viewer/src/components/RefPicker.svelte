@@ -13,7 +13,7 @@
   const listId = $props.id();
   let open = $state(false);
   let active = $state(0);
-  const options = $derived(open ? model.search(value).filter(accepts).slice(0, 12) : []);
+  const options = $derived(open ? model.search(value).map(({ node }) => node).filter(accepts).slice(0, 12) : []);
   const target = $derived(model.byId.get(value));
 
   function choose(node: ModelNode | undefined) {

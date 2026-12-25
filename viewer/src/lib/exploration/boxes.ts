@@ -2,7 +2,7 @@
 // derived from the exploration state. Drawing and placing are separate.
 
 import type { Size } from "../canvas/geometry";
-import { layerOf } from "../model/ids";
+import { cardRank, layerOf } from "../model/ids";
 import type { TraceStep } from "../model/trace";
 import type { World } from "../model/world";
 import { boxKey, idsOf, seats, type BoxKey, type Exploration } from "./explorer";
@@ -89,12 +89,16 @@ export function exploreBoxes(
 
   function list(parent: BoxKey, ids: readonly string[]) {
     const keep = kept.get(parent) ?? new Set();
-    const own = new Set(ids);
-    const { listed, later, left } = page(state, parent, keep, ids);
+    // The first column keeps the order it was given; children follow the
+    // order of the cards: folders, types and then instances.
+    const order = parent ? [...ids].sort((a, b) => cardRank(a) - cardRank(b)) : ids;
+    const own = new Set(order);
+    const { listed, later, left } = page(state, parent, keep, order);
     // What was reached by a link comes before what the element holds, except
     // in the first column, where the list is what was asked for.
     const linked = [...keep].filter((id) => !own.has(id));
-    for (const id of parent ? [...linked, ...listed] : listed) add(id, parent);
+    const shown = parent ? [...linked, ...listed].sort((a, b) => cardRank(a) - cardRank(b)) : listed;
+    for (const id of shown) add(id, parent);
     boxes.push(...moreBox(parent, listed, left));
     for (const id of parent ? later : [...later, ...linked.reverse()]) add(id, parent);
   }
@@ -161,7 +165,12 @@ export function traceBoxes(
     if (!only) list(key, reached.get(step.id) ?? []);
   }
   function list(parent: BoxKey, next: readonly TraceStep[]) {
-    const { listed, later, left } = page(state, parent, needed, next.map((step) => step.id));
+    // The start stays first; the rest follow the order of the cards.
+    const order = [...next].sort((a, b) => {
+      if ((a.depth === 0) !== (b.depth === 0)) return a.depth === 0 ? -1 : 1;
+      return cardRank(a.id) - cardRank(b.id);
+    });
+    const { listed, later, left } = page(state, parent, needed, order.map((step) => step.id));
     for (const id of listed) add(steps.get(id) as TraceStep, parent);
     boxes.push(...moreBox(parent, listed, left));
     for (const id of later) add(steps.get(id) as TraceStep, parent);

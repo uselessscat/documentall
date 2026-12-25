@@ -41,7 +41,7 @@
 {:else if external}
   <a href={field.value} target="_blank" rel="noreferrer">{field.value}</a>
 {:else if def?.type === "prose"}
-  <Prose text={field.value} format={def.format} />
+  <Prose {node} text={field.value} format={def.format} />
 {:else}
   <InlineText inline={parseInline(field.value, { isNode: (id) => app.model?.byId.has(id) ?? false })} />
 {/if}

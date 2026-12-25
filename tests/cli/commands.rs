@@ -820,6 +820,7 @@ fn commands_are_byte_deterministic() {
         vec!["refs", "FR-07", "--json"],
         vec!["impact", "MEMBER", "--json"],
         vec!["context", "FR-07", "--max-bytes", "600", "--json"],
+        vec!["search", "card", "--match", "related", "--json"],
         vec!["trace", "--gaps", "--json"],
         vec!["schema", "--json"],
         vec!["fmt", "--check", "--json"],

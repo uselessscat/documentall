@@ -1,6 +1,6 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
-  _hash: h1_7e13dc65e3910581ae021d55e223280c
+  _hash: h1_a640f4f154ad6a234470d4ab056d42ed
   _ack: h2_5fd4822f95851e7a7dccc03c5026b4ee
   description: ```
 Filters by text and by the language's and navigation's facets—type, folder, and what requires attention—which are the same for every model and do not depend on the fields of a specific profile.
@@ -12,7 +12,7 @@ Updates the `q`, `kind`, `folder`, and `attention` parameters in the hash. In Ex
 If no node matches, the no-results state is shown with the counter `0 of N nodes`; clearing the text or clearing filters restores the view without reloading.
 ```
   input: ```
-Free text by ID or text; repeated values of type (`kind`), folder (`folder`), or attention reason (`attention`). Values of the same facet combine as alternatives and different facets are all required at once.
+Free text by ID or text, which needs every word, with or without typos; repeated values of type (`kind`, which includes those composed from it), folder (`folder`), or attention reason (`attention`). Values of the same facet combine as alternatives and different facets are all required at once.
 ```
   title: "Filter model"
   trigger: "Type in the filter field or check options of a facet."

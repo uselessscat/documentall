@@ -5,7 +5,8 @@ export type Inline =
   | { type: "text" | "code"; text: string }
   | { type: "strong" | "em" | "del"; inline: Inline[] }
   | { type: "mention"; id: string }
-  | { type: "link"; href: string; inline: Inline[] };
+  | { type: "link"; href: string; inline: Inline[] }
+  | { type: "image"; src: string; alt: string };
 
 export type Align = "left" | "center" | "right" | null;
 
@@ -29,6 +30,8 @@ export type Block =
 export interface FormatContext {
   /** Whether `@id` is a link to a node. */
   isNode(id: string): boolean;
+  /** URL of a relative link or image in this text, when it names a project asset. */
+  asset?(target: string): { url: string; image: boolean } | undefined;
 }
 
 export interface FormatStrategy {

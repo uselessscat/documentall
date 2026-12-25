@@ -12,6 +12,10 @@ describe("explorer", () => {
     expect(keys(EMPTY)).toContain(pathId("requirements"));
     expect(keys(EMPTY)).not.toContain(`${FR}/n:FR-07`);
     const roots = (...layers: Layer[]) => topIds(world, new Set(layers));
+    const both = roots("folders", "types");
+    expect(both.some((id) => id.startsWith("f:"))).toBe(true);
+    expect(both.some((id) => id.startsWith("t:"))).toBe(true);
+    expect(both.findLastIndex((id) => id.startsWith("f:"))).toBeLessThan(both.findIndex((id) => id.startsWith("t:")));
     expect(roots("folders", "nodes").every((id) => id.startsWith("f:"))).toBe(true);
     expect(roots("types")).not.toContain(AC);
     expect(roots("nodes")).toContain("FR-07");
@@ -99,6 +103,11 @@ describe("explorer", () => {
     expect(keys(start, asked).slice(0, 3)).toEqual([AC, "n:AC-LOAN-1", "n:AC-LOAN-2"]);
     expect(shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100).nodes.sort()).toEqual(asked.toSorted());
     expect(roots("folder=processes")[0]).toBe(pathId("processes"));
+    // What a filter leaves in the first column also puts folders before types.
+    const filtered = roots("q=e");
+    const folder = filtered.findIndex((id) => id.startsWith("f:") && !id.endsWith(".dall"));
+    expect(folder).toBeGreaterThanOrEqual(0);
+    expect(filtered.findIndex((id) => id.startsWith("t:"))).toBeGreaterThan(folder);
     // A file goes after the node it is named after.
     expect(roots("q=EV-LOAN-1").at(-1)).toBe(pathId("events/EV-LOAN-1.dall"));
     const only = { ...EMPTY, layers: new Set<Layer>(["types"]) };

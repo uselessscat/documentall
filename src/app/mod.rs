@@ -4,7 +4,8 @@
 //!
 //! The module is split by ámbito (scope of responsibility):
 //! - `policy.rs`: shared outcome type, exit classes and diagnostic policy.
-//! - `read.rs`: node inspection commands (`get`, `refs`, `impact`, `context`).
+//! - `read.rs`: node inspection commands (`get`, `search`, `refs`, `impact`,
+//!   `context`).
 //! - `validation.rs`: verification commands (`check`, `trace --gaps`).
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
@@ -34,7 +35,7 @@ pub use export::{export, ExportFormat};
 pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};
 pub use profile::schema;
-pub use read::{context, get, impact, refs};
+pub use read::{context, get, impact, refs, search};
 pub use validation::{check, trace};
 pub use view::{view, ViewRequest, ViewStarted};
 

@@ -11,6 +11,8 @@ describe("filters", () => {
       applyFilters(bundle, search, filtersFromParams(new URLSearchParams(query))).map((node) => node.id);
     expect(ids("kind=library::fr&kind=_std::docs::adr").sort()).toEqual(["ADR-CARD-1", "ADR-CARD-2", "FR-07"]);
     expect(ids("kind=library::fr&folder=decisions")).toEqual([]);
+    // `library::fr` is composed from the standard type.
+    expect(ids("kind=_std::docs::fr")).toEqual(["FR-07"]);
     expect(facets(bundle).map((facet) => facet.key)).toEqual(["kind", "folder"]);
   });
 
@@ -21,6 +23,14 @@ describe("filters", () => {
     const filters = filtersFromParams(params);
     expect(Object.keys(filters.values)).toEqual(["kind"]);
     expect(applyFilters(bundle, createSearch(bundle), filters).map((node) => node.id)).toEqual(["FR-07"]);
+  });
+
+  it("leaves out what has only some of the words", () => {
+    const bundle = library();
+    const search = createSearch(bundle);
+    const filters = filtersFromParams(new URLSearchParams("q=AC-LOAN"));
+    expect(search("AC-LOAN").map(({ node }) => node.id)).toContain("BOOK-LOAN");
+    expect(applyFilters(bundle, search, filters).map((node) => node.id)).toEqual(["AC-LOAN-1", "AC-LOAN-2"]);
   });
 
   it("takes only the filters of an address to another", () => {

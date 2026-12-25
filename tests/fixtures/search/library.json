@@ -1,0 +1,129 @@
+[
+  {
+    "query": "@fr-07",
+    "exact": [
+      "FR-07"
+    ],
+    "fuzzy": [],
+    "related": [
+      "OBL-07",
+      "LEGAL-LOAN"
+    ]
+  },
+  {
+    "query": "AC-LOAN",
+    "exact": [
+      "AC-LOAN-1",
+      "AC-LOAN-2"
+    ],
+    "fuzzy": [],
+    "related": [
+      "EV-LOAN-1",
+      "BOOK-LOAN",
+      "BOOK-LOAN.ACTIVITY-2",
+      "BOOK-LOAN.BOUNDARY-1",
+      "BOOK-LOAN.METRIC-1",
+      "EV-LOAN-1.ONCE",
+      "LEGAL-LOAN",
+      "BOOK-LOAN.ACTIVITY-1",
+      "BOOK-LOAN.CHECK-1",
+      "EV-LOAN-1.RETRY",
+      "BOOK-RETURN.ACTIVITY-1",
+      "OBL-07"
+    ]
+  },
+  {
+    "query": "libary card",
+    "exact": [],
+    "fuzzy": [
+      "FR-07"
+    ],
+    "related": [
+      "ADR-CARD-2",
+      "ADR-CARD-1",
+      "OBL-07",
+      "BOOK-LOAN.ACTIVITY-1",
+      "BOOK-LOAN.CHECK-1",
+      "LEGAL-LOAN",
+      "AC-LOAN-2",
+      "AC-LOAN-1",
+      "BOOK-LOAN.ACTIVITY-2"
+    ]
+  },
+  {
+    "query": "loan card",
+    "exact": [
+      "BOOK-LOAN.ACTIVITY-2",
+      "BOOK-LOAN.ACTIVITY-1",
+      "LEGAL-LOAN",
+      "BOOK-LOAN.CHECK-1",
+      "OBL-07",
+      "AC-LOAN-2",
+      "AC-LOAN-1"
+    ],
+    "fuzzy": [],
+    "related": [
+      "ADR-CARD-2",
+      "ADR-CARD-1",
+      "EV-LOAN-1",
+      "BOOK-LOAN",
+      "BOOK-LOAN.BOUNDARY-1",
+      "BOOK-LOAN.METRIC-1",
+      "FR-07",
+      "EV-LOAN-1.ONCE",
+      "EV-LOAN-1.RETRY",
+      "BOOK-RETURN.ACTIVITY-1"
+    ]
+  },
+  {
+    "query": "valid card for a loan",
+    "exact": [
+      "AC-LOAN-1"
+    ],
+    "fuzzy": [],
+    "related": [
+      "BOOK-LOAN.CHECK-1",
+      "ADR-CARD-1",
+      "FR-07",
+      "ADR-CARD-2",
+      "OBL-07",
+      "AC-LOAN-2",
+      "BOOK-LOAN.ACTIVITY-2",
+      "BOOK-LOAN.ACTIVITY-1",
+      "LEGAL-LOAN",
+      "EV-LOAN-1",
+      "EV-LOAN-1.ONCE",
+      "BOOK-LOAN",
+      "BOOK-LOAN.BOUNDARY-1",
+      "EV-LOAN-1.RETRY",
+      "BOOK-LOAN.METRIC-1",
+      "BOOK-RETURN.ACTIVITY-1"
+    ]
+  },
+  {
+    "query": "require a card",
+    "exact": [
+      "ADR-CARD-2",
+      "FR-07"
+    ],
+    "fuzzy": [],
+    "related": [
+      "ADR-CARD-1",
+      "BOOK-LOAN.CHECK-1",
+      "OBL-07",
+      "BOOK-LOAN.ACTIVITY-1",
+      "AC-LOAN-1",
+      "AC-LOAN-2",
+      "LEGAL-LOAN",
+      "BOOK-LOAN.ACTIVITY-2",
+      "EV-LOAN-1.ONCE",
+      "EV-LOAN-1.RETRY"
+    ]
+  },
+  {
+    "query": "zzzzzz",
+    "exact": [],
+    "fuzzy": [],
+    "related": []
+  }
+]

@@ -15,7 +15,7 @@ export function takeToken(): string | null {
 declare global {
   interface Window {
     __DALL_EXPORT__?: string;
-    __DALL_ASSETS__?: Record<string, string>;
+    __DALL_ASSETS__?: Record<string, string> | string;
   }
 }
 
@@ -23,8 +23,10 @@ declare global {
 export function embeddedExport(): { text: string; assetUrls: Record<string, string> } | null {
   const text = window.__DALL_EXPORT__ ?? document.getElementById("dall-export")?.textContent;
   if (!text) return null;
-  const assetUrls =
-    window.__DALL_ASSETS__ ??
-    JSON.parse(document.getElementById("dall-assets")?.textContent ?? "{}");
+  const raw = window.__DALL_ASSETS__;
+  const assetUrls: Record<string, string> =
+    typeof raw === "string"
+      ? JSON.parse(raw)
+      : (raw ?? JSON.parse(document.getElementById("dall-assets")?.textContent ?? "{}"));
   return { text, assetUrls };
 }

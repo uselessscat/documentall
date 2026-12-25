@@ -12,11 +12,24 @@ function readInline(tokens: readonly Token[], context: FormatContext): Inline[] 
         case "em":
         case "del":
           return [{ type: token.type, inline: readInline(token.tokens, context) }];
-        case "link":
-          // Other schemes and relative paths lead nowhere from here: shown as written.
-          return /^https?:\/\//i.test(token.href)
-            ? [{ type: "link", href: token.href, inline: plain(readInline(token.tokens, context)) }]
+        case "link": {
+          if (/^https?:\/\//i.test(token.href)) {
+            return [{ type: "link", href: token.href, inline: plain(readInline(token.tokens, context)) }];
+          }
+          // A relative path that names a project asset points to its copy.
+          const resolved = context.asset?.(token.href);
+          if (resolved) {
+            return [{ type: "link", href: resolved.url, inline: plain(readInline(token.tokens, context)) }];
+          }
+          // Other schemes and unknown paths lead nowhere from here: shown as written.
+          return linkify(token.raw, context);
+        }
+        case "image": {
+          const resolved = context.asset?.(token.href);
+          return resolved?.image
+            ? [{ type: "image", src: resolved.url, alt: token.text }]
             : linkify(token.raw, context);
+        }
         case "br":
           return [{ type: "text", text: "\n" }];
         case "escape":
@@ -37,6 +50,7 @@ function plain(inline: readonly Inline[]): Inline[] {
     inline.flatMap((part): Inline[] => {
       if (part.type === "link") return plain(part.inline);
       if (part.type === "mention") return [{ type: "text", text: `@${part.id}` }];
+      if (part.type === "image") return [{ type: "text", text: part.alt }];
       return "inline" in part ? [{ ...part, inline: plain(part.inline) }] : [part];
     }),
   );

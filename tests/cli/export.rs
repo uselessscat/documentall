@@ -190,6 +190,37 @@ fn html_export_keeps_assets_with_similar_paths_apart() {
 }
 
 #[test]
+fn markdown_assets_are_collected_relative_to_the_node_file() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write(
+        "types.dall",
+        "_type doc {\n  _field body {\n    kind: prose\n  }\n}\n",
+    );
+    project.write("docs/_assets/pic.svg", "<svg/>");
+    project.write("docs/_assets/file.txt", "file");
+    write_doc(
+        &project,
+        "docs/D.dall",
+        "doc D {\n  body: ```\n![Pic](_assets/pic.svg)\n\n[Download](./_assets/file.txt#part)\n\n`[Ignored](_assets/missing.txt)`\n```\n}\n",
+    );
+    let out = TempDir::empty();
+    dall_ok(project.path(), &["export", "--html", out.path().to_str().unwrap()]);
+    assert_eq!(out.read("assets/docs/_assets/pic.svg"), "<svg/>");
+    assert_eq!(out.read("assets/docs/_assets/file.txt"), "file");
+    let data = out.read("data.js");
+    assert!(data.contains("\\\"docs/_assets/pic.svg\\\":\\\"assets/docs/_assets/pic.svg\\\""));
+    assert!(!data.contains("assets/docs/_assets/missing.txt"));
+    let nodes = records(&export(project.path()));
+    let node = nodes.iter().find(|record| record["id"] == "D").unwrap();
+    let assets = node["assets"].as_array().unwrap();
+    assert_eq!(assets.len(), 2);
+    assert_eq!(assets[0]["path"], "docs/_assets/pic.svg");
+    assert_eq!(assets[0]["url"], "asset/docs/_assets/pic.svg");
+    assert_eq!(assets[0]["media_type"], "image/svg+xml");
+}
+
+#[test]
 fn html_export_that_fails_leaves_the_previous_one() {
     let project = with_assets(&["a.txt", "b.txt"]);
     let out = TempDir::empty();

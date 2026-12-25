@@ -1,4 +1,5 @@
 import { attention } from "../model/attention";
+import { indexAssets } from "../model/assets";
 import { parseExport } from "../model/bundle";
 import { buildGraph } from "../model/graph";
 import type { ModelNode } from "../model/types";
@@ -16,6 +17,7 @@ export function readModel(text: string) {
     search: createSearch(bundle),
     graph,
     world: buildWorld(bundle, graph),
+    assets: indexAssets(bundle.nodes),
     facets: facets(bundle),
     kindStyles: kindStyles(bundle),
     edgeTypes: edgeTypes(bundle),

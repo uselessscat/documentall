@@ -1,0 +1,70 @@
+selfdoc::requirements::requirement query-search {
+  _nid: n_230140fc3cd49472e13b3e0acc5d214d
+  _hash: h1_65e7e3f594b935cc33ad112c1ae6b28e
+  category: functional
+  derives_from: @bounded-context
+  priority: must
+  relates: @query-read as refines
+  statement: ```
+search finds nodes for whoever does not know their ID, a person or an agent, and always lists the best matches first. A node answers at one of three levels: exact, when it has every word or the start of it, or its ID has the whole text; fuzzy, when it has every word but some with typos; and related, when it has only some of the words. Within a level, the nodes whose ID has the text come first and the others follow by relevance, where the ID and the title count more. It looks in the ID, the type and every value that is not a reference.
+
+The CLI and the viewer answer the same: the same nodes, at the same level and in the same order, although each one has its own index because the viewer also works without a server. `dall search` lists exact and fuzzy, and related only when it is asked for, because `get` already reads a known ID. The palette and the reference picker of the viewer list the three. A filter leaves things out, so it never lets through what is only related.
+
+It compares words, not meanings: there are no synonyms and no embeddings (@scope-nogo).
+```
+  status: approved
+  title: "Search by ID and text, the same in the CLI and the viewer"
+  verification: test
+
+  selfdoc::requirements::ac query-search-1 {
+    _nid: n_2237665406b9235b7fe744adae65a63c
+    _hash: h1_1f96770ed4280ffb757bab660381487d
+    _test: "tests/cli/search.rs::search_answers_as_the_viewer"
+    _test: "viewer/tests/unit/search/search.test.ts::search > answers as `dall search`, the best level first"
+    _test: "viewer/tests/unit/search/search.test.ts::search > finds a word between backticks"
+    statement: ```
+Given the same project and query, the CLI and the viewer return the same nodes, at the same level and in the same order: exact, then fuzzy, then related. A word is found next to any symbol, also between backticks.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac query-search-2 {
+    _nid: n_af83c0bcf52b691b0db502d89e64615b
+    _hash: h1_ff6c4e961c974b4711a385eb7045ea73
+    _test: "tests/cli/search.rs::search_accepts_typos_and_tells_what_else_is_related"
+    statement: ```
+By default dall search accepts typos and lists at most 20 nodes, each with its level, title, file and the text where the words are. It says how many there are at each level, listed or not, and whether the limit left some out; --match related also lists those with only some of the words.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac query-search-3 {
+    _nid: n_0336d403736980d0b9ea864abab1d347
+    _hash: h1_4cc1dbb6a4106df8c7def5318dad6b13
+    _test: "tests/cli/search.rs::search_is_narrowed_by_id_field_type_and_folder"
+    statement: ```
+--id narrows by ID, where `*` is any text and case does not count; --field looks for the words only in some fields or in the ID; --kind accepts a type and those composed from it; --folder, the first folder of the path. Values of one option are alternatives and different options are required together.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac query-search-4 {
+    _nid: n_cca02865b2efbd771bd20d2223b2942f
+    _hash: h1_6255e52f7e8fa9ef09df751efbedac3f
+    _test: "tests/cli/search.rs::search_refuses_what_it_cannot_look_for"
+    statement: ```
+Without a query, --id, --kind or --folder it is a usage error, and an unknown type or field is a domain rejection instead of an empty list.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac query-search-5 {
+    _nid: n_fd26b5d44fa37dd07a482b59d6c63eb8
+    _hash: h1_b9a7b2029ef4a13848923a5c02a5eec9
+    _test: "viewer/tests/unit/search/filters.test.ts::filters > leaves out what has only some of the words"
+    statement: ```
+The filters of the viewer leave out the nodes that are only related.
+```
+    status: implemented
+  }
+}

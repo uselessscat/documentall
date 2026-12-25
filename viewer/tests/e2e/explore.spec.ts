@@ -64,6 +64,10 @@ test("searches, folds, closes and restores", async ({ page, library }) => {
   await page.goto(await library.view());
   await expect(page.locator(".box").first()).toBeVisible();
   await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Go to" }).fill("libary card");
+  const results = page.getByRole("listbox", { name: "Results" }).getByRole("option");
+  await expect(results.first()).toContainText("Similar");
+  await expect(results.last()).toContainText("Related");
   await page.getByRole("combobox", { name: "Go to" }).fill("library card");
   await page.keyboard.press("Enter");
   await expect(card(page, "FR-07")).toBeVisible();
@@ -239,6 +243,10 @@ test("the history leads back to what was opened, most recent first", async ({ pa
   await go(page, "#/n/FR-07");
   await go(page, "#/n/ADR-CARD-2");
   await expect(visits(page)).toHaveText(["ADR-CARD-2", "FR-07", "Functional requirement"]);
+  await expect(page.getByRole("navigation", { name: "History" }).getByRole("img", { name: "History" })).toHaveAttribute(
+    "title",
+    "History",
+  );
   // As faded as their cards, until something points at them.
   await page.mouse.move(5, 5);
   await expect(visits(page).nth(0)).toHaveCSS("opacity", "1");

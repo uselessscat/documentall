@@ -3,9 +3,13 @@
   import { findStructures } from "../lib/model/world";
   import { nodeHref, viewHref } from "../lib/navigation/router";
   import { NAVIGATION } from "../lib/navigation/menu";
+  import type { Match } from "../lib/search/search";
   import KindTag from "./KindTag.svelte";
 
   let { model }: { model: Model } = $props();
+
+  /** Why something that does not have what was typed is in the list. */
+  const DETAIL: Record<Match, string> = { exact: "", fuzzy: "Similar", related: "Related" };
 
   let dialog: HTMLDialogElement;
   let query = $state("");
@@ -22,21 +26,26 @@
 
   const items = $derived.by((): Item[] => {
     const text = query.trim().toLowerCase();
-    const nodes = text
-      ? [...findStructures(model.world, text).slice(0, 5), ...model.search(query).slice(0, 30)]
-      : app.recent;
-    const found = nodes.flatMap((item) => model.world.elements.get(typeof item === "string" ? item : item.id) ?? []);
-    const views = NAVIGATION.filter(({ label }) => label.toLowerCase().includes(text));
+    const itemOf = (id: string, match?: Match): Item[] => {
+      const element = model.world.elements.get(id);
+      if (!element) return [];
+      const { name, detail, kind, layer } = element;
+      // The symbol next to it already says the type of a node.
+      return [{ key: `n:${id}`, href: nodeHref(id), title: name, detail: layer === "nodes" ? DETAIL[match ?? "exact"] : detail, kind }];
+    };
+    const views = NAVIGATION.filter(({ label }) => label.toLowerCase().includes(text)).map(
+      ({ view, label }): Item => ({ key: `v:${view}`, href: viewHref(view), title: label, detail: "View" }),
+    );
+    if (!text) return [...app.recent.flatMap((id) => itemOf(id)), ...views];
+    const found = model.search(query).slice(0, 30);
+    const nodes = (wanted: (match: Match) => boolean) =>
+      found.filter(({ match }) => wanted(match)).flatMap(({ node, match }) => itemOf(node.id, match));
     return [
-      ...found.map(({ id, name, detail, kind, layer }) => ({
-        key: `n:${id}`,
-        href: nodeHref(id),
-        title: name,
-        // The symbol next to it already says the type of a node.
-        detail: layer === "nodes" ? "" : detail,
-        kind,
-      })),
-      ...views.map(({ view, label }) => ({ key: `v:${view}`, href: viewHref(view), title: label, detail: "View" })),
+      ...findStructures(model.world, text).slice(0, 5).flatMap(({ id }) => itemOf(id)),
+      ...nodes((match) => match === "exact"),
+      // Its name has what was typed; what follows only resembles it.
+      ...views,
+      ...nodes((match) => match !== "exact"),
     ];
   });
 

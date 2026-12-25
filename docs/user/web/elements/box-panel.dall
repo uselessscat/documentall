@@ -1,12 +1,13 @@
 selfdoc::user::web::element box-panel {
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
-  _hash: h1_0e10a7ceccf165b8da352aa270f00a05
-  _ack: h2_6eddeaeae3bd8b08e571d09e77742b0d
+  _hash: h1_dc7ae3d9ca3c160d5d0784392617d2ce
+  _ack: h2_1b230d9232f373fd415040b3f8bd9cc3
   _test: "viewer/tests/e2e/canvas.spec.ts::cards can be resized and dragging has momentum"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists more after the last one, in the same order"
   _test: "viewer/tests/unit/exploration/tree-layout.test.ts::tree layout > never overlaps boxes, whatever their size"
+  _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > puts folders first, then types, then instances"
   description: ```
-First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other.
+First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other. Folders come first, then types, and then the instances of a type, also within what an opened element holds; in Traceability the start stays first.
 ```
   interaction: ```
 Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. It contains its own Rearrange and zoom controls; if there are no elements it shows the empty state message.

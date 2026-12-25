@@ -1,15 +1,15 @@
 selfdoc::user::web::element history-bar {
   _nid: n_01b19ea8f1e75f7bd35310d2328ba27f
-  _hash: h1_a162eb053728af03088600c070615564
-  _ack: h2_939922b0ae9b8d26190691a1d31e3258
+  _hash: h1_d3afddcde66b141912b17cb69ca2058a
+  _ack: h2_c7773061f6d5d7ba311880ee2ecbe32f
   _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
   _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace fades with visits, not with distance"
   _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
   description: ```
-One line with the elements that were opened in Explore or Traceability, most recent first: the symbol of the type and the ID, or the name of a type, folder or file. The current one of the view has a highlighted border and the others fade with each visit. It is not shown while nothing was opened.
+One line, preceded by a History icon with that tooltip, with the elements that were opened in Explore or Traceability, most recent first: the symbol of the type and the ID, or the name of a type, folder or file. The current one of the view has a highlighted border and the others fade with each visit. It is not shown while nothing was opened.
 ```
   interaction: ```
-A click on an item, or Enter with the focus on it, shows it in the view on screen and moves it to the front; pointing at it shows it in full and brings up its hover card. When there are many, the line scrolls sideways. It is the same in both views, and neither the filters, the layers nor another trace empty it. Closing a card takes it out, and Start over takes out what was open in that view. It is kept in memory until the page is reloaded.
+A click on an item, or Enter with the focus on it, shows it in the view on screen and moves it to the front; pointing at it shows it in full and brings up its hover card. When there are many, the line scrolls sideways, leaving room below the items so the scrollbar does not cover them. It is the same in both views, and neither the filters, the layers nor another trace empty it. Closing a card takes it out, and Start over takes out what was open in that view. It is kept in memory until the page is reloaded.
 ```
   kind: list
   location: "Below the toolbar of Explore and Traceability."

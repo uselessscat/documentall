@@ -114,6 +114,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | Command | Purpose |
 |---|---|
 | `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--run` also executes the programs of the project that check it. |
+| `dall search [QUERY]...` | Find nodes by ID or text, with typos allowed; `--match related` also lists partial matches, and `--id 'FR-*'`, `--field`, `--kind` and `--folder` narrow it. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
 | `dall impact <ID>` | Find dependents of a node. |

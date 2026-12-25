@@ -1,7 +1,7 @@
 import { attention } from "../model/attention";
 import type { Bundle } from "../model/bundle";
-import { FILE, kindOf, layerOf, pathId, pathOf, typeId, type Layer } from "../model/ids";
-import { kindLabel, presentKinds, shortKind } from "../model/kinds";
+import { cardRank, FILE, kindOf, layerOf, pathId, pathOf, typeId, type Layer } from "../model/ids";
+import { basesOf, kindLabel, presentKinds, shortKind } from "../model/kinds";
 import type { ModelNode } from "../model/types";
 import { findStructures, type World } from "../model/world";
 import type { Search } from "./search";
@@ -29,7 +29,8 @@ const MAX_OPTIONS = 40;
 function facetValues(bundle: Bundle, node: ModelNode, key: string): string[] {
   switch (key) {
     case "kind":
-      return [node.kind];
+      // Also those it is composed from, as `dall search --kind`.
+      return basesOf(bundle.profile, node.kind);
     case "attention":
       return attention(bundle).byNode.get(node.id) ?? [];
     case "folder":
@@ -50,11 +51,12 @@ const FACETS = [
 ];
 
 export function facets(bundle: Bundle): Facet[] {
+  const present = new Set(presentKinds(bundle));
   return FACETS.flatMap(({ key, label }) => {
     const counts = new Map<string, number>();
     for (const node of bundle.nodes) {
       for (const value of new Set(facetValues(bundle, node, key))) {
-        counts.set(value, (counts.get(value) ?? 0) + 1);
+        if (key !== "kind" || present.has(value)) counts.set(value, (counts.get(value) ?? 0) + 1);
       }
     }
     if (counts.size === 0 || counts.size > MAX_OPTIONS) return [];
@@ -89,14 +91,20 @@ export function filterParams(params: URLSearchParams): Record<string, string[]> 
   return q ? { q: [q], ...values } : values;
 }
 
-/** Values of one facet are alternatives; different facets must all match. */
+/**
+ * Values of one facet are alternatives; different facets must all match. A
+ * filter leaves things out, so having only some of the words is not enough.
+ */
 export function applyFilters(bundle: Bundle, search: Search, filters: Filters): ModelNode[] {
   const active = Object.entries(filters.values).filter(([, values]) => values.length > 0);
-  return search(filters.q).filter((node) =>
-    active.every(([key, values]) =>
-      facetValues(bundle, node, key).some((value) => values.includes(value)),
-    ),
-  );
+  return search(filters.q)
+    .filter(({ match }) => match !== "related")
+    .map(({ node }) => node)
+    .filter((node) =>
+      active.every(([key, values]) =>
+        facetValues(bundle, node, key).some((value) => values.includes(value)),
+      ),
+    );
 }
 
 export const isFiltering = ({ q, values }: Filters): boolean =>
@@ -134,7 +142,7 @@ export function matchingIds(
   // Files often have the name of their node, which comes first.
   const isFile = (id: string) => world.elements.get(id)?.kind === FILE;
   return [
-    ...structures.filter((id) => !isFile(id)),
+    ...structures.filter((id) => !isFile(id)).sort((a, b) => cardRank(a) - cardRank(b)),
     ...(layers.has("nodes") ? matches.map((node) => node.id) : []),
     ...structures.filter(isFile),
   ];

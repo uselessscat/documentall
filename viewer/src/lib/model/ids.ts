@@ -17,4 +17,10 @@ export function layerOf(id: string): Layer {
   return id.startsWith("t:") ? "types" : id.startsWith("f:") ? "folders" : "nodes";
 }
 
+/** Order of the cards in the views: folders first, then types, then instances. */
+export function cardRank(id: string): number {
+  const layer = layerOf(id);
+  return layer === "folders" ? 0 : layer === "types" ? 1 : 2;
+}
+
 export const folderOf = (file: string): string => file.split("/").slice(0, -1).join("/");

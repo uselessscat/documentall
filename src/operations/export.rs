@@ -10,7 +10,7 @@
 //! `generator` says which `dall` wrote it. Consumers ignore what they do not
 //! know.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Serialize;
 
@@ -250,8 +250,212 @@ fn field_record(field: &Field) -> FieldRecord {
     }
 }
 
+fn is_markdown_prose(project: &LoadedProject, node: &Node, field: &Field) -> bool {
+    field_def(project, node, &field.key).is_some_and(|def| {
+        def.field_type == FieldType::Prose
+            && matches!(def.format.as_deref(), None | Some("markdown"))
+    })
+}
+
+/// Destinations of inline Markdown links and images, leaving code alone.
+fn markdown_targets(text: &str) -> Vec<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let mut fence: Option<(u8, usize)> = None;
+    while i < bytes.len() {
+        let line_start = i == 0 || bytes[i - 1] == b'\n';
+        if line_start {
+            let mut j = i;
+            let mut spaces = 0;
+            while j < bytes.len() && bytes[j] == b' ' && spaces < 4 {
+                j += 1;
+                spaces += 1;
+            }
+            if spaces <= 3 && j < bytes.len() && (bytes[j] == b'`' || bytes[j] == b'~') {
+                let marker = bytes[j];
+                let run = bytes[j..].iter().take_while(|&&b| b == marker).count();
+                if run >= 3 {
+                    match fence {
+                        Some((open, count)) if open == marker && run >= count => fence = None,
+                        None => fence = Some((marker, run)),
+                        _ => {}
+                    }
+                    i = j + run;
+                    while i < bytes.len() && bytes[i] != b'\n' {
+                        i += 1;
+                    }
+                    continue;
+                }
+            }
+        }
+        if fence.is_some() {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'`' {
+            let run = bytes[i..].iter().take_while(|&&b| b == b'`').count();
+            let mut j = i + run;
+            while j < bytes.len() {
+                if bytes[j] == b'`' {
+                    let close = bytes[j..].iter().take_while(|&&b| b == b'`').count();
+                    j += close;
+                    if close == run {
+                        break;
+                    }
+                } else {
+                    j += 1;
+                }
+            }
+            i = j;
+            continue;
+        }
+        if bytes[i] == b']' && i + 1 < bytes.len() && bytes[i + 1] == b'(' {
+            let mut opener = i;
+            let mut found = false;
+            while opener > 0 {
+                opener -= 1;
+                if bytes[opener] == b'\n' {
+                    break;
+                }
+                if bytes[opener] == b'[' {
+                    found = true;
+                    break;
+                }
+            }
+            if found {
+                if let Some((target, end)) = markdown_destination(text, i + 2) {
+                    if !target.is_empty() {
+                        out.push(target);
+                    }
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        i += text[i..].chars().next().map_or(1, char::len_utf8);
+    }
+    out
+}
+
+/// Destination after `](` and the index just past the closing `)`.
+fn markdown_destination(text: &str, from: usize) -> Option<(String, usize)> {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut j = from;
+    while j < len && matches!(bytes[j], b' ' | b'\t') {
+        j += 1;
+    }
+    if j >= len {
+        return None;
+    }
+    let target = if bytes[j] == b'<' {
+        j += 1;
+        let start = j;
+        while j < len && bytes[j] != b'>' && bytes[j] != b'\n' {
+            j += 1;
+        }
+        if j >= len || bytes[j] != b'>' {
+            return None;
+        }
+        let target = text[start..j].to_string();
+        j += 1;
+        target
+    } else {
+        let start = j;
+        let mut depth = 0usize;
+        while j < len {
+            match bytes[j] {
+                b'\\' if j + 1 < len => j += 2,
+                b'(' => {
+                    depth += 1;
+                    j += 1;
+                }
+                b')' if depth > 0 => {
+                    depth -= 1;
+                    j += 1;
+                }
+                b')' | b' ' | b'\t' | b'\n' | b'\r' => break,
+                _ => j += 1,
+            }
+        }
+        text[start..j].to_string()
+    };
+    while j < len && matches!(bytes[j], b' ' | b'\t' | b'\n' | b'\r') {
+        j += 1;
+    }
+    if j < len && bytes[j] == b')' {
+        return Some((target, j + 1));
+    }
+    let end = match bytes.get(j).copied() {
+        Some(b'"') | Some(b'\'') => bytes[j],
+        Some(b'(') => b')',
+        _ => return None,
+    };
+    j += 1;
+    while j < len {
+        if bytes[j] == b'\\' && j + 1 < len {
+            j += 2;
+            continue;
+        }
+        if bytes[j] == end {
+            j += 1;
+            break;
+        }
+        if bytes[j] == b'\n' && end != b')' {
+            return None;
+        }
+        j += 1;
+    }
+    while j < len && matches!(bytes[j], b' ' | b'\t' | b'\n' | b'\r') {
+        j += 1;
+    }
+    (j < len && bytes[j] == b')').then(|| (target, j + 1))
+}
+
+/// Project file named by a relative Markdown link or image, from the file of the node.
+fn markdown_asset_path(node: &Node, target: &str) -> Option<String> {
+    let raw = target.trim();
+    if raw.is_empty() || raw.starts_with(['/', '\\', '#', '?']) || raw.starts_with("//") {
+        return None;
+    }
+    if let Some(colon) = raw.find(':') {
+        let scheme = &raw[..colon];
+        if scheme.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+        {
+            return None;
+        }
+    }
+    let path = raw.split(['#', '?']).next()?;
+    if path.is_empty() {
+        return None;
+    }
+    let decoded = crate::adapters::http::percent_decode(path)?;
+    if decoded.contains('\\') || decoded.starts_with('/') {
+        return None;
+    }
+    let dir = node.file.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let joined = if dir.is_empty() {
+        decoded
+    } else {
+        format!("{dir}/{decoded}")
+    };
+    let normalized = asset_path(&joined)?;
+    let hidden = normalized.split('/').any(|part| part.starts_with('.'));
+    if hidden || normalized == "documentall.toml" || normalized.ends_with(".dall") {
+        return None;
+    }
+    Some(normalized)
+}
+
 fn asset_records(project: &LoadedProject, node: &Node) -> Vec<AssetRecord> {
-    node.fields
+    let mut records: Vec<AssetRecord> = node
+        .fields
         .iter()
         .filter_map(|field| {
             let is_asset = field_def(project, node, &field.key)
@@ -268,7 +472,39 @@ fn asset_records(project: &LoadedProject, node: &Node) -> Vec<AssetRecord> {
                 _ => None,
             }
         })
-        .collect()
+        .collect();
+    let declared: BTreeSet<String> = records
+        .iter()
+        .filter_map(|asset| asset_path(&asset.path))
+        .collect();
+    for field in &node.fields {
+        if !is_markdown_prose(project, node, field) {
+            continue;
+        }
+        let text = match &field.value {
+            Value::Prose { value } | Value::String { value } => value,
+            _ => continue,
+        };
+        for target in markdown_targets(text) {
+            let Some(path) = markdown_asset_path(node, &target) else {
+                continue;
+            };
+            if declared.contains(&path) || records.iter().any(|asset| asset.path == path) {
+                continue;
+            }
+            let Some(bytes) = project.asset_size(&path) else {
+                continue;
+            };
+            records.push(AssetRecord {
+                field: field.key.clone(),
+                path: path.clone(),
+                url: asset_url(&path),
+                media_type: media_type(&path),
+                bytes: Some(bytes),
+            });
+        }
+    }
+    records
 }
 
 fn mention_records(project: &LoadedProject, node: &Node, by_id: &HashMap<&str, &Node>) -> Vec<MentionRecord> {

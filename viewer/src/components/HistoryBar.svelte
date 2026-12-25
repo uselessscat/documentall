@@ -1,5 +1,6 @@
 <script lang="ts">
   // What was opened in any view, most recent first, as faded as its cards.
+  import { History } from "@lucide/svelte";
   import { flip } from "svelte/animate";
   import type { Model } from "../lib/app.svelte";
   import KindTag from "./KindTag.svelte";
@@ -27,7 +28,10 @@
 </script>
 
 {#if history.length > 0}
-  <nav aria-label="History">
+  <nav class="history-bar" aria-label="History">
+    <span class="history-icon" title="History" role="img" aria-label="History">
+      <History size={15} aria-hidden="true" />
+    </span>
     <ol class="history" bind:this={list}>
       {#each history as id (id)}
         <li

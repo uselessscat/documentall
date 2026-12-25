@@ -51,11 +51,14 @@ The commands below assume the working directory is the project root (the directo
 2. **Read and investigate.** Use JSON queries on the resolved root:
 
    ```bash
+   dall search <words> --json
    dall context <ID> --json
    dall get <ID> --json
    dall refs <ID> --json
    dall impact <ID> --json
    ```
+
+   When you do not know the ID, start with `search` instead of grepping the files: it ranks the nodes, accepts typos and returns where the words are. With no results, look at `counts.related` and repeat with `--match related`, or try other words, since it does not know synonyms. Narrow it with `--id 'FR-*'`, `--field title`, `--kind` or `--folder`. Then read what it finds with `context`.
 
    Use `context` or `get` to read a node and obtain its current hashes. Use `refs` and `impact` before rename or delete. Use `trace --gaps --json` to list what documents still lack.
 

@@ -14,6 +14,7 @@ use clap::Parser;
 use crate::adapters::http::open_browser;
 use crate::app;
 use crate::contract;
+use crate::operations::search::Request;
 
 mod args;
 mod errors;
@@ -62,6 +63,19 @@ pub fn run() -> i32 {
         Command::Get { id } => {
             let outcome = app::get(&base_root, &id);
             finish(json_mode, View::Get, outcome)
+        }
+        Command::Search { query, level, id, field, kind, folder, limit } => {
+            let request = Request {
+                query: query.join(" "),
+                ids: id,
+                fields: field,
+                kinds: kind,
+                folders: folder,
+                upto: level.into(),
+                limit,
+            };
+            let outcome = app::search(&base_root, &request);
+            finish(json_mode, View::Search, outcome)
         }
         Command::Refs { id } => {
             let outcome = app::refs(&base_root, &id);

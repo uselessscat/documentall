@@ -39,6 +39,8 @@
   // What is on screen stays where it is; only the button moves it all.
   let known = new Map<string, Point>();
   let fixed = new Set<string>();
+  /** Ends of the lines on screen: what gains one may move next to it. */
+  let lines: [string, string][] = [];
   /** Model whose IDs those places use. */
   let placed = untrack(() => model);
   let round = $state(0);
@@ -48,6 +50,9 @@
   /** Types and folders are larger, and their name is always there. */
   const large = (id: string) => layerOf(id) !== "nodes" && graph.getNodeAttribute(id, "kind") !== FILE;
   const room = (id: string) => (large(id) ? 2.4 : 1);
+  const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
+  /** Pixels of a name that is always there, at about six each letter. */
+  const names = (id: string) => (named(id) ? 6 * label(id).length + 4 : 0);
   /** A node with another name is still in its place. */
   function followNames() {
     if (placed === model) return;
@@ -57,6 +62,7 @@
     const now = (id: string) => names.get(id) ?? id;
     known = new Map([...known].map(([id, point]) => [now(id), point]));
     fixed = new Set([...fixed].map(now));
+    lines = lines.map(([a, b]) => [now(a), now(b)]);
   }
   const layout = $derived.by(() => {
     followNames();
@@ -65,8 +71,9 @@
     const again = round !== arrangedRound || subject !== drawn;
     if (again) fixed.clear();
     known = again
-      ? arrange(selection.nodes, edges, room)
-      : extend(before, selection.nodes, edges, { focus: view.focus ?? null, fixed, room });
+      ? arrange(selection.nodes, edges, room, names)
+      : extend(before, selection.nodes, edges, { focus: view.focus ?? null, fixed, drawn: lines, room, names });
+    lines = edges;
     arrangedRound = round;
     drawn = subject;
     return { places: known, before, edges };
@@ -96,11 +103,9 @@
         if (place && !before.has(id) && !origins.has(id)) origins.set(id, place);
       }
     }
-    const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
     return selection.nodes.map((id): Item => ({
       id,
-      // Half of its name, at about six pixels each letter.
-      overhang: named(id) ? 3 * label(id).length : 0,
+      overhang: names(id) / 2,
       type: "symbol",
       origin: [0.5, 0.5],
       position: places.get(id) ?? { x: 0, y: 0 },

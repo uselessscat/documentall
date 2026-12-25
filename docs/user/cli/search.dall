@@ -1,0 +1,33 @@
+selfdoc::user::cli search-command {
+  _nid: n_0ec99e633bc9e3fd1e8adc38532ceb3a
+  _hash: h1_f83549ac000dadd28ce877bfc45d54d8
+  arguments: "QUERY: words to look for, in any order; an ID or a part of it also works. Optional with --id, --kind or --folder."
+  command: "search"
+  description: ```
+Finds nodes by ID or text when their ID is not known, the best matches first (@query-search). Each result has `id`, `kind`, `title`, `file`, `match` (`exact`, `fuzzy` or `related`), and `field` and `snippet` with the text where the words are. `total` and `truncated` say whether `--limit` left some out, and `counts` how many nodes there are at each level, also those not listed: with no results, `counts.related` says whether `--match related` is worth trying. It does not know synonyms: try other words. Exit codes: 0 success, also without results; 1 unknown type or field, or graph with structural errors; 2 usage or I/O.
+```
+  examples: ````
+Find where something is explained, and then read it:
+
+```bash
+dall --root docs search concurrent edits conflict --match related --limit 5 --json
+dall --root docs context revision-conflict --json
+```
+
+Look only in some nodes, or only in their titles:
+
+```bash
+dall --root docs search stale --id 'id-*'
+dall --root docs search rename --field title
+```
+````
+  options: "--match fuzzy|related: `fuzzy` (default) asks for every word, with or without typos; `related` adds the nodes with only some of them."
+  options: "--id PATTERN: only the nodes with this ID, where `*` is any text; repeatable. Quote it, so that the shell leaves it as it is."
+  options: "--field FIELD: looks for the words only in this field, or in `id`; repeatable."
+  options: "--kind TYPE: only this type and those composed from it, by its whole name; repeatable."
+  options: "--folder FOLDER: only the files under this first-level folder; repeatable."
+  options: "--limit N: maximum number of results, 20 by default."
+  options: "--json: emits the uniform JSON envelope."
+  title: "search command"
+  usage: "dall search [QUERY]... [--match fuzzy|related] [--id PATTERN] [--field FIELD] [--kind TYPE] [--folder FOLDER] [--limit N]"
+}

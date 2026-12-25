@@ -1,6 +1,6 @@
 selfdoc::user::web::action search {
   _nid: n_3da5df11adf04289e33c6e6773d8bea0
-  _hash: h1_878feb7df6a264008a6e410e2fad6a4b
+  _hash: h1_f7db5efc625ccca028a0c37b19b99014
   _ack: h2_78167c2f09d15d5cebd800e47dc7d79e
   _test: "viewer/tests/unit/search/search.test.ts::search > puts literal ID matches first and tolerates typos in text"
   description: ```
@@ -13,7 +13,7 @@ Up and down arrows change the selection and Enter navigates to the chosen result
 If there are no matches it shows `Nothing matches`; Escape or a click outside closes the dialog without changing location.
 ```
   input: ```
-Text query; without a query, recent destinations in memory are shown. The list includes structures, matching nodes, and views.
+Text query; without a query, recent destinations in memory are shown. The list includes structures, matching nodes, and views, the best matches first: the nodes with typos in the text (`Similar`) and those with only some of the words (`Related`) go at the end (@query-search).
 ```
   shortcuts: "⌘K"
   shortcuts: "Ctrl+K"

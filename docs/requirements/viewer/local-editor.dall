@@ -94,7 +94,7 @@ A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and
 
   selfdoc::requirements::ac viewer-local-7 {
     _nid: n_5cdf8e0bd5f4750da0e7c0915a0fb598
-    _hash: h1_0a7a8fd31d5e13ee53ace7aeda3ec431
+    _hash: h1_2608cf952544be3046760c86fc23d48b
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads blocks"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads marks, mentions and links inside each other"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads the documentation of the canonical format"
@@ -103,8 +103,13 @@ A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and
     _test: "viewer/tests/unit/presentation/formats.test.ts::one-line values > links known mentions and leaves the rest as text"
     _test: "viewer/tests/unit/presentation/formats.test.ts::registry > reads Markdown by default and shows unknown formats as text"
     _test: "viewer/tests/unit/presentation/formats.test.ts::text and code > keep marks and spaces"
+    _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > resolves relative links and images that name assets"
+    _test: "viewer/tests/unit/model/assets.test.ts::assets > normalizes paths inside the project and rejects what leaves it"
+    _test: "viewer/tests/unit/model/assets.test.ts::assets > resolves relative Markdown targets from the file of the node"
+    _test: "viewer/tests/unit/model/assets.test.ts::assets > indexes assets by normalized path"
+    _test: "viewer/tests/e2e/offline.spec.ts::relative Markdown links and images point to copied assets"
     statement: ```
-Markdown prose is shown with its headings, lists, tables, quotes and code; mentions of existing nodes are links and the others stay as text. HTML and links with unsafe schemes are shown as written and never interpreted. The `text` and `code` formats keep marks and spaces, and an unknown format is shown as text.
+Markdown prose is shown with its headings, lists, tables, quotes and code; mentions of existing nodes are links and the others stay as text. Relative Markdown links and images that name a project asset point to its copy in the viewer and in the static export, and the others stay as written. HTML and links with unsafe schemes are shown as written and never interpreted. The `text` and `code` formats keep marks and spaces, and an unknown format is shown as text.
 ```
     status: implemented
   }

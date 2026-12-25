@@ -698,11 +698,28 @@ section {
 }
 
 /* History: one line, the most recent first */
+.history-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.history-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 1.65rem;
+  color: var(--muted);
+}
 .history {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 0.35rem;
   overflow-x: auto;
   scrollbar-width: thin;
+  /* Room for the horizontal scrollbar, so it does not cover the visits. */
+  padding-bottom: 0.45rem;
 }
 .visit {
   position: relative;

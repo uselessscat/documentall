@@ -1,6 +1,6 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
-  _hash: h1_36acd1b113d07ae3ad813c310ca2c3db
+  _hash: h1_576fe53af132097992290a0192096b62
   _ack: h2_794eb0b18b5069816861fbac77698bcc
   description: ```
 The profile is written in `.dall` files with `_type` nodes, which hold their fields and checks; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name, unless an import of the file gives it to another type.
@@ -70,7 +70,7 @@ _type library::task {
 - Imports: `use <type> as <alias>` sets a local alias; `use <type>` exposes the short name; `use <namespace>` exposes the namespace's direct members. Imports do not change the model's canonical name or its hash. Errors: `E-IMPORT-REQUIRED`, `E-IMPORT-UNKNOWN`, `E-IMPORT-AMBIGUOUS`, `E-IMPORT-ALIAS-CONFLICT`.
 - Types: `_type <name> [ + <component>... ] { ... }` composes by strict field union. A document of the composed type is valid where a component is asked for, at any depth: in `target`, in `child`, and in the `child` and `from` of a check. A component is not valid where the composed type is asked for, and having the same fields is not enough. Collisions: `E-TYPE-COMPOSE-COLLISION`; repeated component: `E-TYPE-COMPOSE-DUPLICATE`; cycle: `E-TYPE-COMPOSE-CYCLE`. An empty body is an explicit alias.
 - Fields: declared with `_field <name> { kind, format, required, many, values, target, role, acyclic }`. `kind` can be `string`, `prose`, `scalar`, `enum`, `date`, `number`, `bool`, `asset`, `ref`, or `external`.
-- Prose format: `format` is optional and exclusive to `kind: prose`. `markdown` (default) interprets Markdown, `text` preserves the text as-is, and `code` shows it entirely as code. It only indicates how it is presented: it does not change the document syntax or its hashes.
+- Prose format: `format` is optional and exclusive to `kind: prose`. `markdown` (default) interprets Markdown, including relative links and images to files of the project, `text` preserves the text as-is, and `code` shows it entirely as code. It only indicates how it is presented: it does not change the document syntax or its hashes.
 - Children and local types: `child: <type>` is repeatable and shallow. A child that a type declares, or a local type, replaces the inherited one that it is composed from, so the original is not a way around the checks of the new one; declare both to accept both. Without `child:` or a local type, no children are accepted. A nested `_type X` in `_type Y` creates the local type `Y::X`, allowed only inside instances of `Y` (`E-LOCAL-TYPE-OUTSIDE`).
 - Checks: `_check <name> { strategy, when_field, when_value, severity, message, ... }` asks something of every document of the type. `strategy` says who answers and which other attributes it takes:
   - `field`: the document, with the `field` not empty.

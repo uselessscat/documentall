@@ -1,17 +1,20 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
-  _hash: h1_47314daa9fd387d168b1e03466f8680b
+  _hash: h1_8e9a9895799037026e9ddc8426e38189
   _ack: h2_ec33a32337122a7b533f7faa7f6cae7a
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > draws linked stars without crossings or overlaps, always the same"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > gives large nodes the space they need"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > untangles what can be drawn flat"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > puts nodes with the same hubs between them, without crossings"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > keeps nodes without links out of the drawing"
+  _test: "viewer/tests/unit/canvas/separate.test.ts::room for names > moves names apart, and nothing else"
   description: ```
 Lays out the visible boxes or graph nodes again with a design that reduces crossings.
 ```
   effect: ```
-Recalculates positions of what is visible; boxes are resized and the graph adopts the new layout with as few crossings as possible. The graph does not move what is already placed except when changing the start, filters, or visible layers.
+Recalculates positions of what is visible; boxes are resized and the graph adopts the new layout with as few crossings as possible: nodes with the same links go in a column between what they are linked to, and those without links go below. Names that are always there are not over each other nor over a node. Without asking for it, the graph does not move what is already placed except when changing the start, filters, or visible layers, or when opening a node: it finds a place near what it is linked to and, when it shares several nodes with others already open, brings them in between; the rest only makes room for a name or a node that would be over it. What was placed by hand stays.
 ```
   failure: ```
 No domain error; if there are no visible elements, there is nothing to rearrange.

@@ -13,6 +13,12 @@ export function kindLabel(profile: Profile, kind: string): string {
   return only && others.length === 0 ? kindLabel(profile, only) : shortKind(kind);
 }
 
+/** `kind` and every type it is composed from, at any depth. */
+export function basesOf(profile: Profile, kind: string): string[] {
+  const components = profile.types[kind]?.components ?? [];
+  return [...new Set([kind, ...components.flatMap((component) => basesOf(profile, component))])];
+}
+
 /** True when `kind` is `base` or is composed from it. */
 export function isA(profile: Profile, kind: string, base: string): boolean {
   if (kind === base) return true;

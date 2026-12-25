@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement export-html {
   _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
-  _hash: h1_69f51fdd2f3583a028681fa2b575318b
+  _hash: h1_9d6f044bb34e703dc8efa36d7e5663f8
   _ack: h2_0320737d71e80efc32e395226a66e8ca
   category: functional
   derives_from: @derived-viewer
@@ -8,7 +8,7 @@ selfdoc::requirements::requirement export-html {
   relates: @export-jsonl as depends_on
   relates: @viewer-local as relates_to
   statement: ```
-`dall export --html [DIR]` generates the viewer as a static folder that opens offline: `index.html`, `app.js`, `app.css`, the export in `data.js` and the declared assets in `assets/`. Without `DIR` the folder takes the name of the project; a name ending in `.html` stands for the folder without that ending. `index.html` opens directly via `file://` or from any static server: there is no fetch, external module, CDN or backend, and routes are hash-based. It is read-only: it exposes no mutating routes and does not rewrite `.dall` from JavaScript. The view shows the export's revision and version. As a future extension it may offer a downloadable operations file to apply with `dall apply`, keeping Rust as the sole executor.
+`dall export --html [DIR]` generates the viewer as a static folder that opens offline: `index.html`, `app.js`, `app.css`, the export in `data.js` and the declared assets and files named by relative Markdown links or images in `assets/`. Without `DIR` the folder takes the name of the project; a name ending in `.html` stands for the folder without that ending. `index.html` opens directly via `file://` or from any static server: there is no fetch, external module, CDN or backend, and routes are hash-based. It is read-only: it exposes no mutating routes and does not rewrite `.dall` from JavaScript. The view shows the export's revision and version. As a future extension it may offer a downloadable operations file to apply with `dall apply`, keeping Rust as the sole executor.
 ```
   status: approved
   title: "Read-only static HTML folder"
@@ -41,14 +41,16 @@ The exported HTML is strictly read-only: it has no backend or mutating routes, d
 
   selfdoc::requirements::ac export-html-3 {
     _nid: n_975632826c6a29657cf7a95da5b39f26
-    _hash: h1_99337750b043be427c6b37a17d7a4728
+    _hash: h1_fe6a792aaf011a37fd3635930131bb65
     _test: "tests/cli/export.rs::html_export_is_a_folder_with_separate_assets_data_and_scripts"
     _test: "tests/cli/export.rs::html_export_keeps_assets_with_similar_paths_apart"
     _test: "tests/cli/export.rs::html_export_that_fails_leaves_the_previous_one"
     _test: "tests/cli/export.rs::html_export_finds_every_asset_that_check_accepts"
     _test: "tests/cli/export.rs::html_export_removes_only_what_it_wrote_and_no_longer_has"
+    _test: "tests/cli/export.rs::markdown_assets_are_collected_relative_to_the_node_file"
+    _test: "viewer/tests/e2e/offline.spec.ts::relative Markdown links and images point to copied assets"
     statement: ```
-Declared assets that exist are copied into `assets/` inside the folder and linked with relative paths. When all of them are under `assets/` that folder is not repeated; otherwise each one keeps its whole path, so two assets never share a copy. The folder is written completely or, if anything fails, left as it was. A path that goes through `.` or `..` is copied as the file that it names, and the command returns the list of the copied ones. `dall-export.sha256` says which files the export wrote and their content: the next one to the same folder removes those that it no longer has, unless somebody changed them, and touches no other.
+Declared assets that exist, and files named by relative Markdown links or images in Markdown prose of a node, resolved from the folder of its file and only when they stay inside the project, are copied into `assets/` inside the folder and linked with relative paths. When all of them are under `assets/` that folder is not repeated; otherwise each one keeps its whole path, so two assets never share a copy. The folder is written completely or, if anything fails, left as it was. A path that goes through `.` or `..` is copied as the file that it names, and the command returns the list of the copied ones. `dall-export.sha256` says which files the export wrote and their content: the next one to the same folder removes those that it no longer has, unless somebody changed them, and touches no other.
 ```
     status: implemented
   }

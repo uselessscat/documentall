@@ -11,6 +11,9 @@ selfdoc::user::web::element graph-canvas {
   _test: "viewer/tests/e2e/graph.spec.ts::visiting a node puts it in the middle, and only Explore zooms to its links"
   _test: "viewer/tests/unit/canvas/geometry.test.ts::geometry > keeps a node in the middle of the area with all the others"
   _test: "viewer/tests/e2e/trace.spec.ts::pointing at a node outside the path shows it, and only it"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > brings what the opened node shares between it and the other hub"
+  _test: "viewer/tests/unit/canvas/separate.test.ts::room for names > moves what is new before what was there, and never what was put by hand"
+  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > opens a node near what it is linked to, however crowded that is"
   description: ```
 Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```

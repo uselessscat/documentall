@@ -27,7 +27,7 @@ Two runs of dall export --jsonl on the same project produce the same file byte f
 
   selfdoc::requirements::ac export-jsonl-2 {
     _nid: n_33b037050930dba793295c2b7bcb2e89
-    _hash: h1_b4f526d17570d7b97888941cb04c1b57
+    _hash: h1_5dd53c3179e92ea50c4d3eac6bf1afae
     _test: "tests/cli/export.rs::export_starts_with_manifest_and_profile_and_counts_agree"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > reads every record of %s"
@@ -35,8 +35,9 @@ Two runs of dall export --jsonl on the same project produce the same file byte f
     _test: "tests/cli/export.rs::fields_of_a_type_keep_the_order_in_which_they_were_declared"
     _test: "tests/cli/test_links.rs::evidence_that_nobody_looked_at_is_not_a_pass"
     _test: "tests/cli/export.rs::the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting"
+    _test: "tests/cli/export.rs::markdown_assets_are_collected_relative_to_the_node_file"
     statement: ```
-The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, editable fields with value_kind, and assets; relation includes field, role, from, to, target_kind, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes kind, check, state, and the answers with node, status, and the detail of their evidence.
+The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, editable fields with value_kind, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_kind, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes kind, check, state, and the answers with node, status, and the detail of their evidence.
 ```
     status: implemented
   }

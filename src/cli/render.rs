@@ -97,3 +97,35 @@ pub(super) fn human_print_refs(data: &Value) {
         }
     }
 }
+
+pub(super) fn human_print_search(data: &Value) {
+    let results = data["results"].as_array().map(Vec::as_slice).unwrap_or_default();
+    for item in results {
+        let level = item["match"].as_str().filter(|level| *level != "exact");
+        outln!(
+            "{} ({}) {}{}",
+            item["id"].as_str().unwrap_or(""),
+            item["kind"].as_str().unwrap_or(""),
+            item["file"].as_str().unwrap_or(""),
+            level.map(|level| format!(" [{level}]")).unwrap_or_default()
+        );
+        if let Some(title) = item["title"].as_str() {
+            outln!("  {title}");
+        }
+        if let (Some(field), Some(snippet)) = (item["field"].as_str(), item["snippet"].as_str()) {
+            if field != "title" {
+                outln!("  {field}: {snippet}");
+            }
+        }
+    }
+    let total = data["total"].as_u64().unwrap_or(0);
+    if total == 0 {
+        outln!("no matches");
+    } else if data["truncated"].as_bool().unwrap_or(false) {
+        outln!("{} of {total} matches (--limit N shows more)", results.len());
+    }
+    let every: u64 = ["exact", "fuzzy", "related"].iter().filter_map(|level| data["counts"][level].as_u64()).sum();
+    if every > total {
+        outln!("{} more have only some of the words (--match related)", every - total);
+    }
+}
