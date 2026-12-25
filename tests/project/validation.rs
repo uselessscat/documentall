@@ -1648,3 +1648,144 @@ fn profile_types_map_is_deterministic_and_sorted() {
     }
     assert_eq!(map.len(), 3);
 }
+
+const EXTENDED_STD: &str = r#"use _std::docs::ac
+use _std::docs::fr
+use _std::docs::obligation
+
+_type my::ac + _std::docs::ac {
+}
+
+_type my::fr + _std::docs::fr {
+}
+
+_type my::critical + my::fr {
+}
+
+_type my::duty + _std::docs::obligation {
+}
+
+_type my::only {
+  _field strict {
+    kind: ref
+    target: my::fr
+  }
+}
+
+_type my::lookalike {
+  _field title {
+    kind: string
+  }
+
+  _field status {
+    kind: enum
+    values: approved
+  }
+
+  _field statement {
+    kind: prose
+  }
+}
+"#;
+
+fn extended(kind: &str, id: &str, status: &str, extra: Vec<Field>, children: Vec<Node>) -> Node {
+    let mut fields = vec![
+        field("title", string(id)),
+        field("status", bare(status)),
+        field("statement", prose("Text.\n")),
+    ];
+    fields.extend(extra);
+    node_in_file(&format!("{id}.dall"), kind, id, fields, children)
+}
+
+#[test]
+fn a_composed_type_is_valid_where_its_components_are() {
+    let profile = build_profile("p", true, &[("my", EXTENDED_STD)]);
+    assert!(profile.accepts("_std::docs::fr", "my::critical"), "at any depth");
+    assert!(!profile.accepts("my::fr", "_std::docs::fr"), "only in one direction");
+
+    let relates = |id: &str, role: &str| field("relates", reference(id, Some(role)));
+    let ac = |id: &str| extended("my::ac", id, "implemented", vec![], vec![]);
+    let roots = vec![
+        // Target, child and the inherited check that asks for a child.
+        extended("my::fr", "A", "approved", vec![relates("B", "depends_on"), relates("DUTY", "satisfies")], vec![ac("AC-A")]),
+        extended("my::critical", "B", "approved", vec![relates("A", "refines")], vec![ac("AC-B")]),
+        // A standard document accepts them too.
+        extended("_std::docs::fr", "C", "approved", vec![relates("B", "depends_on")], vec![ac("AC-C")]),
+        // Its inherited check asks for a reference from a standard type.
+        extended("my::duty", "DUTY", "active", vec![], vec![]),
+    ];
+    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let errors: Vec<_> = diagnostics.iter().filter(|d| d.severity == Severity::Error).collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+#[test]
+fn a_type_is_not_valid_only_for_having_the_same_fields_or_being_a_component() {
+    let profile = build_profile("p", true, &[("my", EXTENDED_STD)]);
+    let roots = vec![
+        extended("my::lookalike", "LOOK", "approved", vec![], vec![]),
+        extended("_std::docs::fr", "STD", "draft", vec![field("relates", reference("LOOK", Some("depends_on")))], vec![
+            extended("my::lookalike", "CHILD", "approved", vec![], vec![]),
+        ]),
+        node_in_file("only.dall", "my::only", "ONLY", vec![field("strict", reference("STD", None))], vec![]),
+    ];
+    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let failed = |code: &str, id: &str| diagnostics.iter().any(|d| d.code == code && d.node.as_deref() == Some(id));
+    assert!(failed("E-REF-TYPE", "STD"), "{diagnostics:?}");
+    assert!(failed("E-CHILD-TYPE", "CHILD"), "{diagnostics:?}");
+    assert!(failed("E-REF-TYPE", "ONLY"), "{diagnostics:?}");
+}
+
+#[test]
+fn a_child_of_its_own_replaces_the_inherited_one_that_it_is_composed_from() {
+    let source = r#"use _std::docs::ac
+use _std::docs::fr
+
+_type my::ac + _std::docs::ac {
+}
+
+_type my::fr + _std::docs::fr {
+  child: my::ac
+}
+
+_type my::critical + my::fr {
+}
+
+_type my::both + _std::docs::fr {
+  child: _std::docs::ac
+  child: my::ac
+}
+
+_type my::other + _std::docs::fr {
+  child: my::note
+}
+
+_type my::note {
+}
+
+_type my::nested + _std::docs::fr {
+  _type ac + _std::docs::ac {
+  }
+}
+"#;
+    let profile = build_profile("p", true, &[("my", source)]);
+    let children = |name: &str| profile.types[name].children.clone();
+    assert_eq!(children("my::fr"), ["my::ac"]);
+    assert_eq!(children("my::critical"), ["my::ac"], "it is inherited replaced");
+    assert_eq!(children("my::nested"), ["my::nested::ac"], "a local type replaces it too");
+    assert_eq!(children("my::both"), ["_std::docs::ac", "my::ac"], "unless it is declared");
+    assert_eq!(children("my::other"), ["_std::docs::ac", "my::note"], "another type is only added");
+
+    let roots = vec![
+        extended("my::fr", "OWN", "approved", vec![], vec![extended("my::ac", "AC-OWN", "draft", vec![], vec![])]),
+        extended("my::fr", "STD", "approved", vec![], vec![extended("_std::docs::ac", "AC-STD", "draft", vec![], vec![])]),
+    ];
+    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let failed: Vec<_> = diagnostics
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .map(|d| (d.code.as_str(), d.node.as_deref()))
+        .collect();
+    assert_eq!(failed, [("E-CHILD-TYPE", Some("AC-STD"))], "{diagnostics:?}");
+}

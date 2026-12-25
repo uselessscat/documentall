@@ -81,7 +81,8 @@ Profile definitions are roots of kind `_type` in any `.dall` file. They use the 
 ### Type declarations
 
 - Header: `_type <canonical-name> [ + <component>... ] { ... }`. Components are canonical type names written without `@`.
-- Composition creates a new complete type: fields are the union of components plus own fields, allowed children are unioned and deduplicated, and checks are inherited. Field-name collisions and composition cycles are errors; components serialize in lexicographic canonical order.
+- Composition creates a new complete type: fields are the union of components plus own fields, allowed children are unioned and deduplicated (a declared `child`, or a local type, replaces the inherited one that it is composed from; declare both to accept both), and checks are inherited. Field-name collisions and composition cycles are errors; components serialize in lexicographic canonical order. An inherited field or check cannot be redeclared.
+- A document of a composed type is accepted wherever one of its components is named, at any depth: `target`, `child`, and the `child` and `from` of a check. The reverse is not true, and a type that only has the same fields is not accepted. To extend a standard type, compose from it: the rest of `_std` accepts the result.
 - Meta fields directly in `_type`: `label` (string) and repeatable `child: <type>` (bare canonical type name, shallow and non-transitive). A type with no `child:` and no local types accepts no children.
 - A `_type X` nested inside `_type Y` defines local type `Y::X`. It is automatically an allowed child of `Y`, is written in documents with its full canonical name, and cannot be used outside `Y`.
 - Types are global and declared once; duplicate declarations and unknown node types are errors. The reserved standard namespace cannot be declared by a project.
@@ -137,8 +138,8 @@ For `code`, `#[test]` functions of `.rs` files and `test`/`it` calls with a lite
 | `strategy` | Attributes | Met when |
 |---|---|---|
 | `field` | `field` (required) | The field is not empty; a reference must exist. |
-| `child` | `child` (required; type or `*`) | It has a child of that type. |
-| `incoming` | `from` (repeatable types), `field` | Another document refers to it, from those types and in that field. |
+| `child` | `child` (required; type or `*`) | It has a child of that type, or of one composed from it. |
+| `incoming` | `from` (repeatable types), `field` | Another document refers to it, from those types, or ones composed from them, and in that field. |
 | a name of `[tests.<name>]` | `optional` | It has a `_test` of that strategy. With `optional: true` it may have one, and nothing is asked. |
 
 A type needs a check of a strategy for its documents to use it in `_test`. A composed type has the checks of its components; two different ones with the same name are `E-TYPE-COMPOSE-COLLISION`. An unmet check is `E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING` or `E-CHECK-TEST` (`W-CHECK-*` for warnings): it does not block reading, but an error does block `apply`, so meet it in the same batch or keep the previous stage.

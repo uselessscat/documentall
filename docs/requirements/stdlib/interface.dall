@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-interface {
   _nid: n_27d373810087366292f23960d427e912
-  _hash: h1_ee9455fbe2babcacf336c864248e92de
-  _ack: h2_2f9257e1ff7578069ac12b6254bfba9e
+  _hash: h1_30fba01a4e84eb36714f56d7a5348364
+  _ack: h2_50308379622f10198c51322595ffb339
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::interface` template from `src/domain/stdlib/modeling.dall`.
 
 String attributes and methods summarize the interface's contract. Typed operation signatures and constraints are absent. [OMG UML 2.5.1, chapter 10](https://www.omg.org/spec/UML/2.5.1)
@@ -15,16 +15,16 @@ String attributes and methods summarize the interface's contract. Typed operatio
 
   selfdoc::requirements::ac std-interface-structure {
     _nid: n_bee8e1b9ce0d196395e4230560058fc7
-    _hash: h1_3a059a2ba0f715ba89e3dd4933aa7337
+    _hash: h1_6cb270c88dce416ba18db0fb3dea4bc0
     _test: "tests/std/templates.rs::interface"
-    description: ````
+    statement: ````
 The effective `_std::docs::interface` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/interface.dall`.
 
 ```toml
 [fields]
 attributes = { many = true, type = "string" }
 methods = { many = true, type = "string" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 title = { required = true, type = "string" }
 ```
 ````

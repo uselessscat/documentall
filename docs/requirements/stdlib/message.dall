@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-message {
   _nid: n_0ba166b521b9ad628afa9c6ec13c9e42
-  _hash: h1_c30c05c631ae154d47f591f73f7fcedb
-  _ack: h2_046870d4914adba50eea7d60d2217700
+  _hash: h1_55e8fae7cc3423d36872939170f94399
+  _ack: h2_60d68200852e1dcfccfd83e57e84fe29
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::message` template from `src/domain/stdlib/modeling.dall`.
 
 Lifeline endpoints and a scalar `order` summarize a message. UML models send and receive occurrences and distinguishes message sorts. The schema provides no occurrence, signature, or message-sort semantics. [OMG UML 2.5.1, chapter 17](https://www.omg.org/spec/UML/2.5.1)
@@ -15,16 +15,16 @@ Lifeline endpoints and a scalar `order` summarize a message. UML models send and
 
   selfdoc::requirements::ac std-message-structure {
     _nid: n_71f9468dff22cdb6a92aa01cb5990364
-    _hash: h1_139f5e6e01d3cb63995d6f0abd59259a
+    _hash: h1_bb6be264ad9f44fd8d4e0883c2da4481
     _test: "tests/std/templates.rs::message"
-    description: ````
+    statement: ````
 The effective `_std::docs::message` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/message.dall`.
 
 ```toml
 [fields]
 from = { required = true, targets = ["_std::docs::lifeline"], type = "ref" }
 order = { type = "scalar" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 to = { required = true, targets = ["_std::docs::lifeline"], type = "ref" }
 ```
 ````

@@ -34,7 +34,7 @@ Create `documentall.toml`:
 name = "my-docs"
 ```
 
-Define your own types, or import common ones from the embedded standard library, which is only a set of definitions ready to use. A `.dall` document looks like this:
+Define your own types, or import common ones from the embedded standard library, which is only a set of definitions ready to use. To add fields to one, compose your own type from it (`_type my::fr + _std::docs::fr`): it is accepted wherever the original is. A `.dall` document looks like this:
 
 ```text
 use _std::docs::fr

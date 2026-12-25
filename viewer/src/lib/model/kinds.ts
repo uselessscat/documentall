@@ -19,6 +19,11 @@ export function isA(profile: Profile, kind: string, base: string): boolean {
   return (profile.types[kind]?.components ?? []).some((component) => isA(profile, component, base));
 }
 
+/** Whether `kind` is valid where the profile asks for one of `wanted`. */
+export function accepts(profile: Profile, wanted: string[], kind: string): boolean {
+  return wanted.some((base) => base === "*" || isA(profile, kind, base));
+}
+
 /** Kinds that have at least one node, sorted by canonical name. */
 export function presentKinds(bundle: Bundle): string[] {
   return [...new Set(bundle.nodes.map((node) => node.kind))].sort();

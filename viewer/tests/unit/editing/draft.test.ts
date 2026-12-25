@@ -73,8 +73,10 @@ it("creates with one value per field and adds the rest", () => {
 
 it("offers only compatible reference targets", () => {
   const def = fieldOf(type, "relates");
-  expect(acceptsTarget(def, "_std::docs::adr")).toBe(true);
-  expect(acceptsTarget({ ...def, targets: ["_std::docs::adr"] }, "_std::docs::kpi")).toBe(false);
+  expect(acceptsTarget(bundle.profile, def, "_std::docs::adr")).toBe(true);
+  expect(acceptsTarget(bundle.profile, { ...def, targets: ["_std::docs::adr"] }, "_std::docs::kpi")).toBe(false);
+  expect(acceptsTarget(bundle.profile, { ...def, targets: ["_std::docs::fr"] }, "library::fr")).toBe(true);
+  expect(acceptsTarget(bundle.profile, { ...def, targets: ["library::fr"] }, "_std::docs::fr")).toBe(false);
 });
 
 describe("reconcile", () => {

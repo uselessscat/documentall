@@ -3,11 +3,11 @@ use _std::docs::process
 
 _std::docs::process BOOK-RETURN {
   _nid: n_194d4ad8ce890a06bbf2a403bfa90ba2
-  _hash: h1_cd5ac8aefb0298937c6dd8ccd520bdd1
-  _ack: h2_c259e8519d6f90d5384faf98a4420ff2
-  description: "Receives the lent book when it comes back."
+  _hash: h1_ec891e5e9a1edee47f2f5346cabef48a
+  _ack: h2_73fb070cf81a65f096050a32793f2949
   owner: "Returns"
   scope: lending
+  statement: "Receives the lent book when it comes back."
   title: "Book return"
 
   _std::docs::activity BOOK-RETURN.ACTIVITY-1 {

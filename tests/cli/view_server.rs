@@ -291,7 +291,7 @@ fn invalid_operations_keep_their_domain_codes() {
     let project = TempDir::copy_of("library");
     let before = project.read(FILE);
     let server = Server::start(project.path(), true);
-    let op = json!({ "op": "set", "id": "FR-07", "field": "derives_from", "value": { "kind": "ref", "id": "NOPE" } });
+    let op = json!({ "op": "add", "id": "FR-07", "field": "derives_from", "value": { "kind": "ref", "id": "NOPE" } });
     let body = json!({ "ops": [op], "expect_revision": revision(&project), "dry_run": false });
     let rejected = server.post("/api/ops", &body);
     assert_eq!(rejected.status, 422);

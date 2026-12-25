@@ -1,11 +1,12 @@
 selfdoc::user::web::action create {
   _nid: n_c75cd9772811c2193fd9248f7b5cbde0
-  _hash: h1_cda0afa5e7355f193f1b79f716e8a8bf
-  _ack: h2_6f94da4b8d7c6a9fcd952d0aced564c3
+  _hash: h1_22563bb49256a042d8bcc13ff4145706
+  _ack: h2_275086e1b091e6f843d5e518e110b037
   _test: "viewer/tests/e2e/edit.spec.ts::a created node keeps the identity that was previewed"
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/draft.test.ts::creates with one value per field and adds the rest"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > offers the types the profile allows"
+  _test: "viewer/tests/unit/editing/placement.test.ts::placement > accepts a type composed from an allowed one"
   description: ```
 Creates a root document or an allowed child with type, ID, and initial fields; the engine generates `_nid` and `_hash` and never materializes `_ack` on its own.
 ```
@@ -16,7 +17,7 @@ The preview shows the addition and its diff; on confirmation the node and its fi
 An invalid or duplicate ID, empty required fields, a disallowed type, or an invalid file prevent previewing; the engine also validates the whole project and rejects the operation if anything does not add up.
 ```
   input: ```
-Type allowed by the profile (a root without an owning type or a child accepted by the parent), unique ID, relative file for a root document or position for a child, and required and optional fields.
+Type allowed by the profile (a root without an owning type or a child accepted by the parent, which includes the types composed from an accepted one), unique ID, relative file for a root document or position for a child, and required and optional fields.
 ```
   title: "Create node"
   trigger: "Click New document in Explore or Table, or Add child on the card."

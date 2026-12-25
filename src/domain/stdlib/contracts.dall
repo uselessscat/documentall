@@ -78,6 +78,12 @@ _type _std::docs::legal {
   }
 
   _field source {
+    kind: ref
+    many: true
+    target: _std::docs::source
+  }
+
+  _field artifact {
     kind: asset
   }
 }
@@ -122,6 +128,7 @@ _type _std::docs::obligation {
   _check active_is_covered {
     strategy: incoming
     from: _std::docs::fr
+    from: _std::docs::nfr
     from: _std::docs::adr
     when_field: status
     when_value: active

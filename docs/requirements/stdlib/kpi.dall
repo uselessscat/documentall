@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-kpi {
   _nid: n_9a9b3e56bdac09e37208f53cc641444f
-  _hash: h1_4958c176e4588777b31d3139d5f82843
-  _ack: h2_2b437a13bcdf79fbc9a7f71b9e3c2904
+  _hash: h1_f6b830185a306f76b9c36e9535b0a33e
+  _ack: h2_8879bc1a043390104eda4941783a97c0
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::kpi` template from `src/domain/stdlib/processes.dall`.
 
 Metric, unit, aggregation, and window can capture parts of an indicator definition. The manufacturing KPI specification also describes the calculation formula and timing. The fields are optional, there is no required formula, and `target` and `threshold` have no declared consistency rule. [ISO 22400-2:2014, KPI definitions and descriptions](https://www.iso.org/standard/54497.html)
@@ -15,9 +15,9 @@ Metric, unit, aggregation, and window can capture parts of an indicator definiti
 
   selfdoc::requirements::ac std-kpi-structure {
     _nid: n_ade5c9e155d7d3d6935f383f07cbe8b8
-    _hash: h1_bdb79bf87f3cf45a87e312c6d0ff5379
+    _hash: h1_91667bbc0df72a6716296c0a6d2109e0
     _test: "tests/std/templates.rs::kpi"
-    description: ````
+    statement: ````
 The effective `_std::docs::kpi` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/kpi.dall`.
 
 ```toml
@@ -27,7 +27,7 @@ comparison = { type = "enum", values = ["lt", "lte", "gt", "gte", "eq"] }
 metric = { type = "string" }
 owner = { type = "string" }
 source = { targets = ["_std::docs::activity", "_std::docs::process", "_std::docs::kpi", "_std::docs::rule"], type = "ref" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 target = { type = "number" }
 threshold = { type = "number" }
 title = { required = true, type = "string" }

@@ -60,7 +60,7 @@ fn composition_unions_fields_children_and_tracks_origin() {
     assert_eq!(composed.fields["own"].origin, "composed");
     // `child:` is unioned with dedupe and is shallow.
     assert_eq!(composed.children, vec!["base".to_string()]);
-    // A composed type is a new complete type: no subtyping.
+    // The components do not change.
     assert!(!profile.types["base"].fields.contains_key("own"));
 
     // An empty body is an explicit alias of the components.

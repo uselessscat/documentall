@@ -1,4 +1,5 @@
-import type { FieldDef, FieldValue, ModelNode, TypeDef, ValueKind } from "../model/types";
+import { accepts } from "../model/kinds";
+import type { FieldDef, FieldValue, ModelNode, Profile, TypeDef, ValueKind } from "../model/types";
 import type { Op, RawValue } from "./change";
 
 export interface DraftValue {
@@ -169,6 +170,6 @@ export function missingRequired(type: TypeDef, draft: Draft): string[] {
     .map(([name]) => name);
 }
 
-export function acceptsTarget(def: FieldDef, kind: string): boolean {
-  return def.targets.length === 0 || def.targets.includes("*") || def.targets.includes(kind);
+export function acceptsTarget(profile: Profile, def: FieldDef, kind: string): boolean {
+  return def.targets.length === 0 || accepts(profile, def.targets, kind);
 }

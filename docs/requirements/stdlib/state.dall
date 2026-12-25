@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-state {
   _nid: n_b029cf7236fcbfbafbee847d93e53f04
-  _hash: h1_07b8eedc52942354be64acae88802099
-  _ack: h2_e7c5b03fb7e26dc74f89e96e16e6da87
+  _hash: h1_d1172fd252e0f6ba7163d2984e1ef8c1
+  _ack: h2_1edbb1dbda22d34bde4936ab6c9fd03a
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::state` template from `src/domain/stdlib/modeling.dall`.
 
 Boolean `initial` and `terminal` are local shortcuts. UML distinguishes the initial pseudostate from a State and gives FinalState its own semantics within a region. Regions and these constraints are absent. [OMG UML 2.5.1, chapter 14](https://www.omg.org/spec/UML/2.5.1)
@@ -15,15 +15,15 @@ Boolean `initial` and `terminal` are local shortcuts. UML distinguishes the init
 
   selfdoc::requirements::ac std-state-structure {
     _nid: n_f6d870bca3c33182e2527f4dc54d6604
-    _hash: h1_3e7ad7772f325ccf09df54ec276a6522
+    _hash: h1_6dbe4d9a5adc025595e3db0b643297ab
     _test: "tests/std/templates.rs::state"
-    description: ````
+    statement: ````
 The effective `_std::docs::state` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/state.dall`.
 
 ```toml
 [fields]
 initial = { type = "bool" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 terminal = { type = "bool" }
 title = { required = true, type = "string" }
 ```

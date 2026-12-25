@@ -1,16 +1,9 @@
-_type selfdoc::requirements::requirement {
+use _std::docs::ac
+use _std::docs::fr
+
+_type selfdoc::requirements::requirement + _std::docs::fr {
   child: selfdoc::requirements::ac
   label: "Requirement"
-
-  _field title {
-    kind: string
-    required: true
-  }
-
-  _field description {
-    kind: prose
-    required: true
-  }
 
   _field category {
     kind: enum
@@ -19,84 +12,18 @@ _type selfdoc::requirements::requirement {
     values: constraint
   }
 
-  _field status {
-    kind: enum
-    required: true
-    values: draft
-    values: approved
-    values: rejected
-    values: deprecated
-  }
-
-  _field priority {
-    kind: enum
-    values: must
-    values: should
-    values: could
-  }
-
-  _field verification {
-    kind: enum
-    values: test
-    values: analysis
-    values: inspection
-    values: demo
-    values: property
-    values: formal
-  }
-
-  _field derives_from {
-    kind: ref
-    many: true
-    target: selfdoc::ideation::objective
-    target: selfdoc::ideation::idea
-  }
-
-  _field relates {
-    kind: ref
-    many: true
-    role: refines
-    role: depends_on
-    role: relates_to
-    target: selfdoc::requirements::requirement
-  }
-
-  _check approved_has_ac {
-    child: selfdoc::requirements::ac
-    message: "An approved requirement needs at least one acceptance criterion"
-    strategy: child
-    when_field: status
-    when_value: approved
-  }
-
   _check approved_has_origin {
     field: derives_from
     message: "An approved requirement says which objective or idea it comes from"
     strategy: field
     when_field: status
     when_value: approved
+    when_value: implemented
   }
 }
 
-_type selfdoc::requirements::ac {
+_type selfdoc::requirements::ac + _std::docs::ac {
   label: "Acceptance criterion"
-
-  _field title {
-    kind: string
-  }
-
-  _field description {
-    kind: prose
-    required: true
-  }
-
-  _field status {
-    kind: enum
-    values: draft
-    values: approved
-    values: implemented
-    values: rejected
-  }
 
   _check implemented_has_test {
     message: "An implemented criterion needs the test or evidence that shows it"

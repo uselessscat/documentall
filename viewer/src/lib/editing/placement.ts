@@ -1,15 +1,22 @@
 // Which nodes the profile lets exist, and where.
 
 import type { Bundle } from "../model/bundle";
+import { accepts } from "../model/kinds";
 import { ancestors } from "../model/nodes";
 import type { ModelNode, Profile } from "../model/types";
 import type { Op } from "./change";
 
 /** Types that can be created inside `parent` or, without it, as a document. */
-export function creatableKinds({ types }: Profile, parent: ModelNode | null): string[] {
+export function creatableKinds(profile: Profile, parent: ModelNode | null): string[] {
+  const { types } = profile;
   if (!parent) return Object.keys(types).filter((kind) => !types[kind]?.owner);
   const allowed = types[parent.kind]?.children ?? [];
-  return allowed.includes("*") ? Object.keys(types) : allowed;
+  if (allowed.includes("*")) return Object.keys(types);
+  // A local type of another one cannot be used here, whatever it is composed from.
+  const composed = Object.keys(types).filter(
+    (kind) => !allowed.includes(kind) && !types[kind]?.owner && accepts(profile, allowed, kind),
+  );
+  return [...allowed, ...composed];
 }
 
 /** Why a new node cannot have this ID; empty when it can. */
@@ -24,7 +31,7 @@ export function canHold(bundle: Bundle, parent: ModelNode, node: ModelNode): boo
   const children = bundle.profile.types[parent.kind]?.children ?? [];
   return (
     parent.id !== node.id &&
-    (children.includes("*") || children.includes(node.kind)) &&
+    accepts(bundle.profile, children, node.kind) &&
     !ancestors(bundle, parent).some(({ id }) => id === node.id)
   );
 }

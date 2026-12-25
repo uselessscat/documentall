@@ -10,6 +10,17 @@ describe("placement", () => {
     expect(creatableKinds(bundle.profile, null)).toContain("library::fr");
   });
 
+  it("accepts a type composed from an allowed one", () => {
+    const open = structuredClone(bundle);
+    const ac = open.profile.types["_std::docs::ac"]!;
+    open.profile.types["my::ac"] = { ...ac, components: ["_std::docs::ac"] };
+    open.profile.types["my::fr::ac"] = { ...ac, components: ["_std::docs::ac"], owner: "my::fr" };
+    expect(creatableKinds(open.profile, nodeOf(open, "FR-07"))).toEqual(["_std::docs::ac", "my::ac"]);
+    const own = nodeOf(open, "AC-LOAN-1");
+    own.kind = "my::ac";
+    expect(canHold(open, nodeOf(open, "FR-07"), own)).toBe(true);
+  });
+
   it("tells why an ID cannot be used", () => {
     expect(idProblem(bundle, "")).toMatch(/required/);
     expect(idProblem(bundle, "a b")).toMatch(/letters/);

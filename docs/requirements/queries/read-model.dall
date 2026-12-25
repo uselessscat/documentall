@@ -1,27 +1,27 @@
 selfdoc::requirements::requirement query-read {
   _nid: n_e77bb0cac3829785edda405bdc0e834a
-  _hash: h1_866669139de19643da56a842122545c5
-  _ack: h2_51497d604a7a37ae031b2396b1a97632
+  _hash: h1_5ca8a76ecb950c017f067c93a71df724
+  _ack: h2_ebc3d4ffec9d7933de2b13720431bb60
   category: functional
   derives_from: @bounded-context
-  description: ```
-The queries get, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
-```
   priority: must
   relates: @val-refs as depends_on
   relates: @val-gates as depends_on
+  statement: ```
+The queries get, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. get returns the node, its nid identity, hash, local_hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
+```
   status: approved
   title: "Deterministic read model by CLI and JSON"
   verification: test
 
   selfdoc::requirements::ac query-read-1 {
     _nid: n_282db98f687c4ac42a54ae49e8a9b1df
-    _hash: h1_d8ad73efe4641705517a5d223400575a
+    _hash: h1_2a4bb2407d74b495e6c9342978936c6c
     _test: "tests/cli/commands.rs::check_and_get_json_demo_deterministic"
     _test: "tests/cli/commands.rs::commands_are_byte_deterministic"
     _test: "tests/project/validation.rs::snapshot_symlink_outside_root_is_not_read"
     _test: "tests/project/example.rs::library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage"
-    description: ```
+    statement: ```
 get returns identity and hashes, fields without reserved ones, children, parent, file, and span; the same input produces the same output and no command reads files outside the root, except the ones that the strategies of `_test` name in `documentall.toml` (@val-tests).
 ```
     status: implemented
@@ -29,10 +29,10 @@ get returns identity and hashes, fields without reserved ones, children, parent,
 
   selfdoc::requirements::ac query-read-2 {
     _nid: n_7c7a9f142a931169388d1ae1c33ba647
-    _hash: h1_4203fe8151f6cee044631acecd6e5bc1
+    _hash: h1_5e987fcc4187d6cc21b1127fd794cc8b
     _test: "tests/cli/commands.rs::impact_json_includes_association_and_diagram_ordered"
     _test: "tests/cli/commands.rs::refs_json_outgoing_incoming_and_mentions"
-    description: ```
+    statement: ```
 refs distinguishes incoming and outgoing typed references, inverses, and prose mentions; impact returns dependents with distance, via_field, and via_role; any broken internal reference or invalid role blocks reading.
 ```
     status: implemented
@@ -40,12 +40,12 @@ refs distinguishes incoming and outgoing typed references, inverses, and prose m
 
   selfdoc::requirements::ac query-read-3 {
     _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
-    _hash: h1_fab366a34415cacfb67b92df50835033
+    _hash: h1_e168c544a3791a0676ceee41f736f256
     _test: "tests/language/types.rs::schema_json_exposes_components_origins_children_and_local_types"
     _test: "tests/project/validation.rs::profile_types_map_is_deterministic_and_sorted"
     _test: "tests/project/validation.rs::schema_json_describes_profile_and_reserved_names"
     _test: "tests/cli/commands.rs::schema_json_is_pure_json_with_types_roles_checks_and_reserved"
-    description: ```
+    statement: ```
 schema --json exposes the effective profile with components, fields and their origin, children, local types, checks, owner, ack_limit, reserved_fields with _nid, _hash, _ack, _flag, and _test, reserved_kinds, and reserved_namespaces; _std is always available but only what the project uses of it is shown, is reserved, and each file imports manually what it uses.
 ```
     status: implemented
@@ -53,10 +53,10 @@ schema --json exposes the effective profile with components, fields and their or
 
   selfdoc::requirements::ac query-read-4 {
     _nid: n_d9fdddd2142fc512c147d726896a398b
-    _hash: h1_371e7d7b36d751bb0a947b5d4dfe0128
+    _hash: h1_c7ead12c427deef839eb74ad08d6d689
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
-    description: ```
+    statement: ```
 trace --gaps names the unmet checks and the diagnostics; --strict promotes warnings to errors with exit 1 in check, trace, fmt, and apply.
 ```
     status: implemented
@@ -64,13 +64,13 @@ trace --gaps names the unmet checks and the diagnostics; --strict promotes warni
 
   selfdoc::requirements::ac query-read-5 {
     _nid: n_b330596ee31974abf4df6fbd75fd40f5
-    _hash: h1_c46bf0e530b820a495dc1075b6ae769a
+    _hash: h1_eb403bca3fd3716c637276bf90df626a
     _test: "src/adapters/clock.rs::accepts_real_calendar_dates_and_leap_days"
     _test: "src/adapters/clock.rs::rejects_non_leap_and_invalid_calendar_dates"
     _test: "src/adapters/clock.rs::rejects_non_strict_formats_and_year_zero"
     _test: "tests/cli/commands.rs::global_root_json_and_equals_forms_work_before_or_after_subcommand"
     _test: "tests/cli/commands.rs::help_and_version_json_envelopes_and_fmt_help"
-    description: ```
+    statement: ```
 The --json envelope contains ok, version, revision, data, and diagnostics; --json also works with --help and --version; exit codes are 0 success, 1 domain rejection, and 2 usage or IO; there are no logs on stdout.
 ```
     status: implemented

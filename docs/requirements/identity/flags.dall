@@ -1,24 +1,24 @@
 selfdoc::requirements::requirement id-flag {
   _nid: n_1a7e31e6434694d25622de1b74cb5c90
-  _hash: h1_7f6d07d38927ed935e63c1830641824a
-  _ack: h2_b6687be6eb999b21eca2fcc6be105174
+  _hash: h1_612a1e527c2a7ea1324993369dd4046c
+  _ack: h2_f4f2a609f4391741e14dfa2280d5bc63
   category: functional
   derives_from: @inline-anti-rot
-  description: ```
-The optional reserved key `_flag` accepts the bare value `suspicious` to flag a node for review. It is modified only through the `flag` semantic operation (`suspicious` to flag it, `null` to clear it), is excluded from `_hash` and `h2_`, and therefore does not invalidate acknowledgements; reads and export expose it as `flag`.
-```
   priority: must
   relates: @id-anti-rot as relates_to
+  statement: ```
+The optional reserved key `_flag` accepts the bare value `suspicious` to flag a node for review. It is modified only through the `flag` semantic operation (`suspicious` to flag it, `null` to clear it), is excluded from `_hash` and `h2_`, and therefore does not invalidate acknowledgements; reads and export expose it as `flag`.
+```
   status: approved
   title: "Review flag _flag"
   verification: test
 
   selfdoc::requirements::ac id-flag-1 {
     _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
-    _hash: h1_b5e625adb3680d8115c51ffa8153bfbe
+    _hash: h1_8bdbfb1bca0563d18de8cd227cd4510e
     _test: "tests/cli/flag.rs::check_reports_malformed_and_repeated_flags"
     _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
-    description: ```
+    statement: ```
 `_flag` only accepts `suspicious`, rejects invalid values with E-FLAG-INVALID, repetitions with E-FIELD-DUPLICATE, and profile nodes with E-FLAG-PROFILE.
 ```
     status: implemented
@@ -26,9 +26,9 @@ The optional reserved key `_flag` accepts the bare value `suspicious` to flag a 
 
   selfdoc::requirements::ac id-flag-2 {
     _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
-    _hash: h1_0b44c329b28d29c769ddb4c55ce84de7
+    _hash: h1_14fa3d5839267841e6b51764f9c0d101
     _test: "tests/cli/flag.rs::flagging_changes_neither_hashes_nor_acknowledgements"
-    description: ```
+    statement: ```
 Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does not leave any `_ack` stale, but it does modify the project revision.
 ```
     status: implemented
@@ -36,11 +36,11 @@ Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does no
 
   selfdoc::requirements::ac id-flag-3 {
     _nid: n_27347d85d3278a3216931dec02eaaa15
-    _hash: h1_15e86e30e7a1bd48f9a76f0d160c6600
+    _hash: h1_77f9a18f293f922ec45607d8a85b235e
     _test: "tests/cli/flag.rs::flag_survives_other_edits"
     _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
-    description: ```
+    statement: ```
 `_flag` cannot be set via `set` (E-RESERVED-FIELD) and is reflected in `get --json` and in the export.
 ```
     status: implemented

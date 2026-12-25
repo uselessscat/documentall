@@ -1,6 +1,7 @@
 _type _std::docs::process {
   label: "Process"
   source: "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+  source: "https://www.iso.org/standard/78981.html"
   child: _std::docs::activity
   child: _std::docs::decision
   child: _std::docs::rule
@@ -20,8 +21,13 @@ _type _std::docs::process {
     kind: scalar
   }
 
-  _field description {
+  _field purpose {
     kind: prose
+  }
+
+  _field outcomes {
+    kind: prose
+    many: true
   }
 
   _field status {
@@ -50,7 +56,7 @@ _type _std::docs::activity {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field owner {
@@ -88,7 +94,7 @@ _type _std::docs::decision {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field condition {
@@ -129,7 +135,7 @@ _type _std::docs::flow {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -143,7 +149,7 @@ _type _std::docs::boundary {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field next {
@@ -166,7 +172,7 @@ _type _std::docs::rule {
   }
 
   _field statement {
-    kind: string
+    kind: prose
     required: true
   }
 
@@ -194,7 +200,7 @@ _type _std::docs::kpi {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field metric {
@@ -292,6 +298,7 @@ _type _std::docs::risk {
     target: _std::docs::nfr
     target: _std::docs::adr
     target: _std::docs::contract
+    target: _std::docs::event_contract
     target: _std::docs::process
     target: _std::docs::obligation
   }
@@ -329,6 +336,7 @@ _type _std::docs::runbook {
     target: _std::docs::activity
     target: _std::docs::rule
     target: _std::docs::contract
+    target: _std::docs::event_contract
     target: _std::docs::source
   }
 }

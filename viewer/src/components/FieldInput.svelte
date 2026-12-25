@@ -34,7 +34,7 @@
     {const label = $derived(def.many ? `${title} ${index + 1}` : title)}
     <div class="row">
       {#if def.type === "ref"}
-        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(def, node.kind)} />
+        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(model.profile, def, node.kind)} />
         {#if def.roles.length > 0}
           <select aria-label={`${label} role`} bind:value={item.role}>
             <option value="">role…</option>

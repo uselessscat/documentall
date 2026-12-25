@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-contract {
   _nid: n_79846d64668e6c02145d5aaece9dae34
-  _hash: h1_a1c1e50657e34b3d6c6d59003d756045
-  _ack: h2_45daacd0b8de00506eba3f8f53b69aeb
+  _hash: h1_d865551529fe4040369f30fc2e624b9a
+  _ack: h2_6ac4afc9b690a257d8ea38b1197a9c78
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::contract` template from `src/domain/stdlib/contracts.dall`.
 
 A general record for an agreement, with a party, prose, sources, and an optional artifact. An HTTP interface contract is one specialization. OpenAPI uses separate versioned metadata and operation and message schemas, which would live in the referenced artifact. OpenAPI conformance is checked by an external validator. [OpenAPI 3.1.1, OpenAPI Object and Info Object](https://spec.openapis.org/oas/v3.1.1.html#openapi-object)
@@ -15,9 +15,9 @@ A general record for an agreement, with a party, prose, sources, and an optional
 
   selfdoc::requirements::ac std-contract-structure {
     _nid: n_5c03d2ad379553fdc59e6fabbc579e3e
-    _hash: h1_d6a491d35ef06e8cdec6b54635fbeedd
+    _hash: h1_74b5bc6e31eb64e9d62bb3eab3c470af
     _test: "tests/std/templates.rs::contract"
-    description: ````
+    statement: ````
 The effective `_std::docs::contract` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/contract.dall`.
 
 ```toml

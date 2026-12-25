@@ -51,14 +51,14 @@ fn standard_library(requirements: &Path) -> &'static StandardLibrary {
     })
 }
 
-fn description(node: &Node) -> &str {
+fn statement(node: &Node) -> &str {
     node.fields
         .iter()
         .find_map(|field| match &field.value {
-            DocumentValue::Prose { value } if field.key == "description" => Some(value.as_str()),
+            DocumentValue::Prose { value } if field.key == "statement" => Some(value.as_str()),
             _ => None,
         })
-        .unwrap_or_else(|| panic!("{} needs a description", node.id))
+        .unwrap_or_else(|| panic!("{} needs a statement", node.id))
 }
 
 fn schema_attributes(value: &impl Serialize, ignored: &[&str]) -> Value {
@@ -131,7 +131,7 @@ fn verify_template(name: &str) {
         .collect();
     assert_eq!(links, [test_link], "{path_name} must link its own test");
 
-    let (_, examples) = description(criterion)
+    let (_, examples) = statement(criterion)
         .split_once("\n```toml\n")
         .expect("acceptance criterion needs a fenced TOML structure");
     let (example, _) = examples.split_once("\n```\n").expect("unclosed TOML fence");
@@ -152,13 +152,13 @@ fn verify_template(name: &str) {
         .iter()
         .find(|declaration| declaration.name == canonical)
         .unwrap();
-    let requirement_description = description(&requirement);
+    let requirement_statement = statement(&requirement);
     let declaration_path = format!("`src/domain/{}`", declaration.file);
     assert!(
-        requirement_description.contains(&declaration_path),
+        requirement_statement.contains(&declaration_path),
         "{path_name} must point to {declaration_path}"
     );
-    let cited_sources: BTreeSet<_> = requirement_description
+    let cited_sources: BTreeSet<_> = requirement_statement
         .split("](")
         .skip(1)
         .filter_map(|link| link.split_once(')').map(|(url, _)| url))

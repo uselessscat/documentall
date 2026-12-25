@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-risk {
   _nid: n_c841502bff2aa14143a5e56bc356f244
-  _hash: h1_fc27a7bbe79c82b009c744ceda62ae85
-  _ack: h2_0b31551d8be2566c834ad71dc0bf8c6f
+  _hash: h1_6f834cd79ab5b28f67a4b1bafbaf758d
+  _ack: h2_b1caac7598e001a7138006227dd98d93
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::risk` template from `src/domain/stdlib/processes.dall`.
 
 Description, severity, owner, and mitigation can capture part of a risk register entry. A single severity enum leaves likelihood and impact inseparable in the data. Response, residual risk, and monitoring can only be described in prose or related documents. [NIST IR 8286A Rev. 1, cybersecurity risk register](https://csrc.nist.gov/pubs/ir/8286/a/r1/final)
@@ -15,16 +15,16 @@ Description, severity, owner, and mitigation can capture part of a risk register
 
   selfdoc::requirements::ac std-risk-structure {
     _nid: n_dfe0fb6bb59d9b3645e590e790cd058a
-    _hash: h1_56a542ba3988becf9913614defe82b9e
+    _hash: h1_d8c13ffbd3db4ee7d6fd92aab7dce90d
     _test: "tests/std/templates.rs::risk"
-    description: ````
+    statement: ````
 The effective `_std::docs::risk` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/risk.dall`.
 
 ```toml
 [fields]
 mitigation = { format = "markdown", type = "prose" }
 owner = { type = "string" }
-relates = { many = true, targets = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::adr", "_std::docs::contract", "_std::docs::process", "_std::docs::obligation"], type = "ref" }
+relates = { many = true, targets = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::adr", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::obligation"], type = "ref" }
 severity = { type = "enum", values = ["low", "medium", "high", "critical"] }
 statement = { format = "markdown", required = true, type = "prose" }
 status = { type = "enum", values = ["open", "mitigated", "accepted", "closed"] }

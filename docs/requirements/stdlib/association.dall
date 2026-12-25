@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-association {
   _nid: n_bc362b4d4b7464069416f5b3540fcdf3
-  _hash: h1_6f0efbe2f6691dda388ea9429169825b
-  _ack: h2_f5d6f887875e6e50fd2e5ba9a9e188de
+  _hash: h1_e50e87f1778d1ccb5eb085ab4f79bc3b
+  _ack: h2_e056afe8e1520d1596bba3cc1a0e3e81
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::association` template from `src/domain/stdlib/modeling.dall`.
 
 Endpoints and optional multiplicity strings capture a binary link. UML describes associations via member ends with properties such as names, types, and multiplicities. The schema accepts free text for multiplicity and stores one role field for the whole relationship. [OMG UML 2.5.1, chapter 11](https://www.omg.org/spec/UML/2.5.1)
@@ -15,9 +15,9 @@ Endpoints and optional multiplicity strings capture a binary link. UML describes
 
   selfdoc::requirements::ac std-association-structure {
     _nid: n_f1345efca4743342786b2b2801ef6592
-    _hash: h1_29900bf3dfd72389a4e0d07aee3e7350
+    _hash: h1_0cf5bde75817cbe2165bfc442c49b035
     _test: "tests/std/templates.rs::association"
-    description: ````
+    statement: ````
 The effective `_std::docs::association` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/association.dall`.
 
 ```toml
@@ -26,7 +26,7 @@ from = { required = true, targets = ["_std::docs::class", "_std::docs::entity", 
 multiplicity_from = { type = "string" }
 multiplicity_to = { type = "string" }
 role = { type = "string" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 to = { required = true, targets = ["_std::docs::class", "_std::docs::entity", "_std::docs::component", "_std::docs::interface", "_std::docs::actor", "_std::docs::usecase"], type = "ref" }
 ```
 ````

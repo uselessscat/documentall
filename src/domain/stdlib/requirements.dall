@@ -14,6 +14,7 @@ _type _std::docs::fr {
     required: true
     values: draft
     values: approved
+    values: implemented
     values: rejected
     values: deprecated
   }
@@ -42,7 +43,8 @@ _type _std::docs::fr {
 
   _field derives_from {
     kind: ref
-    target: _std::docs::process
+    many: true
+    target: "*"
   }
 
   _field relates {
@@ -52,6 +54,7 @@ _type _std::docs::fr {
     target: _std::docs::obligation
     target: _std::docs::risk
     target: _std::docs::contract
+    target: _std::docs::event_contract
     target: _std::docs::process
     target: _std::docs::fr
     target: _std::docs::nfr
@@ -79,6 +82,7 @@ _type _std::docs::fr {
     child: _std::docs::ac
     when_field: status
     when_value: approved
+    when_value: implemented
     message: "An approved requirement needs at least one acceptance criterion"
   }
 }
@@ -102,6 +106,7 @@ _type _std::docs::ac {
     kind: enum
     values: draft
     values: approved
+    values: implemented
     values: rejected
   }
 
@@ -123,6 +128,7 @@ _type _std::docs::nfr {
   label: "Non-functional requirement"
   source: "https://www.iso.org/standard/78176.html"
   source: "https://www.nasa.gov/reference/system-engineering-handbook-appendix/"
+  child: _std::docs::ac
 
   _field title {
     kind: string
@@ -134,8 +140,26 @@ _type _std::docs::nfr {
     required: true
     values: draft
     values: approved
+    values: implemented
     values: rejected
     values: deprecated
+  }
+
+  _field priority {
+    kind: enum
+    values: must
+    values: should
+    values: could
+  }
+
+  _field verification {
+    kind: enum
+    values: test
+    values: analysis
+    values: inspection
+    values: demo
+    values: property
+    values: formal
   }
 
   _field category {
@@ -161,6 +185,12 @@ _type _std::docs::nfr {
     kind: string
   }
 
+  _field derives_from {
+    kind: ref
+    many: true
+    target: "*"
+  }
+
   _field relates {
     kind: ref
     many: true
@@ -168,7 +198,10 @@ _type _std::docs::nfr {
     target: _std::docs::obligation
     target: _std::docs::risk
     target: _std::docs::contract
+    target: _std::docs::event_contract
     target: _std::docs::process
+    target: _std::docs::fr
+    target: _std::docs::nfr
     role: constrained_by
     role: satisfies
     role: refines
@@ -248,6 +281,7 @@ _type _std::docs::adr {
     target: _std::docs::nfr
     target: _std::docs::risk
     target: _std::docs::contract
+    target: _std::docs::event_contract
     target: _std::docs::adr
     role: constrained_by
     role: satisfies
@@ -291,7 +325,7 @@ _type _std::docs::testcase {
   }
 
   _field statement {
-    kind: string
+    kind: prose
     required: true
   }
 
@@ -336,7 +370,7 @@ _type _std::docs::evidence {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field kind {

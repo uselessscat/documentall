@@ -6,12 +6,12 @@ use _std::docs::rule
 
 _std::docs::process BOOK-LOAN {
   _nid: n_50e72ccb596c76e5d7657657a4e6ed27
-  _hash: h1_c40414e315efa6b47b58b975b45ca946
-  _ack: h2_ba6f32f56e0eea10b753b58e8b42e7a9
+  _hash: h1_33cffd70ebecc061c794d40ee9af27a8
+  _ack: h2_2dbfed37347257b6032eb6349f466a23
   bpmn: "assets/bpmn/BOOK-LOAN.bpmn"
-  description: "From the request to the book in hand."
   owner: "Front desk"
   scope: lending
+  statement: "From the request to the book in hand."
   title: "Book loan"
 
   _std::docs::activity BOOK-LOAN.ACTIVITY-1 {

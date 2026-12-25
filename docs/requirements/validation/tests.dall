@@ -1,29 +1,29 @@
 selfdoc::requirements::requirement val-tests {
   _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
-  _hash: h1_a528e5aada863345da3a2e4803ab1446
-  _ack: h2_7dbc58306af53c5cbf0cb76ad6d5337e
+  _hash: h1_cec6b75996602fa84c5ec8638eb44a0e
+  _ack: h2_19f5bb39595f5ca9e0a6bdcd2c2383bb
   category: functional
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
-  description: ```
-A test says what the code does and a document says what it should do; neither notices when the other changes. The reserved word `_test` ties a document to its evidence without markers in the code and without fields that every project would name in its own way. `documentall.toml` declares strategies, a type says which ones its documents use, with a check (@val-checks), and a document only writes what to look at: a test, a file, a URL, a result, a path with coverage or whatever a program of the project understands. What a person writes, code and files, is part of the `h2_` of the document; what a run produces, results and coverage, is not. The engine checks that the evidence exists and supports the document, not that it is good evidence.
-```
   priority: must
   relates: @id-anti-rot as refines
   relates: @lang-profile as depends_on
   relates: @val-gates as depends_on
   relates: @val-checks as relates_to
+  statement: ```
+A test says what the code does and a document says what it should do; neither notices when the other changes. The reserved word `_test` ties a document to its evidence without markers in the code and without fields that every project would name in its own way. `documentall.toml` declares strategies, a type says which ones its documents use, with a check (@val-checks), and a document only writes what to look at: a test, a file, a URL, a result, a path with coverage or whatever a program of the project understands. What a person writes, code and files, is part of the `h2_` of the document; what a run produces, results and coverage, is not. The engine checks that the evidence exists and supports the document, not that it is good evidence.
+```
   status: approved
   title: "Native evidence of documents with _test"
   verification: test
 
   selfdoc::requirements::ac val-tests-1 {
     _nid: n_c1a460b091009991120837bbd9baf456
-    _hash: h1_9a43fbb61f52a11bc36075f5ec58a794
+    _hash: h1_ddadcfa1dba2c9679c76220862283ed4
     _test: "src/domain/evidence.rs::a_document_names_the_strategy_only_when_its_type_has_several"
     _test: "tests/cli/test_links.rs::a_type_with_several_strategies_needs_their_names"
     _test: "tests/cli/test_links.rs::strategies_need_a_valid_configuration_and_form"
-    description: ```
+    statement: ```
 `[tests.<name>]` in `documentall.toml` declares a strategy with its `kind`: `code`, `file`, `url`, `command`, `junit` or `lcov`. `root` defaults to the project and may be outside it, and `paths` says what `code`, `junit` and `lcov` read. A type uses it in the `strategy` of a `_check`, and its documents write `_test: "<target>"`, or `"<name>:<target>"` when the type has several. An invalid strategy, or a type that names one that does not exist, fails with E-PROFILE-INVALID; a malformed `_test`, or one that the type does not allow, with E-TEST-INVALID; a repeated one, with E-FIELD-DUPLICATE.
 ```
     status: implemented
@@ -31,10 +31,10 @@ A test says what the code does and a document says what it should do; neither no
 
   selfdoc::requirements::ac val-tests-2 {
     _nid: n_e1ae3ce7659046541238362ae1f34e2d
-    _hash: h1_47e9fefd351e0aaaad497dd4c839b72d
+    _hash: h1_10702686f9b058e024c48bca8947f948
     _test: "tests/cli/test_links.rs::a_test_without_a_document_is_reported_and_strict_fails"
     _test: "tests/cli/test_links.rs::a_strategy_can_make_tests_without_a_document_fail_the_check"
-    description: ```
+    statement: ```
 A test found by a `code` strategy that no document links is reported as W-TEST-UNLINKED at its own file and line. It is a warning, so reading and editing go on, and `--strict` turns it into an error. With `unlinked = "error"` in its strategy it is an error of `dall check` also without `--strict`, and still blocks neither reading nor the edits and acknowledgements that link the test. Only `code` accepts `unlinked`, `"warning"` by default.
 ```
     status: implemented
@@ -42,12 +42,12 @@ A test found by a `code` strategy that no document links is reported as W-TEST-U
 
   selfdoc::requirements::ac val-tests-3 {
     _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
-    _hash: h1_c1a79f0122d203271a49c6799ee3250a
+    _hash: h1_a579393393e8876878f566eba39937bd
     _test: "src/domain/testcode.rs::the_digest_sees_code_but_not_layout_or_comments"
     _test: "tests/cli/test_links.rs::a_lone_document_with_tests_needs_an_acknowledgement"
     _test: "tests/cli/test_links.rs::changing_a_linked_test_makes_its_documents_stale"
     _test: "tests/cli/test_links.rs::a_changed_evidence_file_makes_its_document_stale"
-    description: ```
+    statement: ```
 Changing the code of a linked test, or the bytes of a linked file, makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
 ```
     status: implemented
@@ -55,9 +55,9 @@ Changing the code of a linked test, or the bytes of a linked file, makes stale t
 
   selfdoc::requirements::ac val-tests-4 {
     _nid: n_1e932a284e6208090368a77601168e27
-    _hash: h1_a64d143e2f7bc5c188d867ced523a6d4
+    _hash: h1_a087ac47bbd8c5920e0ba3409df4def9
     _test: "tests/cli/test_links.rs::a_renamed_test_breaks_its_link_without_blocking_reads"
-    description: ```
+    statement: ```
 A `_test` whose test or file does not exist, because it was renamed, moved or deleted, is reported as W-TEST-NOT-FOUND without blocking the reading of the node.
 ```
     status: implemented
@@ -65,9 +65,9 @@ A `_test` whose test or file does not exist, because it was renamed, moved or de
 
   selfdoc::requirements::ac val-tests-5 {
     _nid: n_7d6ca1cc17a2852f9a277e78d61dd888
-    _hash: h1_c278a1fdd952bbd393c37bd3d90149b2
+    _hash: h1_df9d6f1e0257bd8aa036b826ad181b34
     _test: "tests/cli/test_links.rs::the_documentation_of_this_project_is_up_to_date"
-    description: ```
+    statement: ```
 The documentation of this repository links every test of the engine and of the viewer, and the test suite fails while `dall --root docs check --strict` reports anything but the results of a run. Those come from the very run that the suite is part of, so CI checks them at the end, with every report (@quality).
 ```
     status: implemented
@@ -75,11 +75,11 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-6 {
     _nid: n_19da3cf355aa7fb33a7b57bb685511c2
-    _hash: h1_e40f07481a57104e54839227cd246abd
+    _hash: h1_a05b7e98ccf6096570bbaf435b98d609
     _test: "src/domain/testcode.rs::finds_rust_tests_whatever_surrounds_them"
     _test: "src/domain/testcode.rs::finds_script_tests_with_their_groups"
     _test: "src/domain/testcode.rs::repeated_names_are_told_apart_and_broken_code_is_harmless"
-    description: ```
+    statement: ```
 `code` finds the functions with `#[test]` in `.rs` files, and `test` and `it` with a literal title in `*.test.*` and `*.spec.*` files of JavaScript and TypeScript. A test is named `path::name`, with its `describe` groups as `outer > inner > title`; a repeated name in one file gets `#2`. A missing path fails with E-IO, and code that does not parse does not stop the project.
 ```
     status: implemented
@@ -87,9 +87,9 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-7 {
     _nid: n_54407dda3106a96c210136fd449761c8
-    _hash: h1_b9f6700d252af90ef990544f3a3d3bb5
+    _hash: h1_10f11bde079889260574c66231555011
     _test: "tests/cli/test_links.rs::programs_run_only_on_request_and_their_exit_code_decides"
-    description: ```
+    statement: ```
 `command` asks a program of the project about each target, and its exit code decides: 0 accepts it and any other is W-TEST-FAILED with the last line that it wrote, as is a program that cannot run or takes longer than `timeout`, 60 seconds by default. It runs in `root` and without a shell; `{target}` is replaced in its arguments, and without it the target is the last one. Only `dall check --run` runs programs: reading, editing, viewing or checking a project never executes what it declares.
 ```
     status: implemented
@@ -97,11 +97,11 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-8 {
     _nid: n_81a3082e58adfefef63238934a601627
-    _hash: h1_8c9a3a3c5958974ee54bfa80fd54340f
+    _hash: h1_c316e719f797ac20ddd7f71dbaaa25a2
     _test: "src/domain/evidence.rs::coverage_counts_executed_lines_of_a_file_a_folder_or_everything"
     _test: "src/domain/evidence.rs::junit_results_are_read_by_class_and_name"
     _test: "tests/cli/test_links.rs::reports_are_read_without_making_acknowledgements_stale"
-    description: ```
+    statement: ```
 `junit` looks for `classname::name` in JUnit reports and `lcov` measures the executed lines of a file or folder against `min`; `*` takes everything in them. A failed test is W-TEST-FAILED, a percentage below the minimum W-TEST-COVERAGE, a skipped or absent result W-TEST-NO-RESULT and an unreadable report W-TEST-REPORT. A new result never makes an `_ack` stale. The engine does not know whether the report is older than the code.
 ```
     status: implemented
@@ -109,9 +109,9 @@ The documentation of this repository links every test of the engine and of the v
 
   selfdoc::requirements::ac val-tests-9 {
     _nid: n_32cc7e9973e2e35b93efe7a479fd8995
-    _hash: h1_23eb4b324a2ccd53b85e530590ec2e8e
+    _hash: h1_d642c6692bb8df4eab4bd374519ddd0e
     _test: "tests/cli/test_links.rs::a_url_is_only_checked_by_its_form"
-    description: ```
+    statement: ```
 `url` records an address that a person can open. Its form is validated, but the engine uses no network and never says that it supports the document.
 ```
     status: implemented

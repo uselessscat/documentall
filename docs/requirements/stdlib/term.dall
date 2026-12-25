@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-term {
   _nid: n_5d2c3bf739d7f6bec87c414e5b57534c
-  _hash: h1_a22628002a4cf4d01e7209df517df6a3
-  _ack: h2_b93ccd5b8bcf583f307e7213c6f90fcb
+  _hash: h1_33f5815c6396108369696544d0830b7c
+  _ack: h2_798f13c9bec3754cb596d1af014881c8
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::term` template from `src/domain/stdlib/contracts.dall`.
 
 `term`, `definition`, and `synonyms` map approximately to SKOS preferred label, definition, and alternative labels. There are no language tags, concept schemes, or broader/narrower relationships. [W3C SKOS Reference, lexical labels and documentation properties](https://www.w3.org/TR/skos-reference/)
@@ -15,9 +15,9 @@ The embedded library exposes the `_std::docs::term` template from `src/domain/st
 
   selfdoc::requirements::ac std-term-structure {
     _nid: n_cc8990de5cf05eb1ab2ad4c300d1b4b3
-    _hash: h1_de4e397396f09d7088cd94123392b871
+    _hash: h1_9afacf3c34382dc000f2799f91df6006
     _test: "tests/std/templates.rs::term"
-    description: ````
+    statement: ````
 The effective `_std::docs::term` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/term.dall`.
 
 ```toml

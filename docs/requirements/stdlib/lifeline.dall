@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-lifeline {
   _nid: n_a676544c59af7b3f04595ab72bf01a04
-  _hash: h1_acdca3dd63df9a1f9a21958392a13855
-  _ack: h2_c5725fe1cc1ea90a6b6cf499aaf45c0a
+  _hash: h1_392d3f3a5d865ecb4488fd9d70edc48e
+  _ack: h2_b62267c7509c0b4a11ad8731090c531c
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::lifeline` template from `src/domain/stdlib/modeling.dall`.
 
 `represents` can identify a participant from several Documentall types. It does not resolve the UML connectable element or model its selector and interaction occurrences. [OMG UML 2.5.1, chapter 17](https://www.omg.org/spec/UML/2.5.1)
@@ -15,15 +15,15 @@ The embedded library exposes the `_std::docs::lifeline` template from `src/domai
 
   selfdoc::requirements::ac std-lifeline-structure {
     _nid: n_d721e5a0df01503636c2047abefd88ee
-    _hash: h1_88517bf823b98b49ad56770e101e11e2
+    _hash: h1_20e73e2df7bccf7ddfefc5a87e4b8021
     _test: "tests/std/templates.rs::lifeline"
-    description: ````
+    statement: ````
 The effective `_std::docs::lifeline` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/lifeline.dall`.
 
 ```toml
 [fields]
 represents = { targets = ["_std::docs::actor", "_std::docs::component", "_std::docs::class", "_std::docs::entity", "_std::docs::interface"], type = "ref" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 title = { required = true, type = "string" }
 ```
 ````

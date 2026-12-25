@@ -212,7 +212,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
             let allowed_child = type_def
                 .children
                 .iter()
-                .any(|kind| kind == "*" || kind == &child.kind);
+                .any(|kind| project.profile.accepts(kind, &child.kind));
             if !allowed_child {
                 diagnostics.push(
                     make_diag(
@@ -1035,7 +1035,7 @@ fn validate_field_value(
                         || def
                             .targets
                             .iter()
-                            .any(|kind| kind == "*" || kind == &target.kind);
+                            .any(|kind| project.profile.accepts(kind, &target.kind));
                     if !targets_any {
                         push(
                             diagnostics,
@@ -1268,11 +1268,11 @@ fn run_checks<'p>(
                         },
                     ),
                     CheckKind::Child => {
-                        node.children.iter().any(|child| check.child.as_ref().is_some_and(|wanted| wanted == "*" || *wanted == child.kind))
+                        node.children.iter().any(|child| check.child.as_ref().is_some_and(|wanted| project.profile.accepts(wanted, &child.kind)))
                     }
                     CheckKind::Incoming => incoming.get(node.id.as_str()).is_some_and(|sources| {
                         sources.iter().any(|(source, field)| {
-                            (check.from.is_empty() || check.from.iter().any(|from| from == "*" || from == source))
+                            (check.from.is_empty() || check.from.iter().any(|from| project.profile.accepts(from, source)))
                                 && check.field.as_ref().is_none_or(|wanted| wanted == field)
                         })
                     }),

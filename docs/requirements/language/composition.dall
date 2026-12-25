@@ -1,25 +1,25 @@
 selfdoc::requirements::requirement lang-composition {
   _nid: n_53a0d8535970ab9915f73d89d76503c3
-  _hash: h1_097b851307f807053fb6e63ca897baa2
-  _ack: h2_028fab86e573c286d7e99ce256493333
+  _hash: h1_df462c087a0f366def4a1fa5296a12c8
+  _ack: h2_67fcf92982001d93c42b65ef54c41100
   category: functional
   derives_from: @typed-documentation
-  description: ```
-A type can be composed as `_type <name> + <components>... { ... }`, generating a new type with the union of its components' fields and its own fields under strict disjointness. Allowed children are declared explicitly with `child: <type>` (non-transitive), and `_type` nodes nested inside another type define local types `Parent::Child` usable only in the parent's context.
-```
   priority: must
   relates: @lang-profile as depends_on
   relates: @val-checks as relates_to
+  statement: ```
+A type can be composed as `_type <name> + <components>... { ... }`, generating a new type with the union of its components' fields and its own fields under strict disjointness. The new type is also valid where one of its components is asked for, so a project can extend a type of the standard library and keep using the rest of the library with it. Allowed children are declared explicitly with `child: <type>` (non-transitive); one that is composed from an inherited child replaces it, and `_type` nodes nested inside another type define local types `Parent::Child` usable only in the parent's context.
+```
   status: approved
   title: "Type composition, children, and local types"
   verification: test
 
   selfdoc::requirements::ac lang-composition-1 {
     _nid: n_81067c8c050ed103f1a0d16a9fc3c888
-    _hash: h1_a393cf0d2f25cce098b9e5ebbea866f5
+    _hash: h1_7921ea3ed341ab3034592ca42eb9a65b
     _test: "tests/language/types.rs::composition_rejects_collisions_duplicates_and_cycles"
     _test: "tests/language/types.rs::composition_unions_fields_children_and_tracks_origin"
-    description: ```
+    statement: ```
 Type composition collides fields with E-TYPE-COMPOSE-COLLISION, repeated components with E-TYPE-COMPOSE-DUPLICATE, and cycles with E-TYPE-COMPOSE-CYCLE indicating the path.
 ```
     status: implemented
@@ -27,9 +27,9 @@ Type composition collides fields with E-TYPE-COMPOSE-COLLISION, repeated compone
 
   selfdoc::requirements::ac lang-composition-2 {
     _nid: n_e2c6af6d40ffb3abea9ad345fbed966c
-    _hash: h1_3741c075836506a7484c081917b593de
+    _hash: h1_848b7424992247ff9a9d3c45d9be31b6
     _test: "tests/project/validation.rs::validates_ids_types_children_and_fields"
-    description: ```
+    statement: ```
 A type with no `child:` or local types does not accept children; types that declare `child:` only accept those types, and `child:` cycles are allowed.
 ```
     status: implemented
@@ -37,10 +37,10 @@ A type with no `child:` or local types does not accept children; types that decl
 
   selfdoc::requirements::ac lang-composition-3 {
     _nid: n_2a9b2c99d7ce44e6001f2f6ffdea7806
-    _hash: h1_7c42831e8d6877830f65733ffd38067b
+    _hash: h1_20b32a953cc8602f0a629bcc8eee8241
     _test: "tests/language/types.rs::documents_use_canonical_names_and_local_types_stay_inside_their_owner"
     _test: "tests/language/types.rs::local_types_are_scoped_to_their_owner"
-    description: ```
+    statement: ```
 A local type `Parent::Child` is automatically added as an allowed child of `Parent` and cannot be used as a root or outside its owner, failing with E-LOCAL-TYPE-OUTSIDE.
 ```
     status: implemented
@@ -48,11 +48,32 @@ A local type `Parent::Child` is automatically added as an allowed child of `Pare
 
   selfdoc::requirements::ac lang-composition-4 {
     _nid: n_492fa4c9da20c64c1595e7b3ef46ddff
-    _hash: h1_58824d15ddcde6151ac52bcd39f6b7c9
+    _hash: h1_aa897caf9f5cd2b9c106ea5a04671ae2
     _test: "tests/language/syntax.rs::parses_type_composition_headers_and_rejects_malformed_ones"
     _test: "tests/language/types.rs::node_components_are_preserved_by_the_parser_and_serializer"
-    description: ```
+    statement: ```
 Components are serialized in canonical lexicographic order and empty bodies work as explicit aliases.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac lang-composition-5 {
+    _nid: n_cab062d7eb0cc337468e53d47d3819ca
+    _hash: h1_1310bb49a07b975cf4196f43152cda6f
+    _test: "tests/project/validation.rs::a_composed_type_is_valid_where_its_components_are"
+    _test: "tests/project/validation.rs::a_type_is_not_valid_only_for_having_the_same_fields_or_being_a_component"
+    statement: ```
+A document whose type is composed from another one, at any depth, is accepted where that one is named: in the `target` of a field, in `child`, and in the `child` and `from` of a check. It works in one direction and depends only on what the type declares: a component is not accepted where the composed type is asked for, and a type that only has the same fields is rejected with E-REF-TYPE or E-CHILD-TYPE.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac lang-composition-6 {
+    _nid: n_343cf1cb5f67a4b44438be6f22d88d73
+    _hash: h1_781864a0571d74ef36e758d42aa9cefd
+    _test: "tests/project/validation.rs::a_child_of_its_own_replaces_the_inherited_one_that_it_is_composed_from"
+    statement: ```
+A child that a type declares, or a local type, replaces the inherited one that it is composed from, so the original is not a way around the checks of the new one; a document with the original as a child fails with E-CHILD-TYPE. The other inherited children stay, and declaring both types accepts both.
 ```
     status: implemented
   }

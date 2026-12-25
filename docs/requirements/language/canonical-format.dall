@@ -1,22 +1,22 @@
 selfdoc::requirements::requirement lang-canonical {
   _nid: n_f351b65c855c56e03b0badfc71d233ca
-  _hash: h1_a5c9555b6585cbe9dc7446c37334337f
-  _ack: h2_986b1642535c8ac72abe2f7e7dc88bf3
+  _hash: h1_1c6d342c1f116ac6e50315ff940dff78
+  _ack: h2_773c6dd469cab5c8b10a893730c65e30
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
-  description: ```
-A single serializer produces the canonical form of each `.dall`: UTF-8 without BOM, LF, one trailing newline, two-space indentation, sorted imports, reserved `_nid`, `_hash`, `_ack`, `_flag` and `_test` first in that order, and non-reserved keys in lexicographic order, repeated values grouped, and prose with an adjusted fence. `fmt --check` is a gate that fails with E-FMT-NONCANONICAL on any file that differs, and `fmt --write` atomically rewrites only non-canonical files after validating the model and hashes. The parser accepts non-canonical files so that they can be diagnosed.
-```
   priority: must
   relates: @lang-syntax as depends_on
+  statement: ```
+A single serializer produces the canonical form of each `.dall`: UTF-8 without BOM, LF, one trailing newline, two-space indentation, sorted imports, reserved `_nid`, `_hash`, `_ack`, `_flag` and `_test` first in that order, and non-reserved keys in lexicographic order, repeated values grouped, and prose with an adjusted fence. `fmt --check` is a gate that fails with E-FMT-NONCANONICAL on any file that differs, and `fmt --write` atomically rewrites only non-canonical files after validating the model and hashes. The parser accepts non-canonical files so that they can be diagnosed.
+```
   status: approved
   title: "Canonical format and fmt command"
   verification: test
 
   selfdoc::requirements::ac lang-canonical-1 {
     _nid: n_357cb89f03543cc8f5c7c9f15fd7c0ad
-    _hash: h1_59a1d847ad43f775545a933609a32a8d
+    _hash: h1_47e9373743d2657a3f6c395f0f63515e
     _test: "src/domain/format.rs::canonical_imports_are_sorted_and_idempotent"
     _test: "src/domain/format.rs::empty_node_and_fields_only_are_canonical_and_idempotent"
     _test: "tests/language/format.rs::canonical_serialization_handles_multiple_top_level_nodes"
@@ -27,7 +27,7 @@ A single serializer produces the canonical form of each `.dall`: UTF-8 without B
     _test: "src/domain/format.rs::composed_type_header_is_canonical"
     _test: "tests/cli/ack.rs::fmt_keeps_ack_in_canonical_reserved_order"
     _test: "tests/project/invalid.rs::canonical_use_block_is_preserved_by_serialization"
-    description: ```
+    statement: ```
 Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`.
 ```
     status: implemented
@@ -35,10 +35,10 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-2 {
     _nid: n_d2cbf46771a0b8d0b55720e8f6002d11
-    _hash: h1_6a16aea85cc0117dfa94f28f4066ded0
+    _hash: h1_1f568496be373d653b3f80d5d1991267
     _test: "tests/cli/commands.rs::fmt_check_fails_on_noncanonical_and_write_fixes_it"
     _test: "tests/project/example.rs::library_cli_fmt_check_is_canonical"
-    description: ```
+    statement: ```
 `fmt --check` does not write and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff.
 ```
     status: implemented
@@ -46,10 +46,10 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-3 {
     _nid: n_aa75323b9c3bd13bad1bae3040504c1a
-    _hash: h1_e724106e72caceef54abf39461675b1e
+    _hash: h1_70a37ffacaba5fff240b0033b9dc945d
     _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
     _test: "tests/cli/commands.rs::help_and_version_json_envelopes_and_fmt_help"
-    description: ```
+    statement: ```
 `fmt` requires exactly one of `--check` or `--write`, accepts paths inside the root to limit its scope, validates before formatting, and applies formatting to both documents and profile definitions.
 ```
     status: implemented
@@ -57,10 +57,10 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-4 {
     _nid: n_e0dfa346d1563777f37a14d27810e99b
-    _hash: h1_8b098d4847d8962b05dd58f3179d2af9
+    _hash: h1_89c1b3da8b0e86c186749aac7990f214
     _test: "src/domain/format.rs::prose_fence_is_always_recomputed_and_handles_edge_cases"
     _test: "tests/language/format.rs::canonical_prose_fence_handles_long_backtick_runs_and_literal_markers"
-    description: ```
+    statement: ```
 Prose computes the fence as `max(3, 1 + longest run of backticks at the start of a line)` and normalizes CRLF to LF while preserving literal content.
 ```
     status: implemented

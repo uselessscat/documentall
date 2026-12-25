@@ -1,25 +1,25 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
-  _hash: h1_e451d405511b875dffc5a095a6269bd2
-  _ack: h2_fdd1bacefa1a5849279623645b9cd848
+  _hash: h1_6167adb4fd40068a99a988754687dd20
+  _ack: h2_6d13fa2fe35fba0215fab77d02db61d5
   category: functional
   derives_from: @derived-viewer
-  description: ```
-dall export --jsonl produces the versioned read model documentall.export/v3 as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares export_version, profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, and gap. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap reflects trace --gaps. Additive changes remain within the version; any breaking change requires a major version that consumers reject with a clear message. --out writes to a file and --json returns the records in the envelope.
-```
   priority: must
   relates: @query-read as depends_on
+  statement: ```
+dall export --jsonl produces the versioned read model documentall.export/v3 as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares export_version, profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, and gap. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap reflects trace --gaps. Additive changes remain within the version; any breaking change requires a major version that consumers reject with a clear message. --out writes to a file and --json returns the records in the envelope.
+```
   status: approved
   title: "Versioned JSONL export documentall.export/v3"
   verification: test
 
   selfdoc::requirements::ac export-jsonl-1 {
     _nid: n_a11f114ba453200bd28401434885762c
-    _hash: h1_5667089332a875f91109cb0adcb0db46
+    _hash: h1_147570db945ad05a88e62303a4f1f6f7
     _test: "tests/cli/export.rs::demo_export_matches_golden"
     _test: "tests/cli/export.rs::export_does_not_depend_on_location_and_never_mentions_it"
     _test: "tests/cli/export.rs::library_export_matches_golden"
-    description: ```
+    statement: ```
 Two runs of dall export --jsonl on the same project produce the same file byte for byte, with deterministic order, mandatory revision, and no variable timestamps.
 ```
     status: implemented
@@ -27,11 +27,11 @@ Two runs of dall export --jsonl on the same project produce the same file byte f
 
   selfdoc::requirements::ac export-jsonl-2 {
     _nid: n_33b037050930dba793295c2b7bcb2e89
-    _hash: h1_0c980b2ddcdc2c02d1a5d2ccac1eba36
+    _hash: h1_be5c76df3a7cca650bab28fd4590e00d
     _test: "tests/cli/export.rs::export_starts_with_manifest_and_profile_and_counts_agree"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > reads every record of %s"
-    description: ```
+    statement: ```
 The export emits the manifest, profile, node, relation, diagnostic, and gap records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, editable fields with value_kind, and assets; relation includes field, role, from, to, target_kind, and occurrence.
 ```
     status: implemented
@@ -39,11 +39,11 @@ The export emits the manifest, profile, node, relation, diagnostic, and gap reco
 
   selfdoc::requirements::ac export-jsonl-3 {
     _nid: n_9d0138b9afc8486da147def34b33498b
-    _hash: h1_b914e7694b31a50996013f2445354d89
+    _hash: h1_a32bf6bc920c325617d813d2ed4a7a93
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > ignores records and fields added within the same version"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > indexes incoming and outgoing relations"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > rejects other versions, formats and broken lines"
-    description: ```
+    statement: ```
 Containment and references travel separately, and diagnostics include warnings and gaps. Additive changes fit within the version and a breaking change increments export_version; a consumer rejects unknown major versions with a clear message.
 ```
     status: implemented
@@ -51,11 +51,11 @@ Containment and references travel separately, and diagnostics include warnings a
 
   selfdoc::requirements::ac export-jsonl-4 {
     _nid: n_1a4579379b1168a0af22614983a399b5
-    _hash: h1_ee1d2a6c94b95288db6f5f72e9d25d82
+    _hash: h1_3e55ad9d69b7e09097816bfa9482a18d
     _test: "tests/cli/export.rs::broken_models_are_not_exported"
     _test: "tests/cli/export.rs::json_envelope_carries_the_same_records"
     _test: "tests/cli/export.rs::out_writes_the_same_bytes_and_refuses_model_files"
-    description: ```
+    statement: ```
 dall export --jsonl --out writes the requested file and --json exposes the records in the envelope; if the project fails to load due to blocking errors, the command fails like other reads instead of exporting a partial model.
 ```
     status: implemented
@@ -63,9 +63,9 @@ dall export --jsonl --out writes the requested file and --json exposes the recor
 
   selfdoc::requirements::ac export-jsonl-5 {
     _nid: n_4b7053b7496b87d2d0334f518c304fd9
-    _hash: h1_f911288e6fc81e11eb8c0e655f57b969
+    _hash: h1_f4cb5f78da87c89560e872cf43cf076f
     _test: "tests/cli/export.rs::large_model_exports_within_budget"
-    description: ```
+    statement: ```
 A model of 4,400 nodes and 3,999 relations is exported in less than 20 seconds with an unoptimized build, a limit that catches quadratic work.
 ```
     status: implemented

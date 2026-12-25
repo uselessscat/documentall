@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-evidence {
   _nid: n_56d78d6e23c89a839a3f2adac84c20d7
-  _hash: h1_25869e179fc0efd2e030f0a43ffd1fc3
-  _ack: h2_29748547d059b98ef7699a72c9dab752
+  _hash: h1_6111140b3a29e2cb23ded354e6acca90
+  _ack: h2_dbb7bd9a776c099abc3de30c4b3eb95b
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::evidence` template from `src/domain/stdlib/requirements.dall`.
 
 `artifact`, `date`, and the source and test-case links can identify supporting material. An OSCAL assessment uses evidence within observations and associates findings with the assessment context. This type does not require an artifact, record a pass/fail result, or tie an observation to an assessment plan or control. [NIST OSCAL Assessment Results](https://pages.nist.gov/OSCAL/learn/concepts/layer/assessment/assessment-results/)
@@ -15,9 +15,9 @@ The embedded library exposes the `_std::docs::evidence` template from `src/domai
 
   selfdoc::requirements::ac std-evidence-structure {
     _nid: n_96817c130ad2447e9fb3a49dd0f0e8b0
-    _hash: h1_1661e07e4208f54f20f79391779782ec
+    _hash: h1_d2888638dc2e07aeea4df02979703cce
     _test: "tests/std/templates.rs::evidence"
-    description: ````
+    statement: ````
 The effective `_std::docs::evidence` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/evidence.dall`.
 
 ```toml
@@ -27,7 +27,7 @@ date = { type = "date" }
 digest = { type = "string" }
 kind = { type = "enum", values = ["test_report", "review", "screenshot", "document", "other"] }
 source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 testcase = { many = true, targets = ["_std::docs::testcase"], type = "ref" }
 title = { required = true, type = "string" }
 ```

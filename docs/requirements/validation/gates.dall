@@ -1,28 +1,28 @@
 selfdoc::requirements::requirement val-gates {
   _nid: n_f036ebea0b679f1e0719e11203c54148
-  _hash: h1_97ed4290770413fe3be4a04c1abfff18
-  _ack: h2_e2b3603db285046d4905647c2604229c
+  _hash: h1_99a510f3a5f6847aecf54d4e96c1707c
+  _ack: h2_154f93116a39a8d653658cdfb49b28f5
   category: nonfunctional
   derives_from: @verifiable-gates
   derives_from: @local-binary
-  description: ```
-Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation and acknowledgement warnings to errors in `check`, `trace`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}` with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
-```
   priority: must
   relates: @id-anti-rot as relates_to
+  statement: ```
+Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation and acknowledgement warnings to errors in `check`, `trace`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}` with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
+```
   status: approved
   title: "Verifiable gates and deterministic output"
   verification: test
 
   selfdoc::requirements::ac val-gates-1 {
     _nid: n_d7d5eab128520ef43093a3d5490ea98c
-    _hash: h1_cc96e7da197c0271b7ae147fa1240a63
+    _hash: h1_2995147cdf12586b5bad0041407375a5
     _test: "tests/cli/commands.rs::check_paths_scopes_summary_and_validates_paths"
     _test: "tests/cli/commands.rs::load_errors_exit_with_usage_io_code"
     _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
     _test: "tests/project/example.rs::library_cli_check_reports_expected_counts"
     _test: "tests/cli/commands.rs::a_reader_that_stops_early_does_not_change_the_result"
-    description: ```
+    statement: ```
 Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O error, and operations respect those contracts, also when the reader of their output stops early, as `head` does.
 ```
     status: implemented
@@ -30,9 +30,9 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
 
   selfdoc::requirements::ac val-gates-2 {
     _nid: n_fa947dba6ad3a4999e79634f239cb40f
-    _hash: h1_9038c0a23eb588b54329f93deb46cf93
+    _hash: h1_3eefdcad52b2a9bc1cd7d1c1a039655d
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
-    description: ```
+    statement: ```
 `--strict` turns all validation and acknowledgement warnings into errors in `check`, `trace`, `fmt`, and `apply`.
 ```
     status: implemented
@@ -40,9 +40,9 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
 
   selfdoc::requirements::ac val-gates-3 {
     _nid: n_6761fbff94678fd9d285e5aab642bb42
-    _hash: h1_9d201fdaf171874eb58bcb2e2c002dec
+    _hash: h1_1f548177eee20af5b5c63dc82a8c78f5
     _test: "tests/cli/commands.rs::json_commands_always_emit_parseable_envelope_on_errors"
-    description: ```
+    statement: ```
 With `--json`, stdout contains only the documented envelope and diagnostics include code, severity, file, span, line, column, node, field, and message.
 ```
     status: implemented
@@ -50,10 +50,10 @@ With `--json`, stdout contains only the documented envelope and diagnostics incl
 
   selfdoc::requirements::ac val-gates-4 {
     _nid: n_7c369c4a0b8968cf37145f534ff7279c
-    _hash: h1_feda87f20eeb3b815004b830c61f0f19
+    _hash: h1_b69fa48fb1ec5b14e42e92cc77179ec8
     _test: "tests/cli/apply.rs::revision_and_expect_revision_guard_apply"
     _test: "tests/project/validation.rs::definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions"
-    description: ```
+    statement: ```
 The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile.
 ```
     status: implemented

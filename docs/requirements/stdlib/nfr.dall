@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement std-nfr {
   _nid: n_08a9d5ca02cae58b0971464bbdb2440b
-  _hash: h1_8509206140f4faf4fe34264820665499
-  _ack: h2_5e172280c64b56e4cd6d4cdf58e6e195
+  _hash: h1_4c66ec9b297d7a30fcceabf33956f720
+  _ack: h2_5260c3833e66bba31447f15151029af9
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::nfr` template from `src/domain/stdlib/requirements.dall`.
 
-`statement`, `metric`, and `target` can document a measurable quality requirement. The optional category enum covers only part of the 2023 product quality model. For example, it omits compatibility, flexibility, and safety as named categories and retains the label `usability`. The string target leaves units, tolerances, and conditions to the author. [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html), [NASA requirements checklist](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)
+`statement`, `metric`, and `target` can document a measurable quality requirement. Priority, verification, origin, relations and acceptance criteria are those of a functional requirement (@std-fr), but an approved one is not asked for a criterion because `metric` and `target` may already say how to measure it. The optional category enum covers only part of the 2023 product quality model. For example, it omits compatibility, flexibility, and safety as named categories and retains the label `usability`. The string target leaves units, tolerances, and conditions to the author. [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html), [NASA requirements checklist](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)
 ```
   status: approved
   title: "Standard template for non-functional requirement"
@@ -15,20 +15,25 @@ The embedded library exposes the `_std::docs::nfr` template from `src/domain/std
 
   selfdoc::requirements::ac std-nfr-structure {
     _nid: n_7fb018ac14b3723996fb8dcba0c1004a
-    _hash: h1_33a8187d3c41e338198d55a7bcd863cd
+    _hash: h1_1dc50326ee54b13abe8e105a13b2a417
     _test: "tests/std/templates.rs::nfr"
-    description: ````
+    statement: ````
 The effective `_std::docs::nfr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/nfr.dall`.
 
 ```toml
+children = ["_std::docs::ac"]
+
 [fields]
 category = { type = "enum", values = ["performance", "security", "usability", "reliability", "maintainability", "other"] }
+derives_from = { many = true, targets = ["*"], type = "ref" }
 metric = { type = "string" }
-relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::process"], type = "ref" }
+priority = { type = "enum", values = ["must", "should", "could"] }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], type = "ref" }
 statement = { format = "markdown", required = true, type = "prose" }
-status = { required = true, type = "enum", values = ["draft", "approved", "rejected", "deprecated"] }
+status = { required = true, type = "enum", values = ["draft", "approved", "implemented", "rejected", "deprecated"] }
 target = { type = "string" }
 title = { required = true, type = "string" }
+verification = { type = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
 ```
 ````
     status: implemented

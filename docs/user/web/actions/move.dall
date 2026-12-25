@@ -1,10 +1,11 @@
 selfdoc::user::web::action move {
   _nid: n_e134601f158919350e19795715f4d60c
   _hash: h1_4b13d8b3b3133c7178420b9a8f6c3ee2
-  _ack: h2_d5b55af9971d3b1625e9261ea01efc56
+  _ack: h2_b6af78c798986fd97231979358b10c9e
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > moves only where the type is accepted"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > never moves a node inside itself"
+  _test: "viewer/tests/unit/editing/placement.test.ts::placement > accepts a type composed from an allowed one"
   description: ```
 Changes the parent or position of a child node while preserving its identity and its `_nid`.
 ```

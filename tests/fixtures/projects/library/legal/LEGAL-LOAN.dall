@@ -3,9 +3,9 @@ use _std::docs::obligation
 
 _std::docs::legal LEGAL-LOAN {
   _nid: n_5636f59e5bcff27227d3ec4f6a57ad19
-  _hash: h1_1a3d62be414127f823335b5f7ae6b75f
-  _ack: h2_d1b1ee2debc505899463c402b4d33c66
-  source: "assets/policies/OBL-07.rst"
+  _hash: h1_47d2e2ad4ff920901eaf02493ddfabc6
+  _ack: h2_2dce0c134653f0bf71b6dae1375a00f1
+  artifact: "assets/policies/OBL-07.rst"
   status: active
   title: "Fictional card policy"
 

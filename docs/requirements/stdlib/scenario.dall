@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-scenario {
   _nid: n_64a008c411105f0cd2802ac6f0d7464f
-  _hash: h1_77c5bbb8431b0388c84e054d5c28e4d5
-  _ack: h2_ed46cbef4001fd8f7406d1f0fa4f2faa
+  _hash: h1_f51adf1ca19184c8e79d6380779e2ab3
+  _ack: h2_0dc6b1c174d84e1f1b73bd127a762b4f
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::scenario` template from `src/domain/stdlib/requirements.dall`.
 
 `statement` can contain an example with context, action, and expected result. The type has no structured steps, scenario outline parameters, or examples table. `status` is a local review field. [Gherkin Example and Scenario Outline](https://cucumber.io/docs/gherkin/reference/)
@@ -15,9 +15,9 @@ The embedded library exposes the `_std::docs::scenario` template from `src/domai
 
   selfdoc::requirements::ac std-scenario-structure {
     _nid: n_7928aa6185b4bebed2f426b1c966e1d1
-    _hash: h1_9a890c5c6254c48883ea5574d3f9be7f
+    _hash: h1_8fdd57cfe0ea5d0dca4619220825cca4
     _test: "tests/std/templates.rs::scenario"
-    description: ````
+    statement: ````
 The effective `_std::docs::scenario` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/scenario.dall`.
 
 ```toml

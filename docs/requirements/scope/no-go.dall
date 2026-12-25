@@ -1,24 +1,24 @@
 selfdoc::requirements::requirement scope-nogo {
   _nid: n_4bd65d594b4a61b1333d0dee00617b1c
-  _hash: h1_b88f80719ed5160a1d4a68ff2e8163cc
-  _ack: h2_b106d104da19ae25d4311615728ff93e
+  _hash: h1_569123f8560bc809c215920bf02c50e6
+  _ack: h2_4dae9902c6c97090747abb6a3e69897d
   category: constraint
   derives_from: @local-binary
   derives_from: @derived-viewer
-  description: ```
+  priority: must
+  statement: ```
 Certain directions are no-go and do not return to the core's scope: document programming language, programmable rules or plugins inside the engine (@val-tests only asks external programs for an exit code, on request), embedded queries or templates, parser recovery with multiple independent errors, comments in documents and style preservation, diagram renderer or preview inside the core, semantic merge, CRDT, embeddings, UI as source of truth or center of the flow, exchange standards without a real consumer, PKI or Sigstore, profiles declared in TOML, and graph lockfile. Diagrams remain a queryable model and drawing is a future external consumer; the viewer is an optional consumer that edits only through the engine's semantic operations.
 ```
-  priority: must
   status: approved
   title: "Core no-go exclusions"
   verification: inspection
 
   selfdoc::requirements::ac scope-nogo-1 {
     _nid: n_5e485bc6ed815a01ab3212a9708630f0
-    _hash: h1_ef3bcd02ac86a9d0b7c07dc967355e98
+    _hash: h1_a05f23bc90b9e53f5cc71a85f571ef6b
     _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
     _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
-    description: ```
+    statement: ```
 The core does not incorporate a programmable document language, plugins, embedded queries or templates, comments, parser recovery, diagram renderer, semantic merge, CRDT, embeddings, PKI or Sigstore, TOML profiles, or a graph lockfile.
 ```
     status: implemented
@@ -26,10 +26,10 @@ The core does not incorporate a programmable document language, plugins, embedde
 
   selfdoc::requirements::ac scope-nogo-2 {
     _nid: n_dd8b44fcc483f31064b1a6819f600ce1
-    _hash: h1_206b2e1b0ccbe9b13353ae790340dbc5
+    _hash: h1_75fa098e19a43bb9f73e737147365265
     _test: "tests/cli/view_server.rs::read_only_server_has_no_write_routes"
     _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
-    description: ```
+    statement: ```
 The UI and viewer remain an optional derived consumer that edits only through semantic operations, never a source of truth or center of the flow; exchange standards are adopted only with a real consumer and diagrams are queried as a model without being rendered in the core.
 ```
     status: implemented

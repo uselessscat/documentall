@@ -1,27 +1,27 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_eca7cc08c57510d84b182659d22eed88
-  _ack: h2_a3f0f072ca2a9201fd2b87a275d7719a
+  _hash: h1_c82c40184b89da057d7fb4f4ab469960
+  _ack: h2_2abbfae44ce857afad058d6ed17fd041
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
-  description: ```
-dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
-```
   priority: should
   relates: @export-jsonl as depends_on
   relates: @edit-apply as depends_on
   relates: @id-anti-rot as depends_on
   relates: @val-checks as relates_to
+  statement: ```
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the versioned export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+```
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
   verification: demo
 
   selfdoc::requirements::ac viewer-local-1 {
     _nid: n_6ac9fc65dd14d1974091eccf68826bfc
-    _hash: h1_d5d40ee6d0412caf05a0aff2f3e2c38e
+    _hash: h1_e8d3baef2bd187c1dcda07ae3da612ce
     _test: "tests/cli/view_server.rs::read_only_server_serves_the_viewer_and_the_export"
-    description: ```
+    statement: ```
 dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by default, with no external network or database; the viewer reads export v1, does not reimplement the parser, serializer, hashes, or profile rules, and works without Node at runtime.
 ```
     status: implemented
@@ -29,7 +29,7 @@ dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by def
 
   selfdoc::requirements::ac viewer-local-2 {
     _nid: n_75fd2996fde08966807cd719b6ab7b7b
-    _hash: h1_c63bfdf8e3a0d4bdd0c1ce312c82c590
+    _hash: h1_75646ef9daba2a479d784465a876d30a
     _test: "src/adapters/http.rs::percent_decoding_is_strict"
     _test: "tests/cli/view_server.rs::confirming_has_the_protections_of_every_write"
     _test: "tests/cli/view_server.rs::foreign_hosts_are_rejected"
@@ -37,7 +37,7 @@ dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by def
     _test: "tests/cli/view_server.rs::only_declared_assets_are_reachable"
     _test: "tests/cli/view_server.rs::read_only_server_has_no_write_routes"
     _test: "tests/cli/view_server.rs::writes_require_token_origin_and_json"
-    description: ```
+    statement: ```
 Without --edit the viewer exposes no mutating routes and hides editing controls. With --edit, each POST requires a per-run token, valid Origin or Referer, application/json, respects body and operation limits, applies strict CSP without CORS, confines assets and paths to the root, and does not allow directory listing.
 ```
     status: implemented
@@ -45,10 +45,10 @@ Without --edit the viewer exposes no mutating routes and hides editing controls.
 
   selfdoc::requirements::ac viewer-local-3 {
     _nid: n_a8e40fed9664b48cde345073bd6a0a2b
-    _hash: h1_527b97f5dec8b0f84fa54a54ebe8dd24
+    _hash: h1_1b26af929568305d9ebb71438307405e
     _test: "tests/cli/view_server.rs::invalid_operations_keep_their_domain_codes"
     _test: "tests/cli/view_server.rs::ops_preview_write_and_conflict"
-    description: ```
+    statement: ```
 Editing sends semantic operations set, add, remove, create, move, rename, flag, and delete to the engine; the dry_run preview shows the canonical diff, diagnostics, impact, stale_acks, and ack_needed before confirming; expect_revision is mandatory, a conflict is rejected with a reload message, and there is no silent merge, auto-ack, or auto-commit.
 ```
     status: implemented
@@ -56,9 +56,9 @@ Editing sends semantic operations set, add, remove, create, move, rename, flag, 
 
   selfdoc::requirements::ac viewer-local-4 {
     _nid: n_b9223452f0e7529cff20d296b981f9b1
-    _hash: h1_a2c5975b1480a738a8cecb9bbcc91c1b
+    _hash: h1_ca461fa147b5f82ab9de2026b722d7ea
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
-    description: ```
+    statement: ```
 The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
     status: implemented
@@ -66,11 +66,11 @@ The interface allows navigating cards, search, filters, backlinks, local one- or
 
   selfdoc::requirements::ac viewer-local-5 {
     _nid: n_473dbc0986f464ef59d55d9d52cdd468
-    _hash: h1_db424a363208a02c5a0e9cfdb6466f99
+    _hash: h1_cc384f70af1f7fa63e4142282f1feacf
     _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
     _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
     _test: "tests/cli/view_server.rs::a_mention_without_a_node_is_accepted_by_name"
-    description: ```
+    statement: ```
 Ack from the viewer uses the current subtree_hash and only runs through an explicit action, which names the mentions without a node that it accepts as text; after a successful write the UI receives the new revision and reloads the local export. Git remains the history, review, and undo mechanism, with no persistent cache or Git access from the viewer.
 ```
     status: implemented
@@ -78,9 +78,9 @@ Ack from the viewer uses the current subtree_hash and only runs through an expli
 
   selfdoc::requirements::ac viewer-local-6 {
     _nid: n_23f955d9abfe0e40d36b41998e74072b
-    _hash: h1_83e4f980017962cb462205603bbae7ba
+    _hash: h1_c7a04aba9b54c01867be210abe55b39c
     _test: "viewer/tests/unit/performance.test.ts::performance > handles 4,400 nodes and 8,400 relations interactively"
-    description: ```
+    statement: ```
 A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and searched, summarized and traced in less than one, limits that catch quadratic work.
 ```
     status: implemented
@@ -88,7 +88,7 @@ A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and
 
   selfdoc::requirements::ac viewer-local-7 {
     _nid: n_5cdf8e0bd5f4750da0e7c0915a0fb598
-    _hash: h1_6cacd7d4301fb1713e7cf46c85602753
+    _hash: h1_0a7a8fd31d5e13ee53ace7aeda3ec431
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads blocks"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads marks, mentions and links inside each other"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads the documentation of the canonical format"
@@ -97,7 +97,7 @@ A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and
     _test: "viewer/tests/unit/presentation/formats.test.ts::one-line values > links known mentions and leaves the rest as text"
     _test: "viewer/tests/unit/presentation/formats.test.ts::registry > reads Markdown by default and shows unknown formats as text"
     _test: "viewer/tests/unit/presentation/formats.test.ts::text and code > keep marks and spaces"
-    description: ```
+    statement: ```
 Markdown prose is shown with its headings, lists, tables, quotes and code; mentions of existing nodes are links and the others stay as text. HTML and links with unsafe schemes are shown as written and never interpreted. The `text` and `code` formats keep marks and spaces, and an unknown format is shown as text.
 ```
     status: implemented
@@ -105,12 +105,12 @@ Markdown prose is shown with its headings, lists, tables, quotes and code; menti
 
   selfdoc::requirements::ac viewer-local-8 {
     _nid: n_2d03972c551a451138db732d4730785c
-    _hash: h1_90eaa71f2d25516c2d28f93dd6cd50bb
+    _hash: h1_66e1de5319663abf94b995e482b57f74
     _test: "viewer/tests/e2e/start.spec.ts::an explicit deep link wins over the start document"
     _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
     _test: "viewer/tests/unit/navigation/router.test.ts::routes > recognizes the landing address"
     _test: "viewer/tests/e2e/start.spec.ts::an explicit view address wins over the start document"
-    description: ```
+    statement: ```
 When the project names a `start` document, the viewer opens it instead of an empty Explore, Start here in the top bar goes back to it from any view, and Start over returns to it. An address that already names a node or a view wins.
 ```
     status: implemented
@@ -118,13 +118,13 @@ When the project names a `start` document, the viewer opens it instead of an emp
 
   selfdoc::requirements::ac viewer-local-9 {
     _nid: n_71831ac028c5ae5874a4420aa991109d
-    _hash: h1_0deeefa40f24e96df563d5f48b2dabd8
+    _hash: h1_9a01d89f5e3e8685e93d870c9dd06c52
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows a check in its type and in those that can answer it"
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > finds the documents that do not meet one, not those of another type"
     _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > fails when the evidence does not support its document, also if it was not asked for"
-    description: ```
+    statement: ```
 The Checks view has one line for each type in use, with its checks in green or red. A check is red when a document does not meet it or when its evidence does not support it: a test that failed, that is missing or that has no result, or a coverage below the minimum. Only a red one takes more space, to say why and lead to those documents.
 ```
     status: implemented
@@ -132,8 +132,8 @@ The Checks view has one line for each type in use, with its checks in green or r
 
   selfdoc::requirements::ac viewer-local-10 {
     _nid: n_1736c7ef51347b295b91fff75d24cdd9
-    _hash: h1_f5b0c3bef8fafefdd7f7d3690157139b
-    description: ```
+    _hash: h1_bff7132092acc764ea73c238718ebfb9
+    statement: ```
 For a chosen type, Matrix shows its documents against its checks, and tells apart what is met, what is missing and what does not apply yet at the stage of the document. The engine decides each cell; the viewer only draws it.
 ```
     status: approved

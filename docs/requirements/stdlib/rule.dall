@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-rule {
   _nid: n_cc7968ea7af6ca9a4206412d4f0aba3a
-  _hash: h1_d031747645fbd7cac49811f1e3e4e68a
-  _ack: h2_80237b937444709ee6f1520bdf5ef158
+  _hash: h1_968dc5ae37cd7058a4f9869a9e16dec0
+  _ack: h2_eb93fd82e8cfd061642a0600fb625297
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::rule` template from `src/domain/stdlib/processes.dall`.
 
 `statement` can state a business rule in prose and `applies_to` can link it to activities. SBVR provides a shared vocabulary and formal semantics for rules. The built-in type has no vocabulary binding or formal rule validation. [OMG SBVR 1.5](https://www.omg.org/spec/SBVR/1.5)
@@ -15,15 +15,15 @@ The embedded library exposes the `_std::docs::rule` template from `src/domain/st
 
   selfdoc::requirements::ac std-rule-structure {
     _nid: n_40ebbef642a070a6e8ec9c6e47dd315f
-    _hash: h1_7583497e00d101092d3e8d729fbfd8db
+    _hash: h1_0558b7e73170d95b52229cab12ba5f5d
     _test: "tests/std/templates.rs::rule"
-    description: ````
+    statement: ````
 The effective `_std::docs::rule` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/rule.dall`.
 
 ```toml
 [fields]
 applies_to = { many = true, targets = ["_std::docs::activity"], type = "ref" }
-statement = { required = true, type = "string" }
+statement = { format = "markdown", required = true, type = "prose" }
 status = { type = "enum", values = ["draft", "active", "deprecated"] }
 title = { required = true, type = "string" }
 ```

@@ -40,7 +40,7 @@ _type _std::docs::actor {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -55,7 +55,7 @@ _type _std::docs::usecase {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field actors {
@@ -92,7 +92,7 @@ _type _std::docs::class {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field stereotype {
@@ -115,7 +115,7 @@ _type _std::docs::interface {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field attributes {
@@ -139,7 +139,7 @@ _type _std::docs::component {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field provided_interfaces {
@@ -194,7 +194,7 @@ _type _std::docs::association {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -215,7 +215,7 @@ _type _std::docs::dependency {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -246,7 +246,7 @@ _type _std::docs::generalization {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -271,7 +271,7 @@ _type _std::docs::realization {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -285,7 +285,7 @@ _type _std::docs::lifeline {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field represents {
@@ -319,7 +319,7 @@ _type _std::docs::message {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -333,7 +333,7 @@ _type _std::docs::state {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field initial {
@@ -370,7 +370,7 @@ _type _std::docs::transition {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 }
 
@@ -384,7 +384,7 @@ _type _std::docs::entity {
   }
 
   _field statement {
-    kind: string
+    kind: prose
   }
 
   _field attributes {

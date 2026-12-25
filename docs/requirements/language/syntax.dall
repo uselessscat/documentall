@@ -1,23 +1,23 @@
 selfdoc::requirements::requirement lang-syntax {
   _nid: n_8d764157c2169e6425bc62e29450994b
-  _hash: h1_f0b1c536c567ed190c3ebae48a5af07e
-  _ack: h2_bfb50423e8446d33a5c0c12f30b526bd
+  _hash: h1_c1f6e09d1251d5d64dd78be1db8fed33
+  _ack: h2_1ee661f875c0410182a411aa867732f0
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  priority: must
+  statement: ```
 A .dall file consists of optional `use` imports followed by one or more `kind ID { ... }` aggregates. Each field occupies a `key: value` line and supports a quoted string with escapes `\"` and `\\`, a bare scalar, an internal reference with optional role, or literal prose in a backtick fence. Collections repeat the key in file order. The parser is strict: on the first syntax error it reports the exact location and does not return a partial model; there are no comments or recovery.
 ```
-  priority: must
   status: approved
   title: "Strict syntax of .dall files"
   verification: test
 
   selfdoc::requirements::ac lang-syntax-1 {
     _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
-    _hash: h1_1f87c6f1a26383f317c4f55f181dfb81
+    _hash: h1_1d6141c89bdfa869c168315e9a9aee25
     _test: "tests/language/syntax.rs::accepts_crlf_eof_without_newline_blank_lines_and_child_content"
     _test: "tests/project/validation.rs::load_project_reports_invalid_utf8_and_bom"
-    description: ```
+    statement: ```
 Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the model to LF.
 ```
     status: implemented
@@ -25,7 +25,7 @@ Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the mod
 
   selfdoc::requirements::ac lang-syntax-2 {
     _nid: n_057522681ea4cf20cc154724a82f47c6
-    _hash: h1_71a8ab0babad9049422a01037886a846
+    _hash: h1_7eaf8efd458899cefefd05672f716076
     _test: "tests/cli/commands.rs::syntax_error_fails_check_and_blocks_graph_queries"
     _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
     _test: "tests/language/syntax.rs::rejects_excessive_nesting_depth_without_overflow"
@@ -34,7 +34,7 @@ Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the mod
     _test: "tests/language/syntax.rs::rejects_unclosed_fence_and_string"
     _test: "tests/project/invalid.rs::parser_negative_fixture_reports_syntax"
     _test: "tests/project/validation.rs::load_project_rejects_oversized_dall_file"
-    description: ```
+    statement: ```
 A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diagnostic with file, line, and column, and loading fails with no partial model.
 ```
     status: implemented
@@ -42,12 +42,12 @@ A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diag
 
   selfdoc::requirements::ac lang-syntax-3 {
     _nid: n_e971988ce611b100a2f1764334c69176
-    _hash: h1_ce08df1b0d2b7823fcb8154a6acb8d2e
+    _hash: h1_c806f0897a3697101c904e11f2ed56a4
     _test: "tests/language/syntax.rs::prose_keeps_literal_markers_tabs_and_indentation"
     _test: "tests/language/syntax.rs::prose_supports_longer_fence_and_empty_content"
     _test: "tests/language/syntax.rs::strings_support_valid_escapes_and_reject_other_escapes"
     _test: "tests/language/types.rs::bare_values_never_contain_a_single_colon"
-    description: ```
+    statement: ```
 Values respect their lexical form: strings with only `\"` and `\\`, bare scalars without `:`, references without `::`, and prose with a closing fence at column 0 of sufficient length.
 ```
     status: implemented
@@ -55,11 +55,11 @@ Values respect their lexical form: strings with only `\"` and `\\`, bare scalars
 
   selfdoc::requirements::ac lang-syntax-4 {
     _nid: n_420e8200cf3bd36fb314f6e316480279
-    _hash: h1_7891cc13292198afbf138dfb550b1b12
+    _hash: h1_15ed4ffb490130c2b50f4d3af93641f5
     _test: "tests/language/syntax.rs::accepts_only_reserved_underscore_names"
     _test: "tests/language/types.rs::document_ids_and_roles_cannot_use_the_reserved_prefix"
     _test: "tests/language/types.rs::reserved_names_are_rejected_in_profile_positions"
-    description: ```
+    statement: ```
 Only known reserved names are accepted (`_type`, `_field`, `_check`, `_std`, `_nid`, `_hash`, `_ack`, `_flag`, `_test`); any other name with a `_` prefix fails with E-RESERVED-NAME.
 ```
     status: implemented

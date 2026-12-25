@@ -119,7 +119,7 @@ fn reference_negative_fixture_reports_each_reference_error() {
         "{diagnostics:?}"
     );
     assert!(
-        has_code_for(&diagnostics, "E-REF-TYPE", "FR-WRONG-TARGET"),
+        has_code_for(&diagnostics, "E-REF-TYPE", "AC-WRONG-TARGET"),
         "{diagnostics:?}"
     );
     assert!(

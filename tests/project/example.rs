@@ -142,7 +142,7 @@ fn library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage() {
             ),
             (
                 "LEGAL-LOAN".to_string(),
-                "source".to_string(),
+                "artifact".to_string(),
                 "assets/policies/OBL-07.rst".to_string(),
             ),
         ]

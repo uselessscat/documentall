@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-decision {
   _nid: n_7cabf52d9de2c5d813b1be1f8a91c597
-  _hash: h1_8efb74b19a4c2b755197c227a3be0c18
-  _ack: h2_2efb01318149b1002aec6e415342b222
+  _hash: h1_c4b74fdc873f682bbc36dc308742ed77
+  _ack: h2_7ac4efdb368727f31c7a858316304875
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::decision` template from `src/domain/stdlib/processes.dall`.
 
 `condition` and `outgoing` can express a branch in a process. BPMN gateways distinguish different branching and merging behaviors, while DMN decision models describe inputs and decision logic. This type leaves both gateway semantics and decision-table structure unspecified. [OMG BPMN 2.0.2, chapter 10](https://www.omg.org/spec/BPMN/2.0.2/PDF), [OMG DMN 1.5](https://www.omg.org/spec/DMN/1.5)
@@ -15,16 +15,16 @@ The embedded library exposes the `_std::docs::decision` template from `src/domai
 
   selfdoc::requirements::ac std-decision-structure {
     _nid: n_b38494dcadda3e25fd9aab51f4a028ec
-    _hash: h1_f8ae75493cb06d9f75c1fa9c03e209b6
+    _hash: h1_0e766a004ddd34edf65f403138614cdd
     _test: "tests/std/templates.rs::decision"
-    description: ````
+    statement: ````
 The effective `_std::docs::decision` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/decision.dall`.
 
 ```toml
 [fields]
 condition = { type = "string" }
 outgoing = { many = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 title = { required = true, type = "string" }
 ```
 ````

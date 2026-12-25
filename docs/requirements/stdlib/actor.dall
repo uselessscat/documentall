@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-actor {
   _nid: n_a7affc5c1cc7deda708138b6c3c05e35
-  _hash: h1_edc7eaf5320ae37b0658b389d7b1bf61
-  _ack: h2_1cbe06a50296e27aeba69a95fe9fe8ab
+  _hash: h1_fe59c4a9030dd8c7b1ba7d840414dd88
+  _ack: h2_e342bae895b8dee655fcd3ab43ecd264
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::actor` template from `src/domain/stdlib/modeling.dall`.
 
 Title and description can name a role external to the subject. The role's participation and subject can only be expressed through other nodes or prose. [OMG UML 2.5.1, chapter 18 (Use Cases)](https://www.omg.org/spec/UML/2.5.1)
@@ -15,14 +15,14 @@ Title and description can name a role external to the subject. The role's partic
 
   selfdoc::requirements::ac std-actor-structure {
     _nid: n_a9fec6b920c2e08e87b265ba4c3593b4
-    _hash: h1_3c81917c507d687418b63a65dca675f4
+    _hash: h1_3c9ef5dc61f12d17c3ea2a0aa4ffcfef
     _test: "tests/std/templates.rs::actor"
-    description: ````
+    statement: ````
 The effective `_std::docs::actor` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/actor.dall`.
 
 ```toml
 [fields]
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 title = { required = true, type = "string" }
 ```
 ````

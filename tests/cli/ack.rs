@@ -884,7 +884,10 @@ fn subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move() {
     let retarget = write_ops(
         root,
         "retarget.json",
-        json!({"ops": [{"op": "set", "id": "FR-07", "field": "derives_from", "value": {"kind": "ref", "id": "BOOK-RETURN"}}]}),
+        json!({"ops": [
+            {"op": "remove", "id": "FR-07", "field": "derives_from"},
+            {"op": "add", "id": "FR-07", "field": "derives_from", "value": {"kind": "ref", "id": "BOOK-RETURN"}}
+        ]}),
     );
     let out = run(root, &["apply", "--write", "--ops", &retarget, "--json"]);
     assert_eq!(

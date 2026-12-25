@@ -169,6 +169,18 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// Whether a document of type `kind` is valid where `wanted` is asked for:
+    /// `*`, its own type, or one that it is composed from, at any depth. Only
+    /// the declaration counts, never having the same fields.
+    pub fn accepts(&self, wanted: &str, kind: &str) -> bool {
+        wanted == "*"
+            || wanted == kind
+            || self
+                .types
+                .get(kind)
+                .is_some_and(|def| def.components.iter().any(|component| self.accepts(wanted, component)))
+    }
+
     /// Whether `@ID` in a text field is a mention: code has its own `@`, and
     /// reserved fields point to other things.
     pub fn has_mentions(&self, kind: &str, field: &str) -> bool {
@@ -1898,12 +1910,11 @@ fn compose_type(
         .map(|check| check.strategy.clone())
         .collect();
 
-    for child in &def.children {
-        children.insert(child.clone());
-    }
-    for local in &def.local_types {
-        children.insert(local.clone());
-    }
+    // A child of its own replaces the inherited one that it is composed from:
+    // otherwise the original would still be a way around the own checks.
+    let own: BTreeSet<&String> = def.children.iter().chain(&def.local_types).collect();
+    children.retain(|inherited| !own.iter().any(|child| is_composed_from(child, inherited, resolved)));
+    children.extend(own.into_iter().cloned());
 
     stack.pop();
     state.insert(name.to_string(), 2);
@@ -1926,6 +1937,24 @@ fn compose_type(
             file: (!def.file.starts_with("stdlib/")).then(|| def.file.clone()),
         },
     );
+}
+
+/// Whether `name` has `base` among its components, at any depth. It works before
+/// the types are assembled, so it cannot assume that there are no cycles.
+fn is_composed_from(name: &str, base: &str, resolved: &BTreeMap<String, ResolvedType>) -> bool {
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut pending = vec![name];
+    while let Some(def) = pending.pop().and_then(|name| resolved.get(name)) {
+        for component in &def.components {
+            if component == base {
+                return true;
+            }
+            if seen.insert(component) {
+                pending.push(component);
+            }
+        }
+    }
+    false
 }
 
 fn check_collision(def: &ResolvedType, source: &str, check: &str, one: &str, other: &str) -> Diagnostic {
@@ -1973,7 +2002,8 @@ fn check_problems(profile: &Profile, def: &TypeDef, check: &CheckDef) -> Vec<Str
         _ => {}
     }
     if let Some(child) = &check.child {
-        if !def.children.iter().any(|allowed| allowed == child || allowed == "*") {
+        let possible = |allowed: &String| profile.accepts(allowed, child) || profile.accepts(child, allowed);
+        if !def.children.iter().any(possible) {
             out.push(format!("asks for a child '{child}', which its type does not accept"));
         }
     }

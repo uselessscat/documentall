@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement std-testcase {
   _nid: n_44dd81cfc09ca653010793c7fc5a0924
-  _hash: h1_46816c585be6f21f7671e28a56e07755
-  _ack: h2_941eb1f851c47793178045ea49d5b4bd
+  _hash: h1_54942e25b1398135b9482889b79459ba
+  _ack: h2_81a28d28282fbe9ecada8d6bcf7923f8
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::testcase` template from `src/domain/stdlib/requirements.dall`.
 
-`verifies` and `evidence` support traceability. `statement` is a single string, with no dedicated preconditions, inputs, procedure, or expected results. The public NASA procedure guidance provides a concrete comparison. ISO's public abstract confirms the scope of its test documentation templates. [NASA SWE-114](https://swehb.nasa.gov/pages/viewpage.action?pageId=22938721), [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html)
+`verifies` and `evidence` support traceability. `statement` can hold the steps as prose, with no dedicated preconditions, inputs, procedure, or expected results. The public NASA procedure guidance provides a concrete comparison. ISO's public abstract confirms the scope of its test documentation templates. [NASA SWE-114](https://swehb.nasa.gov/pages/viewpage.action?pageId=22938721), [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html)
 ```
   status: approved
   title: "Standard template for test case"
@@ -15,16 +15,16 @@ The embedded library exposes the `_std::docs::testcase` template from `src/domai
 
   selfdoc::requirements::ac std-testcase-structure {
     _nid: n_e52fb18dabdfff7ab5e128b4ccf2d2e7
-    _hash: h1_1ef89f89bddd2556a10569e1a31b3133
+    _hash: h1_16c621e1917384a1012473967eba052b
     _test: "tests/std/templates.rs::testcase"
-    description: ````
+    statement: ````
 The effective `_std::docs::testcase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/testcase.dall`.
 
 ```toml
 [fields]
 evidence = { many = true, targets = ["_std::docs::evidence"], type = "ref" }
 kind = { type = "enum", values = ["unit", "integration", "e2e", "manual", "other"] }
-statement = { required = true, type = "string" }
+statement = { format = "markdown", required = true, type = "prose" }
 status = { type = "enum", values = ["draft", "active", "deprecated"] }
 title = { required = true, type = "string" }
 verifies = { many = true, targets = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::ac"], type = "ref" }

@@ -1,10 +1,10 @@
-use _std::docs::fr
+use _std::docs::ac
 
-_std::docs::fr FR-WRONG-TARGET {
+_std::docs::ac AC-WRONG-TARGET {
   _nid: n_3872db23d46f1aaffecf2c8b590ae280
-  _hash: h1_e7d2f216cff9beb5e08e776be245716a
-  derives_from: @ADR-1
+  _hash: h1_33744f2b9d0930b5f8b4cb3be440c246
   statement: "Statement."
   status: draft
   title: "Wrong target type"
+  verifies: @ADR-1
 }

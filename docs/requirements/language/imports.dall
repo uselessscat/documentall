@@ -1,24 +1,24 @@
 selfdoc::requirements::requirement lang-imports {
   _nid: n_17acf9150864dd93488054c93985d879
-  _hash: h1_230d70e49a0c0165bf640bbf4cf6b053
-  _ack: h2_7c2f6d674ee587ce210b5997c70ee71d
+  _hash: h1_ff44d924548f1a009d186b509f4f280d
+  _ack: h2_71d3faac81c99642cbf9636649abc933
   category: functional
   derives_from: @typed-documentation
-  description: ```
-Types have a global canonical name with `::` separator (`Type` or `ns::...::Type`); the namespace is part of the kind and of the node hash. Instance IDs and internal references are global and unqualified. Each file imports with `use` the types or namespaces it needs, including the embedded `_std` types, which are only common definitions ready to use; imports are local to the file and never alter the stored canonical name.
-```
   priority: must
   relates: @lang-profile as depends_on
+  statement: ```
+Types have a global canonical name with `::` separator (`Type` or `ns::...::Type`); the namespace is part of the kind and of the node hash. Instance IDs and internal references are global and unqualified. Each file imports with `use` the types or namespaces it needs, including the embedded `_std` types, which are only common definitions ready to use; imports are local to the file and never alter the stored canonical name.
+```
   status: approved
   title: "Canonical namespaces and local imports"
   verification: test
 
   selfdoc::requirements::ac lang-imports-1 {
     _nid: n_f0e48bf5731d2e79c7838834c5fc3521
-    _hash: h1_fae6c83a72e81fdb24f52d04c6d04c7e
+    _hash: h1_4439689a1732d2871db593f51ab78aa0
     _test: "tests/language/syntax.rs::parses_use_imports_and_rejects_malformed_imports"
     _test: "tests/language/types.rs::imports_resolve_aliases_short_names_and_namespaces"
-    description: ```
+    statement: ```
 `use <type>`, `use <type> as <alias>`, and `use <namespace>` resolve direct names or local aliases without changing the canonical kind or the `_hash`.
 ```
     status: implemented
@@ -26,10 +26,10 @@ Types have a global canonical name with `::` separator (`Type` or `ns::...::Type
 
   selfdoc::requirements::ac lang-imports-2 {
     _nid: n_22ccf201f641e7f0504888ea3a263364
-    _hash: h1_e849d625752351c9a75a9d5c7e756148
+    _hash: h1_a80bb76346328ee726f25a56ec6d2258
     _test: "tests/language/types.rs::import_errors_are_reported_with_specific_codes"
     _test: "tests/project/invalid.rs::missing_std_import_is_a_load_error"
-    description: ```
+    statement: ```
 Mentioning a `_std::...` type without an import covering it fails with E-IMPORT-REQUIRED; unknown, ambiguous, or conflicting-alias imports fail with their own codes.
 ```
     status: implemented
@@ -37,9 +37,9 @@ Mentioning a `_std::...` type without an import covering it fails with E-IMPORT-
 
   selfdoc::requirements::ac lang-imports-3 {
     _nid: n_5115a18ea718d3eba5268a90e386f4cb
-    _hash: h1_f288b95855502bbe1acdd0d477a4cde1
+    _hash: h1_bcfc053fb1d66909a82704b9811d614a
     _test: "tests/language/types.rs::stdlib_is_always_available_but_requires_imports"
-    description: ```
+    statement: ```
 The `_std` namespace is reserved for the embedded standard library, which cannot be redeclared by the project and is imported manually in each file.
 ```
     status: implemented
@@ -47,9 +47,9 @@ The `_std` namespace is reserved for the embedded standard library, which cannot
 
   selfdoc::requirements::ac lang-imports-4 {
     _nid: n_7c1618e5e33040017d152d057c8aa7bb
-    _hash: h1_afa3c4412b596f3b40cd6a26ec4739bd
+    _hash: h1_ed5af1e41d452bee27ac6e6747a14174
     _test: "tests/language/syntax.rs::parses_qualified_kinds_namespaces_and_qualified_bare_values"
-    description: ```
+    statement: ```
 A reference with a namespace such as `ns::id` or a type name without a valid canonical `::` is rejected by the parser.
 ```
     status: implemented
@@ -57,9 +57,9 @@ A reference with a namespace such as `ns::id` or a type name without a valid can
 
   selfdoc::requirements::ac lang-imports-5 {
     _nid: n_d6e0c9d2261dfb6991d2c590ea5c061f
-    _hash: h1_58ffae43eafd96411c604f5f62f346a2
+    _hash: h1_ec97618b8134f156ec981f4899f3dfe2
     _test: "tests/cli/export.rs::unused_standard_definitions_are_never_shown"
-    description: ```
+    statement: ```
 The standard library only saves writing common types. Its types and rules take part in a project when a document or a definition uses them; the ones that nothing uses do not appear in `schema`, in the export or in the viewer.
 ```
     status: implemented

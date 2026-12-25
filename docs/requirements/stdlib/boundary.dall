@@ -1,10 +1,10 @@
 selfdoc::requirements::requirement std-boundary {
   _nid: n_542e4dc5f6bbfa1be3d484f360f32fb5
-  _hash: h1_be48f5bae6e4afd46118427147cc418e
-  _ack: h2_5ad2c0f8c4a9abda97b1a8ba56cb06a1
+  _hash: h1_9c83a00365763542094fc14ef4e5d59a
+  _ack: h2_a060b56a15c19023ba0d14a6fd3224ee
   category: functional
   derives_from: @typed-documentation
-  description: ```
+  statement: ```
 The embedded library exposes the `_std::docs::boundary` template from `src/domain/stdlib/processes.dall`.
 
 `next` points to another process and models a handoff. A BPMN boundary event attaches to an activity. BPMN message flows connect participants across pools and have their own endpoints. The built-in handoff records only the destination process. [OMG BPMN 2.0.2, chapters 9 and 10](https://www.omg.org/spec/BPMN/2.0.2/PDF)
@@ -15,16 +15,16 @@ The embedded library exposes the `_std::docs::boundary` template from `src/domai
 
   selfdoc::requirements::ac std-boundary-structure {
     _nid: n_16b3797d0c15ef8d6abf5af1c28291b7
-    _hash: h1_799d0462c1d0db2165ad171a36cb66e1
+    _hash: h1_19f261eebb005fbfaa6df806f2045f81
     _test: "tests/std/templates.rs::boundary"
-    description: ````
+    statement: ````
 The effective `_std::docs::boundary` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/boundary.dall`.
 
 ```toml
 [fields]
 next = { targets = ["_std::docs::process"], type = "ref" }
 owner = { type = "string" }
-statement = { type = "string" }
+statement = { format = "markdown", type = "prose" }
 title = { required = true, type = "string" }
 ```
 ````
