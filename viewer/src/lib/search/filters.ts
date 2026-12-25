@@ -83,6 +83,12 @@ export function filtersFromParams(params: URLSearchParams): Filters {
   return { q: params.get("q") ?? "", values };
 }
 
+/** The parameters of `params` that filter, to take them to another address. */
+export function filterParams(params: URLSearchParams): Record<string, string[]> {
+  const { q, values } = filtersFromParams(params);
+  return q ? { q: [q], ...values } : values;
+}
+
 /** Values of one facet are alternatives; different facets must all match. */
 export function applyFilters(bundle: Bundle, search: Search, filters: Filters): ModelNode[] {
   const active = Object.entries(filters.values).filter(([, values]) => values.length > 0);

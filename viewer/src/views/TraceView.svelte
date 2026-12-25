@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { traceBoxes } from "../lib/exploration/boxes";
-  import { depthStep } from "../lib/exploration/fade";
+  import { depthStep, fadeLevels } from "../lib/exploration/fade";
   import { bestConnected, reach, reachedGraph, stepLabel, visibleStart } from "../lib/exploration/tracing";
   import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
   import { pathTo, type Direction, type TraceStep } from "../lib/model/trace";
@@ -57,6 +57,8 @@
       boxes.find((box) => box.type === "element" && box.id === start))?.key ?? null,
   );
 
+  const opened = $derived([...app.tracer.state.history, start]);
+
   function open(id: string) {
     app.tracer.visit(model.world, id);
     app.navigator.setParams({ to: id === start ? null : id });
@@ -76,13 +78,14 @@
   });
   $effect(() => {
     const id = asked;
-    untrack(() => app.tracer.begin(model.world, id));
+    untrack(() => app.tracer.begin(model.world, id, params.has("from")));
   });
   // The address says what is open: links and the back button only change it.
   $effect(() => {
     const id = goal;
     untrack(() => {
-      if (id && app.tracer.state.history[0] !== id && steps.nearest.has(id)) app.tracer.visit(model.world, id);
+      const last = app.tracer.state.history[0] === id && app.visited.ids[0] === id;
+      if (id && !last && steps.nearest.has(id)) app.tracer.visit(model.world, id);
     });
   });
   $effect(() => {
@@ -95,6 +98,8 @@
   title="Traceability"
   count={matches.length}
   bind:exploration={app.tracer.state}
+  levels={fadeLevels(app.visited.ids, opened)}
+  current={opened[0]}
   {boxes}
   {view}
   {reveal}

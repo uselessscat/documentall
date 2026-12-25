@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
-  _hash: h1_a6bdac25f8727f915da262b92b252b26
+  _hash: h1_a13383649a3d1fcbc71f78dd93d2ebe8
   _ack: h2_2b1616634177c285ac35bd364c329d88
   category: functional
   derives_from: @derived-viewer
@@ -11,7 +11,7 @@ selfdoc::requirements::requirement viewer-local {
   relates: @id-anti-rot as depends_on
   relates: @val-checks as relates_to
   statement: ```
-dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation, search, filters, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+dall view serves an offline viewer embedded in the binary, bound only to 127.0.0.1 with an ephemeral port by default, with no outbound network, database, or Node at runtime. The viewer consumes the export and never parses, serializes, or rewrites .dall on its own. By default it is read-only; --edit enables local editing via POST /api/ops and POST /api/ack, which always delegate to the engine's Rust semantic operations. Every write requires the per-run random token in X-Dall-Token, validates Origin or Referer and Content-Type application/json, does not use CORS, limits body size and operation count, applies strict CSP, and confines assets and paths to the root. The UI is generated from the exported profile and offers card navigation with a history shared by Explore and Traceability, search, filters that stay when going to another view, backlinks, local one- or two-hop graph, traceability, derived table, matrix, and checks views, suspicious marking, and editing with mandatory preview in dry_run of the canonical diff with diagnostics, impact, stale_acks, and ack_needed. expect_revision is mandatory on every write: a conflict is rejected, a reload is requested, and there is never a silent merge. Ack is offered as an explicit action with the current subtree_hash, never automatically after editing; there is also no auto-commit or Git access. The implementation uses Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
   status: approved
   title: "Embedded local viewer and opt-in semantic editing"
@@ -137,6 +137,32 @@ The Checks view has a row for each check of each type that has documents, in gre
     _test: "viewer/tests/e2e/views.spec.ts::the card of a check tells apart what is met, missing and not asked yet"
     statement: ```
 The card of a check, in Checks, lists the documents of its type and tells apart those that meet it, those that do not and those that it does not ask yet, at their stage. The engine decides each answer; the viewer only shows it.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac viewer-local-11 {
+    _nid: n_dadfaff200ba19551d9739537f401238
+    _hash: h1_3a402df797b781bd42eb5cef1ed7048b
+    _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
+    _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace fades with visits, not with distance"
+    _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
+    _test: "viewer/tests/unit/exploration/opened.test.ts::what was visited > is one history for every workspace, which another trace does not empty"
+    _test: "viewer/tests/unit/exploration/opened.test.ts::what was visited > follows other names and forgets what is gone"
+    _test: "viewer/tests/unit/exploration/fade.test.ts::fading > counts the visits of every view, and shows the current one in full"
+    statement: ```
+Explore and Traceability show, below the toolbar, one shared history of what was opened in either: the symbol and the ID of each element, most recent first and without repetitions. It stays when going to another view and when another trace begins, whose chosen start is part of it. Each element fades with the visits since it was opened, with the same levels as the cards of Explore; the current one of the view, and the one under the pointer, are seen in full. Pressing one shows it in the view on screen, also when its layer is hidden or the trace does not reach it, and moves it to the front. What is closed is not in it.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac viewer-local-12 {
+    _nid: n_77b6b772036748edc5ff408cec5b7801
+    _hash: h1_1589ebe82633ebd98afa0c31f0f64c3e
+    _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"
+    _test: "viewer/tests/unit/search/filters.test.ts::filters > takes only the filters of an address to another"
+    statement: ```
+The filters, the text as well as the options, stay when going from one view to another, also through Matrix and Checks, which do not use them, until they are cleared. An address that already has filters keeps its own.
 ```
     status: implemented
   }

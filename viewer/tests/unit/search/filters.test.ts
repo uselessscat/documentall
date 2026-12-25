@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, facets, filtersFromParams } from "../../../src/lib/search/filters";
+import { applyFilters, facets, filterParams, filtersFromParams } from "../../../src/lib/search/filters";
 import { createSearch } from "../../../src/lib/search/search";
 import { library } from "../support/fixtures";
 
@@ -21,5 +21,10 @@ describe("filters", () => {
     const filters = filtersFromParams(params);
     expect(Object.keys(filters.values)).toEqual(["kind"]);
     expect(applyFilters(bundle, createSearch(bundle), filters).map((node) => node.id)).toEqual(["FR-07"]);
+  });
+
+  it("takes only the filters of an address to another", () => {
+    expect(filterParams(new URLSearchParams("q=loan&kind=a&kind=b&from=X&sort=id"))).toEqual({ q: ["loan"], kind: ["a", "b"] });
+    expect(filterParams(new URLSearchParams("from=X"))).toEqual({});
   });
 });

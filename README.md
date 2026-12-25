@@ -142,6 +142,23 @@ The [standard library index](https://github.com/uselessscat/documentall/blob/mai
 
 The viewer lives in `viewer/` and its build is committed, so building or installing `dall` never needs Node. To change it, see [`viewer/README.md`](https://github.com/uselessscat/documentall/blob/main/viewer/README.md).
 
+## Releasing
+
+Version bumps are validated against a target branch using the `version:*` labels (`version: major`, `version: minor`, `version: patch`, `version: pre-release`). Pull requests targeting `main` require one of those labels; other branches do not.
+
+```bash
+# Validate locally with an explicit change type
+./scripts/version.sh --target-branch main --type minor
+
+# Validate from labels (a missing version label fails by default)
+./scripts/version.sh --target-branch main --labels "version: minor,bug"
+
+# Validate and create the release tag (commit the bump first)
+./scripts/version.sh --target-branch main --type minor --create-tag true
+```
+
+`.github/workflows/version.yml` runs the same script on pull request events, deriving the change type from the PR's version label. When a push to `main` changes the version in `Cargo.toml`, `.github/workflows/tag.yml` creates and pushes the matching `v<version>` tag.
+
 ## Status
 
 The language, the inline anti-rot (`h2_`/`_ack`), the evidence of `_test`, the export and the local viewer/editor are implemented. What may come next is in [`docs/ideation/ideas/`](https://github.com/uselessscat/documentall/tree/main/docs/ideation/ideas), as ideas with status `proposed`.

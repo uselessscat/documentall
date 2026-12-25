@@ -1,6 +1,6 @@
 selfdoc::user::web::action search {
   _nid: n_3da5df11adf04289e33c6e6773d8bea0
-  _hash: h1_d66679d8b6ff3d76ea9779e064f8a14c
+  _hash: h1_878feb7df6a264008a6e410e2fad6a4b
   _ack: h2_340172ea7a1f258282368e64d6ff570c
   _test: "viewer/tests/unit/search/search.test.ts::search > puts literal ID matches first and tolerates typos in text"
   description: ```
@@ -22,6 +22,6 @@ Text query; without a query, recent destinations in memory are shown. The list i
   shortcuts: "Enter"
   shortcuts: "Escape"
   title: "Search and jump with the palette"
-  trigger: "Click Go to node or view or use a keyboard shortcut."
-  where: "Top bar and modal palette dialog."
+  trigger: "Press ⌘K or Ctrl+K in any view."
+  where: "Modal palette dialog, over any view."
 }

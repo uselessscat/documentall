@@ -2,9 +2,10 @@
   import { untrack } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { exploreBoxes } from "../lib/exploration/boxes";
-  import { fadeStep } from "../lib/exploration/fade";
+  import { fadeLevels } from "../lib/exploration/fade";
   import { narrow, topIds } from "../lib/exploration/explorer";
   import { shownGraph } from "../lib/exploration/surroundings";
+  import { layerOf } from "../lib/model/ids";
   import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
   import type { GraphView } from "../lib/exploration/workspace";
   import CreateNode from "../components/CreateNode.svelte";
@@ -35,7 +36,9 @@
     return from;
   });
   const explorer = $derived(filtering ? narrow(app.explorer.state, roots, since) : app.explorer.state);
-  const boxes = $derived(exploreBoxes(model.world, explorer, roots));
+  const opened = $derived(explorer.history.filter((id) => explorer.layers.has(layerOf(id))));
+  const levels = $derived(fadeLevels(app.visited.ids, opened));
+  const boxes = $derived(exploreBoxes(model.world, explorer, roots, levels));
   const missing = $derived(
     app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id) ? app.navigator.route.id : null,
   );
@@ -45,7 +48,7 @@
   const view = $derived<GraphView>({
     label: focus ? `Relations around ${model.world.elements.get(focus)?.name}` : "Relations",
     selection: shown,
-    fade: new Map([...shown.ages].map(([id, age]) => [id, fadeStep(age)])),
+    fade: new Map([...shown.ages.keys()].map((id) => [id, levels.get(id) ?? 0])),
     focus,
     following: "fit",
     named: new Set([...shown.ages.keys(), ...(filtering ? roots : [])]),
@@ -60,6 +63,8 @@
   title="Explore"
   count={matches.length}
   bind:exploration={app.explorer.state}
+  {levels}
+  current={opened[0]}
   {boxes}
   {view}
   reveal={current?.key ?? null}

@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { at, card, layer, symbol } from "./support/page";
+import { at, card, layer, symbol, visits } from "./support/page";
 
 test("traces a path between distant nodes with the same boxes and graph", async ({ page, library }) => {
   await page.goto(await library.view());
@@ -59,4 +59,21 @@ test("pointing at a node outside the path shows it, and only it", async ({ page,
   await expect(lines).toHaveCount(1);
   await symbol(page, "OBL-07").hover();
   await seen("ADR-CARD-1", "0.15");
+});
+
+test("the history of a trace fades with visits, not with distance", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=2");
+  const box = (id: string) => page.locator(`.box[data-key$="n:${id}"]`);
+  await expect(box("FR-07")).toBeVisible();
+  await expect(visits(page)).toHaveText(["OBL-07"]);
+  await box("ADR-CARD-2").locator(".face").click();
+  await box("FR-07").locator(".face").click();
+  await expect(visits(page)).toHaveText(["FR-07", "ADR-CARD-2", "OBL-07"]);
+  await page.mouse.move(5, 5);
+  await expect(visits(page).nth(0)).toHaveCSS("opacity", "1");
+  await expect(visits(page).nth(1)).toHaveCSS("opacity", "0.88");
+  await visits(page).nth(1).getByRole("link").click();
+  await expect(page).toHaveURL(/view\/trace\?.*from=OBL-07.*to=ADR-CARD-2/);
+  await expect(visits(page)).toHaveText(["ADR-CARD-2", "FR-07", "OBL-07"]);
 });

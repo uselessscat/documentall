@@ -1,6 +1,6 @@
 selfdoc::user::web::element search-palette {
   _nid: n_4be050e038d2efe2b0c4d66dc2a4063d
-  _hash: h1_399d4289ccbdb4379bf07fdea62efaf0
+  _hash: h1_36157dbf45e92be378ed38c5736778c0
   _ack: h2_d54fc68625e07aa5203efaa8aa7672cf
   description: ```
 Modal dialog Go to node or view with a search field and a results list. Searches structures, nodes, and view names; without a query it shows recent destinations in memory.
@@ -9,7 +9,7 @@ Modal dialog Go to node or view with a search field and a results list. Searches
 Arrows change the active result with `aria-activedescendant`, Enter opens the destination, Escape or a click outside closes. The list uses `role=listbox` and each result uses `role=option`.
 ```
   kind: dialog
-  location: "Overlaid on the application, opened from the top bar or with a shortcut."
+  location: "Overlaid on the application, opened with a shortcut."
   shortcuts: "⌘K"
   shortcuts: "Ctrl+K"
   shortcuts: "ArrowUp"

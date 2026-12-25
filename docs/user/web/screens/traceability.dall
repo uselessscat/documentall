@@ -1,6 +1,6 @@
 selfdoc::user::web::screen traceability {
   _nid: n_e326374802b30474af1d88312a64c8fa
-  _hash: h1_146bcc5e85881f07630b06a3f753a379
+  _hash: h1_0976fda3e97622eb220eb79129a795d0
   _ack: h2_61e0b519f61c759b968b39fd79005bcf
   _test: "viewer/tests/e2e/trace.spec.ts::a trace fades with distance, shows structure and keeps its links"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > hangs each traced node from the one that led to it"
@@ -50,8 +50,9 @@ The path chain is a sequence of navigable links; the depth and direction control
   elements: @change-dialog
   elements: @draft-panel
   elements: @reader
+  elements: @history-bar
   layout: ```
-Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. The split space shows boxes and graph; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
+Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. Below it, the history of what was opened, shared with Explore. The split space shows boxes and graph; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
 ```
   primary_action: @open
   purpose: ```

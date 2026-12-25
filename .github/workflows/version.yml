@@ -1,0 +1,35 @@
+name: Version
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch target branch
+        env:
+          TARGET_BRANCH: ${{ github.base_ref }}
+        run: git fetch --no-tags origin "+refs/heads/${TARGET_BRANCH}:refs/remotes/origin/${TARGET_BRANCH}"
+      - name: Validate version bump
+        env:
+          TARGET_BRANCH: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [ "$TARGET_BRANCH" = "main" ]; then
+            require_label=true
+          else
+            require_label=false
+          fi
+          ./scripts/version.sh \
+            --target-branch "origin/${TARGET_BRANCH}" \
+            --labels "$PR_LABELS" \
+            --require-label "$require_label" \
+            --create-tag false

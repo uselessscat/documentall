@@ -1,13 +1,14 @@
 selfdoc::user::web::action open {
   _nid: n_d6be75b4138847fe9be55588090076ac
-  _hash: h1_a228d632e3bd7e8451b2ee2647a622cd
+  _hash: h1_d98a01a884dad7317a2c6c8d55937b75
   _ack: h2_7d879a64e6972009a6dfbd50969dbea0
   _test: "viewer/tests/e2e/explore.spec.ts::every node has one place, and any link or box leads to it"
   _test: "viewer/tests/e2e/explore.spec.ts::selecting a faded card again brings it back to life"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > keeps one place per element and moves revisits to the front"
   _test: "viewer/tests/unit/exploration/fade.test.ts::fading > fades slowly: five levels of three visits"
+  _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
   description: ```
-Opens a box, a graph node, a reference, a table link, a palette result, or a matrix node and shows its single card in the workspace. If the destination is already open, it goes to its card instead of duplicating it.
+Opens a box, a graph node, a reference, an item of the history, a table link, a palette result, or a matrix node and shows its single card in the workspace. If the destination is already open, it goes to its card instead of duplicating it.
 ```
   effect: ```
 Opens the card in place or focuses the existing one; already open elements fade slowly and linked elements remain visible. In Explore it updates the hash to `#/n/<ID>` while preserving filters; in Traceability it adds `to=<ID>` when the destination is reached, and in Table and Checks it adds `open=<ID>` and shows the card beside the table.
@@ -20,6 +21,6 @@ Identifier of the node or structure to open. In Traceability a link outside the 
 ```
   shortcuts: "Enter"
   title: "Open card or destination"
-  trigger: "Left-click a box, graph node, link, or result; Enter on the focused element."
-  where: "Boxes, graph, references and backlinks, table, matrix detail, checks, and palette."
+  trigger: "Left-click a box, graph node, link, history item, or result; Enter on the focused element."
+  where: "Boxes, graph, history, references and backlinks, table, matrix detail, checks, and palette."
 }

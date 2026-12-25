@@ -24,6 +24,9 @@ export function parseHash(hash: string): Route {
   return { name: "view", view: "explore", params: new URLSearchParams() };
 }
 
+/** The view that shows `route`: nodes are read in Explore. */
+export const viewOf = (route: Route): ViewName => (route.name === "node" ? "explore" : route.view);
+
 type Params = URLSearchParams | Record<string, string | string[] | undefined>;
 
 function query(params: Params | undefined): string {

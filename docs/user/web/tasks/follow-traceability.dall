@@ -53,6 +53,17 @@ The top chain shows the path from the start to the target and the graph highligh
     screen: @traceability
   }
 
+  selfdoc::user::web::step trace-back {
+    _nid: n_bf4728afd69fbaceb44532d785365c18
+    _hash: h1_06d295d487ecd45d1fd9fdb6538f953f
+    action: @open
+    expected: ```
+Within reach, the chain shows the path to it; out of reach, another trace begins from it. In both cases the rest of the history stays.
+```
+    instruction: "To go back to something opened before, here or in Explore, click it in the history."
+    screen: @traceability
+  }
+
   selfdoc::user::web::step trace-filter-reached {
     _nid: n_28205c138eb6337326a767ba0f88c654
     _hash: h1_69df6eb57d7b936dfd34d5efec7efe6f

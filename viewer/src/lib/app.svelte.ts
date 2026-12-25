@@ -3,9 +3,10 @@
 
 import { Editor } from "./editing/editor.svelte";
 import type { BoxKey } from "./exploration/explorer";
-import { Opened, Tracing } from "./exploration/opened.svelte";
+import { Opened, Tracing, Visited } from "./exploration/opened.svelte";
 import { Navigator } from "./navigation/navigator.svelte";
-import { isDefaultAddress, nodeHref, viewHref } from "./navigation/router";
+import { isDefaultAddress, nodeHref, viewHref, viewOf, type Route } from "./navigation/router";
+import { filterParams } from "./search/filters";
 import { changeWriter, fetchModel, fetchSession } from "./server/api";
 import { embeddedExport, takeToken } from "./server/page";
 import { LiveSession } from "./session/live.svelte";
@@ -27,8 +28,10 @@ class App {
     fetchModel,
   );
   readonly editor = new Editor(this.live, () => this.source.token, changeWriter);
-  readonly explorer = new Opened();
-  readonly tracer = new Tracing();
+  /** Shared by the workspaces: going to another one does not lose the way back. */
+  readonly visited = new Visited();
+  readonly explorer = new Opened(this.visited);
+  readonly tracer = new Tracing(this.visited);
 
   paletteOpen = $state(false);
   recent = $state.raw<string[]>([]);
@@ -77,6 +80,7 @@ class App {
     const { world } = model;
     const names = previous ? renames(previous, model) : new Map<string, string>();
     const back = this.editor.update(model);
+    this.visited.adopt(world, names);
     this.explorer.adopt(world, names);
     this.tracer.adopt(world, names);
     this.recent = this.recent.map((id) => names.get(id) ?? id);
@@ -104,6 +108,7 @@ class App {
   /** The address changed: a link, the back button or somebody typing. */
   syncRoute(): void {
     const previous = this.navigator.sync();
+    this.keepFilters(previous);
     const { route } = this.navigator;
     this.hover = null;
     this.reading = null;
@@ -112,13 +117,17 @@ class App {
       return;
     }
     const { id } = route;
-    // Filters belong to the exploration, not to one of its nodes.
-    const exploring = previous.name === "node" || previous.view === "explore";
-    if (exploring && previous.params.size > 0 && route.params.size === 0) {
-      this.navigator.replace(nodeHref(id, previous.params));
-    }
     this.openNode(id);
     this.recent = [id, ...this.recent.filter((other) => other !== id)].slice(0, MAX_RECENT);
+  }
+
+  /** Filters belong to what is being looked at, not to one view or node. */
+  private keepFilters(previous: Route): void {
+    const { route } = this.navigator;
+    // The address of the same view without them is how they are cleared.
+    if (route.name !== "node" && viewOf(route) === viewOf(previous)) return;
+    const kept = filterParams(previous.params);
+    if (Object.keys(kept).length > 0 && Object.keys(filterParams(route.params)).length === 0) this.navigator.setParams(kept);
   }
 
   /** Open an element, from the box at `key` when one was pressed. */

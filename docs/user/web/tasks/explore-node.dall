@@ -52,6 +52,17 @@ The destination node card opens in place; if it was already open, it is focused 
     screen: @explore
   }
 
+  selfdoc::user::web::step explore-back {
+    _nid: n_f602d02e7b12f23c176427dd897c4c31
+    _hash: h1_ed5506252dec45818e12bf874c819a56
+    action: @open
+    expected: ```
+Its card is the current one again and it moves to the front of the history. What was opened in Traceability is there too.
+```
+    instruction: "To go back, click the earlier node in the history, below the toolbar."
+    screen: @explore
+  }
+
   selfdoc::user::web::step explore-inspect {
     _nid: n_e3784de5706e23d34132d1c193ace3cc
     _hash: h1_e55e35eb9348787d5c514e2af375d41e

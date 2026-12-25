@@ -10,6 +10,7 @@ export const at = (page: Page, key: string) => page.locator(`.box[data-key="${ke
 export const layer = (page: Page, name: string) => page.getByRole("group", { name: "Show" }).getByRole("button", { name });
 export const card = (page: Page, id: string) => page.locator(`[data-testid=node-card][data-id="${id}"]`);
 export const symbol = (page: Page, id: string) => page.locator(`.graph .svelte-flow__node[data-id="${id}"]`);
+export const visits = (page: Page) => page.getByRole("navigation", { name: "History" }).getByRole("listitem");
 
 export const title = (page: Page) => page.getByRole("textbox", { name: "title" });
 export const setField = (field: string, value: { kind: string; text?: string; value?: string }) => [

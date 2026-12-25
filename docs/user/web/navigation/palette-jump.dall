@@ -1,6 +1,6 @@
 selfdoc::user::web::navigation palette-jump {
   _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
-  _hash: h1_9abd20c5fd73f83d0781b7f82cdc826e
+  _hash: h1_a9ac22f70cde61e98c7de40561dfabaa
   _ack: h2_d758409def3661b951af1f1c547908ed
   _test: "viewer/tests/unit/navigation/router.test.ts::routes > round-trips IDs and parameters"
   description: ```
@@ -11,13 +11,13 @@ If there are no results it shows `Nothing matches` and Enter does not change loc
 ```
   fallback: @explore
   from: @explore
-  path: "Top bar"
-  path: "Go to node or view"
+  path: "Any view"
+  path: "⌘K or Ctrl+K"
   path: "Type destination"
   path: "Enter"
   title: "Jump with the palette"
   to: @explore
-  trigger: "Click the palette button or use a keyboard shortcut."
+  trigger: "Press ⌘K or Ctrl+K."
   url_behavior: ```
 The hash changes to the exact destination: `#/n/<ID>` for a node or `#/view/<view>` for a view. Recent destinations are kept only in memory.
 ```

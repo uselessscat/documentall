@@ -23,7 +23,6 @@
   const sync = $derived(
     live.failure === null ? "live" : live.failure.status === 0 ? "disconnected" : "problems on disk",
   );
-  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
   function onkeydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -52,9 +51,6 @@
     {#if app.startDocument}
       <a class="start-link" href={nodeHref(app.startDocument)}>Start here</a>
     {/if}
-    <button class="search-button" onclick={() => (app.paletteOpen = true)}>
-      Go to node or view <kbd>{isMac ? "⌘" : "Ctrl"} K</kbd>
-    </button>
     <dl class="provenance" data-testid="provenance">
       <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
       {#if app.source.kind === "server"}

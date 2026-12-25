@@ -1,6 +1,6 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
-  _hash: h1_5515b659e1b5cb86c1a60cc0cd7e380d
+  _hash: h1_f1b2ed29e93f8d2ef9b2d6f8e3cf7bb3
   _ack: h2_f653008acdb4e99a8a81ea563df6fba0
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
@@ -50,8 +50,9 @@ Both canvases use controls with accessible labels, the divider is a focusable AR
   elements: @change-dialog
   elements: @draft-panel
   elements: @reader
+  elements: @history-bar
   layout: ```
-Top bar with project, palette, and provenance; view bar; a toolbar with layer selector, filters, editing actions, and Restore closed and Start over buttons when applicable. Below, a split space with boxes on the left and graph on the right, with a legend at the bottom. When a node is opened, its card takes the place of the box and shows fields, relationships, contents, and identity.
+Top bar with project and provenance; view bar; a toolbar with layer selector, filters, editing actions, and Restore closed and Start over buttons when applicable. Below it, the history of what was opened, shared with Traceability, and then a split space with boxes on the left and graph on the right, with a legend at the bottom. When a node is opened, its card takes the place of the box and shows fields, relationships, contents, and identity.
 ```
   primary_action: @open
   purpose: ```

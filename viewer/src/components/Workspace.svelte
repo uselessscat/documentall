@@ -10,6 +10,7 @@
   import EdgeDetail from "./EdgeDetail.svelte";
   import FilterBar from "./FilterBar.svelte";
   import GraphCanvas from "./GraphCanvas.svelte";
+  import HistoryBar from "./HistoryBar.svelte";
   import Layers from "./Layers.svelte";
   import Legend from "./Legend.svelte";
   import Reader from "./Reader.svelte";
@@ -20,6 +21,8 @@
     title,
     count,
     exploration = $bindable(),
+    levels,
+    current,
     boxes,
     view,
     reveal,
@@ -35,6 +38,10 @@
     /** Nodes that pass the filters. */
     count: number;
     exploration: Exploration;
+    /** How faded each visited element is. */
+    levels: ReadonlyMap<string, number>;
+    /** The current element of this view. */
+    current: string | undefined;
     boxes: Box[];
     view: GraphView;
     /** Box to keep in view. */
@@ -104,6 +111,7 @@
       }}>Start over</button>
   {/if}
 </div>
+<HistoryBar {model} history={app.visited.ids} {levels} {current} />
 {@render notice?.()}
 
 <div class="workspace">

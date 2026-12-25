@@ -1,0 +1,138 @@
+name: Tag
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const after = context.sha;
+
+            function versionFromManifest(text) {
+              if (!text) return null;
+              let section = '';
+              for (const raw of text.split(/\r?\n/)) {
+                const line = raw.replace(/#.*/, '');
+                const sec = line.match(/^\s*\[([^\]]+)\]\s*$/);
+                if (sec) {
+                  section = sec[1].replace(/\s+/g, '');
+                  continue;
+                }
+                if (section !== 'package') continue;
+                const m = line.match(/^\s*version\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+                if (m) return m[1] ?? m[2];
+              }
+              return null;
+            }
+
+            async function manifestAt(ref) {
+              if (!ref || /^0+$/.test(ref)) return null;
+              try {
+                const { data } = await github.rest.repos.getContent({
+                  owner,
+                  repo,
+                  path: 'Cargo.toml',
+                  ref,
+                });
+                if (Array.isArray(data) || !data.content) return null;
+                return Buffer.from(data.content, 'base64').toString('utf8');
+              } catch (error) {
+                if (error.status === 404 || error.status === 422) return null;
+                throw error;
+              }
+            }
+
+            let before = process.env.EVENT_BEFORE || '';
+            if (!before || /^0+$/.test(before)) {
+              try {
+                const { data: commit } = await github.rest.repos.getCommit({
+                  owner,
+                  repo,
+                  ref: after,
+                });
+                before = commit.parents?.[0]?.sha ?? '';
+              } catch (error) {
+                core.info(`Could not read parent commit: ${error.message}`);
+                before = '';
+              }
+            }
+
+            const oldVersion = versionFromManifest(await manifestAt(before));
+            const newVersion = versionFromManifest(await manifestAt(after));
+
+            if (!newVersion) {
+              core.setFailed('Could not find [package].version in Cargo.toml');
+              return;
+            }
+            if (oldVersion === newVersion) {
+              core.info(`Version unchanged (${newVersion}); no tag created.`);
+              return;
+            }
+
+            const tag = `v${newVersion}`;
+            let existingCommit = null;
+            try {
+              const { data: ref } = await github.rest.git.getRef({
+                owner,
+                repo,
+                ref: `tags/${tag}`,
+              });
+              if (ref.object.type === 'tag') {
+                const { data: tagObject } = await github.rest.git.getTag({
+                  owner,
+                  repo,
+                  tag_sha: ref.object.sha,
+                });
+                existingCommit = tagObject.object.sha;
+              } else {
+                existingCommit = ref.object.sha;
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            if (existingCommit) {
+              if (existingCommit === after) {
+                core.info(`Tag ${tag} already exists at HEAD; nothing to do.`);
+                return;
+              }
+              core.setFailed(`Tag ${tag} already exists at ${existingCommit}, not at HEAD ${after}`);
+              return;
+            }
+
+            const { data: tagObject } = await github.rest.git.createTag({
+              owner,
+              repo,
+              tag,
+              message: `Release ${tag}`,
+              object: after,
+              type: 'commit',
+              tagger: {
+                name: 'github-actions[bot]',
+                email: '41898282+github-actions[bot]@users.noreply.github.com',
+                date: new Date().toISOString(),
+              },
+            });
+            await github.rest.git.createRef({
+              owner,
+              repo,
+              ref: `refs/tags/${tag}`,
+              sha: tagObject.sha,
+            });
+            core.info(`Created tag ${tag} for ${oldVersion ?? '<none>'} -> ${newVersion}`);

@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { card } from "./support/page";
+import { at, card, visits } from "./support/page";
 
 for (const example of ["library", "demo"] as const) {
   test(`every view of ${example} renders`, async ({ page, library, demo }) => {
@@ -72,4 +72,61 @@ test("the card of a check tells apart what is met, missing and not asked yet", a
     const list = check.locator("section").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
     await expect(list.getByRole("link")).toHaveText([id]);
   }
+});
+
+test("the history is the same in Explore and Traceability", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const view = (name: string) => page.getByRole("navigation", { name: "Views" }).getByRole("link", { name }).click();
+  await expect(page.locator(".box").first()).toBeVisible();
+  await go(page, "#/n/ADR-CARD-2");
+  await go(page, "#/n/FR-07");
+  // The start chosen by default was not visited.
+  await view("Traceability");
+  await expect(visits(page)).toHaveText(["FR-07", "ADR-CARD-2"]);
+  // Another trace does not empty it, and its start is part of it.
+  await go(page, "#/view/trace?from=OBL-07&depth=1");
+  await expect(visits(page)).toHaveText(["OBL-07", "FR-07", "ADR-CARD-2"]);
+  await go(page, "#/view/trace?from=BOOK-LOAN&depth=1");
+  await expect(visits(page)).toHaveText(["BOOK-LOAN", "OBL-07", "FR-07", "ADR-CARD-2"]);
+  // Out of reach, the trace goes on from what is pressed.
+  await visits(page).nth(1).getByRole("link").click();
+  await expect(page).toHaveURL(/view\/trace\?.*from=OBL-07/);
+  await expect(at(page, "n:OBL-07")).toBeVisible();
+  const all = ["OBL-07", "BOOK-LOAN", "FR-07", "ADR-CARD-2"];
+  await expect(visits(page)).toHaveText(all);
+
+  await view("Table");
+  await view("Explore");
+  await expect(visits(page)).toHaveText(all);
+  // The card open in Explore is the current one; the other fades as in the history.
+  await page.mouse.move(5, 5);
+  await expect(visits(page).nth(2)).toHaveAttribute("aria-current", "true");
+  await expect(visits(page).nth(2)).toHaveCSS("opacity", "1");
+  await expect(visits(page).nth(3)).toHaveCSS("opacity", "0.88");
+  await expect(page.locator(".box.open").filter({ has: card(page, "ADR-CARD-2") })).toHaveCSS("opacity", "0.88");
+  // What was opened in a trace opens here too.
+  await visits(page).nth(1).getByRole("link").click();
+  await expect(page).toHaveURL(/#\/n\/BOOK-LOAN$/);
+  await expect(card(page, "BOOK-LOAN")).toBeVisible();
+});
+
+test("the filters stay when going to another view, until they are cleared", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const view = (name: string) => page.getByRole("navigation", { name: "Views" }).getByRole("link", { name }).click();
+  const filter = page.getByRole("searchbox", { name: "Filter" });
+  await filter.fill("AC-LOAN");
+  await view("Traceability");
+  await expect(filter).toHaveValue("AC-LOAN");
+  await view("Table");
+  await expect(filter).toHaveValue("AC-LOAN");
+  await expect(page.getByRole("rowheader").filter({ hasText: "AC-LOAN-1" })).toBeVisible();
+  await expect(page.getByRole("rowheader").filter({ hasText: "FR-07" })).toHaveCount(0);
+  // Also through a view without filters.
+  await view("Matrix");
+  await view("Explore");
+  await expect(filter).toHaveValue("AC-LOAN");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await view("Table");
+  await expect(filter).toHaveValue("");
+  await expect(page.getByRole("rowheader").filter({ hasText: "FR-07" })).toBeVisible();
 });

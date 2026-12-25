@@ -6,7 +6,7 @@ import { layerOf } from "../model/ids";
 import type { TraceStep } from "../model/trace";
 import type { World } from "../model/world";
 import { boxKey, idsOf, seats, type BoxKey, type Exploration } from "./explorer";
-import { depthStep, fadeStep } from "./fade";
+import { depthStep, fadeLevels } from "./fade";
 
 interface Base {
   key: BoxKey;
@@ -61,13 +61,22 @@ function moreBox(parent: BoxKey, listed: readonly string[], left: number): MoreB
 }
 const boxKeyOfMore = (parent: BoxKey) => `${parent}/more`;
 
-/** `roots` in the first column, and from each open element what it holds. */
-export function exploreBoxes(world: World, state: Exploration, roots: readonly string[]): Box[] {
+/**
+ * `roots` in the first column, and from each open element what it holds.
+ * `levels` says how faded each open one is; by default, only they count.
+ */
+export function exploreBoxes(
+  world: World,
+  state: Exploration,
+  roots: readonly string[],
+  levels?: ReadonlyMap<string, number>,
+): Box[] {
   const boxes: Box[] = [];
   const visible = (id: string) => state.layers.has(layerOf(id)) && !state.closed.has(id) && world.elements.has(id);
   const first = roots.filter(visible);
   const places = seats(state, first);
-  const ages = new Map([...state.history].filter((id) => places.has(id)).map((id, index) => [id, index]));
+  const seated = state.history.filter((id) => places.has(id));
+  const fades = levels ?? fadeLevels([], seated);
   // What hangs from each box because of something opened below it.
   const kept = new Map<BoxKey, Set<string>>();
   for (const place of places.values()) {
@@ -94,15 +103,14 @@ export function exploreBoxes(world: World, state: Exploration, roots: readonly s
     // An element is open in one box only; elsewhere it stays a plain box.
     const here = places.get(id) === key;
     const open = here && !state.folded.has(id);
-    const age = here ? ages.get(id) : undefined;
     boxes.push({
       type: "element",
       key,
       parent,
       id,
       open,
-      current: age === 0,
-      fade: age === undefined ? undefined : fadeStep(age),
+      current: here && id === seated[0],
+      fade: here ? fades.get(id) : undefined,
       elsewhere: !here && places.has(id),
       size: state.sizes.get(id),
     });

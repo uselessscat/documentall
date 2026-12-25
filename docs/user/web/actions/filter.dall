@@ -1,12 +1,12 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
-  _hash: h1_af46029620d8170518f77683edc3a727
+  _hash: h1_7e13dc65e3910581ae021d55e223280c
   _ack: h2_c3aad9ab7151e29d09e582a9cd9e1ac6
   description: ```
 Filters by text and by the language's and navigation's facets—type, folder, and what requires attention—which are the same for every model and do not depend on the fields of a specific profile.
 ```
   effect: ```
-Updates the `q`, `kind`, `folder`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table and Checks also respect the filter state where applicable.
+Updates the `q`, `kind`, `folder`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table lists only what passes them. Matrix and Checks do not use them, but keep them for the next view.
 ```
   failure: ```
 If no node matches, the no-results state is shown with the counter `0 of N nodes`; clearing the text or clearing filters restores the view without reloading.

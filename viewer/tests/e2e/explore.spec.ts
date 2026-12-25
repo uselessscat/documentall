@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { AC, at, card, FR, layer, symbol } from "./support/page";
+import { AC, at, card, FR, layer, symbol, visits } from "./support/page";
 
 test("opens types, instances and references as connected boxes", async ({ page, library }) => {
   const methods = new Set<string>();
@@ -228,4 +228,40 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   // Without the filter, what was open is back.
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(card(page, FR)).toBeVisible();
+});
+
+test("the history leads back to what was opened, most recent first", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await expect(at(page, FR)).toBeVisible();
+  // Nothing was opened: there is nothing to go back to.
+  await expect(visits(page)).toHaveCount(0);
+  await at(page, FR).locator(".face").click();
+  await go(page, "#/n/FR-07");
+  await go(page, "#/n/ADR-CARD-2");
+  await expect(visits(page)).toHaveText(["ADR-CARD-2", "FR-07", "Functional requirement"]);
+  // As faded as their cards, until something points at them.
+  await page.mouse.move(5, 5);
+  await expect(visits(page).nth(0)).toHaveCSS("opacity", "1");
+  await expect(visits(page).nth(1)).toHaveCSS("opacity", "0.88");
+  await visits(page).nth(1).hover();
+  await expect(visits(page).nth(1)).toHaveCSS("opacity", "1");
+
+  // The symbol is part of the link, and going back moves it to the front.
+  await visits(page).nth(1).locator(".kind").click({ force: true });
+  await expect(page).toHaveURL(/#\/n\/FR-07$/);
+  await expect(page.locator(".box.current")).toHaveAttribute("data-key", /n:FR-07$/);
+  await expect(visits(page)).toHaveText(["FR-07", "ADR-CARD-2", "Functional requirement"]);
+
+  // What is in a hidden layer is still a way back, which shows it again.
+  await layer(page, "Types").click();
+  await expect(at(page, FR)).toHaveCount(0);
+  await visits(page).nth(2).getByRole("link").click();
+  await expect(card(page, FR)).toBeVisible();
+  await visits(page).nth(1).getByRole("link").click();
+  await expect(visits(page)).toHaveText(["FR-07", "Functional requirement", "ADR-CARD-2"]);
+  // What is closed is not offered.
+  await page.locator(".box.current").getByRole("button", { name: "Close FR-07" }).click();
+  await expect(visits(page)).toHaveText(["Functional requirement", "ADR-CARD-2"]);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(visits(page)).toHaveCount(0);
 });
