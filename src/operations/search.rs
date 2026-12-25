@@ -93,6 +93,12 @@ fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The viewer compares UTF-16 units, as JavaScript does: counting anything else
+/// here would accept other typos.
+fn units(word: &str) -> Vec<u16> {
+    word.encode_utf16().collect()
+}
+
 /// A word of the query, and what it accepts.
 struct Asked {
     word: String,
@@ -110,7 +116,7 @@ fn asked_words(query: &str) -> Vec<Asked> {
         .into_iter()
         .enumerate()
         .map(|(index, word)| {
-            let length = word.chars().count();
+            let length = units(&word).len();
             let typos = if length > 4 { ((length as f64 * 0.2).round() as usize).min(6) } else { 0 };
             Asked { prefix: length > 2 || index == last, length, typos, word }
         })
@@ -119,16 +125,16 @@ fn asked_words(query: &str) -> Vec<Asked> {
 
 /// Edits between two words, when they are at most `limit`.
 fn distance(left: &str, right: &str, limit: usize) -> Option<usize> {
-    let right: Vec<char> = right.chars().collect();
-    if left.chars().count().abs_diff(right.len()) > limit {
+    let (left, right) = (units(left), units(right));
+    if left.len().abs_diff(right.len()) > limit {
         return None;
     }
     let mut row: Vec<usize> = (0..=right.len()).collect();
-    for (index, from) in left.chars().enumerate() {
+    for (index, from) in left.iter().enumerate() {
         let mut diagonal = row[0];
         row[0] = index + 1;
         for (column, to) in right.iter().enumerate() {
-            let replaced = diagonal + usize::from(from != *to);
+            let replaced = diagonal + usize::from(from != to);
             diagonal = row[column + 1];
             row[column + 1] = replaced.min(diagonal + 1).min(row[column] + 1);
         }
@@ -143,7 +149,7 @@ impl Asked {
         if term == self.word {
             return Some((1.0, true));
         }
-        let length = term.chars().count() as f64;
+        let length = units(term).len() as f64;
         if self.prefix && term.starts_with(&self.word) {
             return Some((PREFIX_WEIGHT * length / (length + 0.3 * (length - self.length as f64)), true));
         }

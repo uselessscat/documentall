@@ -11,7 +11,8 @@ export interface Shown extends Selection {
 
 /**
  * The graph next to `boxes`: the same elements, plus what the open ones are
- * linked to. The oldest surroundings are dropped first when there is no room.
+ * linked to. When there is no room, the oldest are dropped first, and what was
+ * opened stays before its surroundings.
  */
 export function shownGraph(world: World, state: Exploration, boxes: readonly Box[], cap: number): Shown {
   const { graph } = world;
@@ -19,13 +20,14 @@ export function shownGraph(world: World, state: Exploration, boxes: readonly Box
   const ages = new Map<string, number>();
   for (const id of state.history) if (graph.hasNode(id) && visible(id)) ages.set(id, ages.size);
 
-  const nodes = new Set(ages.keys());
+  const nodes = new Set<string>();
   let truncated = false;
   const add = (id: string) => {
     if (nodes.has(id)) return;
     if (nodes.size >= cap) truncated = true;
     else nodes.add(id);
   };
+  for (const id of ages.keys()) add(id);
   const listed = new Set<string>();
   /** Boxes that hang from each other keep their line. */
   const joined = new Set<string>();

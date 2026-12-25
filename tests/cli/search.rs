@@ -4,7 +4,7 @@ use std::fs;
 
 use serde_json::Value;
 
-use crate::common::{exit_code, parse_json, project_dir, repo, TempDir};
+use crate::common::{exit_code, parse_json, project_dir, repo, write_doc, TempDir};
 use crate::support::*;
 
 fn search(args: &[&str]) -> Value {
@@ -34,6 +34,19 @@ fn search_answers_as_the_viewer() {
             assert_eq!(found, expected, "{level} of {query:?}");
             assert_eq!(data["counts"][level], expected.len(), "{level} of {query:?}");
         }
+    }
+}
+
+/// The viewer has the same cases in its own test.
+#[test]
+fn search_counts_the_letters_outside_the_basic_plane_as_the_viewer() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type doc {\n  _field title {\n    kind: string\n  }\n}\n");
+    write_doc(&project, "D.dall", "doc D {\n  title: \"𐐀𐐁𐐂𐐃\"\n}\n");
+    for (query, total) in [("𐐀𐐁𐐂𐐄", 1), ("𐐀𐐆𐐅𐐄", 0)] {
+        let output = run(project.path(), &["search", "--json", query]);
+        assert_eq!(parse_json(&output)["data"]["counts"]["fuzzy"], total, "{query}");
     }
 }
 

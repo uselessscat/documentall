@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-search {
   _nid: n_230140fc3cd49472e13b3e0acc5d214d
   _hash: h1_65e7e3f594b935cc33ad112c1ae6b28e
-  _ack: h2_0626c7114b986183e4a0d8487a83a353
+  _ack: h2_309eb16280081c9d385514e499972f8a
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -23,6 +23,8 @@ It compares words, not meanings: there are no synonyms and no embeddings (@scope
     _test: "tests/cli/search.rs::search_answers_as_the_viewer"
     _test: "viewer/tests/unit/search/search.test.ts::search > answers as `dall search`, the best level first"
     _test: "viewer/tests/unit/search/search.test.ts::search > finds a word between backticks"
+    _test: "tests/cli/search.rs::search_counts_the_letters_outside_the_basic_plane_as_the_viewer"
+    _test: "viewer/tests/unit/search/search.test.ts::search > counts the letters outside the basic plane as `dall search`"
     statement: ```
 Given the same project and query, the CLI and the viewer return the same nodes, at the same level and in the same order: exact, then fuzzy, then related. A word is found next to any symbol, also between backticks.
 ```

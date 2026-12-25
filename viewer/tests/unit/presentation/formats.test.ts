@@ -122,6 +122,8 @@ describe("markdown", () => {
         ],
       },
     ]);
+    // By reference, it is the same link.
+    expect(markdown.parse("[File][f]\n\n[f]: file.txt", withAssets)).toEqual(markdown.parse("[File](file.txt)", withAssets));
   });
 
   it("shows HTML and unsafe links as written", () => {

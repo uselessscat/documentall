@@ -1,7 +1,7 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
   _hash: h1_e02d45b371e83551f9eb3a61e0ba904d
-  _ack: h2_247ea7f52b258741f690ca0878256e87
+  _ack: h2_57dce68139b11f0e893dc44fbbfef859
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hangs an element from its origin, else from an open neighbor, else alone"

@@ -14,5 +14,7 @@ describe("graph next to the boxes", () => {
     const folded = { ...two, folded: new Set(["FR-07"]) };
     expect(shownGraph(world, folded, boxesOf(folded), 100).nodes).not.toContain("AC-LOAN-1");
     expect(shownGraph(world, two, boxesOf(two), 3)).toMatchObject({ truncated: true });
+    // Also what was opened counts, the most recent first.
+    expect(shownGraph(world, two, boxesOf(two), 2)).toMatchObject({ nodes: ["ADR-CARD-2", "FR-07"], truncated: true });
   });
 });

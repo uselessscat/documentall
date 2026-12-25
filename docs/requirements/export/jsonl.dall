@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
   _hash: h1_42c54d57bd723ea8bb0355f94636c2ac
-  _ack: h2_a346a48c5576b59e4b61e64baec95e58
+  _ack: h2_1234b8f221cda5412767f0fa06ac428a
   category: functional
   derives_from: @derived-viewer
   priority: must
@@ -36,6 +36,7 @@ Two runs of dall export --jsonl on the same project produce the same file byte f
     _test: "tests/cli/test_links.rs::evidence_that_nobody_looked_at_is_not_a_pass"
     _test: "tests/cli/export.rs::the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting"
     _test: "tests/cli/export.rs::markdown_assets_are_collected_relative_to_the_node_file"
+    _test: "tests/cli/export.rs::markdown_assets_are_found_around_code_and_by_reference"
     statement: ```
 The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, editable fields with value_kind, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_kind, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes kind, check, state, and the answers with node, status, and the detail of their evidence.
 ```

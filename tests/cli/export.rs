@@ -221,6 +221,35 @@ fn markdown_assets_are_collected_relative_to_the_node_file() {
 }
 
 #[test]
+fn markdown_assets_are_found_around_code_and_by_reference() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type doc {\n  _field body {\n    kind: prose\n  }\n}\n");
+    let found = ["after", "line", "loose", "full", "short", "angle"];
+    let ignored = ["fenced", "tilde", "span", "unused"];
+    for name in found.iter().chain(&ignored) {
+        project.write(&format!("{name}.txt"), name);
+    }
+    write_doc(
+        &project,
+        "D.dall",
+        "doc D {\n  body: `````\n```bash\n[a](fenced.txt)\n```\n\n[b](after.txt)\n\n\
+         ~~~\n[c](tilde.txt)\n```\n~~~\n\n```x``` [d](line.txt)\n\nA loose ` and [e](loose.txt)\n\n\
+         `[f](span.txt)` [Full][One  Label] [short] ![Angle][]\n\n\
+         [one label]: full.txt \"Title\"\n[short]: short.txt\n[angle]: <angle.txt>\n[unused]: unused.txt\n\n\
+         ```\nnever closed\n`````\n}\n",
+    );
+    let nodes = records(&export(project.path()));
+    let node = nodes.iter().find(|record| record["id"] == "D").unwrap();
+    let mut paths: Vec<&str> =
+        node["assets"].as_array().unwrap().iter().map(|asset| asset["path"].as_str().unwrap()).collect();
+    paths.sort_unstable();
+    let mut expected = found.map(|name| format!("{name}.txt"));
+    expected.sort_unstable();
+    assert_eq!(paths, expected);
+}
+
+#[test]
 fn html_export_that_fails_leaves_the_previous_one() {
     let project = with_assets(&["a.txt", "b.txt"]);
     let out = TempDir::empty();

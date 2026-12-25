@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-local {
   _nid: n_acd20b397b31ffc91070b1d85975d14a
   _hash: h1_84030d12fe7b80cb736ea3c123b31132
-  _ack: h2_69ed204a52127b7e510493edb0bb6c4e
+  _ack: h2_9c0402f7405a5f6af717698008a03916
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
@@ -62,10 +62,10 @@ Editing sends semantic operations set, add, remove, create, move, rename, flag, 
 
   selfdoc::requirements::ac viewer-local-4 {
     _nid: n_b9223452f0e7529cff20d296b981f9b1
-    _hash: h1_ca461fa147b5f82ab9de2026b722d7ea
+    _hash: h1_e1cc9cc36440079ae82eec23e6a6c7fa
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
     statement: ```
-The interface allows navigating cards, search, filters, backlinks, local one- or two-hop graph with a bounded, filterable global graph, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
+The interface allows navigating cards, search, filters, backlinks, a filterable graph of what is open and what it is linked to, limited in size, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with viewer/dist committed and embedded.
 ```
     status: implemented
   }
@@ -84,10 +84,10 @@ Ack from the viewer uses the current subtree_hash and only runs through an expli
 
   selfdoc::requirements::ac viewer-local-6 {
     _nid: n_23f955d9abfe0e40d36b41998e74072b
-    _hash: h1_c7a04aba9b54c01867be210abe55b39c
+    _hash: h1_810d15cce6e1170fa9015f93fe88566b
     _test: "viewer/tests/unit/performance.test.ts::performance > handles 4,400 nodes and 8,400 relations interactively"
     statement: ```
-A model of 4,400 nodes and 8,400 relations is loaded in less than 5 seconds, and searched, summarized and traced in less than one, limits that catch quadratic work.
+A model of 4,400 nodes and 8,400 relations is read and indexed in memory in less than 5 seconds, and searched, summarized and traced in less than one, limits that catch quadratic work. They do not include the server nor drawing it in the browser.
 ```
     status: implemented
   }

@@ -33,4 +33,14 @@ describe("search", () => {
     const search = createSearch({ ...bundle, nodes: [{ ...first, fields: [field] }, ...others] });
     expect(search("frob").map(({ match }) => match)).toEqual(["exact"]);
   });
+
+  it("counts the letters outside the basic plane as `dall search`", () => {
+    const bundle = library();
+    const [first, ...others] = bundle.nodes;
+    if (!first) throw new Error("no nodes");
+    const field = { key: "title", value_kind: "string" as const, value: "𐐀𐐁𐐂𐐃", span: { start: 0, end: 0 } };
+    const search = createSearch({ ...bundle, nodes: [{ ...first, fields: [field] }, ...others] });
+    expect(search("𐐀𐐁𐐂𐐄").map(({ match }) => match)).toEqual(["fuzzy"]);
+    expect(search("𐐀𐐆𐐅𐐄")).toEqual([]);
+  });
 });

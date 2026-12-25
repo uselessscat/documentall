@@ -257,75 +257,59 @@ fn is_markdown_prose(project: &LoadedProject, node: &Node, field: &Field) -> boo
     })
 }
 
-/// Destinations of inline Markdown links and images, leaving code alone.
+/// Destinations of Markdown links and images, inline or by reference, leaving
+/// code alone.
 fn markdown_targets(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
+    let line_end = |from: usize| text[from..].find('\n').map_or(text.len(), |at| from + at);
     let mut out = Vec::new();
+    let mut labels = BTreeSet::new();
+    let mut definitions: Vec<(String, String)> = Vec::new();
     let mut i = 0;
     let mut fence: Option<(u8, usize)> = None;
     while i < bytes.len() {
-        let line_start = i == 0 || bytes[i - 1] == b'\n';
-        if line_start {
-            let mut j = i;
-            let mut spaces = 0;
-            while j < bytes.len() && bytes[j] == b' ' && spaces < 4 {
-                j += 1;
-                spaces += 1;
-            }
-            if spaces <= 3 && j < bytes.len() && (bytes[j] == b'`' || bytes[j] == b'~') {
-                let marker = bytes[j];
-                let run = bytes[j..].iter().take_while(|&&b| b == marker).count();
-                if run >= 3 {
-                    match fence {
-                        Some((open, count)) if open == marker && run >= count => fence = None,
-                        None => fence = Some((marker, run)),
-                        _ => {}
-                    }
-                    i = j + run;
-                    while i < bytes.len() && bytes[i] != b'\n' {
-                        i += 1;
-                    }
-                    continue;
+        if i == 0 || bytes[i - 1] == b'\n' {
+            let end = line_end(i);
+            let start = i + bytes[i..end].iter().take_while(|&&b| b == b' ').count();
+            let content = if start - i <= 3 { &text[start..end] } else { "" };
+            let mark = fence_mark(content);
+            if let Some((open, count)) = fence {
+                // Only a fence with nothing after it closes the block.
+                if mark.is_some_and(|(marker, run)| {
+                    marker == open && run >= count && content[run..].trim().is_empty()
+                }) {
+                    fence = None;
                 }
+                i = end + 1;
+                continue;
             }
-        }
-        if fence.is_some() {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
+            if mark.is_some() {
+                fence = mark;
+                i = end + 1;
+                continue;
             }
-            continue;
+            if let Some((label, target)) = markdown_definition(content) {
+                if !definitions.iter().any(|(known, _)| *known == label) {
+                    definitions.push((label, target));
+                }
+                i = end + 1;
+                continue;
+            }
         }
         if bytes[i] == b'`' {
-            let run = bytes[i..].iter().take_while(|&&b| b == b'`').count();
-            let mut j = i + run;
-            while j < bytes.len() {
-                if bytes[j] == b'`' {
-                    let close = bytes[j..].iter().take_while(|&&b| b == b'`').count();
-                    j += close;
-                    if close == run {
-                        break;
-                    }
-                } else {
-                    j += 1;
-                }
-            }
-            i = j;
+            i = code_span_end(text, i);
             continue;
         }
-        if bytes[i] == b']' && i + 1 < bytes.len() && bytes[i + 1] == b'(' {
-            let mut opener = i;
-            let mut found = false;
-            while opener > 0 {
-                opener -= 1;
-                if bytes[opener] == b'\n' {
-                    break;
-                }
-                if bytes[opener] == b'[' {
-                    found = true;
-                    break;
+        if bytes[i] == b'[' {
+            if let Some((label, end)) = markdown_label(&text[i..]) {
+                if bytes.get(i + end) != Some(&b'(') {
+                    labels.insert(label);
                 }
             }
-            if found {
+        }
+        if bytes[i] == b']' && bytes.get(i + 1) == Some(&b'(') {
+            let line = text[..i].rfind('\n').map_or(0, |at| at + 1);
+            if text[line..i].contains('[') {
                 if let Some((target, end)) = markdown_destination(text, i + 2) {
                     if !target.is_empty() {
                         out.push(target);
@@ -337,7 +321,57 @@ fn markdown_targets(text: &str) -> Vec<String> {
         }
         i += text[i..].chars().next().map_or(1, char::len_utf8);
     }
+    // A definition that nothing uses is not a link.
+    out.extend(definitions.into_iter().filter(|(label, _)| labels.contains(label)).map(|(_, target)| target));
     out
+}
+
+/// Marker and length of the fence that a line opens or closes with, if any.
+fn fence_mark(line: &str) -> Option<(u8, usize)> {
+    let marker = *line.as_bytes().first().filter(|&&b| b == b'`' || b == b'~')?;
+    let run = line.bytes().take_while(|&b| b == marker).count();
+    // With more backticks in the line, it is code inside a paragraph.
+    (run >= 3 && !(marker == b'`' && line[run..].contains('`'))).then_some((marker, run))
+}
+
+/// Index after the code that the backticks at `from` open, or after them when
+/// nothing closes them in their paragraph.
+fn code_span_end(text: &str, from: usize) -> usize {
+    let run_at = |at: usize| text[at..].bytes().take_while(|&b| b == b'`').count();
+    let run = run_at(from);
+    let end = text[from..].find("\n\n").map_or(text.len(), |at| from + at);
+    let mut i = from + run;
+    while let Some(at) = text[i..end].find('`') {
+        let close = run_at(i + at);
+        i += at + close;
+        if close == run {
+            return i;
+        }
+    }
+    from + run
+}
+
+/// The label in brackets that `text` starts with, as references compare it, and
+/// the index after it.
+fn markdown_label(text: &str) -> Option<(String, usize)> {
+    let inside = text.strip_prefix('[')?;
+    let end = inside.find([']', '['])?;
+    if !inside[end..].starts_with(']') {
+        return None;
+    }
+    let label = inside[..end].split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    (!label.is_empty()).then_some((label, end + 2))
+}
+
+/// Label and destination of a line such as `[label]: path "title"`.
+fn markdown_definition(line: &str) -> Option<(String, String)> {
+    let (label, end) = markdown_label(line)?;
+    let rest = line[end..].strip_prefix(':')?.trim_start();
+    let target = match rest.strip_prefix('<') {
+        Some(inside) => inside.split_once('>')?.0,
+        None => rest.split_whitespace().next()?,
+    };
+    (!target.is_empty()).then(|| (label, target.to_string()))
 }
 
 /// Destination after `](` and the index just past the closing `)`.

@@ -1,7 +1,7 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
-  _hash: h1_04ba1408217db8222147a084d5beb002
-  _ack: h2_37d9e9d2a28aed42e42dc5e3f2f8746f
+  _hash: h1_28311bfec6b339a38c2fa1af56116e43
+  _ack: h2_cdd5c3c1b67f35859f47e18386db08d2
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > makes room for new nodes without moving the others"
@@ -18,7 +18,7 @@ selfdoc::user::web::element graph-canvas {
 Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```
   interaction: ```
-Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. The selected node stays above the rest, and the one under the pointer above both, with a background that keeps their labels readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging moves, the wheel or buttons zoom, and Rearrange reorganizes. The graph is limited to 150 visible nodes and 600 edges in extensive traces.
+Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. The selected node stays above the rest, and the one under the pointer above both, with a background that keeps their labels readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging moves, the wheel or buttons zoom, and Rearrange reorganizes. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
 ```
   kind: graph
   location: "Second column of the split space in Explore and Traceability."

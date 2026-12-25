@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-tests {
   _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
   _hash: h1_cec6b75996602fa84c5ec8638eb44a0e
-  _ack: h2_9ddf42d188da4737a467b5019228be4b
+  _ack: h2_53f6c84e5d7076379ab2039d69bb0044
   category: functional
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
@@ -43,14 +43,14 @@ A test found by a `code` strategy that no document links is reported as W-TEST-U
 
   selfdoc::requirements::ac val-tests-3 {
     _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
-    _hash: h1_c47486b5ec993ad4b708723ca5d1132e
+    _hash: h1_8cd57946894b7d22cd6073f88325b3ff
     _test: "src/domain/testcode.rs::the_digest_sees_code_but_not_layout_or_comments"
     _test: "tests/cli/test_links.rs::a_lone_document_with_tests_needs_an_acknowledgement"
     _test: "tests/cli/test_links.rs::changing_a_linked_test_makes_its_documents_stale"
     _test: "tests/cli/test_links.rs::a_changed_evidence_file_makes_its_document_stale"
     _test: "src/domain/testcode.rs::the_digest_sees_commas_and_spaces_that_mean_something"
     statement: ```
-Changing the code of a linked test, or the bytes of a linked file, which for a `.dall` of the project is what it says (@id-anti-rot), makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count, unless they mean something: the comma of a tuple with one element, a line break that ends a JavaScript statement, as after `return`, or a space that separates two operators. In doubt they count. A document with `_test` needs an `_ack` even when it has neither children nor incoming references, and `context` says what each `_test` points to and its state.
+Changing the code of a linked test, or the bytes of a linked file, which for a `.dall` of the project is what it says (@id-anti-rot), makes stale the `_ack` of the document and of its ancestors. In code, comments, layout and trailing commas do not count, unless they mean something: the comma of a tuple with one element, a line break that ends a JavaScript statement, as after `return`, or a space that separates two operators. In doubt they count. A root document with `_test` needs an `_ack` even when it has neither children nor incoming references; a child that has neither is covered by the `_ack` of its ancestors. And `context` says what each `_test` points to and its state.
 ```
     status: implemented
   }
