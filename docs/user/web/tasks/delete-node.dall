@@ -1,7 +1,7 @@
 selfdoc::user::web::task delete-node {
   _nid: n_410f2507b486e10fa5d3a93e8ec2f089
   _hash: h1_e89560d57932be11c289fed28c385eae
-  _ack: h2_c6b25ae8bb279f8f0588fb50c3941482
+  _ack: h2_b3e6974dabce1c0bfa113b4ffb4c305b
   goal: ```
 Delete a node and its subtree in cascade, or its file if it is a root, after reviewing what would be removed and without leaving broken incoming references.
 ```

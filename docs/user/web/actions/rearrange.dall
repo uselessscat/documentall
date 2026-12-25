@@ -1,7 +1,7 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _hash: h1_8e9a9895799037026e9ddc8426e38189
-  _ack: h2_ec33a32337122a7b533f7faa7f6cae7a
+  _ack: h2_5f359be36ca2f625c9a500d84c07f434
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > draws linked stars without crossings or overlaps, always the same"

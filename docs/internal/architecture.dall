@@ -1,7 +1,7 @@
 selfdoc::internal::architecture architecture {
   _nid: n_2cb325eda903227393deec75bf475ffa
   _hash: h1_1825de8a5ae0ecfb4bc987d8f1985999
-  _ack: h2_73cdd215e485b6503eee38b1197a5148
+  _ack: h2_8847db93da98663a3deb58d2fda95d34
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json! for get, refs and the summaries, which only app reads; what other operations use, as impact, is typed and app serializes it.
 - operations::edit orchestrates the entire apply flow (JSON ops parsing, loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
@@ -43,7 +43,7 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
     _hash: h1_570d94fa2e83f9434e598a994ba1f410
-    _ack: h2_09e969d7b7b26dccc5c89b70dd79ce4f
+    _ack: h2_cec2c299d8c4ce402779ced8f83d70b6
     _test: "src/operations/mod.rs::the_operations_do_not_depend_on_each_other_in_circles"
     dependencies: @domain
     dependencies: @adapters
@@ -84,7 +84,7 @@ Machine-readable output contract. Defines the envelope ok/version/revision/data/
   selfdoc::internal::module app {
     _nid: n_05dc5e47244d7b21950c39c13bcafbb7
     _hash: h1_119f15447a67834a3f47a6049928a4ae
-    _ack: h2_811200962b9a47a76440fc46d522b7db
+    _ack: h2_3d005a0df278042cd74965cc5e583e2e
     dependencies: @domain
     dependencies: @operations
     dependencies: @adapters

@@ -845,6 +845,9 @@ section {
   position: absolute;
   inset: 0;
 }
+.stage {
+  container-type: size;
+}
 .svelte-flow {
   --xy-background-color: var(--surface);
   --xy-background-pattern-color: var(--border);
@@ -1092,8 +1095,10 @@ section {
 .box .nowheel {
   overscroll-behavior: contain;
 }
+/* Never taller than its canvas, less the camera margin and its own border: the
+   end of the card would be out of reach. */
 .box.open .card.full {
-  max-height: 65vh;
+  max-height: min(65vh, 100cqh - 26px);
   overflow: auto;
   border: 0;
   padding: 0;
@@ -1567,7 +1572,7 @@ dialog::backdrop {
     padding: 0.75rem;
   }
   .box.open .card.full {
-    max-height: 50vh;
+    max-height: min(50vh, 100cqh - 26px);
   }
   .provenance {
     margin-left: 0;

@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation transition-to-traceability {
   _nid: n_ef031a8e674e80b0b168dc979db2da62
   _hash: h1_10671d56c8d9bb8b892aea9b9d5e9347
-  _ack: h2_bd042b2b0dad9b077a85c164405d2ddd
+  _ack: h2_436d9cf92eb8fc2d8019646dadf1859a
   description: ```
 Switching to the Traceability view keeps the model and opens the trace space with the start parameters that already exist in the hash. Without `from`, it chooses the best-connected node as the start; chain tracking remains in the URL.
 ```

@@ -1,7 +1,7 @@
 selfdoc::user::web::task follow-traceability {
   _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
   _hash: h1_33de907994381055051c161a466feae9
-  _ack: h2_1ed952b8e01b11accc5c59d52d07a8b0
+  _ack: h2_75e11ef4ba106493c5f97aa9eb59eea1
   goal: ```
 Start from a node or type, explore what is reachable with a given direction and depth, open a target, and read the chain of links leading to it.
 ```

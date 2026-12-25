@@ -1,7 +1,7 @@
 selfdoc::user::web::action close {
   _nid: n_6a0534d99258c7998ad36cac2f23a06a
   _hash: h1_82670a97ef4bc835860b520b98d0c340
-  _ack: h2_0965768e34392b0b4006c43d73771c62
+  _ack: h2_d8da6a572620c410f2b5664eca6dbfff
   _test: "viewer/tests/e2e/explore.spec.ts::searches, folds, closes and restores"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > closing an element keeps what was opened from it"
   description: ```

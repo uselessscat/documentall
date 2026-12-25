@@ -150,7 +150,8 @@ test("visiting a node puts it in the middle, and only Explore zooms to its links
   await symbol(page, "ADR-CARD-2").click();
   await expect.poll(() => off("ADR-CARD-2")).toBeLessThan(12);
   await page.waitForTimeout(700);
-  for (const id of ["FR-07", "OBL-07"]) await expect(symbol(page, id)).toBeInViewport({ ratio: 1 });
+  // All of them, but for the rounding of positions that are not whole pixels.
+  for (const id of ["FR-07", "OBL-07"]) await expect(symbol(page, id)).toBeInViewport({ ratio: 0.999 });
   // Also the names that are always there.
   await expect(page.locator(".graph-label", { hasText: "Architecture decision" })).toBeInViewport({ ratio: 0.99 });
   // Lost after zooming in, another click brings it all back.

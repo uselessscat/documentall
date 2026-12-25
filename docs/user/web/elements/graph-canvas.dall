@@ -1,7 +1,7 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
   _hash: h1_04ba1408217db8222147a084d5beb002
-  _ack: h2_f06d876cf10b9ee74054e84b55a24251
+  _ack: h2_37d9e9d2a28aed42e42dc5e3f2f8746f
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > makes room for new nodes without moving the others"

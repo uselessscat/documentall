@@ -1,7 +1,7 @@
 selfdoc::home::home home {
   _nid: n_598deb8ed1c98e15d7758b322d0efbcd
-  _hash: h1_90255147f34fb6bdd37b231e3632f74f
-  _ack: h2_dba4c04204a0259805214ac5ff0a9c6b
+  _hash: h1_684e7c7e772ba9559f9d0d5cb3ec99e6
+  _ack: h2_09142acadf53510db3eca3da73d38ebf
   description: ```
 documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
 
@@ -11,7 +11,7 @@ Documents are typed nodes with declarative fields, children, validated reference
 
 - Language and format: @language covers `.dall` syntax, @profile the declarative profile, @canonical-format the canonical writer and `dall fmt`, and @identity-anti-rot identity, hashes, and acknowledgements.
 - Configuration: @project documents `documentall.toml` and its test strategies.
-- CLI reference: @check, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @ack, @view, and @export describe each command.
+- CLI reference: @check, @search-command, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @ack, @view, and @export describe each command.
 - Web viewer: @manual is the user manual for exploring the model, filtering, reviewing checks, and editing locally.
 
 ## Requirements and acceptance criteria
@@ -20,7 +20,7 @@ Approved requirements define the expected behavior and link to their acceptance 
 
 - Language: @lang-syntax, @lang-profile, @lang-composition, @lang-imports, @lang-canonical.
 - Identity and editing: @id-identity, @id-anti-rot, @id-flag, @edit-apply.
-- Validation and queries: @val-refs, @val-gates, @val-checks, @val-tests, @query-read, @query-context.
+- Validation and queries: @val-refs, @val-gates, @val-checks, @val-tests, @query-read, @query-search, @query-context.
 - Viewer, export, and scope: @viewer-local, @export-jsonl, @export-html, @scope-nogo.
 
 ## Internal design

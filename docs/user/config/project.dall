@@ -1,7 +1,7 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
   _hash: h1_f8281151447949c380d2fec97016b766
-  _ack: h2_35e901cd6f83555d61863c0884ddc99e
+  _ack: h2_0757d402a3218987c61764549ee166fe
   description: ```
 `documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
 ```
