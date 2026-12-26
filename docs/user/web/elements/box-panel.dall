@@ -1,7 +1,7 @@
 selfdoc::user::web::element box-panel {
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
   _hash: h1_dc7ae3d9ca3c160d5d0784392617d2ce
-  _ack: h2_1b230d9232f373fd415040b3f8bd9cc3
+  _ack: h2_cb178ad5ff262850c49ac4f759127d37
   _test: "viewer/tests/e2e/canvas.spec.ts::cards can be resized and dragging has momentum"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists more after the last one, in the same order"
   _test: "viewer/tests/unit/exploration/tree-layout.test.ts::tree layout > never overlaps boxes, whatever their size"

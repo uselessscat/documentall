@@ -115,21 +115,24 @@ test("cards can be resized and dragging has momentum", async ({ page, library })
   await page.locator(".boxes").getByRole("button", { name: "Rearrange" }).click();
   await expect.poll(async () => Math.round((await size()).width)).toBe(Math.round(before.width));
 
-  await page.waitForTimeout(700);
   const pane = await page.locator(".boxes").boundingBox();
   if (!pane) throw new Error("no pane");
-  const y = pane.y + pane.height - 40;
-  const start = await size();
-  await page.mouse.move(pane.x + pane.width - 30, y);
-  await page.mouse.down();
-  for (let step = 1; step <= 6; step += 1) {
-    await page.mouse.move(pane.x + pane.width - 30, y - step * 15);
-    await page.waitForTimeout(12);
-  }
-  await page.mouse.up();
-  const released = await size();
-  await expect.poll(async () => (await size()).y).toBeLessThan(released.y - 40);
-  expect(released.y).toBeLessThan(start.y);
+  const [x, y] = [pane.x + pane.width - 30, pane.y + pane.height - 40];
+  // On a busy machine the last move may come late, which is not a quick drag:
+  // it is tried again.
+  await expect(async () => {
+    await page.waitForTimeout(700);
+    const start = await size();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= 6; step += 1) {
+      await page.mouse.move(x, y - step * 15);
+      await page.waitForTimeout(12);
+    }
+    await page.mouse.up();
+    // The drag is of 90 pixels: the rest is momentum.
+    await expect.poll(async () => (await size()).y, { timeout: 2000 }).toBeLessThan(start.y - 90 - 40);
+  }).toPass({ timeout: 20_000 });
 });
 
 test("both sides have the same controls and share the space as wanted", async ({ page, library }) => {

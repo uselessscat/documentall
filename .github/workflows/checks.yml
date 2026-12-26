@@ -16,17 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: viewer/package-lock.json
+      - uses: ./.github/actions/setup
       
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just
-      
-      - run: just setup-rust setup-viewer
+      - run: just setup-rust
       
       - run: just lint
 
@@ -35,17 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: viewer/package-lock.json
-      
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just
-      
-      - run: just setup-viewer
+      - uses: ./.github/actions/setup
       
       - run: just package
 
@@ -54,17 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: viewer/package-lock.json
+          tools: just,cargo-nextest,cargo-llvm-cov
       
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just,cargo-nextest,cargo-llvm-cov
-      
-      - run: just setup-rust setup-viewer
+      - run: just setup-rust
       
       - run: just setup-browser --with-deps
       
@@ -82,9 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just
+      - uses: ./.github/actions/setup
       
       - uses: actions/download-artifact@v8
         with:

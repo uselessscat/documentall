@@ -9,7 +9,7 @@ reports := "target/reports"
 
 # `check` and CI run the groups; a new check only has to be added here.
 lints := "lint-rust lint-viewer"
-packages := "package-viewer package-size package-crate"
+packages := "package-size package-crate"
 tests := "test-rust test-viewer test-browser"
 documents := "docs-check docs-export"
 
@@ -19,13 +19,13 @@ default:
 
 # Everything: lint, package, test and docs
 [group('check')]
-check: (_each "setup-viewer" lints packages tests documents)
+check: (_each "setup-viewer build-viewer" lints packages tests documents)
 
 # The code compiles and its types are right
 [group('check')]
 lint: (_each lints)
 
-# What is published is up to date and complete
+# What is published is complete and within its size
 [group('check')]
 package: (_each packages)
 
@@ -37,9 +37,14 @@ test: (_each tests)
 [group('check')]
 docs: (_each documents)
 
+# The viewer in `viewer/dist`, which the binary embeds and git ignores: `cargo build` needs it
+[group('build')]
+build-viewer:
+    npm --prefix viewer run build
+
 # Rust: it compiles with the minimum version that Cargo.toml declares
 [group('lint')]
-lint-rust:
+lint-rust: _viewer
     cargo "+$(just _minimum-rust)" check --locked --all-targets
 
 # Viewer: types of TypeScript and Svelte
@@ -47,21 +52,14 @@ lint-rust:
 lint-viewer:
     npm --prefix viewer run check
 
-# The viewer build in git is that of its source (staged is enough)
-[group('package')]
-package-viewer:
-    npm --prefix viewer run build
-    git diff --exit-code --stat -- viewer/dist && test -z "$(git ls-files --others -- viewer/dist)" \
-        || { echo "viewer/dist was out of date and is now rebuilt: git add viewer/dist"; exit 1; }
-
 # The viewer is within its size budget
 [group('package')]
-package-size:
+package-size: _viewer
     size=$(gzip -c viewer/dist/app.js | wc -c); echo "viewer/dist/app.js: $size of 300000 bytes with gzip"; test "$size" -lt 300000
 
 # The crate includes the viewer build
 [group('package')]
-package-crate:
+package-crate: _viewer
     files=$(cargo package --list --allow-dirty); \
     for file in index.html app.js app.css; do \
         grep -qx "viewer/dist/$file" <<< "$files" || { echo "Not in the crate: viewer/dist/$file"; exit 1; }; \
@@ -69,7 +67,7 @@ package-crate:
 
 # Rust, with coverage
 [group('test')]
-test-rust:
+test-rust: _viewer
     rm -f {{ reports }}/rust.*
     run=""; \
     if ! { cargo nextest --version && cargo llvm-cov --version; } &> /dev/null; then \
@@ -86,7 +84,7 @@ test-viewer:
 
 # The viewer in a browser, as the binary serves it
 [group('test')]
-test-browser:
+test-browser: _viewer
     rm -f {{ reports }}/viewer-e2e.xml
     cargo build --locked
     npm --prefix viewer run e2e:report
@@ -106,6 +104,11 @@ docs-export: _dall
 version type:
     git fetch --no-tags origin main
     ./scripts/version.sh --target-branch origin/main --type {{ type }}
+
+# Publish the version of Cargo.toml in crates.io, once everything passes
+[group('release')]
+publish: check
+    cargo publish --locked
 
 # Prepare everything (cargo-nextest, cargo-llvm-cov, jq and Node 22 go apart)
 [group('setup')]
@@ -127,7 +130,13 @@ setup-viewer:
 setup-browser *flags:
     cd viewer && npx playwright install {{ flags }} chromium-headless-shell
 
-_dall:
+# Build the viewer if something is newer than its last build.
+_viewer:
+    if [[ ! -f viewer/dist/index.html || -n $(find viewer/src viewer/index.html viewer/*.ts viewer/*.js viewer/package-lock.json -newer viewer/dist/index.html -print -quit) ]]; then \
+        just build-viewer; \
+    fi
+
+_dall: _viewer
     cargo build --locked --release
 
 @_minimum-rust:

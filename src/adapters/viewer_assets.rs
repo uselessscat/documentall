@@ -1,7 +1,9 @@
 //! Viewer build embedded in the binary.
 //!
-//! `viewer/dist` is committed, so neither `cargo build` nor the runtime needs
-//! Node. `export --html` writes a folder with the same HTML, JS and CSS as
+//! Git ignores `viewer/dist`: `just build-viewer` writes it before `cargo build`.
+//! The published crate has it, so installing `dall` does not need Node.
+//!
+//! `export --html` writes a folder with the same HTML, JS and CSS as
 //! `dall view`, plus a `data.js` file and the declared assets.
 
 pub const INDEX_HTML: &str = include_str!("../../viewer/dist/index.html");

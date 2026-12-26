@@ -3,6 +3,7 @@
 .DS_Store
 .serena
 /viewer/node_modules
+/viewer/dist
 /viewer/test-results
 /viewer/playwright-report
 documentall-docs

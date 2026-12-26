@@ -1,7 +1,7 @@
 selfdoc::internal::architecture architecture {
   _nid: n_2cb325eda903227393deec75bf475ffa
   _hash: h1_1825de8a5ae0ecfb4bc987d8f1985999
-  _ack: h2_8847db93da98663a3deb58d2fda95d34
+  _ack: h2_dad1c527381fc1c48fa58892828036a6
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json! for get, refs and the summaries, which only app reads; what other operations use, as impact, is typed and app serializes it.
 - operations::edit orchestrates the entire apply flow (JSON ops parsing, loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
@@ -113,7 +113,7 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
 
   selfdoc::internal::module viewer {
     _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
-    _hash: h1_07a031d173db6e7470a9548e67661fff
+    _hash: h1_9c1d81104d74a65d81e4dc9482bdefa5
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has a rule for every folder"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has no import cycles, not even of types"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > only depends in the allowed direction"
@@ -122,7 +122,7 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
     layer: viewer
     path: "viewer/"
     responsibility: ```
-Local viewer and editor (Svelte 5 + TypeScript + Vite) embedded in the binary; it only consumes the documentall.export export and never sends .dall text. src/lib concentrates logic without DOM (export, search, filters, graph, editing); src/components and src/views contain the interface; src/lib/session maintains the published model and its update from /api/model; src/lib/editing manages drafts, proposal and confirmation. tests/unit and tests/e2e (Vitest and Playwright against the real binary) cover the interface, and dist/ is committed and embedded with include_str!.
+Local viewer and editor (Svelte 5 + TypeScript + Vite) embedded in the binary; it only consumes the documentall.export export and never sends .dall text. src/lib concentrates logic without DOM (export, search, filters, graph, editing); src/components and src/views contain the interface; src/lib/session maintains the published model and its update from /api/model; src/lib/editing manages drafts, proposal and confirmation. tests/unit and tests/e2e (Vitest and Playwright against the real binary) cover the interface, and dist/, which Git ignores, is built before the binary and embedded with include_str!.
 ```
     title: "Module viewer"
   }

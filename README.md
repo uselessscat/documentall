@@ -141,7 +141,7 @@ The [standard library index](https://github.com/uselessscat/documentall/blob/mai
 
 ## Viewer development
 
-The viewer lives in `viewer/` and its build is committed, so building or installing `dall` never needs Node. To change it, see [`viewer/README.md`](https://github.com/uselessscat/documentall/blob/main/viewer/README.md).
+The viewer lives in `viewer/` and `dall` embeds its build. The published crate has it, so installing `dall` never needs Node; in a clone of the repository, run `just setup-viewer build-viewer` before `cargo build`. To change it, see [`viewer/README.md`](https://github.com/uselessscat/documentall/blob/main/viewer/README.md).
 
 ## Releasing
 

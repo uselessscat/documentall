@@ -1,0 +1,23 @@
+name: Setup
+description: Node, just and the dependencies of the viewer, whose build the binary embeds
+
+inputs:
+  tools:
+    description: Tools to install, separated by commas
+    default: just
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: viewer/package-lock.json
+    
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: ${{ inputs.tools }}
+    
+    - run: just setup-viewer
+      shell: bash

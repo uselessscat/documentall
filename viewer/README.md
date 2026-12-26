@@ -4,15 +4,14 @@ The local viewer and editor that `dall view` serves and `dall export --html` cop
 
 ## Development
 
-The build in `dist` (`index.html`, `app.js`, `app.css`) is committed and embedded in the `dall` binary, and CI checks that it matches the source. After changing the viewer, from this directory:
+The `dall` binary embeds the build in `dist` (`index.html`, `app.js`, `app.css`), which Git ignores and `cargo build` needs. After changing the viewer:
 
 ```bash
-npm ci
-npm run check && npm test && npm run build
-cargo build && npx playwright install chromium-headless-shell && npm run e2e
+just setup
+just lint-viewer test-viewer test-browser
 ```
 
-`npm run coverage` runs the unit tests and measures `src/lib`, and `npm run e2e:report` runs the browser tests. Only these two write reports in `target/reports`, where `dall --root docs check` reads them: run them without filters.
+The recipes build the viewer when its source is newer. `just test-viewer` also measures the coverage of `src/lib`. The two of `test` write reports in `target/reports`, where `just docs` reads them; to run a part of a suite, use `npm test` or `npm run e2e`, which do not.
 
 ## Architecture
 
