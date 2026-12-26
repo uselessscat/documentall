@@ -1,5 +1,7 @@
 //! Machine-readable contract: uniform JSON envelope and serialization helpers.
 
+use std::collections::BTreeMap;
+
 use serde_json::{json, Value};
 
 use crate::domain::model::Diagnostic;
@@ -22,12 +24,20 @@ pub fn envelope(
     })
 }
 
+/// The envelope says how many findings it leaves out, by code, if it does.
+pub fn with_omitted(mut envelope: Value, omitted: &BTreeMap<String, usize>) -> Value {
+    if !omitted.is_empty() {
+        envelope["omitted_diagnostics"] = json!(omitted);
+    }
+    envelope
+}
+
+pub fn print_json(value: &Value) {
+    outln!("{}", serde_json::to_string(value).unwrap_or_else(|_| "{}".to_string()));
+}
+
 pub fn output_json(ok: bool, data: Value, diagnostics: &[Diagnostic], revision: Option<&str>) {
-    let value = envelope(ok, data, diagnostics, revision);
-    outln!(
-        "{}",
-        serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
-    );
+    print_json(&envelope(ok, data, diagnostics, revision));
 }
 
 pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {

@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement val-gates {
   _nid: n_f036ebea0b679f1e0719e11203c54148
-  _hash: h1_99a510f3a5f6847aecf54d4e96c1707c
+  _hash: h1_98d69f6007a336a17cd5bd1f2e11674f
   _ack: h2_032113e275cf13a49166cad31a7d357e
   category: nonfunctional
   derives_from: @verifiable-gates
@@ -8,7 +8,7 @@ selfdoc::requirements::requirement val-gates {
   priority: must
   relates: @id-anti-rot as relates_to
   statement: ```
-Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation and acknowledgement warnings to errors in `check`, `trace`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}` with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
+Document verification is expressed in commands with stable exit codes: 0 success, 1 domain rejection, and 2 usage or I/O error. `--strict` promotes validation and acknowledgement warnings to errors in `check`, `trace`, `fmt`, and `apply`; the `--json` envelope publishes `{ok, version, revision, data, diagnostics}`, and `omitted_diagnostics` when it leaves some out, with no logs on stdout, with diagnostics including code, severity, file, position, node, field, and message. The same files and profile always produce the same output and the same order.
 ```
   status: approved
   title: "Verifiable gates and deterministic output"
@@ -55,6 +55,27 @@ With `--json`, stdout contains only the documented envelope and diagnostics incl
     _test: "tests/project/validation.rs::definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions"
     statement: ```
 The `revision` field is the deterministic hash of the files read and allows conflicts to be detected with E-REVISION-CONFLICT in `apply`, without relying on network, database, or lockfile. After a successful write it is the revision that results, the one to expect in the next.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-gates-5 {
+    _nid: n_65d531c6903c815ee63ec44cc5a7cb9d
+    _hash: h1_547104e9693b1e9682a5c4ca2ae23898
+    _test: "tests/cli/commands.rs::check_summary_lists_errors_and_counts_warnings"
+    statement: ```
+`check` is the command that lists everything. `check --summary` lists only the errors and counts the warnings by code, also with `--strict`, which still fails; `data.by_code` has the counts in both. Any other command that leaves diagnostics out says how many of each code: in `omitted_diagnostics` with `--json`, or in one line that points to `dall check`. A failure lists its errors, not the warnings.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac val-gates-6 {
+    _nid: n_1567f1ca1b8d3b67e427005a19a22a2c
+    _hash: h1_a9b8f1eb15a9aabfa78fe899b63256e5
+    _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
+    _test: "tests/cli/schema.rs::the_documents_follow_a_type_that_was_renamed_by_hand"
+    statement: ```
+A document that does not follow its type, and that nobody edited by hand, was valid when it was written: it is the type that changed. It is reported as W-TYPE-STALE, with what is wrong, and not as an error: it can be read, exported and edited in several steps, and only `--strict` fails. In a document whose `_hash` or `_nid` is not valid the same problem keeps its own code, E-FIELD-MISSING for example, and is an error; `fmt --write --rehash` does not hide it. References and children are not in `_hash`, so those edited by hand are also W-TYPE-STALE.
 ```
     status: implemented
   }

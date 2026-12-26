@@ -3,8 +3,9 @@
 //!
 //! There is no lockfile: everything lives in the node. A document node may
 //! declare the reserved field `_ack`, holding the last subtree hash (`h2_`) the
-//! node was read and accepted at. `apply` never writes `_ack`; only
-//! [`ack_nodes`](super::ack::ack_nodes) does.
+//! node was read and accepted at. [`ack_nodes`](super::ack::ack_nodes) writes
+//! it. `apply` never accepts a change: it only keeps the acknowledgements in
+//! force of the nodes in which nothing changed but a name (see [`super::edit`]).
 //!
 //! ## Obligation rule
 //!
@@ -23,6 +24,10 @@
 //! - `stale`: `_ack` is present but differs from the current `h2_`.
 //! - `missing`: the node requires `_ack` and does not declare it.
 //!
+//! A `stale` one can be `outdated`: it equals the `h2_` that the previous
+//! version of the hash gives today, so nothing that it covered has changed.
+//! `ack --migrate` renews those.
+//!
 //! ## Mentions without a node
 //!
 //! `@someone` in a text may be a person or a typo, and only who writes knows. It
@@ -37,14 +42,16 @@ use serde::Serialize;
 use crate::adapters::workspace::{LoadedFile, LoadedProject};
 use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
-    content_hashes, explicit_ack, explicit_nid, subtree_hashes_in, Surroundings, RESERVED_ACK,
-    UNRESOLVED_MARKER,
+    content_hashes, explicit_ack, explicit_nid, subtree_hashes_in, subtree_hashes_v1, Surroundings,
+    RESERVED_ACK, UNRESOLVED_MARKER,
 };
 use crate::domain::model::{Node, Span, Value};
 
 /// Stable diagnostic codes of the obligation.
 pub const W_ACK_MISSING: &str = "W-ACK-MISSING";
 pub const W_REF_STALE: &str = "W-REF-STALE";
+/// Acknowledgements written with the previous version of the hash.
+pub const W_ACK_VERSION: &str = "W-ACK-VERSION";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -84,6 +91,9 @@ pub struct AckEntry {
     pub ack: Option<String>,
     pub needs_ack: bool,
     pub status: AckStatus,
+    /// Its `_ack` is stale only because the hash has another version now.
+    #[serde(skip)]
+    pub outdated: bool,
     pub incoming: Vec<IncomingRef>,
     /// Number of direct children (one of the reasons to require `_ack`).
     pub children: usize,
@@ -111,6 +121,10 @@ pub struct AckPreview {
     /// Nodes that it points to and whose change made it stale, when it is known.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changed: Vec<String>,
+    /// `move` when it is stale only because of where nodes are now: nobody
+    /// changed what they say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cause: Option<&'static str>,
 }
 
 /// Project-wide acknowledgement index: derived subtree hashes plus the
@@ -119,6 +133,7 @@ pub struct AckPreview {
 pub struct AckIndex {
     entries: Vec<AckEntry>,
     by_id: BTreeMap<String, usize>,
+    by_nid: HashMap<String, usize>,
     parents: Vec<Option<usize>>,
 }
 
@@ -308,6 +323,7 @@ impl AckIndex {
                 ack,
                 needs_ack: required,
                 status,
+                outdated: false,
                 incoming: incoming_refs,
                 children: node.children.len(),
                 points_to: std::mem::take(&mut points_to[position]),
@@ -318,6 +334,24 @@ impl AckIndex {
             // First definition of an ID wins, exactly like validation lookups.
             by_id.entry(entry.id.clone()).or_insert(position);
             entries.push(entry);
+        }
+
+        // The previous version is only computed where it can explain something.
+        let mut start = 0;
+        for root in project.files.iter().flat_map(LoadedFile::roots) {
+            let mut size = 0;
+            let mut pending = vec![root];
+            while let Some(node) = pending.pop() {
+                size += 1;
+                pending.extend(&node.children);
+            }
+            let own = &mut entries[start..start + size];
+            if own.iter().any(|entry| entry.status == AckStatus::Stale) {
+                for (entry, previous) in own.iter_mut().zip(subtree_hashes_v1(root, &links)) {
+                    entry.outdated = entry.status == AckStatus::Stale && entry.ack.as_deref() == Some(previous.as_str());
+                }
+            }
+            start += size;
         }
 
         // An `_ack` in force accepts the texts of its whole subtree.
@@ -333,7 +367,11 @@ impl AckIndex {
             }
         }
 
-        Self { entries, by_id, parents }
+        let mut by_nid = HashMap::new();
+        for (position, entry) in entries.iter().enumerate().filter(|(_, entry)| !entry.nid.is_empty()) {
+            by_nid.entry(entry.nid.clone()).or_insert(position);
+        }
+        Self { entries, by_id, by_nid, parents }
     }
 
     /// All entries in project pre-order (file order, then document order).
@@ -344,6 +382,22 @@ impl AckIndex {
     /// Entry of the first node declaring `id`.
     pub fn entry(&self, id: &str) -> Option<&AckEntry> {
         self.by_id.get(id).map(|index| &self.entries[*index])
+    }
+
+    /// Entry of a node by its identity, which a rename does not change.
+    pub fn entry_by_nid(&self, nid: &str) -> Option<&AckEntry> {
+        self.by_nid.get(nid).map(|index| &self.entries[*index])
+    }
+
+    /// Identities of the nodes above `nid`, from the closest one.
+    pub fn above(&self, nid: &str) -> Vec<&str> {
+        let mut out = Vec::new();
+        let mut current = self.by_nid.get(nid).and_then(|index| self.parents[*index]);
+        while let Some(index) = current {
+            out.push(self.entries[index].nid.as_str());
+            current = self.parents[index];
+        }
+        out
     }
 
     /// Mentions without a node that acknowledging `id` would accept.
@@ -363,9 +417,26 @@ impl AckIndex {
         out
     }
 
-    /// Stale entries, with what changed since `before` among what they point to.
+    /// Whether the node was already in this state before a change.
+    fn was(&self, before: &AckIndex, nid: &str, status: AckStatus) -> bool {
+        before.entry_by_nid(nid).is_some_and(|entry| entry.status == status && !entry.outdated)
+    }
+
+    /// Entries that lack a required `_ack` and did not lack it `before`.
+    pub fn missing_since(&self, before: &AckIndex) -> Vec<AckPreview> {
+        let mut out = self.missing();
+        out.retain(|preview| !self.was(before, &preview.nid, AckStatus::Missing));
+        out
+    }
+
+    /// Entries that are stale and were not `before`, with what changed since
+    /// then among what they point to.
     pub fn stale_since(&self, before: &AckIndex) -> Vec<AckPreview> {
         let mut out = self.stale();
+        out.retain(|preview| {
+            let outdated = self.entry_by_nid(&preview.nid).is_some_and(|entry| entry.outdated);
+            !outdated && !self.was(before, &preview.nid, AckStatus::Stale)
+        });
         for preview in &mut out {
             if let (Some(now), Some(then)) = (self.entry(&preview.id), before.entry(&preview.id)) {
                 let changed = now.points_to.iter().filter(|(id, state)| {
@@ -401,6 +472,7 @@ impl AckIndex {
                 needs_ack: entry.needs_ack,
                 incoming: entry.incoming.clone(),
                 changed: Vec::new(),
+                cause: None,
             })
             .collect();
         out.sort_by(|a, b| (a.id.as_str(), a.file.as_str()).cmp(&(b.id.as_str(), b.file.as_str())));

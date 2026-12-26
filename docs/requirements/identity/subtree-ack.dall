@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement id-anti-rot {
   _nid: n_030c6e3f01f398a93802f6a58b68b20d
-  _hash: h1_500c50e69cc497e94e61f22741e4afd7
+  _hash: h1_f0b95137115a7452768c960e3665e47b
   _ack: h2_0739232263a6a132cf5260c4bc45f508
   category: constraint
   derives_from: @inline-anti-rot
@@ -8,7 +8,7 @@ selfdoc::requirements::requirement id-anti-rot {
   priority: must
   relates: @id-identity as depends_on
   statement: ```
-For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v2`: its local `_hash`, its ordered children with their `_nid` and `h2_`, its outgoing typed references sorted by field and occurrence with field, role, and the `_nid` and content of the target, the same for the nodes that its texts mention, and the code or files that its `_test` point to (@val-tests). A `.dall` file of the project given as evidence counts by what it says: neither its format nor its `_ack` and `_flag` do. `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, a reference, a mention or a `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile. `ack` records what was read: one node with `--at` or several as `ID=h2_` pairs, up to a limit.
+For each node the engine derives a subtree hash `h2_` (32 lowercase hex digits) over the versioned preimage `documentall:subtree:v2`: its local `_hash`, its ordered children with their `_nid` and `h2_`, its outgoing typed references sorted by field and occurrence with field, role, and the `_nid` and content of the target, the same for the nodes that its texts mention, and the code or files that its `_test` point to (@val-tests). A `.dall` file of the project given as evidence counts by what it says: neither its format nor its `_ack` and `_flag` do. `h2_` is never written to `.dall` and is exposed as `subtree_hash`. Nodes with children, incoming typed references or, without a parent, a reference, a mention or a `_test` store in `_ack` the last `h2_` read and accepted; `check` reports `W-ACK-MISSING` and `W-REF-STALE` and `--strict` promotes them to errors, with no external lockfile. An `_ack` that has the hash of an earlier version of the preimage is reported once for the whole project, as `W-ACK-VERSION`. `ack` records what was read: one node with `--at` or several as `ID=h2_` pairs, up to a limit.
 
 What a document says rests on what it points to, so a change is noticed one hop away: whoever refers to a node or mentions it has to read it again. The content of a node is its fields and those of its children, without its own references nor evidence. If that review changes something, the next hop is asked; if not, it ends there, and documents that point to each other are not a problem.
 ```
@@ -28,12 +28,12 @@ Changing content, adding, removing, or reordering children propagates the `h2_` 
 
   selfdoc::requirements::ac id-anti-rot-2 {
     _nid: n_d857614c81fb8a463d132f8faab46bb6
-    _hash: h1_fa2ec9f274bda250a6174d2c79c7cd70
+    _hash: h1_1fcc87379865868d339a0fdb8bf79f39
     _test: "src/domain/identity.rs::subtree_hash_ignores_rename_of_the_target_and_ack_values"
     _test: "src/domain/identity.rs::subtree_hash_is_field_order_independent_but_occurrence_sensitive"
     _test: "tests/cli/ack.rs::subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move"
     statement: ```
-Changing the target or role of an outgoing reference changes the `h2_` of the source, whereas renaming the target does not change it because the preimage uses its `_nid` and its content without the ID. Moving a node changes the `h2_` of both parents and of whoever points to them.
+Changing the target or role of an outgoing reference changes the `h2_` of the source, whereas renaming the target does not change it because the preimage uses its `_nid` and its content without the ID. The renamed node keeps its own `_ack`. Moving a node changes the `h2_` of both parents and of whoever points to them.
 ```
     status: implemented
   }
@@ -87,11 +87,11 @@ The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, de
 
   selfdoc::requirements::ac id-anti-rot-7 {
     _nid: n_1d0200e54cb492ca32d9ca6dc0115059
-    _hash: h1_56ff897527c9cc7c324aba33ed24818e
+    _hash: h1_adb54d8224a7031d3eccaae6d4a3ed7f
     _test: "tests/cli/ack.rs::apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks"
     _test: "tests/cli/ack.rs::apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged"
     statement: ```
-`create` and `apply` never write `_ack`; `apply` reports `stale_acks` and `ack_needed` with the current `subtree_hash` and, for those that are stale because of what they point to, the nodes that changed; with `--strict` it fails without writing if any are pending.
+`apply` never accepts a change: what it creates has no `_ack`, and the only ones that it writes are those of @id-anti-rot-12. It reports in `stale_acks` and `ack_needed` the reviews that the batch leaves pending, and not those that already were, with the current `subtree_hash` and, for those that are stale because of what they point to, the nodes that changed; with `--strict` it fails without writing if any are pending.
 ```
     status: implemented
   }
@@ -135,6 +135,29 @@ Changing a node or one of its children makes stale the `_ack` of those that refe
     _test: "tests/cli/ack.rs::acknowledging_a_node_answers_for_the_mentions_of_its_children"
     statement: ```
 A mention points to a node or to nothing, and `h2_` says which. `ack` rejects with E-ACK-UNRESOLVED the mentions without a node of the document and its children, unless each one is named with `--as-text`. Once accepted they are no longer reported; if a node with that ID appears, or the node that was there is deleted, the `_ack` is stale again.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-12 {
+    _nid: n_db3a9a2095c3a6cab7f82e354d6002d2
+    _hash: h1_10677bf975a4462e816951a4b6bf743a
+    _test: "tests/cli/ack.rs::a_rename_keeps_what_was_read_and_nothing_else"
+    _test: "tests/cli/ack.rs::a_move_is_told_apart_from_a_change"
+    _test: "tests/cli/schema.rs::a_type_goes_inside_another_one_and_out_with_its_documents"
+    statement: ```
+A new name is not something to read again: after `rename`, also of a type or a field with `dall schema apply`, a node whose `_ack` was in force keeps it, with the hash that it has now, if nothing in what it covers changed except those names; `kept_acks` says how many. What was stale or missing still is, and so is what the same batch changes in another way. It is not kept either where a mention without a node gets one by the new ID. The parents that a `move` changes, and those that refer to them, have to be read, with `cause: "move"` when nothing else changed.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-13 {
+    _nid: n_26007f89209e72c2c64b42562884a1cd
+    _hash: h1_d5b95486ab49050101bf6a5fbe503445
+    _test: "src/domain/identity.rs::the_previous_subtree_hash_is_still_known"
+    _test: "tests/cli/ack.rs::acks_of_an_earlier_version_are_said_once_and_migrated"
+    statement: ```
+An `_ack` that equals what the previous version of the preimage gives today is not reported as W-REF-STALE: nothing that it covered has changed. W-ACK-VERSION says once how many there are, and `ack --migrate` renews them all, whatever the limit, without a diff. It skips and names those with a mention without a node, unless `--as-text` names it, and does not touch any other `_ack`. That version did not cover the content of what a node points to, so migrating takes it as it is now.
 ```
     status: implemented
   }

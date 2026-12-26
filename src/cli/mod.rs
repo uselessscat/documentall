@@ -8,11 +8,12 @@
 //! - `output.rs`: JSON envelope vs. human output selection and exit codes.
 
 use std::ffi::OsString;
+use std::path::Path;
 
 use clap::Parser;
 
 use crate::adapters::http::open_browser;
-use crate::app;
+use crate::app::{self, EditScope};
 use crate::contract;
 use crate::operations::search::Request;
 
@@ -21,7 +22,7 @@ mod errors;
 mod output;
 mod render;
 
-use args::{Cli, Command};
+use args::{ApplyArgs, Cli, Command, SchemaAction};
 use errors::{handle_parse_error, io_error, usage_error};
 use output::{finish, View};
 
@@ -56,9 +57,9 @@ pub fn run() -> i32 {
     };
 
     match command {
-        Command::Check { paths, run } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, strict, run);
-            finish(json_mode, View::Check, outcome)
+        Command::Check { paths, run, summary } => {
+            let outcome = app::check(&base_root, root_explicit, &paths, strict, run, summary);
+            finish(json_mode, if summary { View::Summary } else { View::Check }, outcome)
         }
         Command::Get { id } => {
             let outcome = app::get(&base_root, &id);
@@ -99,47 +100,30 @@ pub fn run() -> i32 {
             let outcome = app::trace(&base_root, strict);
             finish(json_mode, View::Trace, outcome)
         }
-        Command::Schema => {
-            let outcome = app::schema(&base_root);
-            finish(json_mode, View::Schema, outcome)
-        }
+        Command::Schema { action } => match action {
+            SchemaAction::List => finish(json_mode, View::Types, app::schema(&base_root, &[], true)),
+            SchemaAction::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Types, &args),
+            SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&base_root, &types, false)),
+        },
         Command::Fmt {
             check,
             write,
+            rehash,
             paths,
         } => {
             if check == write {
                 return usage_error(json_mode, "fmt requires exactly one of --check or --write");
             }
-            let outcome = app::fmt(&base_root, check, write, &paths, strict);
+            let outcome = app::fmt(&base_root, check, write, rehash, &paths, strict);
             finish(json_mode, View::Fmt, outcome)
         }
-        Command::Apply {
-            dry_run,
-            write,
-            ops,
-            expect_revision,
-        } => {
-            if dry_run == write {
-                return usage_error(
-                    json_mode,
-                    "apply requires exactly one of --dry-run or --write",
-                );
-            }
-            let outcome = app::apply(
-                &base_root,
-                write,
-                ops.as_deref(),
-                expect_revision.as_deref(),
-                strict,
-            );
-            finish(json_mode, View::Apply, outcome)
-        }
+        Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
         Command::Ack {
             targets,
             at,
             as_text,
             limit,
+            migrate,
             dry_run,
         } => {
             let request = app::AckRequest {
@@ -147,6 +131,7 @@ pub fn run() -> i32 {
                 at,
                 as_text,
                 limit,
+                migrate,
                 dry_run,
             };
             let outcome = app::ack(&base_root, &request);
@@ -189,6 +174,15 @@ pub fn run() -> i32 {
 }
 
 /// Report the viewer address before serving, so callers can read it from a pipe.
+fn apply(base_root: &Path, json_mode: bool, strict: bool, scope: EditScope, args: &ApplyArgs) -> i32 {
+    if args.dry_run == args.write {
+        return usage_error(json_mode, "apply requires exactly one of --dry-run or --write");
+    }
+    let outcome =
+        app::apply(base_root, scope, args.write, args.ops.as_deref(), args.expect_revision.as_deref(), strict);
+    finish(json_mode, View::Apply, outcome)
+}
+
 fn announce_view(json: bool, started: &app::ViewStarted) {
     use std::io::Write;
     if json {

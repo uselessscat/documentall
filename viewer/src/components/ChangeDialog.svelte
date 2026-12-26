@@ -90,12 +90,12 @@
     {#if result.impact && result.impact.length > 0}
       <h3>Depends on what changes</h3>
       <p>
-        {#each result.impact as entry, index (entry.id)}{index > 0 ? ", " : ""}<RefLink id={entry.id} />{/each}
+        {#each result.impact as entry, index (entry.id)}{index > 0 ? ", " : ""}<RefLink id={entry.id} />{/each}{#if (result.impact_total ?? 0) > result.impact.length}, and {(result.impact_total ?? 0) - result.impact.length} more through them{/if}
       </p>
     {/if}
     {#if proposal.preview && proposal.preview.diagnostics.length > 0}
       <details>
-        <summary>Warnings after the change ({proposal.preview.diagnostics.length})</summary>
+        <summary>New warnings ({proposal.preview.diagnostics.length})</summary>
         <DiagnosticList items={proposal.preview.diagnostics} />
       </details>
     {/if}

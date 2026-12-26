@@ -12,7 +12,8 @@ use serde_json::{json, Value};
 
 use documentall::format::serialize_file;
 use documentall::identity::{
-    explicit_ack, explicit_hash, explicit_nid, materialize_hash, set_ack, set_nid,
+    explicit_ack, explicit_hash, explicit_nid, materialize_hash, set_ack, set_nid, subtree_hashes_v1,
+    Surroundings,
 };
 use documentall::model::Node;
 use documentall::operations::ack_index::AckIndex;
@@ -478,8 +479,8 @@ fn ack_limit_comes_from_the_toml_and_is_overridden_by_the_cli() {
     assert_eq!(exit_code(&out), 2);
     assert!(codes(&parse_json(&out)).contains(&"E-USAGE".to_string()));
 
-    // The effective limit is exposed by `schema --json`.
-    let schema = parse_json(&run(root, &["schema", "--json"]));
+    // The effective limit is exposed by `schema get --json`.
+    let schema = parse_json(&run(root, &["schema", "get", "--json"]));
     assert_eq!(schema["data"]["ack_limit"], 1);
     assert_eq!(schema["data"]["ack_limit_default"], 30);
 }
@@ -850,8 +851,8 @@ fn subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move() {
     let adr_path = root.join("decisions/ADR-CARD-2.dall");
     let fr_path = root.join("requirements/FR-07.dall");
 
-    // Renaming a referenced node invalidates only the renamed node: references
-    // hash the `_nid` and the content of the target, never the visible ID.
+    // Renaming a referenced node leaves nothing to review: references hash the
+    // `_nid` and the content of the target, and its own `_ack` is kept.
     let rename = write_ops(
         root,
         "rename.json",
@@ -871,7 +872,9 @@ fn subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move() {
         .iter()
         .map(|entry| entry["id"].as_str().unwrap())
         .collect();
-    assert_eq!(stale, vec!["ADR-CARD-9"], "only the renamed node is stale");
+    assert!(stale.is_empty(), "{stale:?}");
+    assert_eq!(rename_json["data"]["kept_acks"], 1);
+    assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
     assert!(fs::read_to_string(&adr_path)
         .unwrap()
         .contains("  relates: @FR-07 as relates_to\n"));
@@ -1166,4 +1169,107 @@ fn acknowledging_a_node_answers_for_the_mentions_of_its_children() {
     assert_eq!(exit_code(&refused), 1);
     assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &at, "--as-text", "@someone"])), 0);
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
+}
+
+#[test]
+fn a_rename_keeps_what_was_read_and_nothing_else() {
+    let project = notes(&[
+        ("A", "  body: \"one\"\n\n  note A1 {\n  }"),
+        ("B", "  body: \"As @A says.\""),
+        ("C", "  see: @B"),
+        ("D", "  see: @C\n  body: \"two\""),
+        ("E", "  see: @A\n  body: \"Pending.\""),
+    ]);
+    let root = project.path();
+    ack_all_pending(root);
+    write_doc(root, "F.dall", "note F {\n  body: \"Thanks @Someone.\"\n}\n");
+    let at = subtree_hash(root, "F");
+    assert_eq!(exit_code(&run(root, &["ack", "F", "--at", &at, "--as-text", "Someone"])), 0);
+    apply(root, json!([prose("E", "Nobody read this.")]));
+
+    // The batch also changes what D says, so only D has to be read.
+    let done = apply(root, json!([{"op": "rename", "id": "A", "new_id": "Z"}, prose("D", "three")]));
+    assert_eq!(ids(&done["stale_acks"]), ["D"], "{done}");
+    // Z by its name, B because it mentions it and C because it refers to B.
+    assert_eq!(done["kept_acks"], 3, "{done}");
+    let index = ack_index(root);
+    let stale: Vec<String> = index.stale().into_iter().map(|entry| entry.id).collect();
+    assert_eq!(stale, ["D", "E"], "what was pending still is");
+
+    // A mention accepted as text would become a reference.
+    let done = apply(root, json!([{"op": "rename", "id": "C", "new_id": "Someone"}]));
+    assert_eq!(ids(&done["stale_acks"]), ["F"], "{done}");
+}
+
+#[test]
+fn a_move_is_told_apart_from_a_change() {
+    let project = notes(&[
+        ("A", "  note A1 {\n    body: \"one\"\n  }\n\n  note A2 {\n  }"),
+        ("B", "  note B1 {\n    body: \"two\"\n  }"),
+        ("C", "  see: @A"),
+        ("D", "  see: @B"),
+    ]);
+    let root = project.path();
+    ack_all_pending(root);
+    let done = apply(root, json!([{"op": "move", "id": "A1", "parent": "B"}, prose("B1", "three")]));
+    let causes: Vec<(&str, &Value)> = done["stale_acks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| (entry["id"].as_str().unwrap(), &entry["cause"]))
+        .collect();
+    let (moved, changed) = (json!("move"), Value::Null);
+    assert_eq!(causes, [("A", &moved), ("B", &changed), ("C", &moved), ("D", &changed)], "{done}");
+}
+
+/// What the first version of the hash saw of the project.
+struct Nids(Vec<(String, String)>);
+
+impl Surroundings for Nids {
+    fn target(&self, _from: &Node, id: &str) -> Option<String> {
+        self.0.iter().find(|(known, _)| known == id).map(|(_, nid)| nid.clone())
+    }
+}
+
+#[test]
+fn acks_of_an_earlier_version_are_said_once_and_migrated() {
+    let project = notes(&[
+        ("A", "  body: \"one\"\n\n  note A1 {\n  }"),
+        ("B", "  see: @A"),
+        ("C", "  see: @A\n  body: \"Thanks @someone.\""),
+        ("D", "  see: @A"),
+    ]);
+    let root = project.path();
+    let loaded = load_project(root).unwrap();
+    let nids = loaded.all_nodes().into_iter().map(|node| (node.id.clone(), explicit_nid(node).unwrap().to_string()));
+    let nids = Nids(nids.collect());
+    for id in ["A", "B", "C"] {
+        let old = subtree_hashes_v1(loaded.find_node(id).unwrap(), &nids).remove(0);
+        overwrite_ack(root, &format!("{id}.dall"), id, &old);
+    }
+    overwrite_ack(root, "D.dall", "D", "h2_00000000000000000000000000000000");
+
+    let found = parse_json(&run(root, &["check", "--json"]));
+    assert_eq!(found["data"]["by_code"]["W-ACK-VERSION"], 1, "{found}");
+    let said = diagnostic(&found, "W-ACK-VERSION").unwrap()["message"].as_str().unwrap();
+    assert!(said.starts_with("3 acknowledgement(s)") && said.contains("dall ack --migrate"), "{said}");
+    assert_eq!(diagnostic(&found, "W-REF-STALE").unwrap()["node"], "D", "the only one that does not match");
+    assert_eq!(found["data"]["by_code"]["W-REF-STALE"], 1);
+
+    for args in [vec!["ack", "--migrate", "A"], vec!["ack", "--migrate", "--limit", "3"]] {
+        assert_eq!(exit_code(&run(root, &args)), 2, "{args:?}");
+    }
+    let before = project.read("A.dall");
+    let tried = parse_json(&run(root, &["ack", "--migrate", "--dry-run", "--json"]));
+    assert_eq!((&tried["data"]["migrated"], &tried["data"]["dry_run"]), (&json!(2), &json!(true)), "{tried}");
+    assert_eq!(tried["data"]["skipped"], json!([{"id": "C", "unresolved": ["someone"]}]));
+    assert_eq!(project.read("A.dall"), before);
+
+    let text = run(root, &["ack", "--migrate"]);
+    let text = String::from_utf8_lossy(&text.stdout).into_owned();
+    assert!(text.contains("skipped C: @someone") && text.contains("migrated: 2"), "{text}");
+    let named = parse_json(&run(root, &["ack", "--migrate", "--as-text", "someone", "--json"]));
+    assert_eq!(named["data"]["migrated"], 1, "{named}");
+    let left = parse_json(&run(root, &["check", "--json"]));
+    assert_eq!(left["data"]["by_code"], json!({"W-REF-STALE": 1}), "nobody read D: {left}");
 }

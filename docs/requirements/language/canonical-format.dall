@@ -36,12 +36,12 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-2 {
     _nid: n_d2cbf46771a0b8d0b55720e8f6002d11
-    _hash: h1_1c9036312e460aa64afa08a320c1a94d
+    _hash: h1_a4427c412a41725ff7170f25f0d4c0bb
     _test: "tests/cli/commands.rs::fmt_check_fails_on_noncanonical_and_write_fixes_it"
     _test: "tests/project/example.rs::library_cli_fmt_check_is_canonical"
     _test: "tests/cli/commands.rs::fmt_write_returns_the_revision_that_results"
     statement: ```
-`fmt --check` does not write and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff and revision.
+`fmt --check` does not write and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff and revision. Pending warnings are only counted. With `--rehash` it also accepts documents edited by hand (@id-identity-6).
 ```
     status: implemented
   }

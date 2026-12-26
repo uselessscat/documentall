@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::adapters::runner;
 use crate::adapters::workspace::{self, load_project};
 use crate::domain::model::{Diagnostic, Severity};
+use crate::operations::findings::count;
 use crate::operations::{query, validate};
 
 use super::{prepare_root, ExitPolicy, Outcome};
@@ -21,6 +22,7 @@ pub fn check(
     paths: &[String],
     strict: bool,
     run: bool,
+    summary: bool,
 ) -> Outcome {
     let mut root = base_root.to_path_buf();
     let mut paths: Vec<String> = paths.to_vec();
@@ -74,6 +76,16 @@ pub fn check(
     };
     // `--strict` turns warnings (including pending `_ack` diagnostics) into
     // errors: the codes stay stable, only the severity is promoted.
+    let by_code = count(&diagnostics);
+    // A summary names what is wrong and only counts what is pending, also when
+    // `--strict` makes both fail.
+    let warnings = if summary {
+        let (warnings, errors): (Vec<_>, Vec<_>) =
+            diagnostics.iter().cloned().partition(|diagnostic| diagnostic.severity == Severity::Warning);
+        Some((count(&warnings), errors))
+    } else {
+        None
+    };
     let diagnostics = ExitPolicy::apply_strict(diagnostics, strict);
 
     let errors = diagnostics
@@ -81,8 +93,12 @@ pub fn check(
         .filter(|d| d.severity == Severity::Error)
         .count();
     let ok = errors == 0;
-    let data = query::check_summary_scoped(&project, &diagnostics, scopes.as_deref());
-    Outcome::completed(ok, data, diagnostics, Some(revision))
+    let mut data = query::check_summary_scoped(&project, &diagnostics, scopes.as_deref());
+    data["by_code"] = serde_json::json!(by_code);
+    match warnings {
+        Some((omitted, errors)) => Outcome::completed(ok, data, errors, Some(revision)).omitted(omitted),
+        None => Outcome::completed(ok, data, diagnostics, Some(revision)),
+    }
 }
 
 pub fn trace(base_root: &Path, strict: bool) -> Outcome {
@@ -100,5 +116,7 @@ pub fn trace(base_root: &Path, strict: bool) -> Outcome {
     let data = query::gaps_json(&gaps);
     let all_diagnostics = ExitPolicy::apply_strict(all_diagnostics, strict);
     let blocking = ExitPolicy::has_errors(&all_diagnostics);
+    // Other pending warnings are not gaps.
     Outcome::completed(!blocking, data, all_diagnostics, Some(revision))
+        .showing(|diagnostic| diagnostic.severity == Severity::Error || gaps.contains(diagnostic))
 }

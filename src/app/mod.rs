@@ -30,6 +30,7 @@ mod validation;
 mod view;
 
 pub use ack::{ack, AckRequest};
+pub use crate::operations::edit::Scope as EditScope;
 pub use edit::apply;
 pub use export::{export, ExportFormat};
 pub use fmt::fmt;

@@ -1,11 +1,14 @@
 //! Canonical formatting planning for corpus and profile files.
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use crate::adapters::fs_store::FileChange;
 use crate::adapters::workspace::{LoadedFile, LoadedProject};
 use crate::domain::format::serialize_file;
-use crate::domain::model::{Diagnostic, ParsedFile};
+use crate::domain::identity::{explicit_hash, is_valid_hash, materialize_hash, node_hash};
+use crate::domain::model::{Diagnostic, Node, ParsedFile};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct FmtResult {
@@ -26,6 +29,25 @@ fn in_scope(path: &str, scopes: Option<&[String]>) -> bool {
 
 fn serialization_diagnostic(message: String, path: &str) -> Diagnostic {
     Diagnostic::error("E-FMT", message, path)
+}
+
+/// Compute again the `_hash` of the documents in scope that were edited by hand.
+/// The bytes of their files stay as they are, so they are written like any
+/// other one that is not canonical.
+/// Returns their IDs: what is wrong in them is not because of their type.
+pub fn rehash(project: &mut LoadedProject, scopes: Option<&[String]>) -> BTreeSet<String> {
+    let mut edited = BTreeSet::new();
+    for file in project.files.iter_mut().filter(|file| in_scope(&file.path, scopes)) {
+        let mut pending: Vec<&mut Node> = file.roots_mut().collect();
+        while let Some(node) = pending.pop() {
+            if explicit_hash(node).is_some_and(|hash| is_valid_hash(hash) && hash != node_hash(node)) {
+                materialize_hash(node);
+                edited.insert(node.id.clone());
+            }
+            pending.extend(&mut node.children);
+        }
+    }
+    edited
 }
 
 /// Compute canonical serialization for every target file and keep the files

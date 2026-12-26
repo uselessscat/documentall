@@ -1,11 +1,11 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_67adc6213eac8e09115d8a7caa3001aa
+  _hash: h1_6194094eeb7fefa1e02aba45a6b3eaff
   _ack: h2_0408ff677dd0d971a72588f83b6bfaa0
   arguments: "No positional arguments."
   command: "trace"
   description: ```
-Asks every document the checks of its type (@profile) and returns in `data.gaps` why each one fails, because something is missing or because its evidence does not support it, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 without errors, although `data.gaps` may hold warnings, as those of evidence or of a check with `severity: warning`; 1 with any error, which under `--strict` includes the warnings; 2 usage or I/O, for example if `--gaps` is omitted.
+Asks every document the checks of its type (@profile) and returns in `data.gaps` why each one fails, because something is missing or because its evidence does not support it, along with every error; other warnings are only counted. Fails on any structural graph error. Exit codes: 0 without errors, although `data.gaps` may hold warnings, as those of evidence or of a check with `severity: warning`; 1 with any error, which under `--strict` includes the warnings; 2 usage or I/O, for example if `--gaps` is omitted.
 ```
   examples: ````
 List the unmet checks in strict mode:

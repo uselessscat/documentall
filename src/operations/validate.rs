@@ -13,7 +13,7 @@ use crate::domain::identity::{
 };
 use crate::domain::model::{Diagnostic, Field, LineIndex, Node, Severity, Span, Value};
 use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType, TypeDef};
-use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
+use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_ACK_VERSION, W_REF_STALE};
 
 
 pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
@@ -148,7 +148,29 @@ pub fn missing_start(project: &LoadedProject) -> Option<Diagnostic> {
     Some(Diagnostic::error("E-PROFILE-INVALID", message, file))
 }
 
-fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
+/// Nodes of a local type that are not inside an instance of the type that has
+/// it, with the name of that type.
+fn outside_their_owner(project: &LoadedProject) -> HashMap<&str, &str> {
+    fn walk<'a>(project: &'a LoadedProject, node: &'a Node, above: &mut Vec<&'a str>, out: &mut HashMap<&'a str, &'a str>) {
+        let owner = project.registry.local_owners.get(&node.kind);
+        if let Some(owner) = owner.filter(|owner| !above.contains(&owner.as_str())) {
+            out.insert(&node.id, owner);
+        }
+        above.push(&node.kind);
+        for child in &node.children {
+            walk(project, child, above, out);
+        }
+        above.pop();
+    }
+    let mut out = HashMap::new();
+    for root in project.files.iter().flat_map(LoadedFile::roots) {
+        walk(project, root, &mut Vec::new(), &mut out);
+    }
+    out
+}
+
+/// Everything that is wrong in the documents, whoever is to blame for it.
+pub fn find_problems(project: &LoadedProject) -> Vec<Diagnostic> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let file_texts: HashMap<String, LineIndex<'_>> = project
         .files
@@ -184,6 +206,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     diagnostics.extend(missing_start(project));
 
     let mut seen_nids: HashMap<String, String> = HashMap::new();
+    let outside = outside_their_owner(project);
 
     let acks = AckIndex::build(project);
     scan_unresolved_mentions(project, &nodes, &acks, &file_texts, &mut diagnostics);
@@ -198,7 +221,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
                     &file_texts,
                     &node.file,
                     node_span(node),
-                    "E-TYPE-UNKNOWN",
+                    E_TYPE_UNKNOWN,
                     Severity::Error,
                     format!("Unknown node type '{}'", node.kind),
                 )
@@ -206,6 +229,18 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
             );
             continue;
         };
+
+        if let Some(owner) = outside.get(node.id.as_str()) {
+            let message = format!(
+                "Local type '{}' is private to '{owner}' and can only appear inside an instance of '{owner}'",
+                node.kind
+            );
+            let span = node_span(node);
+            diagnostics.push(
+                make_diag(&file_texts, &node.file, span, "E-LOCAL-TYPE-OUTSIDE", Severity::Error, message)
+                    .on_node(node.id.clone()),
+            );
+        }
 
         for child in &node.children {
             let allowed_child = type_def
@@ -305,7 +340,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     collect_cycles(project, &first_by_id, &file_texts, &mut diagnostics);
 
     // Anti-rot acknowledgements (`_ack`) against the derived subtree hashes.
-    check_acknowledgements(&acks, &file_texts, &mut diagnostics);
+    check_acknowledgements(&acks, &project.config_path, &file_texts, &mut diagnostics);
 
     // What each type asks of its documents.
     for found in ask_checks(project) {
@@ -608,11 +643,11 @@ fn validate_node_identity(
                             file_texts,
                             &node.file,
                             field.span,
-                            "E-HASH-MISMATCH",
+                            E_HASH_MISMATCH,
                             Severity::Error,
                             format!(
-                                "declared _hash '{}' does not match recalculated '{}'",
-                                value, expected
+                                "declared _hash '{value}' does not match recalculated '{expected}': '{}' was edited without dall; to keep that edit run `dall fmt --write --rehash {}`, or else restore the file",
+                                node.id, node.file
                             ),
                         )
                         .on_node(node.id.clone())
@@ -732,10 +767,15 @@ fn validate_node_identity(
 /// (both warnings by default; `--strict` promotes them to errors).
 fn check_acknowledgements(
     index: &AckIndex,
+    config_path: &str,
     file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for entry in index.entries() {
+        // Said once for all of them, below.
+        if entry.outdated {
+            continue;
+        }
         // A malformed `_ack` is already an `E-ACK-INVALID` error; do not add a
         // staleness warning on top of it.
         if entry
@@ -749,14 +789,19 @@ fn check_acknowledgements(
         let affected = if entry.incoming.is_empty() {
             "no incoming references".to_string()
         } else {
-            let listed: Vec<String> = entry
+            const SHOWN: usize = 5;
+            let mut listed: Vec<String> = entry
                 .incoming
                 .iter()
+                .take(SHOWN)
                 .map(|reference| match &reference.role {
                     Some(role) => format!("{}.{} as {role}", reference.from, reference.field),
                     None => format!("{}.{}", reference.from, reference.field),
                 })
                 .collect();
+            if entry.incoming.len() > SHOWN {
+                listed.push(format!("and {} more", entry.incoming.len() - SHOWN));
+            }
             format!("incoming references: {}", listed.join(", "))
         };
         // Once a target is acknowledged, only its hash remembers that it changed.
@@ -825,6 +870,16 @@ fn check_acknowledgements(
             }
         }
     }
+    let outdated = index.entries().iter().filter(|entry| entry.outdated).count();
+    if outdated > 0 {
+        diagnostics.push(Diagnostic::warning(
+            W_ACK_VERSION,
+            format!(
+                "{outdated} acknowledgement(s) have the hash of an earlier version of dall, and nothing that it covered has changed; `dall ack --migrate` renews them all"
+            ),
+            config_path,
+        ));
+    }
 }
 
 fn list_ids(ids: &[&str]) -> String {
@@ -867,8 +922,73 @@ fn scan_unresolved_mentions(
     }
 }
 
+/// A document was edited by hand, so its `_hash` is that of another text.
+pub const E_HASH_MISMATCH: &str = "E-HASH-MISMATCH";
+
+/// A document that nobody edited by hand does not follow its type: it did when
+/// it was written, so it is the type that changed.
+pub const W_TYPE_STALE: &str = "W-TYPE-STALE";
+
+/// What a change of a type can make wrong in documents that were right.
+const AGAINST_TYPE: &[&str] = &[
+    E_TYPE_UNKNOWN,
+    "E-LOCAL-TYPE-OUTSIDE",
+    "E-CHILD-TYPE",
+    "E-FIELD-UNKNOWN",
+    "E-FIELD-MISSING",
+    "E-FIELD-DUPLICATE",
+    "E-FIELD-TYPE",
+    "E-ENUM",
+    "E-DATE",
+    "E-NUMBER",
+    "E-BOOL",
+    "E-EXTERNAL",
+    "E-REF-TYPE",
+    "E-ROLE",
+    "E-ROLE-NOT-ALLOWED",
+    "E-CYCLE",
+];
+
+const E_TYPE_UNKNOWN: &str = "E-TYPE-UNKNOWN";
+
+/// Whether a diagnostic of `find_problems` is about a document and its type.
+pub fn is_against_type(diagnostic: &Diagnostic) -> bool {
+    let is_reserved = diagnostic.field.as_deref().is_some_and(is_reserved_field);
+    is_unmet_check(diagnostic) || !is_reserved && AGAINST_TYPE.contains(&diagnostic.code.as_str())
+}
+
+/// Nodes whose text is not the one that `dall` wrote.
+fn edited_by_hand(problems: &[Diagnostic]) -> BTreeSet<String> {
+    problems
+        .iter()
+        .filter(|found| found.code.starts_with("E-HASH-") || found.code.starts_with("E-NID-"))
+        .filter_map(|found| found.node.clone())
+        .collect()
+}
+
+/// Leave as pending what is wrong only because a type changed. It is an error
+/// in the nodes that somebody edited by hand, and in those of `edited`.
+pub fn settle(mut problems: Vec<Diagnostic>, edited: &BTreeSet<String>) -> Vec<Diagnostic> {
+    let by_hand = edited_by_hand(&problems);
+    for found in &mut problems {
+        let is_edited = found.node.as_ref().is_some_and(|node| by_hand.contains(node) || edited.contains(node));
+        if is_edited || is_unmet_check(found) || !is_against_type(found) {
+            continue;
+        }
+        let what_to_do = if found.code == E_TYPE_UNKNOWN {
+            "if it has another name now, `rename` in `dall schema apply` changes its documents"
+        } else {
+            "its type changed: update it with `dall apply`"
+        };
+        found.message = format!("{}; {what_to_do}", found.message);
+        found.code = W_TYPE_STALE.to_string();
+        found.severity = Severity::Warning;
+    }
+    problems
+}
+
 pub fn validate_project(project: &LoadedProject) -> Vec<Diagnostic> {
-    validate_project_internal(project)
+    settle(find_problems(project), &BTreeSet::new())
 }
 
 fn validate_field_value(

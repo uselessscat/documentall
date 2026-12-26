@@ -1,6 +1,6 @@
 selfdoc::user::syntax profile {
   _nid: n_06715e90964a791dcd5f7de7d4fd156a
-  _hash: h1_576fe53af132097992290a0192096b62
+  _hash: h1_9b3c0e11c1f829df3b0b7b4c5a23b655
   _ack: h2_458c8fdbe162148fe3612cd59dccbe74
   description: ```
 The profile is written in `.dall` files with `_type` nodes, which hold their fields and checks; the engine scans all `.dall` files under the root and classifies by root kind, with no reserved folder. Namespaces are only for types, `use` imports are local to the file, and the `_std` standard library, which only holds common types ready to use, is imported manually. User types can always be written with their canonical name, unless an import of the file gives it to another type.
@@ -77,9 +77,10 @@ _type library::task {
   - `child`: its children, with one of the type `child`, or any with `*`.
   - `incoming`: other documents, with a reference to it. `from`, repeatable, limits their types and `field` the field that they use. A reference to itself does not count.
   - The name of a strategy of `documentall.toml` (@project): evidence, with `_test: "<target>"` in the document, or `"<strategy>:<target>"` when the type has several. `optional: true` lets the document give it without asking for it.
-- When a check applies: `when_field` and `when_value`, repeatable, limit it to a stage. `severity` is `error` by default, or `warning`. The diagnostic is `E-CHECK-*` or `W-CHECK-*`; it does not prevent reading the document, although an error does prevent writing changes with `dall apply`. `required: true` in a field is for what no document can lack at any stage.
+- When a check applies: `when_field` and `when_value`, repeatable, limit it to a stage. `severity` is `error` by default, or `warning`. The diagnostic is `E-CHECK-*` or `W-CHECK-*`; it does not prevent reading the document, although `dall apply` does not write a new one with an error. `required: true` in a field is for what no document can lack at any stage.
 - Checks and composition: a composed type has the checks of its components. Two different ones with the same name fail with `E-TYPE-COMPOSE-COLLISION`.
 - Profile references do not carry `@` (`E-PROFILE-REF-NOT-ALLOWED`); profile nodes do not carry reserved document fields.
+- Changing a type: `dall schema apply` (@schema) changes the names and the documents at once. Edited by hand or not, a type can leave documents that no longer follow it: they are `W-TYPE-STALE`, a warning, until `dall apply` updates them.
 ```
   title: "Declarative profile"
 }

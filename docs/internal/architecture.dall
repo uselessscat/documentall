@@ -42,7 +42,7 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
 
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_570d94fa2e83f9434e598a994ba1f410
+    _hash: h1_2cda13dd474fe4432c0efae00f34c2b8
     _ack: h2_cec2c299d8c4ce402779ced8f83d70b6
     _test: "src/operations/mod.rs::the_operations_do_not_depend_on_each_other_in_circles"
     dependencies: @domain
@@ -50,7 +50,7 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), edit (apply_ops: semantic operations by ID on the model, hash recomputation, canonical serialization, validation and writing; never touches _ack and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), ack_index (h2_ of each node, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, also which problems are there because a type changed, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), edit (apply_ops: semantic operations by ID on the documents or on the types, hash recomputation, canonical serialization, validation and writing; accepts no change, keeps the _ack of what only got other names and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), definitions (the types while a batch changes them, and what their documents follow), rename_type and rename_field (what a new name reaches: types, checks and documents), work_file (a file while a batch changes it), findings (which diagnostics a change brings, and the count of the others), ack_index (h2_ of each node, also of the previous version to recognize old acknowledgements, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit, and the renewal of those of an earlier version), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }
@@ -70,13 +70,13 @@ Concrete output infrastructure. workspace (scanning all .dall without reserved f
 
   selfdoc::internal::module contract {
     _nid: n_dbd1ee732eb07c31876c2548f0e7ebe7
-    _hash: h1_f1ba63dec9f173d9451823972db4b9d1
+    _hash: h1_aadddef5a0dc61e77b4a27cdb8d36a74
     _ack: h2_4e8299d6d35d3ad16d2cd6858b319d16
     dependencies: @domain
     layer: contract
     path: "src/contract/"
     responsibility: ```
-Machine-readable output contract. Defines the envelope ok/version/revision/data/diagnostics, output_json, the stable diagnostic format and the profile schema. Serializes uniform output for the CLI and other consumers; it does not print business decisions or parse arguments.
+Machine-readable output contract. Defines the envelope ok/version/revision/data/diagnostics with omitted_diagnostics, output_json, the stable diagnostic format and the profile schema. Serializes uniform output for the CLI and other consumers; it does not print business decisions or parse arguments.
 ```
     title: "Module contract"
   }

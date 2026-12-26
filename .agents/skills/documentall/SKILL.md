@@ -11,9 +11,9 @@ Install with `cargo install documentall`; the executable is `dall`.
 
 ## Core rules
 
-1. **Change documents only through `dall apply`.** It maintains `_nid` and `_hash`, and validates the whole project before writing. Editing a document by hand breaks its hash, and that blocks reading and editing the project. Only `documentall.toml` and type definitions (files whose roots are `_type`) are edited by hand.
+1. **Change documents only through `dall apply`.** It maintains `_nid` and `_hash`, and validates the whole project before writing. Editing a document by hand breaks its hash, and that blocks every edit of the project. Only `documentall.toml` and type definitions (files whose roots are `_type`) are edited by hand.
 2. **Acknowledge only when the task asks for it.** `_ack` states that somebody reviewed the node. Diagnostics print a ready-made `dall ack` command; that is not a request to run it. Otherwise, report the pending nodes.
-3. **Ask the project, do not guess.** Types, fields, enum values, and roles come from `dall schema`; flags come from `dall <command> --help`. This skill covers what those two do not say. If it disagrees with the installed binary, follow the binary and report the difference.
+3. **Ask the project, do not guess.** Types, fields, enum values, and roles come from `dall schema list` and `dall schema get`; flags come from `dall <command> --help`. This skill covers what those two do not say. If it disagrees with the installed binary, follow the binary and report the difference.
 
 ## Find the project root
 
@@ -30,16 +30,22 @@ dall impact REQ-1                   # everything that depends on it, at any dist
 dall trace --gaps                   # checks that documents do not meet
 ```
 
-- Read without `--json`. With it, every command repeats all the diagnostics of the project. When you need to parse, take only the part you need: `dall get REQ-1 --json | jq .data`.
+- Read without `--json`, unless you need to parse. The node is in `.data.node`, and `fields` is a list with one item for each value:
+
+  ```bash
+  dall get REQ-1 --json | jq -r '.data.node | .subtree_hash, (.fields[] | select(.key == "status") | .value)'
+  ```
+
+- Only `dall check` lists every diagnostic. The other commands give those of what you asked for, and count the rest by code (`omitted_diagnostics` in JSON). In a project with many pending reviews, use `dall check --summary`: errors in full, warnings as counts.
 - Use `search` instead of grep. It does not know synonyms: if nothing appears, add `--match related` or try other words. Narrow it with `--id 'FR-*'`, `--field title`, `--kind <type>`, or `--folder`.
 - `schema` is long. List the types, then read the one you need:
 
   ```bash
-  dall schema --json | jq -c '.data.types | keys'
-  dall schema --json | jq -c '.data.types["app::req"] | {children, checks, fields}'
+  dall schema list
+  dall schema get app::req      # or `req`, if only one type is called like that
   ```
 
-  Prefer the types that the project already uses. `schema` omits the standard `_std::docs` types that nothing uses; `references/syntax.md` lists them and shows how to see their fields.
+  Prefer the types that the project already uses. The list omits the standard `_std::docs` types that nothing uses, but `dall schema get <type>` shows them too; `references/syntax.md` lists them.
 
 ## Edit
 
@@ -56,13 +62,15 @@ dall trace --gaps                   # checks that documents do not meet
 3. **Preview** and read the diff and the diagnostics:
 
    ```bash
-   dall apply --dry-run < /tmp/ops.json
+   dall apply --dry-run --ops /tmp/ops.json
    ```
 
-4. **Write** the same file with `--write` in place of `--dry-run`. New nodes get other `_nid` and hashes than in the preview.
-5. **Verify** with `dall check`. Fix every error, and report the warnings that your change added.
+   It shows only what your change brings: new diagnostics, and the nodes whose review it leaves pending.
 
-A batch is all or nothing. Operations run in order, and the project is validated once at the end, so one batch can create nodes that refer to each other, or change a status together with what that status requires. An error in any node of the project, even one you did not touch, rejects the batch.
+4. **Write** the same file with `--write` in place of `--dry-run`. New nodes get other `_nid` and hashes than in the preview.
+5. **Verify** with `dall check --summary`. Fix every error, and report the warnings that your change added, which are those that `apply` showed.
+
+A batch is all or nothing. Operations run in order, and the project is validated once at the end, so one batch can create nodes that refer to each other, or change a status together with what that status requires. An error in any node of the project, even one you did not touch, rejects the batch, except an unmet check that was already there.
 
 ### Operations
 
@@ -72,8 +80,9 @@ A batch is all or nothing. Operations run in order, and the project is validated
 | `add` | `id`, `field`, `value` | Appends a value to a `many` field or to `_test`, or sets an absent field. |
 | `remove` | `id`, `field`, `value?` | Removes the one value that is equal to `value`, or the whole field without it. |
 | `create` | `type`, `id`, `fields?`, and `parent` + `after?`, or `file` | Creates a child of `parent` (last, or after the sibling `after`), or a root in a new file. |
-| `move` | `id`, `parent`, `after?` or `position?` (`start`, `end`) | Moves a child under `parent`, by default at the end. Roots cannot be moved. |
+| `move` | `id`, and `parent` + `after?` or `position?` (`start`, `end`), or `file` | Moves a node, also a root, under `parent` (by default at the end), or to a new document of its own. Never `delete` and `create` instead: that loses its `_nid`. |
 | `rename` | `id`, `new_id` | Changes the ID and rewrites all its references and mentions. |
+| `retype` | `id`, `type` | Changes the type of a node, which keeps its `_nid`. In the same batch, `set` what the new type asks for and `remove` what it does not have. |
 | `flag` | `id`, `flag` | Marks the node for review with `"suspicious"`, or clears the mark with `null`. |
 | `delete` | `id` | Deletes the node and its descendants, and the file if it was its only root. Remove the references to it in the same batch. |
 
@@ -95,7 +104,28 @@ The `kind` of a value depends on the type of the field in `schema`:
 | `ref` | `{"kind": "ref", "id": "DEC-1", "role": "constrained_by"}`. `role` is mandatory if the field declares roles, and forbidden if not. |
 | `_test` | `{"kind": "string", "value": "src/math.rs::adds"}` |
 
+A new name does not ask for a new review: after `rename`, the acknowledgements that were in force stay so. A `move` does ask for it in the old and the new parent, marked as `stale only because of the move`.
+
 In `string` and `prose`, `@ID` mentions a node and is checked. Write other uses of `@` as code: `` `@someone` ``.
+
+## Change a type
+
+Never delete and create documents again because their type changed: that loses their `_nid`, their references, and their acknowledgements. Use `dall schema apply`, with the same JSON, `--dry-run` and `--write` as `dall apply`, on an address: a type `app::req`, its field `app::req.owner`, or its check `app::req._check.has_owner`.
+
+```json
+{"ops": [
+  {"op": "move", "id": "app::duty", "parent": "app::law"},
+  {"op": "rename", "id": "app::law.source", "new_id": "app::law.citation"},
+  {"op": "delete", "id": "app::law.old_field"},
+  {"op": "create", "type": "_field", "parent": "app::law", "id": "owner",
+   "fields": {"kind": {"kind": "bare", "value": "string"}, "required": {"kind": "bare", "value": "true"}}}
+]}
+```
+
+- `move` with `parent` defines the type inside another one, here as `app::law::duty`; with `file` it takes it out, to a new file. `rename` changes the name in the same place.
+- The documents follow names and deleted fields in the same batch, and keep `_nid` and acknowledgements.
+- What they cannot follow is left as `W-TYPE-STALE`, a warning that `--dry-run` lists by field: here, the documents without `owner`. Change those documents with `dall apply`, in one batch or in several. Do not invent the values: if the project does not say them, ask.
+- `set`, `add` and `remove` change the attributes of a definition, such as `required` or `values`. You can also edit the file of the type by hand, with the same result. If you already gave a new name by hand, `rename` with the old and the new one makes the documents follow.
 
 ## Acknowledge
 
@@ -136,9 +166,10 @@ Most messages already say what is wrong and where. These need a decision:
 | Diagnostic | Do |
 |---|---|
 | `W-ACK-MISSING`, `W-REF-STALE` | A review is pending. Report it, or follow [Acknowledge](#acknowledge) if the task includes it. |
+| `W-ACK-VERSION` | An update of `dall` changed the hash of acknowledgements whose text did not change. Report it. `dall ack --migrate` renews them all without reading them; like any `ack`, only if the task asks for it. Never acknowledge them one by one. |
 | `E-HASH-CONFLICT` | Somebody changed the node. Read it again, adapt the operation, and retry with the new hash. |
 | `E-PROJECT-BUSY` | Another `dall` is writing. Retry. |
-| `E-HASH-MISMATCH` | A document was edited by hand. If that edit is wanted, any `set` on the node, even with its current value, computes the hash again; put all the affected nodes in one batch. If not, restore the file from version control. Never write the hash yourself. |
+| `E-HASH-MISMATCH` | A document was edited by hand. It can be read, but nothing can be written. If that edit is wanted, run the command that the message gives, `dall fmt --write --rehash <file>`. If not, restore the file from version control. If you did not make the edit, ask. Never write the hash yourself. |
 | `E-CHECK-*` | The document lacks something that its type requires, usually from some `status` on. Add it in the same batch or keep the previous status. |
 | `E-REF-NOT-FOUND` | The target does not exist. Create it, or remove the reference, in the same batch. |
 | `W-MENTION-UNRESOLVED` | Correct the ID, or write the text as code if it is not a node. |

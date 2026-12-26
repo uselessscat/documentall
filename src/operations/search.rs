@@ -384,13 +384,13 @@ pub fn search(project: &LoadedProject, request: &Request) -> Result<Found, Vec<D
         .iter()
         .filter(|kind| !types.contains_key(*kind))
         .map(|kind| {
-            let message = format!("Type '{kind}' does not exist; `dall schema` lists the types by their whole name");
+            let message = format!("Type '{kind}' does not exist; `dall schema list` has the whole name of each");
             Diagnostic::error("E-TYPE-UNKNOWN", message, "")
         })
         .collect();
     let declared = |field: &String| field == ID || types.values().any(|def| def.fields.contains_key(field));
     unknown.extend(request.fields.iter().filter(|field| !declared(field)).map(|field| {
-        Diagnostic::error("E-FIELD-UNKNOWN", format!("No type has a field '{field}'; `dall schema` lists them"), "")
+        Diagnostic::error("E-FIELD-UNKNOWN", format!("No type has a field '{field}'; `dall schema get` lists them"), "")
     }));
     if !unknown.is_empty() {
         return Err(unknown);

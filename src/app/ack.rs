@@ -12,6 +12,9 @@
 //! against the node's current derived subtree hash is `E-ACK-HASH-MISMATCH`
 //! (exit 1) and nothing is written.
 //!
+//! `ack --migrate` names no node: it renews every acknowledgement whose text did
+//! not change and only has the hash of an earlier version, whatever the limit.
+//!
 //! Exceeding the effective limit is `E-ACK-LIMIT` (exit 1,
 //! nothing written) and a non-positive `--limit` is a usage error (exit 2).
 
@@ -20,7 +23,7 @@ use std::path::Path;
 
 use crate::adapters::workspace::load_profile;
 use crate::domain::profile::DEFAULT_ACK_LIMIT;
-use crate::operations::ack::prepare_ack;
+use crate::operations::ack::{outdated_acks, prepare_ack};
 
 use super::proposals::{run, Prepared};
 use super::{prepare_root, Outcome};
@@ -36,6 +39,8 @@ pub struct AckRequest {
     pub as_text: Vec<String>,
     /// Per-invocation override of `documentall.toml`'s `ack_limit`.
     pub limit: Option<u64>,
+    /// Renew the acknowledgements that only have an earlier version of the hash.
+    pub migrate: bool,
     /// Preview the canonical rewrite without writing.
     pub dry_run: bool,
 }
@@ -127,6 +132,9 @@ pub(super) fn prepare(
     if request.limit == Some(0) {
         return Err(Outcome::usage("--limit must be a positive integer"));
     }
+    if request.migrate {
+        return prepare_migration(root, request, expect_revision);
+    }
     let pairs = parse_targets(request).map_err(Outcome::usage)?;
 
     // Effective limit: `--limit` overrides `documentall.toml`'s `ack_limit`,
@@ -144,6 +152,29 @@ pub(super) fn prepare(
         "diff": result.diff,
         "dry_run": result.dry_run,
         "limit": result.limit,
+    });
+    let revision = Some(change.base_revision.clone());
+    Ok(Prepared {
+        change,
+        outcome: Outcome::success(data, Vec::new(), revision),
+    })
+}
+
+/// Compute the renewal of the acknowledgements of an earlier version.
+fn prepare_migration(root: &Path, request: &AckRequest, expect_revision: Option<&str>) -> Result<Prepared, Outcome> {
+    if !request.targets.is_empty() || request.at.is_some() || request.limit.is_some() {
+        return Err(Outcome::usage("--migrate renews every outdated acknowledgement: it takes no target, --at nor --limit"));
+    }
+    let (targets, skipped) =
+        outdated_acks(root, &request.as_text).map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
+    let (change, result) = prepare_ack(root, &targets, &request.as_text, u64::MAX, expect_revision)
+        .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
+    // Without the diff: it is one line in each of what can be thousands of nodes.
+    let data = serde_json::json!({
+        "migrated": result.acked.len(),
+        "skipped": skipped,
+        "changed_files": result.changed_files,
+        "dry_run": result.dry_run,
     });
     let revision = Some(change.base_revision.clone());
     Ok(Prepared {

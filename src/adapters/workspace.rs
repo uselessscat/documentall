@@ -136,23 +136,7 @@ impl LoadedProject {
     /// Canonical text of a document, whose types are in canonical form. A type
     /// keeps its alias where its own name is that of another type.
     pub fn document_text(&self, path: &str, file: ParsedFile) -> Result<String, String> {
-        let format = DocumentFormat::from_path(path).ok_or_else(|| format!("unknown document format for '{path}'"))?;
-        format.serialize(&self.with_written_types(path, file)?)
-    }
-
-    fn with_written_types(&self, path: &str, mut file: ParsedFile) -> Result<ParsedFile, String> {
-        let names = build_file_imports(path, "", &file.imports, &self.registry, USER_DIALECT).map_err(|errors| {
-            errors.into_iter().map(|error| error.message).collect::<Vec<_>>().join("; ")
-        })?;
-        let mut pending: Vec<&mut Node> = std::iter::once(&mut file.root).chain(&mut file.extra_roots).collect();
-        while let Some(node) = pending.pop() {
-            node.kind = names
-                .written_name(&node.kind)
-                .ok_or_else(|| format!("in this file '{}' is the name of another type; import it with an alias", node.kind))?
-                .to_string();
-            pending.extend(&mut node.children);
-        }
-        Ok(file)
+        document_text(&self.registry, path, file)
     }
 
     /// Where `path`, inside `base`, really is, without following links out of
@@ -206,7 +190,7 @@ impl LoadedProject {
             node.fields.retain(|field| field.key != RESERVED_ACK && field.key != RESERVED_FLAG);
             pending.extend(&mut node.children);
         }
-        serialize_file(&self.with_written_types(path, file).ok()?).ok()
+        serialize_file(&with_written_types(&self.registry, path, file).ok()?).ok()
     }
 
     fn locate_asset(&self, raw: &str) -> Option<Located<'_>> {
@@ -327,6 +311,27 @@ impl LoadedProject {
         }
         None
     }
+}
+
+/// Canonical text of a document with the names of `registry`.
+pub fn document_text(registry: &Registry, path: &str, file: ParsedFile) -> Result<String, String> {
+    let format = DocumentFormat::from_path(path).ok_or_else(|| format!("unknown document format for '{path}'"))?;
+    format.serialize(&with_written_types(registry, path, file)?)
+}
+
+fn with_written_types(registry: &Registry, path: &str, mut file: ParsedFile) -> Result<ParsedFile, String> {
+    let names = build_file_imports(path, "", &file.imports, registry, USER_DIALECT).map_err(|errors| {
+        errors.into_iter().map(|error| error.message).collect::<Vec<_>>().join("; ")
+    })?;
+    let mut pending: Vec<&mut Node> = std::iter::once(&mut file.root).chain(&mut file.extra_roots).collect();
+    while let Some(node) = pending.pop() {
+        node.kind = names
+            .written_name(&node.kind)
+            .ok_or_else(|| format!("in this file '{}' is the name of another type; import it with an alias", node.kind))?
+            .to_string();
+        pending.extend(&mut node.children);
+    }
+    Ok(file)
 }
 
 /// `path` through the folders that really exist, without its links.
@@ -719,63 +724,11 @@ fn build_project(
         }
     }
 
-    // Standard library declarations (embedded).
-    let std_types = match load_stdlib_definitions() {
-        Ok(value) => value,
-        Err(mut errors) => {
-            diagnostics.append(&mut errors);
-            Vec::new()
-        }
-    };
-    for (path, source) in stdlib_sources() {
-        sources.insert(path, source);
-    }
-
-    let mut raw_types = std_types;
-    for file in &definition_files {
-        match parse_definition_file(file) {
-            Ok(mut types) => raw_types.append(&mut types),
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
-    }
-
-    let registry = build_registry(&raw_types);
-
-    // File-local imports.
-    let mut imports_by_file: BTreeMap<String, FileImports> = BTreeMap::new();
-    for file in &definition_files {
-        match build_file_imports(
-            &file.path,
-            &file.source,
-            &file.parsed.imports,
-            &registry,
-            file.dialect,
-        ) {
-            Ok(table) => {
-                imports_by_file.insert(file.path.clone(), table);
-            }
-            Err(mut errors) => diagnostics.append(&mut errors),
-        }
-    }
-
-    let Some((config, config_bytes)) = config_pair else {
+    let config = config_pair.as_ref().map(|(config, _)| config);
+    let (registry, profile) = read_types(config, &definition_files, sources, &mut diagnostics);
+    let (Some((config, config_bytes)), Some(profile)) = (config_pair, profile) else {
         sort_diagnostics(&mut diagnostics);
         return Err(diagnostics);
-    };
-
-    let profile = match assemble_profile(
-        config.clone(),
-        raw_types,
-        &imports_by_file,
-        &sources,
-        &registry,
-    ) {
-        Ok(profile) => profile,
-        Err(mut errors) => {
-            diagnostics.append(&mut errors);
-            sort_diagnostics(&mut diagnostics);
-            return Err(diagnostics);
-        }
     };
 
     let tests = tests.unwrap_or_else(|| {
@@ -833,6 +786,69 @@ fn build_project(
     Ok(project)
 }
 
+/// Types of the standard library and of these files, and the names that files
+/// can use. There is no profile if the types make no sense together, or without
+/// a configuration.
+fn read_types(
+    config: Option<&ProjectConfig>,
+    definition_files: &[DefinitionFile],
+    mut sources: BTreeMap<String, String>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> (Registry, Option<Profile>) {
+    let mut raw_types = load_stdlib_definitions().unwrap_or_else(|mut errors| {
+        diagnostics.append(&mut errors);
+        Vec::new()
+    });
+    sources.extend(stdlib_sources());
+    for file in definition_files {
+        match parse_definition_file(file) {
+            Ok(mut types) => raw_types.append(&mut types),
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+    let registry = build_registry(&raw_types);
+
+    // File-local imports.
+    let mut imports_by_file: BTreeMap<String, FileImports> = BTreeMap::new();
+    for file in definition_files {
+        match build_file_imports(&file.path, &file.source, &file.parsed.imports, &registry, file.dialect) {
+            Ok(table) => drop(imports_by_file.insert(file.path.clone(), table)),
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+    let profile = config.and_then(|config| {
+        assemble_profile(config.clone(), raw_types, &imports_by_file, &sources, &registry)
+            .map_err(|mut errors| diagnostics.append(&mut errors))
+            .ok()
+    });
+    (registry, profile)
+}
+
+/// The types that a project would have with these definition files, by path.
+pub fn types_of(config: &ProjectConfig, texts: BTreeMap<String, String>) -> Result<(Profile, Registry), Vec<Diagnostic>> {
+    let mut diagnostics = Vec::new();
+    let mut files = Vec::new();
+    for (path, source) in &texts {
+        match DocumentFormat::Dall.parse(path, source.as_bytes()) {
+            Ok(parsed) => files.push(DefinitionFile {
+                path: path.clone(),
+                source: source.clone(),
+                parsed,
+                dialect: USER_DIALECT,
+            }),
+            Err(mut errors) => diagnostics.append(&mut errors),
+        }
+    }
+    let (registry, profile) = read_types(Some(config), &files, texts, &mut diagnostics);
+    match profile {
+        Some(profile) if diagnostics.is_empty() => Ok((profile, registry)),
+        _ => {
+            sort_diagnostics(&mut diagnostics);
+            Err(diagnostics)
+        }
+    }
+}
+
 /// Resolve the kinds of a document and validate its file-local imports.
 fn resolve_document(
     mut file: ScannedFile,
@@ -847,7 +863,7 @@ fn resolve_document(
     let (path, source) = (file.path.clone(), file.bytes.clone());
     let lines = LineIndex::new(&source);
     for root in file.roots_mut() {
-        resolve_document_node(root, &table, registry, &path, &lines, &mut Vec::new(), diagnostics);
+        resolve_document_node(root, &table, registry, &path, &lines, diagnostics);
     }
     LoadedFile {
         path: file.path,
@@ -871,7 +887,6 @@ fn resolve_document_node(
     registry: &Registry,
     path: &str,
     lines: &LineIndex<'_>,
-    ancestors: &mut Vec<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let span = node.header_span;
@@ -895,27 +910,7 @@ fn resolve_document_node(
         );
     } else {
         match resolve_type_name(&node.kind, imports, registry, true) {
-            Ok(canonical) => {
-                if let Some(owner) = registry.local_owners.get(&canonical) {
-                    let allowed = ancestors.iter().any(|kind| kind == owner);
-                    if !allowed {
-                        let (line, column) = lines.line_col(span.start);
-                        diagnostics.push(
-                            Diagnostic::error(
-                                "E-LOCAL-TYPE-OUTSIDE",
-                                format!(
-                                    "Local type '{canonical}' is private to '{owner}' and can only appear inside an instance of '{owner}'"
-                                ),
-                                path,
-                            )
-                            .at_span(span)
-                            .at_line_col(line, column)
-                            .on_node(node.id.clone()),
-                        );
-                    }
-                }
-                node.kind = canonical;
-            }
+            Ok(canonical) => node.kind = canonical,
             Err(ResolveError::ImportRequired) => {
                 let (line, column) = lines.line_col(span.start);
                 diagnostics.push(
@@ -939,19 +934,9 @@ fn resolve_document_node(
         }
     }
 
-    ancestors.push(node.kind.clone());
     for child in &mut node.children {
-        resolve_document_node(
-            child,
-            imports,
-            registry,
-            path,
-            lines,
-            ancestors,
-            diagnostics,
-        );
+        resolve_document_node(child, imports, registry, path, lines, diagnostics);
     }
-    ancestors.pop();
 }
 
 /// The file that an asset field names, from the root and without `.` or `..`:

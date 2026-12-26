@@ -982,7 +982,7 @@ fn apply_large_file_diff_is_fast() {
 }
 
 #[test]
-fn apply_ops_path_is_confined_to_root() {
+fn a_relative_ops_path_stays_in_the_root_and_an_absolute_one_is_any_file() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
     let outside_name = format!(
@@ -1009,12 +1009,7 @@ fn apply_ops_path_is_confined_to_root() {
             "--json",
         ],
     );
-    assert_eq!(exit_code(&absolute), 2);
-    assert!(parse_json(&absolute)["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-USAGE" || d["code"] == "E-IO"));
+    assert_eq!(exit_code(&absolute), 0, "operations are written in a temporary folder");
     let relative = run(
         root,
         &[
@@ -1026,6 +1021,7 @@ fn apply_ops_path_is_confined_to_root() {
         ],
     );
     assert_eq!(exit_code(&relative), 2);
+    assert!(parse_json(&relative)["diagnostics"][0]["message"].as_str().unwrap().contains("< FILE"));
     #[cfg(unix)]
     {
         symlink(&outside, root.join("evil-ops.json")).unwrap();
@@ -1910,4 +1906,73 @@ fn evidence_is_found_in_a_folder_that_the_same_batch_creates() {
     };
     assert!(!found("--dry-run").contains("W-TEST-NOT-FOUND"));
     assert!(!found("--write").contains("W-TEST-NOT-FOUND"));
+}
+
+#[test]
+fn apply_says_only_what_the_change_brings() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  child: note\n\n  _field body {\n    kind: prose\n  }\n\n  _field see {\n    kind: ref\n  }\n}\n");
+    write_doc(root, "A.dall", "note A {\n  body: \"Thanks @someone.\"\n\n  note A1 {\n  }\n}\n");
+    write_doc(root, "B.dall", "note B {\n  see: @A\n}\n");
+    write_doc(root, "C.dall", "note C {\n  see: @B\n}\n");
+    write_doc(root, "D.dall", "note D {\n}\n");
+    let body = |text: &str| json!({"op": "set", "id": "D", "field": "body", "value": {"kind": "prose", "text": text}});
+
+    let result = preview(root, body("See @nobody and @A."));
+    let found = result["diagnostics"].as_array().unwrap();
+    assert_eq!(found.len(), 1, "{result}");
+    assert_eq!((&found[0]["code"], &found[0]["node"]), (&json!("W-MENTION-UNRESOLVED"), &json!("D")));
+    assert_eq!(result["omitted_diagnostics"], json!({"W-ACK-MISSING": 3, "W-MENTION-UNRESOLVED": 1}));
+    assert_eq!(ids(&result["data"]["ack_needed"]), ["D"], "the others already lacked it");
+    assert!(result["data"].get("diagnostics").is_none(), "they are in the envelope");
+
+    // A new name does not make an old warning new.
+    let renamed = preview(root, json!({"op": "rename", "id": "A", "new_id": "Z"}));
+    assert!(renamed["diagnostics"].as_array().unwrap().is_empty(), "{renamed}");
+    // Only what is one step away is listed.
+    let changed = preview(root, json!({"op": "delete", "id": "A1"}));
+    assert_eq!((ids(&changed["data"]["impact"]), &changed["data"]["impact_total"]), (vec!["B"], &json!(2)));
+
+    let ops = write_ops(root, "ops.json", json!({"ops": [body("See @nobody.")]}));
+    let text = run(root, &["apply", "--dry-run", "--ops", ops.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&text.stdout).into_owned();
+    assert!(text.contains("not shown, already there: 3 W-ACK-MISSING, 1 W-MENTION-UNRESOLVED"), "{text}");
+}
+
+#[test]
+fn a_root_moves_under_another_node_and_back_to_a_file() {
+    let project = notes();
+    let root = project.path();
+    write_doc(root, "O.dall", "note O {\n  note P {\n  }\n}\n");
+    let nid = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["nid"].clone();
+    let file = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["file"].clone();
+    let write = |ops: Value| {
+        let ops = write_ops(root, "ops.json", json!({ "ops": ops }));
+        let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+        assert_eq!(exit_code(&run(root, &["check"])), 0);
+    };
+    let known = [nid("O"), nid("P")];
+
+    write(json!([{"op": "move", "id": "O", "parent": "N"}]));
+    assert!(!root.join("O.dall").exists(), "it had nothing else");
+    assert_eq!(file("P"), "N.dall");
+    write(json!([{"op": "move", "id": "P", "file": "deep/P"}]));
+    assert_eq!(file("P"), "deep/P.dall");
+    // A document changes its file in the same way.
+    write(json!([{"op": "move", "id": "P", "file": "P"}]));
+    assert!(!root.join("deep/P.dall").exists());
+    assert_eq!([nid("O"), nid("P")], known, "they are the same nodes");
+
+    for op in [
+        json!({"op": "move", "id": "P"}),
+        json!({"op": "move", "id": "P", "parent": "N", "file": "Q"}),
+        json!({"op": "move", "id": "P", "file": "Q", "after": "O"}),
+        json!({"op": "move", "id": "P", "file": "N"}),
+        json!({"op": "move", "id": "N", "parent": "O"}),
+    ] {
+        assert_rejected(root, json!({ "ops": [op] }), "E-APPLY");
+    }
 }

@@ -4,12 +4,17 @@
 pub mod ack;
 pub mod ack_index;
 pub mod change;
+mod definitions;
 pub mod edit;
 pub mod export;
+pub mod findings;
 pub mod fmt;
 pub mod query;
+mod rename_field;
+mod rename_type;
 pub mod search;
 pub mod validate;
+mod work_file;
 
 #[cfg(test)]
 mod tests {

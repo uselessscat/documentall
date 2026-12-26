@@ -1,10 +1,10 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
-  _hash: h1_fe04b38ea44ac4f35e1bd9a810369844
+  _hash: h1_3425fee1e09695f6877a7c7399ba27c7
   arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```
-Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, and `delete`. The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. Any operation on an existing node accepts an optional `expect_hash`, the `local_hash` or `subtree_hash` that `dall get` returned: if the node is another now, nothing is written. Without it, the last one to write wins. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks`, and `ack_needed`. After writing, the `revision` of the envelope is the resulting one, ready for the next `--expect-revision`. It never writes `_ack`: `stale_acks` says in `changed` which of the nodes that it points to made each one stale. Acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate `E-REVISION-CONFLICT`, `E-HASH-CONFLICT`, or `E-PROJECT-BUSY` when another `dall` keeps writing for more than 5 seconds (all without writing); 2 usage or I/O, including an `--ops` outside the root.
+Applies semantic operations by ID to the model (@edit-apply): `set`, `add`, `remove`, `create`, `move`, `rename`, `retype`, `flag`, and `delete`. `move` takes a `parent` or, for a document of its own, a `file`; it also moves roots. `retype` takes a `type`, and the document keeps its `_nid`. To change the types themselves use `dall schema apply` (@schema). The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. Any operation on an existing node accepts an optional `expect_hash`, the `local_hash` or `subtree_hash` that `dall get` returned: if the node is another now, nothing is written. Without it, the last one to write wins. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `impact` (what refers to the changed nodes or mentions them), `impact_total` (at any distance), `stale_acks`, `ack_needed`, and `kept_acks`. Only what the change brings is listed: `diagnostics` has the new findings and `omitted_diagnostics` counts by code those that were already there. After writing, the `revision` of the envelope is the resulting one, ready for the next `--expect-revision`. Documents that were already pending because their type changed (`W-TYPE-STALE`) or that do not meet a check do not block it, but it writes no new one like that. It never accepts a change: `stale_acks` says in `changed` which of the nodes that it points to made each one stale, and in `cause` if it was only a `move`. An acknowledgement in force stays so if only names changed, and `kept_acks` counts them. Acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate `E-REVISION-CONFLICT`, `E-HASH-CONFLICT`, or `E-PROJECT-BUSY` when another `dall` keeps writing for more than 5 seconds (all without writing); 2 usage or I/O, including a relative `--ops` that leaves the root.
 ```
   examples: ````
 Preview a change before writing it:
@@ -23,12 +23,24 @@ dall --root docs apply --write --ops ops.json --json
 dall --root docs check --strict --json
 ```
 ````
+  examples: ````
+Give another type to a document, and take a node out to its own document:
+
+```bash
+dall --root docs apply --dry-run <<'EOF'
+{"ops":[
+  {"op":"retype","id":"REQ-2","type":"app::rule"},
+  {"op":"move","id":"REQ-1.NOTE","file":"notes/REQ-1"}
+]}
+EOF
+```
+````
   options: "--dry-run: simulates the operations and shows the diff without writing or creating directories."
   options: "--write: applies the changes atomically with rollback if anything fails."
-  options: "--ops FILE|-: JSON operations file relative to the root, or `-` for stdin (default value)."
   options: "--expect-revision HASH: rejects with `E-REVISION-CONFLICT` if the project changed since that revision."
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: fails without writing if any warning remains, including pending acknowledgements."
+  options: "--ops FILE|-: JSON operations file, by a path relative to the root or by any absolute one, or `-` for stdin (default value)."
   title: "apply command"
   usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH]"
 }

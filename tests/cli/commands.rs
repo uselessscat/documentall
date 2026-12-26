@@ -285,7 +285,7 @@ fn trace_gaps_detects_active_obligation_and_resolves_with_fr_ref() {
 fn schema_json_is_pure_json_with_types_roles_checks_and_reserved() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
-    let output = run(root, &["schema", "--json"]);
+    let output = run(root, &["schema", "get", "--json"]);
     assert_eq!(exit_code(&output), 0);
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     assert_eq!(
@@ -416,12 +416,14 @@ fn read_commands_ignore_unmet_checks_but_block_broken_graph() {
     );
     let unfinished = run(root, &["get", "FR-07", "--json"]);
     assert_eq!(exit_code(&unfinished), 0);
+    let of_a_check = |code: &str| code.starts_with("E-CHECK-");
+    // It is of another node, so it only counts.
     let unfinished_json = parse_json(&unfinished);
-    assert!(unfinished_json["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"].as_str().unwrap().starts_with("E-CHECK-")));
+    assert!(unfinished_json["diagnostics"].as_array().unwrap().is_empty(), "{unfinished_json}");
+    let omitted = unfinished_json["omitted_diagnostics"].as_object().unwrap();
+    assert!(omitted.keys().any(|code| of_a_check(code)), "{unfinished_json}");
+    let own = parse_json(&run(root, &["get", "OBL-1", "--json"]));
+    assert!(own["diagnostics"].as_array().unwrap().iter().any(|d| of_a_check(d["code"].as_str().unwrap())), "{own}");
 
     rewrite_doc(root, "decisions/ADR-CARD-2.dall", |t| {
         t.replace("@FR-07", "@NO-EXISTE")
@@ -472,6 +474,8 @@ fn check_paths_scopes_summary_and_validates_paths() {
         "zz/ZZ.dall",
         "use _std::docs::class\n\n_std::docs::class ZZCLASS {\n  title: \"ZZ\"\n  unknown_field: \"x\"\n}\n",
     );
+    // Edited by hand: otherwise it would be its type that changed.
+    project.write("zz/ZZ.dall", &project.read("zz/ZZ.dall").replace("\"x\"", "\"y\""));
 
     let scoped = run(root, &["check", "z", "--json"]);
     assert_eq!(exit_code(&scoped), 0);
@@ -497,9 +501,8 @@ fn check_paths_scopes_summary_and_validates_paths() {
     assert_eq!(req_json["data"]["nodes"], 3);
     assert_eq!(req_json["data"]["typed_refs"], 2);
 
-    rewrite_doc(root, "requirements/FR-07.dall", |t| {
-        t.replace("priority: must", "priority: invalido")
-    });
+    let edited = project.read("requirements/FR-07.dall").replace("priority: must", "priority: invalido");
+    project.write("requirements/FR-07.dall", &edited);
     let failing = run(root, &["check", "requirements", "--json"]);
     assert_eq!(exit_code(&failing), 1);
     let fail_json = parse_json(&failing);
@@ -571,6 +574,7 @@ fn parse_and_domain_usage_errors_honor_json_and_exit_code() {
         &["context", "FR-07", "--max-bytes", "nope", "--json"],
         &["trace", "--json"],
         &["schema", "extra", "--json"],
+        &["schema", "--json"],
         &["fmt", "--json"],
         &["fmt", "--check", "--write", "--json"],
         &["apply", "--json"],
@@ -612,10 +616,10 @@ fn global_root_json_and_equals_forms_work_before_or_after_subcommand() {
     let root_arg = root.to_string_lossy().into_owned();
     let root_equals = format!("--root={root_arg}");
     let cases: &[&[&str]] = &[
-        &["--json", "schema"],
-        &["schema", "--json"],
-        &["--root", &root_arg, "schema", "--json"],
-        &["schema", "--json", "--root", &root_arg],
+        &["--json", "schema", "get"],
+        &["schema", "get", "--json"],
+        &["--root", &root_arg, "schema", "get", "--json"],
+        &["schema", "get", "--json", "--root", &root_arg],
         &[&root_equals, "check", "--json"],
         &["context", "FR-07", "--max-bytes", "200", "--json"],
         &["context", "FR-07", "--max-bytes=200", "--json"],
@@ -644,7 +648,7 @@ fn load_errors_exit_with_usage_io_code() {
     for args in [
         vec!["check", "--json"],
         vec!["get", "FR-07", "--json"],
-        vec!["schema", "--json"],
+        vec!["schema", "get", "--json"],
         vec!["fmt", "--check", "--json"],
     ] {
         let output = run(root, &args);
@@ -777,7 +781,7 @@ fn start_document_is_validated_and_exposed_in_schema_and_export() {
     )
     .unwrap();
 
-    let schema = parse_json(&run(root, &["schema", "--json"]));
+    let schema = parse_json(&run(root, &["schema", "get", "--json"]));
     assert_eq!(schema["data"]["start"], "FR-07");
     let exported = crate::common::export(root);
     let profile = crate::common::records(&exported)
@@ -822,7 +826,7 @@ fn commands_are_byte_deterministic() {
         vec!["context", "FR-07", "--max-bytes", "600", "--json"],
         vec!["search", "card", "--match", "related", "--json"],
         vec!["trace", "--gaps", "--json"],
-        vec!["schema", "--json"],
+        vec!["schema", "get", "--json"],
         vec!["fmt", "--check", "--json"],
         vec!["apply", "--dry-run", "--ops", ops_arg.as_str(), "--json"],
     ];
@@ -876,7 +880,7 @@ fn a_reader_that_stops_early_does_not_change_the_result() {
     let (reader, writer) = std::io::pipe().unwrap();
     drop(reader);
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
-        .args(["schema", "--json"])
+        .args(["schema", "get", "--json"])
         .current_dir(project.path())
         .stdout(writer)
         .output()
@@ -903,7 +907,7 @@ fn a_missing_start_document_is_reported_whatever_is_asked_for() {
     let project = TempDir::copy_of("library");
     let root = project.path();
     project.write("documentall.toml", "name = \"p\"\nstart = \"MISSING\"\n");
-    for args in [&["check", "--json"][..], &["check", "requirements/FR-07.dall", "--json"], &["schema", "--json"]] {
+    for args in [&["check", "--json"][..], &["check", "requirements/FR-07.dall", "--json"], &["schema", "get", "--json"]] {
         let output = run(root, args);
         assert_eq!(exit_code(&output), 1, "{args:?}");
         let found = parse_json(&output);
@@ -965,4 +969,96 @@ fn impact_follows_references_and_mentions_by_the_shortest_way() {
         .map(|item| (item["id"].as_str().unwrap(), item["distance"].as_u64().unwrap(), item["mention"].as_bool().unwrap()))
         .collect();
     assert_eq!(found, [("B", 1, false), ("C", 1, true), ("D", 1, true), ("E", 2, false)]);
+}
+
+#[test]
+fn a_node_edited_by_hand_is_read_with_a_warning_and_accepted_on_request() {
+    let project = TempDir::copy_of("demo");
+    let root = project.path();
+    let file = "requirements/FR-07.dall";
+    let edited = project.read(file).replacen("  title: \"", "  title: \"Edited ", 1);
+    project.write(file, &edited);
+
+    for command in ["get", "refs", "impact", "context"] {
+        let output = run(root, &[command, "FR-07", "--json"]);
+        assert_eq!(exit_code(&output), 0, "{command}");
+        assert_eq!(parse_json(&output)["diagnostics"][0]["code"], "E-HASH-MISMATCH", "{command}");
+        let text = run(root, &[command, "FR-07"]);
+        let text = String::from_utf8_lossy(&text.stdout).into_owned();
+        assert!(text.contains(&format!("dall fmt --write --rehash {file}")), "{command}: {text}");
+    }
+    let other = run(root, &["get", "MEMBER"]);
+    assert_eq!(exit_code(&other), 0);
+    assert!(String::from_utf8_lossy(&other.stdout).contains("1 other node(s) were edited without dall"));
+    // Everything that writes or publishes still refuses it.
+    assert_eq!(exit_code(&run(root, &["check"])), 1);
+    assert_eq!(exit_code(&run(root, &["export", "--jsonl"])), 1);
+    assert_eq!(exit_code(&run(root, &["fmt", "--write"])), 1);
+    assert_eq!(project.read(file), edited);
+
+    // Only what it is asked for.
+    assert_eq!(exit_code(&run(root, &["fmt", "--write", "--rehash", "diagrams"])), 1);
+    let repaired = run(root, &["fmt", "--write", "--rehash", file, "--json"]);
+    assert_eq!(exit_code(&repaired), 0, "{}", String::from_utf8_lossy(&repaired.stdout));
+    assert_eq!(parse_json(&repaired)["data"]["changed_files"], serde_json::json!([file]));
+    assert!(project.read(file).contains("Edited "));
+    let found = parse_json(&run(root, &["check", "--json"]));
+    assert_eq!(found["data"]["errors"], 0, "{found}");
+    // Nobody has read it yet.
+    assert!(found["data"]["by_code"]["W-REF-STALE"].as_u64().unwrap() >= 1, "{found}");
+}
+
+#[test]
+fn check_summary_lists_errors_and_counts_warnings() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  child: note\n\n  _field body {\n    kind: prose\n  }\n}\n");
+    for id in ["A", "B"] {
+        write_doc(root, &format!("{id}.dall"), &format!("note {id} {{\n  body: \"See @nobody.\"\n\n  note {id}1 {{\n  }}\n}}\n"));
+    }
+    let output = run(root, &["check", "--summary"]);
+    assert_eq!(exit_code(&output), 0);
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert_eq!(text, "2 W-ACK-MISSING\n2 W-MENTION-UNRESOLVED\nOK: 4 nodes, 2 files, 0 typed refs, 0 errors, 4 warnings\n");
+    let strict = run(root, &["check", "--summary", "--strict", "--json"]);
+    assert_eq!(exit_code(&strict), 1, "it still fails");
+    let strict = parse_json(&strict);
+    assert_eq!(strict["omitted_diagnostics"], strict["data"]["by_code"]);
+    assert!(strict["diagnostics"].as_array().unwrap().is_empty(), "{strict}");
+
+    write_doc(root, "C.dall", "note A {\n  body: \"C\"\n}\n");
+    let failed = parse_json(&run(root, &["check", "--summary", "--json"]));
+    assert_eq!(failed["diagnostics"].as_array().unwrap().len(), 1, "{failed}");
+    assert_eq!(failed["diagnostics"][0]["code"], "E-ID-DUPLICATE");
+    // A rejection does not repeat them either.
+    let rejected = parse_json(&run(root, &["get", "A", "--json"]));
+    assert_eq!(rejected["diagnostics"].as_array().unwrap().len(), 1, "{rejected}");
+    assert_eq!(rejected["omitted_diagnostics"]["W-ACK-MISSING"], 2);
+}
+
+#[test]
+fn schema_shows_only_the_types_asked_for() {
+    let project = TempDir::copy_of("demo");
+    let root = project.path();
+    let names = |args: &[&str]| -> Vec<String> {
+        let output = run(root, args);
+        assert_eq!(exit_code(&output), 0, "{args:?}");
+        parse_json(&output)["data"]["types"].as_object().unwrap().keys().cloned().collect()
+    };
+    assert_eq!(names(&["schema", "get", "_std::docs::fr", "--json"]), ["_std::docs::fr"]);
+    assert_eq!(names(&["schema", "get", "rule", "ac", "--json"]), ["_std::docs::ac", "_std::docs::rule"]);
+    let both = run(root, &["schema", "get", "fr"]);
+    assert_eq!(exit_code(&both), 1);
+    assert!(String::from_utf8_lossy(&both.stdout).contains("_std::docs::fr, demo::fr"), "the project has its own");
+    let used = names(&["schema", "get", "--json"]);
+    assert_eq!(names(&["schema", "list", "--json"]), used);
+    // The library is known although nothing uses it.
+    assert!(!used.contains(&"_std::docs::nfr".to_string()));
+    assert_eq!(names(&["schema", "get", "nfr", "--json"]), ["_std::docs::nfr"]);
+    let list = run(root, &["schema", "list"]);
+    assert_eq!(String::from_utf8_lossy(&list.stdout).lines().count(), used.len());
+    let unknown = run(root, &["schema", "get", "nothing", "--json"]);
+    assert_eq!(exit_code(&unknown), 1);
+    assert_eq!(parse_json(&unknown)["diagnostics"][0]["code"], "E-NOT-FOUND");
 }

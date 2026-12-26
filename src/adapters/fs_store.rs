@@ -415,7 +415,9 @@ impl FsError {
     }
 }
 
-/// Resolve the `--ops` path confined to the project root.
+/// Resolve the `--ops` path. A relative one is of the project and cannot leave
+/// it, not even by a link. An absolute one is any file that the caller names:
+/// operations are usually written in a temporary folder.
 pub fn resolve_ops_file(root: &Path, raw: &str) -> Result<PathBuf, FsError> {
     if raw.is_empty() {
         return Err(FsError::usage("empty --ops path"));
@@ -426,7 +428,7 @@ pub fn resolve_ops_file(root: &Path, raw: &str) -> Result<PathBuf, FsError> {
         .any(|component| matches!(component, Component::ParentDir))
     {
         return Err(FsError::usage(format!(
-            "--ops path cannot contain '..': {raw}"
+            "--ops path cannot contain '..': {raw} (use an absolute path, or `dall apply ... < FILE`)"
         )));
     }
     let candidate = if requested.is_absolute() {
@@ -437,9 +439,9 @@ pub fn resolve_ops_file(root: &Path, raw: &str) -> Result<PathBuf, FsError> {
     let canonical = candidate
         .canonicalize()
         .map_err(|err| FsError::io(format!("Could not read operations file '{raw}': {err}")))?;
-    if !canonical.starts_with(root) {
+    if !requested.is_absolute() && !canonical.starts_with(root) {
         return Err(FsError::usage(format!(
-            "--ops path is outside the project root: {raw}"
+            "--ops path is outside the project root: {raw} (use an absolute path, or `dall apply ... < FILE`)"
         )));
     }
     if !canonical.is_file() {
@@ -448,7 +450,7 @@ pub fn resolve_ops_file(root: &Path, raw: &str) -> Result<PathBuf, FsError> {
     Ok(canonical)
 }
 
-/// Read operations JSON from stdin (`-`) or from a confined project file.
+/// Read operations JSON from stdin (`-`) or from a file.
 pub fn read_ops_text(root: &Path, source: &str) -> Result<String, FsError> {
     if source == "-" {
         let mut buffer = String::new();

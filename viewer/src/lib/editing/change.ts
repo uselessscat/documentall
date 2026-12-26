@@ -75,7 +75,9 @@ export interface WriteResult {
   proposal_id?: string;
   changed_files: string[];
   diff: string;
+  /** What refers to the changed nodes; `impact_total` also counts what is further away. */
   impact?: { id: string; kind: string; distance: number; via_field: string; mention: boolean }[];
+  impact_total?: number;
   stale_acks?: AckPreview[];
   ack_needed?: AckPreview[];
 }

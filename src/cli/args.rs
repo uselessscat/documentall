@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{ColorChoice, Parser, Subcommand, ValueEnum};
+use clap::{Args, ColorChoice, Parser, Subcommand, ValueEnum};
 
 use crate::operations::search::Match;
 
@@ -16,7 +16,7 @@ Commands:\n\
 Options:\n\
 {options}\n\
 \n\
---ops paths are confined to the root.\n\
+--ops takes a path relative to the root, or any absolute one.\n\
 `ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
 `ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
 `export` needs --jsonl, --html [DIR] or the global --json (records in the envelope).\n\
@@ -68,6 +68,59 @@ impl From<MatchLevel> for Match {
     }
 }
 
+const APPLY_HELP: &str = r#"Operations, in {"ops":[...]}:
+  set, add, remove   id, field, value
+  create             type, id, fields; parent or file; after
+  move               id; parent or file; after or position
+  rename             id, new_id
+  retype             id, type
+  flag               id, flag
+  delete             id
+All but create take expect_hash. A value is {"kind":"string"|"prose","text":...},
+{"kind":"bare","value":...} or {"kind":"ref","id":...,"role":...}.
+To change types: dall schema apply."#;
+
+const SCHEMA_APPLY_HELP: &str = r#"Operations, in {"ops":[...]}, as in `dall apply`:
+  rename             id, new_id
+  move               id; parent (inside that type) or file (out of it); after or position
+  delete             id
+  create             type (_type, _field or _check), id, fields; parent or file; after
+  set, add, remove   id, field, value
+An id is a type, app::req; its field, app::req.owner; or its check, app::req._check.name.
+The documents follow the new names and lose the deleted fields. Any other thing
+that they have to change is left as W-TYPE-STALE, for `dall apply`."#;
+
+#[derive(Debug, Args)]
+pub(super) struct ApplyArgs {
+    /// Preview changes without writing
+    #[arg(long)]
+    pub(super) dry_run: bool,
+    /// Write changes atomically
+    #[arg(long)]
+    pub(super) write: bool,
+    /// Operations JSON file (or - for stdin)
+    #[arg(long, value_name = "FILE|-")]
+    pub(super) ops: Option<String>,
+    /// Require the current project revision to match HASH
+    #[arg(long, value_name = "HASH")]
+    pub(super) expect_revision: Option<String>,
+}
+
+#[derive(Debug, Subcommand)]
+pub(super) enum SchemaAction {
+    /// Names and labels of the types
+    List,
+    /// Show the types in full: all that the project uses, or only some
+    Get {
+        /// Whole name of a type, or its last segment if only one has it
+        #[arg(value_name = "TYPE")]
+        types: Vec<String>,
+    },
+    /// Change types, and with them their documents, with JSON operations
+    #[command(after_help = SCHEMA_APPLY_HELP)]
+    Apply(ApplyArgs),
+}
+
 #[derive(Debug, Subcommand)]
 pub(super) enum Command {
     /// Validate profile, syntax, links, `_test` and the checks of each type
@@ -77,6 +130,9 @@ pub(super) enum Command {
         /// Run the programs that the project declares to check its `_test`
         #[arg(long)]
         run: bool,
+        /// List only the errors, and say how many warnings there are of each code
+        #[arg(long)]
+        summary: bool,
     },
     /// Show a node (fields, children, nid, hash, span)
     Get {
@@ -131,8 +187,11 @@ pub(super) enum Command {
         #[arg(long)]
         gaps: bool,
     },
-    /// Profile schema (types, fields, roles, checks)
-    Schema,
+    /// Types of the project: their fields, roles, children and checks
+    Schema {
+        #[command(subcommand)]
+        action: SchemaAction,
+    },
     /// Check or rewrite Documentall source files in canonical format
     Fmt {
         /// Report non-canonical files without writing (exit 1)
@@ -141,25 +200,16 @@ pub(super) enum Command {
         /// Rewrite non-canonical files atomically
         #[arg(long)]
         write: bool,
+        /// Accept documents edited by hand: compute their `_hash` again
+        #[arg(long)]
+        rehash: bool,
         /// Optional project-relative paths limiting the scope
         #[arg(value_name = "PATHS")]
         paths: Vec<String>,
     },
-    /// Apply semantic JSON operations by ID
-    Apply {
-        /// Preview changes without writing
-        #[arg(long)]
-        dry_run: bool,
-        /// Write changes atomically
-        #[arg(long)]
-        write: bool,
-        /// Operations JSON file (or - for stdin)
-        #[arg(long, value_name = "FILE|-")]
-        ops: Option<String>,
-        /// Require the current project revision to match HASH
-        #[arg(long, value_name = "HASH")]
-        expect_revision: Option<String>,
-    },
+    /// Change documents by ID, with JSON operations
+    #[command(after_help = APPLY_HELP)]
+    Apply(ApplyArgs),
     /// Record that a node was read at its current subtree hash (writes `_ack`)
     Ack {
         /// `<ID>` (with --at) or `<ID>=<h2_...>` pairs
@@ -174,6 +224,9 @@ pub(super) enum Command {
         /// Override the project `ack_limit` for this invocation
         #[arg(long, value_name = "N")]
         limit: Option<u64>,
+        /// Renew the acknowledgements whose hash is of an earlier version of dall
+        #[arg(long)]
+        migrate: bool,
         /// Preview the canonical rewrite without writing
         #[arg(long)]
         dry_run: bool,

@@ -101,6 +101,11 @@
 //! - The node's own `_nid` is not part of its `h2_` (identity is immutable and
 //!   `_nid` is already excluded from `h1_`); a child's `_nid` *is* part of the
 //!   parent's `h2_`.
+//!
+//! ## Previous version (`documentall:subtree:v1`)
+//!
+//! It is computed only to recognize an `_ack` written with it. The tag is
+//! another, a target contributes only its `_nid` and mentions do not count.
 
 use std::collections::BTreeMap;
 
@@ -140,6 +145,8 @@ pub const HASH_VERSION_TAG: &[u8] = b"documentall:hash:v2\0";
 pub const SUBTREE_PREFIX: &str = "h2_";
 /// Versioned preimage tag of the derived subtree hash.
 pub const SUBTREE_VERSION_TAG: &[u8] = b"documentall:subtree:v2\0";
+/// Tag of the previous preimage, in which targets were only their `_nid`.
+const SUBTREE_V1_TAG: &[u8] = b"documentall:subtree:v1\0";
 /// Versioned preimage tag of the content that others point to.
 const CONTENT_VERSION_TAG: &[u8] = b"documentall:content:v1\0";
 /// Placeholder hashed for an `_nid` that is missing or a reference target that
@@ -358,6 +365,31 @@ pub trait Surroundings {
     fn tests(&self, _node: &Node) -> Vec<Evidence> {
         Vec::new()
     }
+    /// Tag of the preimage that is computed.
+    fn version(&self) -> &'static [u8] {
+        SUBTREE_VERSION_TAG
+    }
+}
+
+/// What the previous preimage knew of the rest of the project.
+struct V1<'s>(&'s dyn Surroundings);
+
+impl Surroundings for V1<'_> {
+    fn target(&self, from: &Node, id: &str) -> Option<String> {
+        let target = self.0.target(from, id)?;
+        Some(target.split(':').next().unwrap_or_default().to_string())
+    }
+    fn tests(&self, node: &Node) -> Vec<Evidence> {
+        self.0.tests(node)
+    }
+    fn version(&self) -> &'static [u8] {
+        SUBTREE_V1_TAG
+    }
+}
+
+/// The hashes of [`subtree_hashes_in`] as the previous version wrote them.
+pub fn subtree_hashes_v1(root: &Node, around: &dyn Surroundings) -> Vec<String> {
+    subtree_hashes_in(root, &V1(around))
 }
 
 /// Only the identity of the targets.
@@ -372,7 +404,7 @@ impl Surroundings for ByNid<'_, '_> {
 /// Hash one node against the already computed subtree hashes of its children.
 fn hash_subtree(node: &Node, child_hashes: &[String], around: &dyn Surroundings) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(SUBTREE_VERSION_TAG);
+    hasher.update(around.version());
     hasher.update(b"h1:");
     hasher.update(node_hash(node).as_bytes());
     hasher.update(b"\0");
@@ -537,8 +569,9 @@ pub fn set_hash(node: &mut Node, hash: &str) {
     );
 }
 
-/// Insert or replace `_ack` with the given subtree hash. Only the `ack`
-/// operation writes this field; semantic edits never touch it.
+/// Insert or replace `_ack` with the given subtree hash. The `ack` operation
+/// writes what somebody read; `apply` only keeps in force, after a rename, an
+/// acknowledgement that already was.
 pub fn set_ack(node: &mut Node, subtree_hash: &str) {
     upsert_reserved(
         node,
@@ -977,6 +1010,19 @@ mod tests {
             assert!(is_valid_subtree_hash(hash), "{hash}");
             assert_eq!(hash.len(), 35);
         }
+    }
+
+    #[test]
+    fn the_previous_subtree_hash_is_still_known() {
+        // The golden values that version 1 had for the same nodes.
+        assert_eq!(
+            subtree_hashes_v1(&golden_parent(), &ByNid(&golden_resolver)),
+            [
+                "h2_0152886c0f687cebdfc9a5873832dc6f",
+                "h2_5a00aa65499bc4fa71d3c680723b70b2",
+                "h2_4ef352287cd7568573436208cbdca58a",
+            ]
+        );
     }
 
     #[test]

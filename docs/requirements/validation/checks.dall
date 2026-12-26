@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement val-checks {
   _nid: n_6cc9c4278daf3addb1f610532a90952c
-  _hash: h1_dd785f900d8c4a10cbdd3d5b020ad43d
+  _hash: h1_68be13a7994bc3bd1f9587e45a88d590
   _ack: h2_55b8b97b54f077c023dbb8528f8f8d52
   category: functional
   derives_from: @verifiable-gates
@@ -17,7 +17,7 @@ A `_type` says what its documents must have with `_check <name> { ... }`. A chec
 - `incoming`: other documents, with a reference to it. The types that it names include those composed from them (@lang-composition).
 - The name of a strategy of `documentall.toml`: evidence. Only here the document has to say what to look at, in `_test` (@val-tests).
 
-`when_field` and `when_value` limit a check to a stage, so a document can be written, approved and built before it meets everything. `required: true` in a field is another thing: without that field the document is malformed at any stage and cannot be read, while a document that does not meet a check can be read and is only unfinished.
+`when_field` and `when_value` limit a check to a stage, so a document can be written, approved and built before it meets everything. `required: true` in a field is another thing: without that field the document is malformed at any stage, and one edited by hand like that cannot be read, while a document that does not meet a check is only unfinished.
 
 The strategies of the engine are fixed and there are no expressions (@scope-nogo): what they cannot say is asked to a program with `command`.
 ```

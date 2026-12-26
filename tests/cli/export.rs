@@ -363,7 +363,7 @@ fn unused_standard_definitions_are_never_shown() {
     let records = records(&export(project.path()));
     let profile = records.iter().find(|record| record["record"] == "profile").unwrap();
     let schema: Value =
-        serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+        serde_json::from_str(&dall_ok(project.path(), &["schema", "get", "--json"])).unwrap();
     for shown in [profile, &schema["data"]] {
         let types: Vec<&String> = shown["types"].as_object().unwrap().keys().collect();
         assert_eq!(types, ["note"]);
@@ -452,7 +452,7 @@ fn the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting() {
         }).collect();
         assert!(places.is_sorted(), "{places:?}");
         let json: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["export", "--json"])).unwrap();
-        let schema: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+        let schema: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["schema", "get", "--json"])).unwrap();
         let of_type = |types: &serde_json::Value| order(&types["both"]["fields"]);
         assert_eq!(of_type(&json["data"]["records"][1]["types"]), ["y", "z", "b", "a"]);
         assert_eq!(of_type(&schema["data"]["types"]), ["y", "z", "b", "a"]);

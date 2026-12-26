@@ -115,17 +115,19 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 
 | Command | Purpose |
 |---|---|
-| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--run` also executes the programs of the project that check it. |
+| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--summary` only counts the warnings, and `--run` also executes the programs of the project that check it. |
 | `dall search [QUERY]...` | Find nodes by ID or text, with typos allowed; `--match related` also lists partial matches, and `--id 'FR-*'`, `--field`, `--kind` and `--folder` narrow it. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
 | `dall impact <ID>` | Find dependents of a node. |
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
 | `dall trace --gaps` | List the checks that documents do not meet. |
-| `dall schema --json` | Inspect the effective profile, without the standard types that nothing uses. |
-| `dall fmt --check\|--write` | Check or rewrite canonical `.dall` and `.dall.yml` files. |
-| `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
-| `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |
+| `dall schema list` | Names and labels of the types that the project uses. |
+| `dall schema get [TYPE...]` | Fields, children, roles, and checks of some types, or of all of them. |
+| `dall schema apply --dry-run\|--write` | Rename, move, delete or edit types and fields, and change their documents with them. What somebody has to decide stays as `W-TYPE-STALE`. |
+| `dall fmt --check\|--write` | Check or rewrite canonical `.dall` and `.dall.yml` files; `--rehash` accepts those edited by hand. |
+| `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `retype`, `flag`, `delete`). |
+| `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash; `dall ack --migrate` renews those of an earlier version of the hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
 | `dall export --jsonl\|--html [DIR]` | Export the read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 

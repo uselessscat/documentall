@@ -1,6 +1,6 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
-  _hash: h1_fda25f7fb9eec1fd7d35b08c55d76902
+  _hash: h1_8eee063b55284386044ba7e6dea4bc9a
   _ack: h2_630838abe47f101cf1b649baf0d2451a
   description: ```
 `documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the format for new documents, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `format`, `ack_limit`, or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
@@ -25,7 +25,7 @@ kind = "command"
 command = ["./lint.sh", "{target}"]
 ```
 
-`name` is mandatory and non-empty. `ack_limit` is optional: if omitted, the effective value is 30; it must be a positive integer and is exposed in `dall schema --json` as `ack_limit`, along with `ack_limit_default`.
+`name` is mandatory and non-empty. `ack_limit` is optional: if omitted, the effective value is 30; it must be a positive integer and is exposed in `dall schema get --json` as `ack_limit`, along with `ack_limit_default`.
 
 `format` is the format of the documents that `dall apply` creates. Their path goes without an extension: the default `"dall"` adds `.dall` and `"yaml"` adds `.dall.yml`. A dot in the name is part of it, so `docs/REQ-1.2` is a valid path. The project loads both formats according to their suffixes.
 

@@ -62,18 +62,11 @@ All of them are under `_std::docs::`.
 | Processes | `process`, `activity`, `decision`, `flow`, `boundary`, `rule`, `kpi`, `risk`, `runbook` |
 | Modeling | `diagram`, `actor`, `usecase`, `include`, `class`, `interface`, `component`, `association`, `dependency`, `generalization`, `realization`, `lifeline`, `message`, `state`, `transition`, `entity` |
 
-`dall schema` shows only those that the project uses. To see the fields of another one without touching the project:
-
-```bash
-probe=$(mktemp -d)
-echo 'name = "probe"' > "$probe/documentall.toml"
-printf 'use _std::docs::nfr\n\n_type probe {\n  child: _std::docs::nfr\n}\n' > "$probe/probe.dall"
-dall --root "$probe" schema --json | jq -c '.data.types["_std::docs::nfr"] | {children, checks, fields}'
-```
+`dall schema list` and `dall schema get` show only those that the project uses. To see the fields of another one, ask for it by its name: `dall schema get _std::docs::nfr`.
 
 ## Define a type
 
-Type definitions are written by hand, in any file without documents. They have no hashes and cannot contain `@` references. Run `dall check` after changing one: the documents of that type must still be valid.
+Type definitions can be written by hand, in any file without documents. They have no hashes and cannot contain `@` references. Run `dall check` after changing one: the documents that no longer follow it are `W-TYPE-STALE`, until you update them with `dall apply`. To rename, move or delete a type or a field use `dall schema apply`, which also changes its documents.
 
 ```text
 _type <name> [+ <component> ...] {
@@ -174,7 +167,7 @@ A strategy cannot be named `field`, `child`, or `incoming`. All of them accept `
 
 `h2_` (`subtree_hash`) is calculated, not stored. An `_ack` is stale when it is not the current `h2_`, which changes when any of these does:
 
-- the node's `h1_`, also by a `rename`;
+- the node's `h1_`, also by a `rename`, but then `apply` keeps the `_ack` if it was in force;
 - its children, or their order;
 - its references: the target, the role, or the content of the target or its children;
 - the nodes that its texts mention, including one that is created or deleted;
