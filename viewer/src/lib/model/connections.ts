@@ -19,9 +19,9 @@ export interface Connection {
 export function connections(bundle: Bundle, graph: SemanticGraph): Connection[] {
   const byKind = new Map<string, string[]>();
   for (const node of bundle.nodes) {
-    const ids = byKind.get(node.kind);
+    const ids = byKind.get(node.type);
     if (ids) ids.push(node.id);
-    else byKind.set(node.kind, [node.id]);
+    else byKind.set(node.type, [node.id]);
   }
   const pairs = new Map<string, { from: string; to: string; names: Set<string>; links: Map<string, Set<string>> }>();
   graph.forEachEdge((_key, attributes, source, target, sourceNode, targetNode) => {

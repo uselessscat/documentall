@@ -58,7 +58,7 @@ test("the card of a check tells apart what is met, missing and not asked yet", a
   );
   const pledge = (id: string, status: string, owner?: string) => ({
     op: "create", type: "pledge", id, file: `${id}.dall`,
-    fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", text: owner } } : {}) },
+    fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", value: owner } } : {}) },
   });
   library.apply([pledge("P-DRAFT", "draft"), pledge("P-LATE", "active"), pledge("P-OWNED", "active", "Ana")]);
   await page.goto(await library.view());

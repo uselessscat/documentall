@@ -3,8 +3,8 @@
 //! Syntax accepted by the CLI:
 //!
 //! ```text
-//! documentall ack <ID> --at <h2_...> [--as-text @NAME] [--limit N] [--dry-run]
-//! documentall ack <ID1>=<h2_...> <ID2>=<h2_...> ... [--limit N] [--dry-run]
+//! documentall ack <ID> --at <h2_...> [--as-text @NAME] [--limit N] [--write]
+//! documentall ack <ID1>=<h2_...> <ID2>=<h2_...> ... [--limit N] [--write]
 //! ```
 //!
 //! `--at` is mandatory for the single-ID form (it is the proof that the agent

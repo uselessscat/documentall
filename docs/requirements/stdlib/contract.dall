@@ -15,19 +15,19 @@ A general record for an agreement, with a party, prose, sources, and an optional
 
   selfdoc::requirements::ac std-contract-structure {
     _nid: n_5c03d2ad379553fdc59e6fabbc579e3e
-    _hash: h1_74b5bc6e31eb64e9d62bb3eab3c470af
+    _hash: h1_215522587e8bb3315aec082cf3834a25
     _test: "tests/std/templates.rs::contract"
     statement: ````
 The effective `_std::docs::contract` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/contract.dall`.
 
 ```toml
 [fields]
-artifact = { type = "asset" }
-party = { type = "string" }
-source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { type = "enum", values = ["draft", "active", "deprecated"] }
-title = { required = true, type = "string" }
+artifact = { kind = "asset" }
+party = { kind = "string" }
+source = { many = true, targets = ["_std::docs::source"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { kind = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

@@ -49,13 +49,12 @@ export function createSearch(bundle: Bundle): Search {
   });
   const textOf = (node: ModelNode, wanted: (key: string) => boolean) =>
     node.fields
-      .filter((field) => field.value_kind !== "ref" && wanted(field.key))
-      .map((field) => field.value)
+      .flatMap(({ field, value }) => (value.kind !== "ref" && wanted(field) ? [value.value] : []))
       .join("\n");
   index.addAll(
     bundle.nodes.map((node) => ({
       id: node.id,
-      kind: `${node.kind} ${kindLabel(bundle.profile, node.kind)}`,
+      kind: `${node.type} ${kindLabel(bundle.profile, node.type)}`,
       title: textOf(node, (key) => key === "title"),
       text: textOf(node, (key) => key !== "title"),
     })),

@@ -15,16 +15,16 @@ A name and attribute strings capture the core of an ER entity. Keys, attribute d
 
   selfdoc::requirements::ac std-entity-structure {
     _nid: n_f0cc46e3a22c449f420c91af90842c6a
-    _hash: h1_66e2d7f2eb120fa7567e8e897a53bd90
+    _hash: h1_15ba759b82b87cb1ac22634574d31b85
     _test: "tests/std/templates.rs::entity"
     statement: ````
 The effective `_std::docs::entity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/entity.dall`.
 
 ```toml
 [fields]
-attributes = { many = true, type = "string" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+attributes = { many = true, kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

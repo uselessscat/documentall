@@ -15,16 +15,16 @@ UML specifies a directed relationship between two classifiers. Documentall's req
 
   selfdoc::requirements::ac std-generalization-structure {
     _nid: n_b9386ae26857cab5fdc03565acc485c7
-    _hash: h1_8f6e634938432feba402424ede50f4f3
+    _hash: h1_04021a4efda64887eb0caaeffa1bd4dc
     _test: "tests/std/templates.rs::generalization"
     statement: ````
 The effective `_std::docs::generalization` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/generalization.dall`.
 
 ```toml
 [fields]
-from = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], type = "ref" }
+from = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::class", "_std::docs::interface", "_std::docs::entity", "_std::docs::component", "_std::docs::state", "_std::docs::usecase"], kind = "ref" }
 ```
 ````
     status: implemented

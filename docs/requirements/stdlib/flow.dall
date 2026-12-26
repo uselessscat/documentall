@@ -15,17 +15,17 @@ Required `from` and `to` plus optional `condition` match the shape of a BPMN seq
 
   selfdoc::requirements::ac std-flow-structure {
     _nid: n_697a6613998bf910aae930a7719d7082
-    _hash: h1_fce8a1d40f6a5ad5e701b2f01886b681
+    _hash: h1_d9dfc9bb03234e49465e6ca68aa06219
     _test: "tests/std/templates.rs::flow"
     statement: ````
 The effective `_std::docs::flow` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/flow.dall`.
 
 ```toml
 [fields]
-condition = { type = "string" }
-from = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
+condition = { kind = "string" }
+from = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], kind = "ref" }
 ```
 ````
     status: implemented

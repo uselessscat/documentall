@@ -160,7 +160,7 @@ A strategy cannot be named `field`, `child`, or `incoming`. All of them accept `
 | Field | Meaning |
 |---|---|
 | `_nid` | Permanent identity. `rename` and `move` keep it. |
-| `_hash` (`h1_`, `local_hash`) | Hash of the type, the ID, and the fields, without references, `_test`, or children. |
+| `_hash` (`h1_`, `hash` in JSON) | Hash of the type, the ID, and the fields, without references, `_test`, or children. |
 | `_ack` | The `h2_` that somebody accepted. |
 | `_flag` | `suspicious`, or absent. It changes no hash. |
 | `_test` | Target of the evidence; repeatable. |

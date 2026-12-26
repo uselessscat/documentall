@@ -1,8 +1,8 @@
 selfdoc::user::syntax canonical-format {
   _nid: n_f0342ee32a9e37f00d2455dc1960a435
-  _hash: h1_5cf7f4249755a172d3e2a8b624c38c18
+  _hash: h1_7cf6cd3f477b4b15a4a717e10068d727
   description: ```
-The canonical serializer is unique and always writes from the model: UTF-8 without BOM, LF line breaks, one trailing newline, two-space indentation, and no generated trailing spaces. `dall fmt --check` never writes and fails with `E-FMT-NONCANONICAL` for each non-canonical file; `dall fmt --write` validates first and atomically rewrites only the files that need it.
+The canonical serializer is unique and always writes from the model: UTF-8 without BOM, LF line breaks, one trailing newline, two-space indentation, and no generated trailing spaces. `dall fmt` only shows the changes and fails with `E-FMT-NONCANONICAL` for each non-canonical file; `dall fmt --write` validates first and atomically rewrites only the files that need it.
 ```
   examples: `````
 Canonical form of a node with metadata, ordered fields, and one child:
@@ -24,7 +24,7 @@ The system validates the canonical format.
   _std::docs::ac AC-FR-1-1 {
     _nid: n_fedcba9876543210fedcba9876543210
     _hash: h1_fedcba9876543210fedcba9876543210
-    statement: "Given a non-canonical file, when fmt --check runs, then it fails with E-FMT-NONCANONICAL."
+    statement: "Given a non-canonical file, when fmt runs, then it fails with E-FMT-NONCANONICAL."
   }
 }
 ````
@@ -33,7 +33,7 @@ The system validates the canonical format.
 Format verification and correction:
 
 ```bash
-dall --root mi-proyecto fmt --check --json
+dall --root mi-proyecto fmt --json
 dall --root mi-proyecto fmt --write --json
 ```
 ````

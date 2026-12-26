@@ -48,7 +48,7 @@ fn flagging_changes_neither_hashes_nor_acknowledgements() {
     }
     assert_ne!(before[0]["revision"], after[0]["revision"]);
     assert!(check_codes(&project).is_empty());
-    dall_ok(project.path(), &["fmt", "--check"]);
+    dall_ok(project.path(), &["fmt"]);
 
     let (ok, _) = apply(
         &project,
@@ -65,7 +65,7 @@ fn flag_survives_other_edits() {
         &project,
         json!([
             { "op": "flag", "id": "FR-07", "flag": "suspicious" },
-            { "op": "set", "id": "FR-07", "field": "title", "value": { "kind": "string", "text": "Other" } },
+            { "op": "set", "id": "FR-07", "field": "title", "value": { "kind": "string", "value": "Other" } },
         ]),
     );
     assert!(ok);

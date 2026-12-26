@@ -84,6 +84,7 @@ pub struct IncomingRef {
 #[derive(Clone, Debug, Serialize)]
 pub struct AckEntry {
     pub id: String,
+    #[serde(rename = "type")]
     pub kind: String,
     pub file: String,
     pub nid: String,
@@ -482,5 +483,5 @@ impl AckIndex {
 
 /// Human-readable suggestion appended to acknowledgement diagnostics.
 pub fn ack_hint(id: &str, subtree_hash: &str) -> String {
-    format!("run `dall context {id}` and then `dall ack {id} --at {subtree_hash}`")
+    format!("run `dall context {id}` and then `dall ack {id} --at {subtree_hash} --write`")
 }

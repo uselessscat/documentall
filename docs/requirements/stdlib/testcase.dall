@@ -15,19 +15,19 @@ The embedded library exposes the `_std::docs::testcase` template from `src/domai
 
   selfdoc::requirements::ac std-testcase-structure {
     _nid: n_e52fb18dabdfff7ab5e128b4ccf2d2e7
-    _hash: h1_16c621e1917384a1012473967eba052b
+    _hash: h1_c79516836d4cef0ae889c24329714967
     _test: "tests/std/templates.rs::testcase"
     statement: ````
 The effective `_std::docs::testcase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/testcase.dall`.
 
 ```toml
 [fields]
-evidence = { many = true, targets = ["_std::docs::evidence"], type = "ref" }
-kind = { type = "enum", values = ["unit", "integration", "e2e", "manual", "other"] }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { type = "enum", values = ["draft", "active", "deprecated"] }
-title = { required = true, type = "string" }
-verifies = { many = true, targets = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::ac"], type = "ref" }
+evidence = { many = true, targets = ["_std::docs::evidence"], kind = "ref" }
+kind = { kind = "enum", values = ["unit", "integration", "e2e", "manual", "other"] }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { kind = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, kind = "string" }
+verifies = { many = true, targets = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::ac"], kind = "ref" }
 ```
 ````
     status: implemented

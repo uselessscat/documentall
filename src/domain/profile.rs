@@ -85,7 +85,7 @@ impl CheckKind {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FieldDef {
-    #[serde(rename = "type")]
+    #[serde(rename = "kind")]
     pub field_type: FieldType,
     /// Registered prose format (see [`super::prose`]); only prose has one.
     #[serde(skip_serializing_if = "Option::is_none")]

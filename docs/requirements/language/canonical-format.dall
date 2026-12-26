@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement lang-canonical {
   _nid: n_f351b65c855c56e03b0badfc71d233ca
-  _hash: h1_1c6d342c1f116ac6e50315ff940dff78
+  _hash: h1_4af1b8a05898f4549b1a3aac579f25d4
   _ack: h2_612ccfb77997604345779b66c1eafea1
   category: functional
   derives_from: @typed-documentation
@@ -8,7 +8,7 @@ selfdoc::requirements::requirement lang-canonical {
   priority: must
   relates: @lang-syntax as depends_on
   statement: ```
-A single serializer produces the canonical form of each `.dall`: UTF-8 without BOM, LF, one trailing newline, two-space indentation, sorted imports, reserved `_nid`, `_hash`, `_ack`, `_flag` and `_test` first in that order, and non-reserved keys in lexicographic order, repeated values grouped, and prose with an adjusted fence. `fmt --check` is a gate that fails with E-FMT-NONCANONICAL on any file that differs, and `fmt --write` atomically rewrites only non-canonical files after validating the model and hashes. The parser accepts non-canonical files so that they can be diagnosed.
+A single serializer produces the canonical form of each `.dall`: UTF-8 without BOM, LF, one trailing newline, two-space indentation, sorted imports, reserved `_nid`, `_hash`, `_ack`, `_flag` and `_test` first in that order, and non-reserved keys in lexicographic order, repeated values grouped, and prose with an adjusted fence. `fmt` is a gate that fails with E-FMT-NONCANONICAL on any file that differs, and `fmt --write` atomically rewrites only non-canonical files after validating the model and hashes. The parser accepts non-canonical files so that they can be diagnosed.
 ```
   status: approved
   title: "Canonical format and fmt command"
@@ -36,23 +36,23 @@ Serialization is idempotent and preserves the semantic order of children and rep
 
   selfdoc::requirements::ac lang-canonical-2 {
     _nid: n_d2cbf46771a0b8d0b55720e8f6002d11
-    _hash: h1_a4427c412a41725ff7170f25f0d4c0bb
+    _hash: h1_1ff9c2dc3cb46fd9dc99932c17735fc7
     _test: "tests/cli/commands.rs::fmt_check_fails_on_noncanonical_and_write_fixes_it"
     _test: "tests/project/example.rs::library_cli_fmt_check_is_canonical"
     _test: "tests/cli/commands.rs::fmt_write_returns_the_revision_that_results"
     statement: ```
-`fmt --check` does not write and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff and revision. Pending warnings are only counted. With `--rehash` it also accepts documents edited by hand (@id-identity-6).
+`fmt` does not write, shows the diff and returns E-FMT-NONCANONICAL for each non-canonical file; `fmt --write` only rewrites the files that differ and returns the resulting diff and revision. Pending warnings are only counted. With `--rehash` it also accepts documents edited by hand (@id-identity-6).
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac lang-canonical-3 {
     _nid: n_aa75323b9c3bd13bad1bae3040504c1a
-    _hash: h1_4739dde0e4aac7afa83db8199a4c1cdc
+    _hash: h1_e18a9952e9fd45674bf6584f6e276246
     _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
     _test: "tests/cli/commands.rs::help_and_version_json_envelopes_and_fmt_help"
     statement: ```
-`fmt` requires exactly one of `--check` or `--write`, accepts paths inside the root to limit its scope, validates the project before formatting it and as it will be left, and writes nothing if that is not valid, and applies formatting to both documents and profile definitions.
+`fmt` accepts paths inside the root to limit its scope, validates the project before formatting it and as it will be left, and writes nothing if that is not valid, and applies formatting to both documents and profile definitions.
 ```
     status: implemented
   }

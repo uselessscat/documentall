@@ -88,8 +88,13 @@ fn search_is_narrowed_by_id_field_type_and_folder() {
     assert!(!ids(&search(&["loan", "--field", "id"])).contains(&"OBL-07"));
 
     // `library::fr` is composed from the standard type.
-    assert_eq!(ids(&search(&["--kind", "_std::docs::fr"])), ["FR-07"]);
+    assert_eq!(ids(&search(&["--type", "_std::docs::fr"])), ["FR-07"]);
     assert_eq!(ids(&search(&["card", "--folder", "decisions"])), ["ADR-CARD-1", "ADR-CARD-2"]);
+    assert_eq!(ids(&search(&["--parent", "fr-07"])), ["AC-LOAN-1", "AC-LOAN-2"]);
+    assert_eq!(ids(&search(&["--parent", "BOOK-*", "--type", "_std::docs::kpi"])), ["BOOK-LOAN.METRIC-1"]);
+    let untitled = search(&["--without", "title", "--type", "_std::docs::ac"]);
+    assert_eq!(ids(&untitled), ["AC-LOAN-1", "AC-LOAN-2"]);
+    assert_eq!(ids(&search(&["--without", "title", "--without", "statement", "--type", "_std::docs::ac"])), [""; 0]);
 }
 
 #[test]
@@ -98,8 +103,10 @@ fn search_refuses_what_it_cannot_look_for() {
     for (args, code, name) in [
         (vec!["search", "--json"], 2, "E-USAGE"),
         (vec!["search", "x", "--match", "exact", "--json"], 2, "E-USAGE"),
-        (vec!["search", "x", "--kind", "nope", "--json"], 1, "E-TYPE-UNKNOWN"),
+        (vec!["search", "x", "--type", "nope", "--json"], 1, "E-TYPE-UNKNOWN"),
         (vec!["search", "x", "--field", "nope", "--json"], 1, "E-FIELD-UNKNOWN"),
+        (vec!["search", "--without", "nope", "--json"], 1, "E-FIELD-UNKNOWN"),
+        (vec!["search", "--type", "_std::docs::ac", "--without", "priority", "--json"], 1, "E-FIELD-UNKNOWN"),
     ] {
         let output = run(project.path(), &args);
         assert_eq!(exit_code(&output), code, "args={args:?}");

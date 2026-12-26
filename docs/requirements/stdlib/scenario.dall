@@ -15,15 +15,15 @@ The embedded library exposes the `_std::docs::scenario` template from `src/domai
 
   selfdoc::requirements::ac std-scenario-structure {
     _nid: n_7928aa6185b4bebed2f426b1c966e1d1
-    _hash: h1_8fdd57cfe0ea5d0dca4619220825cca4
+    _hash: h1_6abe84a63b13f6b092b33b4df3d12402
     _test: "tests/std/templates.rs::scenario"
     statement: ````
 The effective `_std::docs::scenario` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/scenario.dall`.
 
 ```toml
 [fields]
-statement = { format = "markdown", required = true, type = "prose" }
-status = { type = "enum", values = ["draft", "approved", "deprecated"] }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { kind = "enum", values = ["draft", "approved", "deprecated"] }
 ```
 ````
     status: implemented

@@ -114,7 +114,7 @@ pub fn dall_ok(root: &Path, args: &[&str]) -> String {
 }
 
 pub fn export(root: &Path) -> String {
-    dall_ok(root, &["export", "--jsonl"])
+    dall_ok(root, &["export"])
 }
 
 pub fn records(jsonl: &str) -> Vec<Value> {

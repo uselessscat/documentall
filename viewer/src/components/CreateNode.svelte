@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
-  import { createOps, emptyValue, missingRequired } from "../lib/editing/draft";
+  import { createOp, emptyValue, missingRequired } from "../lib/editing/draft";
   import { creatableKinds, idProblem } from "../lib/editing/placement";
   import { Creation } from "../lib/editing/editor.svelte";
   import type { ModelNode } from "../lib/model/types";
@@ -46,7 +46,7 @@
     if (!type || !ready) return null;
     const { kind, after, file, draft } = creation;
     const placement = parent ? { parent: parent.id, ...(after ? { after } : {}) } : { file };
-    const ops = createOps(kind, id, type, $state.snapshot(draft), placement);
+    const ops = [createOp(kind, id, type, $state.snapshot(draft), placement)];
     return {
       title: `Create ${id}`,
       change: { type: "ops" as const, ops },

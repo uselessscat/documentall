@@ -1,10 +1,10 @@
 selfdoc::internal::architecture architecture {
   _nid: n_2cb325eda903227393deec75bf475ffa
-  _hash: h1_1825de8a5ae0ecfb4bc987d8f1985999
+  _hash: h1_e6e760cba4aa14d92305839f6f896540
   _ack: h2_dad1c527381fc1c48fa58892828036a6
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json! for get, refs and the summaries, which only app reads; what other operations use, as impact, is typed and app serializes it.
-- operations::edit orchestrates the entire apply flow (JSON ops parsing, loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
+- operations::edit orchestrates the entire apply flow (loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
 - cli lives in lib.rs as a public module so the binary stays minimal; it could move to binary-only later to reduce the public API.
 - domain::syntax maintains CST construction with rowan; if its cost mattered in production it could be feature-gated or replaced by a parser directly to the model while preserving spans and tests.
 - domain::format serializes the complete model; there is no surgical span-based editing (replaced by semantic editing by ID and canonical serialization of touched files).
@@ -42,7 +42,7 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
 
   selfdoc::internal::module operations {
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_2cda13dd474fe4432c0efae00f34c2b8
+    _hash: h1_0bf2f851e8e710bc1bff23c103567187
     _ack: h2_cec2c299d8c4ce402779ced8f83d70b6
     _test: "src/operations/mod.rs::the_operations_do_not_depend_on_each_other_in_circles"
     dependencies: @domain
@@ -50,7 +50,7 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, also which problems are there because a type changed, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), edit (apply_ops: semantic operations by ID on the documents or on the types, hash recomputation, canonical serialization, validation and writing; accepts no change, keeps the _ack of what only got other names and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), definitions (the types while a batch changes them, and what their documents follow), rename_type and rename_field (what a new name reaches: types, checks and documents), work_file (a file while a batch changes it), findings (which diagnostics a change brings, and the count of the others), ack_index (h2_ of each node, also of the previous version to recognize old acknowledgements, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit, and the renewal of those of an earlier version), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, also which problems are there because a type changed, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), filter (which documents a search, an export or the where of an operation is about), ops (the operations of a batch as JSON has them, with their errors), edit (apply_ops: semantic operations by ID or by filter on the documents, or by address on the types, hash recomputation, canonical serialization, validation and writing; accepts no change, keeps the _ack of what only got other names and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), definitions (the types while a batch changes them, and what their documents follow), migration (what the documents do not say as their types ask, and the operations that put it right), rename_type and rename_field (what a new name reaches: types, checks and documents), work_file (a file while a batch changes it), findings (which diagnostics a change brings, and the count of the others), ack_index (h2_ of each node, also of the previous version to recognize old acknowledgements, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit, and the renewal of those of an earlier version), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }

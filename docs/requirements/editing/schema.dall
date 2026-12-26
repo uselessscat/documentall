@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement edit-schema {
   _nid: n_f79b9bb25a1fecd9742edccafabe48fa
-  _hash: h1_2e143b61d1178e276037e7292c4cb9af
+  _hash: h1_9431ffba1f5541247108e17fd3af4ea8
   category: functional
   derives_from: @typed-documentation
   priority: must
   relates: @edit-apply as depends_on
   relates: @id-anti-rot as relates_to
   statement: ```
-A type changes together with the documents that have it, without writing them again. `dall schema apply` takes the same operations as `dall apply` (@edit-apply), on the types: what the documents can follow without anybody deciding anything, a new name or a deleted field, is changed in them in the same batch; what somebody has to decide stays pending in each document, like an acknowledgement, and does not prevent reading or editing the others. Types are also edited by hand, in their files, with the same result for their documents.
+A type changes together with the documents that have it, without writing them again. `dall schema apply` takes the same operations as `dall apply` (@edit-apply), on the types: what the documents can follow without anybody deciding anything, a new name, also of a value or a role, or a deleted field, is changed in them in the same batch; what somebody has to decide stays pending in each document, like an acknowledgement, and does not prevent reading or editing the others. Types are also edited by hand, in their files, with the same result for their documents.
 ```
   status: approved
   title: "Change of types with their documents"
@@ -15,11 +15,11 @@ A type changes together with the documents that have it, without writing them ag
 
   selfdoc::requirements::ac edit-schema-1 {
     _nid: n_1973d560d4e08af16d3237a9f14eaf88
-    _hash: h1_5ea255f4198b6866294137fba190d03b
+    _hash: h1_a97c5d67e4280b75a41d94e8692758e9
     _test: "tests/cli/schema.rs::a_schema_is_edited_with_the_operations_of_apply"
     _test: "tests/cli/schema.rs::a_field_rename_that_is_not_clear_is_rejected"
     statement: ```
-`dall schema apply` takes the JSON of `apply`, with `--dry-run`, `--write`, `--expect-revision` and `--strict`. An `id` is a type, `app::req`; a field that it declares, `app::req.owner`; or a check, `app::req._check.has_owner`. `create`, with `_type`, `_field` or `_check` as its `type`, `set`, `add`, `remove` and `delete` edit the definitions, `rename` changes a name, and `move` puts a type inside another one with `parent` or out of it with `file`, or a field in another place of its type. The types have to make sense when the batch ends, not before. It is rejected if it names something that the type does not declare, or of the standard library; and also `flag`, `retype` and `expect_hash`, which are for documents.
+`dall schema apply` takes the JSON of `apply`, with `--write`, `--expect-revision` and `--strict`. An `id` is a type, `app::req`; a field that it declares, `app::req.owner`; or a check, `app::req._check.has_owner`. `create`, with `_type`, `_field` or `_check` as its `type`, `set`, `add`, `remove`, `replace` and `delete` edit the definitions, `rename` changes a name, and `move` puts a type inside another one with `parent` or out of it with `file`, or a field in another place of its type. The types have to make sense when the batch ends, not before. It is rejected if it names something that the type does not declare, or of the standard library; and also `flag`, `retype`, `where` and `expect_hash`, which are for documents.
 ```
     status: implemented
   }
@@ -38,13 +38,24 @@ A new name of a type or a field reaches the types that name it, their checks, al
 
   selfdoc::requirements::ac edit-schema-3 {
     _nid: n_4ab310fa081cbea0fd8ebfb54ec20ba4
-    _hash: h1_aecaae1329b910eab81a85c3595cb72c
+    _hash: h1_c3521df0157d16054cea053e175d0617
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::a_document_left_outside_the_owner_of_its_type_waits_to_be_moved"
     _test: "tests/cli/schema.rs::the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them"
     _test: "tests/cli/schema.rs::a_new_check_does_not_block_the_other_documents"
+    _test: "tests/cli/schema.rs::what_is_left_as_stale_comes_with_its_operations"
     statement: ```
-`delete` of a field takes it out of the documents that have it by that type, whose acknowledgements become stale because they say less. What the documents cannot follow, such as a new required field, an enum value that no longer exists, or a type deleted or put inside another one that does not hold them, is written anyway and left as W-TYPE-STALE (@val-gates-6). `to_migrate` groups it by type, field and problem, with the IDs of the documents, and also has the checks that they no longer meet. With `--strict` nothing is written while something is left.
+`delete` of a field takes it out of the documents that have it by that type, whose acknowledgements become stale because they say less. What the documents cannot follow, such as a new required field, an enum value that no longer exists, or a type deleted or put inside another one that does not hold them, is written anyway and left as W-TYPE-STALE (@val-gates-6). `to_migrate` groups it by type, field and problem, with the IDs of the documents, and also has the checks that they no longer meet. For a missing field, one that the type does not have, a value that is not in the enum and a type that does not exist, `ops` has the operations of `apply` that put it right, with `where`, or with the IDs if it would reach other documents. What somebody has to decide is `null` in them, and `apply` rejects it until it is written. A batch without operations lists what earlier changes left, also those made by hand. With `--strict` nothing is written while something is left.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-schema-4 {
+    _nid: n_294e00cc435c17e1109085cdc2ef28ae
+    _hash: h1_57edcfcc7a08572ab5ab1f12b09dafe3
+    _test: "tests/cli/schema.rs::the_documents_follow_a_value_and_a_role_with_another_name"
+    statement: ```
+`replace` in `values` or `role` of a field gives another name to a value of an enum or to a role: it reaches the documents that have it by that type, also by composition, and the `when_value` of the checks that depend on that field. The documents keep their `_nid`, and the acknowledgements in force stay so. If somebody already wrote the new name in the definition, only the documents change. It is rejected if the definition has both names, because joining two values is to decide about the documents.
 ```
     status: implemented
   }

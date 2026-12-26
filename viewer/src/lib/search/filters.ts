@@ -29,8 +29,8 @@ const MAX_OPTIONS = 40;
 function facetValues(bundle: Bundle, node: ModelNode, key: string): string[] {
   switch (key) {
     case "kind":
-      // Also those it is composed from, as `dall search --kind`.
-      return basesOf(bundle.profile, node.kind);
+      // Also those it is composed from, as `dall search --type`.
+      return basesOf(bundle.profile, node.type);
     case "attention":
       return attention(bundle).byNode.get(node.id) ?? [];
     case "folder":
@@ -127,7 +127,7 @@ export function matchingIds(
   const standing = new Set<string>();
   if (!layers.has("nodes")) {
     for (const node of matches) {
-      standing.add(typeId(node.kind));
+      standing.add(typeId(node.type));
       standing.add(pathId(node.file));
     }
   }

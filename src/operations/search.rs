@@ -13,6 +13,7 @@ use crate::adapters::workspace::LoadedProject;
 use crate::domain::identity::is_reserved_field;
 use crate::domain::model::{Diagnostic, Node, Value};
 use crate::domain::profile::Profile;
+use crate::operations::filter::Filter;
 use crate::operations::query::{display_value, field_text};
 
 /// How well a node answers, best first.
@@ -30,14 +31,9 @@ pub enum Match {
 #[derive(Clone, Debug)]
 pub struct Request {
     pub query: String,
-    /// IDs, where `*` is any text; none means any.
-    pub ids: Vec<String>,
+    pub filter: Filter,
     /// Fields to look for the words in, or `id`; none means everywhere.
     pub fields: Vec<String>,
-    /// Types, also those composed from them; none means any.
-    pub kinds: Vec<String>,
-    /// First segment of the path; none means any.
-    pub folders: Vec<String>,
     /// The last level to list: each one includes the better ones.
     pub upto: Match,
     pub limit: usize,
@@ -46,6 +42,7 @@ pub struct Request {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Hit {
     pub id: String,
+    #[serde(rename = "type")]
     pub kind: String,
     pub title: Option<String>,
     pub file: String,
@@ -76,8 +73,6 @@ pub struct Found {
 
 /// Name of the ID among the fields to look in.
 const ID: &str = "id";
-/// Folder of the files that are in none.
-const ROOT_FOLDER: &str = "(root)";
 /// What a match in each place is worth: ID, type, title and the other values.
 const BOOSTS: [f64; 4] = [6.0, 1.0, 3.0, 1.0];
 const PREFIX_WEIGHT: f64 = 0.375;
@@ -184,26 +179,6 @@ fn searched<'a>(node: &'a Node, fields: &'a [String]) -> impl Iterator<Item = (&
         .filter(|field| !is_reserved_field(&field.key) && !matches!(field.value, Value::Ref { .. }))
         .filter(|field| is_asked(fields, &field.key))
         .map(|field| (field.key.as_str(), display_value(&field.value)))
-}
-
-/// Whether `text` is what `pattern` says, where `*` is any text. Case does not
-/// count.
-fn is_like(pattern: &str, text: &str) -> bool {
-    let (pattern, text) = (pattern.to_lowercase(), text.to_lowercase());
-    let Some((start, rest)) = pattern.split_once('*') else {
-        return pattern == text;
-    };
-    let Some(mut left) = text.strip_prefix(start) else {
-        return false;
-    };
-    let (middle, end) = rest.rsplit_once('*').unwrap_or(("", rest));
-    for part in middle.split('*') {
-        match left.find(part) {
-            Some(at) => left = &left[at + part.len()..],
-            None => return false,
-        }
-    }
-    left.ends_with(end)
 }
 
 /// Where each word is: for each place of `BOOSTS`, node -> times.
@@ -378,32 +353,29 @@ fn hit(node: &Node, level: Match, asked: &[Asked], fields: &[String]) -> Hit {
 }
 
 pub fn search(project: &LoadedProject, request: &Request) -> Result<Found, Vec<Diagnostic>> {
+    let nodes = project.all_nodes();
+    let written: Vec<&str> = nodes.iter().map(|node| node.kind.as_str()).collect();
+    request.filter.check(&project.profile, &written)?;
     let types = &project.profile.types;
-    let mut unknown: Vec<Diagnostic> = request
-        .kinds
+    let declared = |field: &String| field == ID || types.values().any(|def| def.fields.contains_key(field));
+    let unknown: Vec<Diagnostic> = request
+        .fields
         .iter()
-        .filter(|kind| !types.contains_key(*kind))
-        .map(|kind| {
-            let message = format!("Type '{kind}' does not exist; `dall schema list` has the whole name of each");
-            Diagnostic::error("E-TYPE-UNKNOWN", message, "")
+        .filter(|field| !declared(field))
+        .map(|field| {
+            let message = format!("No type has a field '{field}'; `dall schema get` lists them");
+            Diagnostic::error("E-FIELD-UNKNOWN", message, "")
         })
         .collect();
-    let declared = |field: &String| field == ID || types.values().any(|def| def.fields.contains_key(field));
-    unknown.extend(request.fields.iter().filter(|field| !declared(field)).map(|field| {
-        Diagnostic::error("E-FIELD-UNKNOWN", format!("No type has a field '{field}'; `dall schema get` lists them"), "")
-    }));
     if !unknown.is_empty() {
         return Err(unknown);
     }
 
-    let any_or = |wanted: &[String], test: &dyn Fn(&str) -> bool| wanted.is_empty() || wanted.iter().any(|one| test(one));
-    let mut found = ranked(project, &project.all_nodes(), &request.query, &request.fields);
-    found.retain(|(node, _)| {
-        let folder = node.file.split_once('/').map_or(ROOT_FOLDER, |(folder, _)| folder);
-        any_or(&request.ids, &|pattern| is_like(pattern, &node.id))
-            && any_or(&request.kinds, &|kind| project.profile.accepts(kind, &node.kind))
-            && any_or(&request.folders, &|wanted| wanted.trim_end_matches('/') == folder)
-    });
+    let mut found = ranked(project, &nodes, &request.query, &request.fields);
+    let roots = project.files.iter().flat_map(|file| file.roots());
+    let asked: BTreeSet<&str> =
+        request.filter.select(&project.profile, roots).into_iter().map(|node| node.id.as_str()).collect();
+    found.retain(|(node, _)| asked.contains(node.id.as_str()));
     let mut counts = Counts::default();
     for (_, level) in &found {
         match level {

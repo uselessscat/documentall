@@ -15,27 +15,27 @@ The embedded library exposes the `_std::docs::adr` template from `src/domain/std
 
   selfdoc::requirements::ac std-adr-structure {
     _nid: n_89177d725c8751e308647d29d968d61f
-    _hash: h1_e5c2a677ddbf845715f1c787d63e0c88
+    _hash: h1_f03d0ad821f80deedf51fc88d6b07c0a
     _test: "tests/std/templates.rs::adr"
     statement: ````
 The effective `_std::docs::adr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/adr.dall`.
 
 ```toml
 [fields]
-area = { type = "scalar" }
-chosen = { type = "scalar" }
-consequences = { format = "markdown", type = "prose" }
-context = { format = "markdown", type = "prose" }
-date = { type = "date" }
-decision = { format = "markdown", type = "prose" }
-options = { many = true, type = "scalar" }
-outcome = { format = "markdown", type = "prose" }
-relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::obligation", "_std::docs::fr", "_std::docs::nfr", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::adr"], type = "ref" }
-source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-status = { required = true, type = "enum", values = ["proposed", "accepted", "rejected", "superseded", "deprecated"] }
-supersedes = { acyclic = true, targets = ["_std::docs::adr"], type = "ref" }
-title = { required = true, type = "string" }
+area = { kind = "scalar" }
+chosen = { kind = "scalar" }
+consequences = { format = "markdown", kind = "prose" }
+context = { format = "markdown", kind = "prose" }
+date = { kind = "date" }
+decision = { format = "markdown", kind = "prose" }
+options = { many = true, kind = "scalar" }
+outcome = { format = "markdown", kind = "prose" }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::obligation", "_std::docs::fr", "_std::docs::nfr", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::adr"], kind = "ref" }
+source = { many = true, targets = ["_std::docs::source"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+status = { required = true, kind = "enum", values = ["proposed", "accepted", "rejected", "superseded", "deprecated"] }
+supersedes = { acyclic = true, targets = ["_std::docs::adr"], kind = "ref" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

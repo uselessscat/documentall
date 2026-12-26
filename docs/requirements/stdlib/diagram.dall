@@ -15,17 +15,17 @@ The local `kind` enum names several familiar UML views and a process view. `show
 
   selfdoc::requirements::ac std-diagram-structure {
     _nid: n_94de0564b27b5d8788bff2373dcbaefe
-    _hash: h1_7ddea19563ca828d14f62ead028924fc
+    _hash: h1_c3128e3d049225707992d472259517ab
     _test: "tests/std/templates.rs::diagram"
     statement: ````
 The effective `_std::docs::diagram` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/diagram.dall`.
 
 ```toml
 [fields]
-kind = { type = "enum", values = ["class", "component", "sequence", "activity", "state", "usecase", "process"] }
-shows = { many = true, targets = ["*"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+kind = { kind = "enum", values = ["class", "component", "sequence", "activity", "state", "usecase", "process"] }
+shows = { many = true, targets = ["*"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

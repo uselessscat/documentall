@@ -70,14 +70,16 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
   }
 
   const declared = Object.entries(bundle.profile.types).flatMap(([kind, { file }]) => (file ? [{ kind, file }] : []));
-  for (const { kind } of [...bundle.nodes, ...declared]) graph.mergeNode(typeId(kind), { kind });
+  for (const kind of [...bundle.nodes.map(({ type }) => type), ...declared.map(({ kind }) => kind)]) {
+    graph.mergeNode(typeId(kind), { kind });
+  }
   for (const node of bundle.nodes) {
     const parent = node.parent ? bundle.byId.get(node.parent) : undefined;
     if (!parent) {
-      tops.types.add(typeId(node.kind));
+      tops.types.add(typeId(node.type));
       tops.nodes.add(node.id);
-    } else if (parent.kind !== node.kind) {
-      hold(typeId(parent.kind), typeId(node.kind), "contains");
+    } else if (parent.type !== node.type) {
+      hold(typeId(parent.type), typeId(node.type), "contains");
     }
     for (const child of node.children) if (bundle.byId.has(child)) hold(node.id, child, "contains");
   }
@@ -100,9 +102,9 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     for (let at = file; at; at = folderOf(at)) counts.set(pathId(at), (counts.get(pathId(at)) ?? 0) + 1);
   }
   for (const node of bundle.nodes) {
-    hold(typeId(node.kind), node.id, "instance");
+    hold(typeId(node.type), node.id, "instance");
     if (tops.nodes.has(node.id)) hold(pathId(node.file), node.id, "defines");
-    const inside = [typeId(node.kind)];
+    const inside = [typeId(node.type)];
     for (let at = node.file; at; at = folderOf(at)) inside.push(pathId(at));
     const degree = (bundle.outgoing.get(node.id)?.length ?? 0) + (bundle.incoming.get(node.id)?.length ?? 0);
     for (const id of inside) {

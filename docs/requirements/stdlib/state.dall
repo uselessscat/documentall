@@ -15,17 +15,17 @@ Boolean `initial` and `terminal` are local shortcuts. UML distinguishes the init
 
   selfdoc::requirements::ac std-state-structure {
     _nid: n_f6d870bca3c33182e2527f4dc54d6604
-    _hash: h1_6dbe4d9a5adc025595e3db0b643297ab
+    _hash: h1_fb61c4010e0bf19766f362f270652074
     _test: "tests/std/templates.rs::state"
     statement: ````
 The effective `_std::docs::state` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/state.dall`.
 
 ```toml
 [fields]
-initial = { type = "bool" }
-statement = { format = "markdown", type = "prose" }
-terminal = { type = "bool" }
-title = { required = true, type = "string" }
+initial = { kind = "bool" }
+statement = { format = "markdown", kind = "prose" }
+terminal = { kind = "bool" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

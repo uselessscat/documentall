@@ -15,22 +15,22 @@ The embedded library exposes the `_std::docs::source` template from `src/domain/
 
   selfdoc::requirements::ac std-source-structure {
     _nid: n_2c26cb381ac53931f12ea78039138337
-    _hash: h1_350b50f19a1d486d93e8dfcebc417aa1
+    _hash: h1_14dd2f25d1e68c51c85436409f1506ad
     _test: "tests/std/templates.rs::source"
     statement: ````
 The effective `_std::docs::source` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/source.dall`.
 
 ```toml
 [fields]
-checked_at = { type = "date" }
-digest = { type = "string" }
-notes = { format = "markdown", type = "prose" }
-publisher = { type = "string" }
-snapshot = { type = "asset" }
-title = { required = true, type = "string" }
-url = { required = true, type = "external" }
-valid_until = { type = "date" }
-version = { type = "string" }
+checked_at = { kind = "date" }
+digest = { kind = "string" }
+notes = { format = "markdown", kind = "prose" }
+publisher = { kind = "string" }
+snapshot = { kind = "asset" }
+title = { required = true, kind = "string" }
+url = { required = true, kind = "external" }
+valid_until = { kind = "date" }
+version = { kind = "string" }
 ```
 ````
     status: implemented

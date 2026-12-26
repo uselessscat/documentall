@@ -12,10 +12,9 @@ use crate::domain::model::{Diagnostic, Node, ParsedFile};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct FmtResult {
-    pub mode: String,
+    pub dry_run: bool,
     pub changed_files: Vec<String>,
     pub diff: String,
-    pub written: bool,
 }
 
 fn in_scope(path: &str, scopes: Option<&[String]>) -> bool {

@@ -6,14 +6,14 @@
 //! - `policy.rs`: shared outcome type, exit classes and diagnostic policy.
 //! - `read.rs`: node inspection commands (`get`, `search`, `refs`, `impact`,
 //!   `context`).
-//! - `validation.rs`: verification commands (`check`, `trace --gaps`).
+//! - `validation.rs`: verification commands (`check`, `trace`).
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).
-//! - `export.rs`: export (`export --jsonl|--html`).
+//! - `export.rs`: export (records or a viewer folder).
 //! - `view.rs`: local viewer server (`view`, `view --edit`).
 //! - `proposals.rs`: changes previewed in the viewer, waiting for confirmation.
-//! - `fmt.rs`: canonical formatting (`fmt --check|--write`).
+//! - `fmt.rs`: canonical formatting (`fmt`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
 //! not depend on the internal file layout.

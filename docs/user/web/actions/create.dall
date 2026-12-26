@@ -4,7 +4,7 @@ selfdoc::user::web::action create {
   _ack: h2_f9532838451172732801705f64d6420c
   _test: "viewer/tests/e2e/edit.spec.ts::a created node keeps the identity that was previewed"
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
-  _test: "viewer/tests/unit/editing/draft.test.ts::creates with one value per field and adds the rest"
+  _test: "viewer/tests/unit/editing/draft.test.ts::creates with all the values of each field"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > offers the types the profile allows"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > accepts a type composed from an allowed one"
   description: ```

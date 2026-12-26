@@ -62,14 +62,14 @@ Changing the target or role of an outgoing reference changes the `h2_` of the so
 
   selfdoc::requirements::ac id-anti-rot-5 {
     _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
-    _hash: h1_31c59cc018934bfac8fd081788943458
+    _hash: h1_abe26ccaddba5417bb62c957e6de5744
     _test: "tests/cli/ack.rs::ack_batch_writes_one_file_once_and_rejects_bad_batches"
     _test: "tests/cli/ack.rs::ack_is_atomic_and_leaves_no_residue_when_the_write_fails"
     _test: "tests/cli/ack.rs::ack_rejects_unknown_and_profile_nodes_and_validates_before_writing"
     _test: "tests/cli/ack.rs::ack_writes_only_the_ack_field_is_idempotent_and_changes_the_revision"
     _test: "tests/cli/apply.rs::an_ack_does_not_change_what_it_acknowledges"
     statement: ```
-`ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, leave the rest of what the file says as it was, in canonical format, and with `--dry-run` only show the diff; they fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-ACK-UNRESOLVED, or an invalid project. What `ack` writes never makes stale what it accepts, also when a document is its own evidence or that of another one.
+With `--write`, `ack <ID> --at <h2_>` and the batch form write only `_ack` if the hash matches, are idempotent, leave the rest of what the file says as it was, in canonical format, and without `--write` only show the diff; they fail without writing on E-ACK-HASH-MISMATCH, E-ACK-LIMIT, E-ACK-UNRESOLVED, or an invalid project. What `ack` writes never makes stale what it accepts, also when a document is its own evidence or that of another one.
 ```
     status: implemented
   }

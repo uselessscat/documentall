@@ -15,18 +15,18 @@ The embedded library exposes the `_std::docs::transition` template from `src/dom
 
   selfdoc::requirements::ac std-transition-structure {
     _nid: n_850f45b3073e0416d572fddaaf731135
-    _hash: h1_b695aca10e33d81e5ad8de6b858c2769
+    _hash: h1_9d59b5301a3f111937edf804466f0444
     _test: "tests/std/templates.rs::transition"
     statement: ````
 The effective `_std::docs::transition` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/transition.dall`.
 
 ```toml
 [fields]
-event = { type = "string" }
-from = { required = true, targets = ["_std::docs::state"], type = "ref" }
-guard = { type = "string" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::state"], type = "ref" }
+event = { kind = "string" }
+from = { required = true, targets = ["_std::docs::state"], kind = "ref" }
+guard = { kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::state"], kind = "ref" }
 ```
 ````
     status: implemented

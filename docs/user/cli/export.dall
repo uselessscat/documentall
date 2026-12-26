@@ -1,16 +1,16 @@
 selfdoc::user::cli export {
   _nid: n_b7a3c7d9e5a863024a75774bdffdd097
-  _hash: h1_8d43e5309e1c126309d68a1f6e6f5c01
+  _hash: h1_5b320de31d3dfd2a9c74723ca9659827
   arguments: "No positional arguments."
   command: "export"
   description: ```
-Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. `--jsonl` together with `--json` without `--out` places the records in `data.records`; `--json` alone is also accepted. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist and the files named by relative Markdown links or images; it opens from `file://` or from any static server. Existing files with those names are overwritten, and those that the previous export wrote and this one does not have, according to `dall-export.sha256`, are removed unless somebody changed them; nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; unmet checks are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
+Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. It writes them as JSON Lines, and `--json` places them in `data.records`. The options that choose nodes are those of `dall search` (@search-command): only those nodes come, with what is said of them and their types, and `filter` in the `manifest` says it. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist and the files named by relative Markdown links or images; it opens from `file://` or from any static server. Existing files with those names are overwritten, and those that the previous export wrote and this one does not have, according to `dall-export.sha256`, are removed unless somebody changed them; nothing else in the folder is touched. Structural graph errors fail with exit 1 without writing output; unmet checks are exported as data. Exit codes: 0 success; 1 structural error; 2 usage or I/O.
 ```
   examples: ````
 Generate JSON Lines on stdout:
 
 ```bash
-dall --root docs export --jsonl
+dall --root docs export
 ```
 ````
   examples: ````
@@ -20,10 +20,21 @@ Create a static viewer in the folder `site`:
 dall --root docs export --html site
 ```
 ````
-  options: "--out FILE: with `--jsonl`, writes output to the given file instead of stdout."
+  examples: ````
+Read whole only some documents:
+
+```bash
+dall --root docs export --type selfdoc::user::cli | jq -c 'select(.record == "node") | [.id, .title]'
+```
+````
+  options: "--out FILE: writes the records to the given file instead of stdout."
   options: "--html [DIR]: writes a read-only static viewer folder that works from `file://`; without DIR it is named after the project, and `x.html` stands for the folder `x`."
   options: "--json: returns the records in `data.records` inside the JSON envelope."
-  options: "--jsonl: emits the export `documentall.export` as JSON Lines."
+  options: "--id PATTERN: only the nodes with this ID, where `*` is any text; repeatable. Quote it, so that the shell leaves it as it is."
+  options: "--type TYPE: only this type and those composed from it, by its whole name; repeatable."
+  options: "--folder FOLDER: only the files inside this folder, at any depth; `(root)` is what is in none; repeatable."
+  options: "--parent PATTERN: only what this document holds directly, by its ID as in `--id`; repeatable."
+  options: "--without FIELD: only the nodes that do not have this field; repeatable."
   title: "export command"
-  usage: "dall export --jsonl [--out FILE] | --html [DIR] | --json"
+  usage: "dall export [--out FILE] [--id PATTERN] [--type TYPE] [--folder FOLDER] [--parent PATTERN] [--without FIELD] | --html [DIR]"
 }

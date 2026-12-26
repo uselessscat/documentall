@@ -71,7 +71,7 @@ describe("editor", () => {
     await Promise.all([saved, editor.save(build), editor.propose(build)]);
     const [op] = flag().change.ops;
     expect(calls).toEqual([
-      { path: "api/ops", body: { ops: [{ ...op, expect_hash: nodeOf(model(), "FR-07").local_hash }], dry_run: false } },
+      { path: "api/ops", body: { ops: [{ ...op, expect_hash: nodeOf(model(), "FR-07").hash }], dry_run: false } },
     ]);
     expect([editor.proposal, editor.saving, closed, editor.notice]).toEqual([null, false, 1, "Written: a"]);
   });
@@ -79,7 +79,7 @@ describe("editor", () => {
   it("saves again what the form says over the current model", async () => {
     const { editor, disk } = editing();
     await disk(exported("r1"));
-    const changed = (node: ModelNode) => (node.id === "FR-07" ? { ...node, local_hash: "h1_now" } : node);
+    const changed = (node: ModelNode) => (node.id === "FR-07" ? { ...node, hash: "h1_now" } : node);
     answers = [
       () => Response.json({ ok: false, diagnostics: [{ code: "E-HASH-CONFLICT", message: "changed" }] }, { status: 409 }),
       () => envelope({ changed_files: ["a"] }),

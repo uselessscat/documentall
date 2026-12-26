@@ -10,6 +10,9 @@ use crate::operations::validate::E_HASH_MISMATCH;
 
 use super::render::{human_print_node, human_print_refs, human_print_search};
 
+/// What every command that can write says when it did not.
+const NOT_WRITTEN: &str = "not written, --write does it";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum View {
     Check,
@@ -107,7 +110,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                             outln!(
                                 "{} ({}) distance={} via_field={}{}",
                                 item["id"].as_str().unwrap_or(""),
-                                item["kind"].as_str().unwrap_or(""),
+                                item["type"].as_str().unwrap_or(""),
                                 item["distance"],
                                 via_field,
                                 if mention { " (mention)" } else { "" }
@@ -176,17 +179,13 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 .and_then(Value::as_array)
                 .map(|items| items.iter().filter_map(Value::as_str).collect())
                 .unwrap_or_default();
-            let mode = data.get("mode").and_then(Value::as_str).unwrap_or("");
-            if mode == "check" {
-                if changed.is_empty() {
-                    outln!("canonical");
-                } else {
-                    outln!("not canonical: {}", changed.join(", "));
-                }
-            } else if changed.is_empty() {
-                outln!("already canonical");
-            } else {
-                outln!("written: {}", changed.join(", "));
+            if data.get("changed_files").is_none() {
+                return code;
+            }
+            match (changed.is_empty(), data["dry_run"] == true) {
+                (true, _) => outln!("canonical"),
+                (false, true) => outln!("not canonical ({NOT_WRITTEN}): {}", changed.join(", ")),
+                (false, false) => outln!("written: {}", changed.join(", ")),
             }
         }
         View::Apply => {
@@ -212,9 +211,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     .unwrap_or(false);
                 if dry_run {
                     if changed.is_empty() {
-                        outln!("not written (dry-run; no changes)");
+                        outln!("no changes");
                     } else {
-                        outln!("not written (dry-run): {}", changed.join(", "));
+                        outln!("{NOT_WRITTEN}: {}", changed.join(", "));
                     }
                 } else if changed.is_empty() {
                     outln!("written: (no changes)");
@@ -272,7 +271,7 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     .unwrap_or(false);
                 if dry_run {
                     outln!(
-                        "not written (dry-run): {acked} acknowledged; changed: {}",
+                        "{NOT_WRITTEN}: {acked} to acknowledge; files: {}",
                         if changed.is_empty() {
                             "(none)".to_string()
                         } else {
@@ -312,9 +311,10 @@ fn print_edited_by_hand(diagnostics: &[Diagnostic], omitted: &Counts) {
     }
 }
 
-/// Some IDs of a list that can have thousands.
+/// IDs shown of a list that can have thousands.
+const SHOWN: usize = 20;
+
 fn some_ids<'a>(ids: impl Iterator<Item = &'a str>) -> String {
-    const SHOWN: usize = 20;
     let ids: Vec<&str> = ids.collect();
     let shown = ids[..ids.len().min(SHOWN)].join(", ");
     match ids.len().saturating_sub(SHOWN) {
@@ -326,6 +326,15 @@ fn some_ids<'a>(ids: impl Iterator<Item = &'a str>) -> String {
 /// Reviews that a change asks for.
 fn print_pending(data: &Value) {
     let entries = |key: &str| data[key].as_array().map(Vec::as_slice).unwrap_or_default();
+    for asked in entries("where") {
+        outln!(
+            "operation {} ({}): {} document(s) in 'where', {} changed",
+            asked["operation"],
+            asked["op"].as_str().unwrap_or(""),
+            asked["matched"],
+            asked["changed"]
+        );
+    }
     let (moved, stale): (Vec<&Value>, Vec<&Value>) =
         entries("stale_acks").iter().partition(|entry| entry["cause"] == "move");
     let groups = [
@@ -340,6 +349,7 @@ fn print_pending(data: &Value) {
     let (unmet, stale): (Vec<&Value>, Vec<&Value>) = entries("to_migrate")
         .iter()
         .partition(|group| group["code"].as_str().is_some_and(|code| code.contains("-CHECK-")));
+    let mut to_fill = false;
     for (title, groups) in [
         ("left as W-TYPE-STALE, to change with `dall apply`:", stale),
         ("checks that documents do not meet:", unmet),
@@ -358,7 +368,20 @@ fn print_pending(data: &Value) {
                 group["code"].as_str().unwrap_or(""),
                 group["example"].as_str().unwrap_or("")
             );
+            for op in group["ops"].as_array().into_iter().flatten() {
+                let op_text = op.to_string();
+                to_fill |= op_text.contains(":null");
+                match op["where"]["id"].as_array() {
+                    Some(ids) if ids.len() > SHOWN => {
+                        outln!("    {} by ID: --json has the whole operation", op["op"].as_str().unwrap_or(""))
+                    }
+                    _ => outln!("    {op_text}"),
+                }
+            }
         }
+    }
+    if to_fill {
+        outln!("write what is null in those operations: `apply` does not accept them without it");
     }
     if let Some(kept) = data["kept_acks"].as_u64().filter(|kept| *kept > 0) {
         outln!("acknowledgements kept, only names changed: {kept}");
@@ -377,6 +400,6 @@ fn print_migration(data: &Value, migrated: u64) {
         );
     }
     let files = data["changed_files"].as_array().map_or(0, Vec::len);
-    let written = if data["dry_run"] == true { "not written (dry-run)" } else { "written" };
-    outln!("acknowledgements migrated: {migrated}; skipped: {}; {written}: {files} file(s)", skipped.len());
+    let (what, written) = if data["dry_run"] == true { ("to migrate", NOT_WRITTEN) } else { ("migrated", "written") };
+    outln!("acknowledgements {what}: {migrated}; skipped: {}; {written}: {files} file(s)", skipped.len());
 }

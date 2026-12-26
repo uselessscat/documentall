@@ -10,7 +10,7 @@ pub(super) fn human_print_node(data: &Value) {
     outln!(
         "{} ({})  nid={}  hash={}",
         node["id"].as_str().unwrap_or(""),
-        node["kind"].as_str().unwrap_or(""),
+        node["type"].as_str().unwrap_or(""),
         node["nid"].as_str().unwrap_or(""),
         node["hash"].as_str().unwrap_or("")
     );
@@ -32,11 +32,16 @@ pub(super) fn human_print_node(data: &Value) {
     }
     if let Some(fields) = node["fields"].as_array() {
         for field in fields {
+            let value = &field["value"];
+            let text = match (value["id"].as_str(), value["role"].as_str()) {
+                (Some(id), Some(role)) => format!("@{id} as {role}"),
+                (Some(id), None) => format!("@{id}"),
+                _ => value["value"].as_str().unwrap_or("").to_string(),
+            };
             outln!(
-                "  {} ({}): {}",
-                field["key"].as_str().unwrap_or(""),
-                field["value_kind"].as_str().unwrap_or(""),
-                field["value"].as_str().unwrap_or("")
+                "  {} ({}): {text}",
+                field["field"].as_str().unwrap_or(""),
+                value["kind"].as_str().unwrap_or("")
             );
         }
     }
@@ -105,7 +110,7 @@ pub(super) fn human_print_search(data: &Value) {
         outln!(
             "{} ({}) {}{}",
             item["id"].as_str().unwrap_or(""),
-            item["kind"].as_str().unwrap_or(""),
+            item["type"].as_str().unwrap_or(""),
             item["file"].as_str().unwrap_or(""),
             level.map(|level| format!(" [{level}]")).unwrap_or_default()
         );

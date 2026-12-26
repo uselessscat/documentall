@@ -152,7 +152,7 @@ test("show more continues the list from its last item", async ({ page, library }
       type: "_std::docs::ac",
       id: `AC-LOAN-${index + 10}`,
       parent: "FR-07",
-      fields: { statement: { kind: "prose", text: `Given ${index}, then more.` } },
+      fields: { statement: { kind: "prose", value: `Given ${index}, then more.` } },
     })),
   );
   await page.goto(await library.view());

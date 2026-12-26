@@ -17,10 +17,11 @@ export function exported(revision: string, change: (node: ModelNode) => ModelNod
     })
     .join("\n");
 }
-export const titled = (title: string) => (node: ModelNode) =>
-  node.id === "FR-07"
-    ? { ...node, title, fields: node.fields.map((field) => (field.key === "title" ? { ...field, value: title } : field)) }
-    : node;
+export const titled = (title: string) => (node: ModelNode): ModelNode => {
+  if (node.id !== "FR-07") return node;
+  const value = { kind: "string" as const, value: title };
+  return { ...node, title, fields: node.fields.map((field) => (field.field === "title" ? { ...field, value } : field)) };
+};
 
 export const renamed = (text: string, from: string, to: string) => text.replaceAll(`"${from}"`, `"${to}"`);
 /** Without a document and all that mentions its nodes. */

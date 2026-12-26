@@ -163,7 +163,11 @@ pub struct RefValue {
 pub enum Value {
     String { value: String },
     Bare { value: String },
-    Ref { id: String, role: Option<String> },
+    Ref {
+        id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        role: Option<String>,
+    },
     Prose { value: String },
 }
 

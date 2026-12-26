@@ -15,16 +15,16 @@ Endpoints can express an implementation-to-specification link. Their allowed typ
 
   selfdoc::requirements::ac std-realization-structure {
     _nid: n_a4ef4f1a50c4ac70550a565fe2a6c1f1
-    _hash: h1_06903e75b2d0fdb7f3ed519708bd22ea
+    _hash: h1_43b8a06444ddaa11b7f54d388fbac2c2
     _test: "tests/std/templates.rs::realization"
     statement: ````
 The effective `_std::docs::realization` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/realization.dall`.
 
 ```toml
 [fields]
-from = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], type = "ref" }
+from = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::class", "_std::docs::component", "_std::docs::interface"], kind = "ref" }
 ```
 ````
     status: implemented

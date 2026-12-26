@@ -6,10 +6,10 @@ import type { FieldValue, ModelNode, Relation, TypeDef } from "../model/types";
 
 /** Values by field, in the order in which the type declares them. References are links. */
 export function fieldGroups(node: ModelNode, type: TypeDef | undefined): [string, FieldValue[]][] {
-  const shown = node.fields.filter((field) => field.value_kind !== "ref");
+  const shown = node.fields.filter((field) => field.value.kind !== "ref");
   const order = Object.keys(type?.fields ?? {});
   const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
-  return [...Map.groupBy(shown, (field) => field.key)].sort(([a], [b]) => rank(a) - rank(b));
+  return [...Map.groupBy(shown, ({ field }) => field)].sort(([a], [b]) => rank(a) - rank(b));
 }
 
 export interface RelationGroup {
@@ -51,7 +51,7 @@ export function backlinks(bundle: Bundle, id: string): RelationGroup[] {
   return group(
     bundle.incoming.get(id) ?? [],
     (relation) => {
-      const from = kindLabel(bundle.profile, bundle.byId.get(relation.from)?.kind ?? "");
+      const from = kindLabel(bundle.profile, bundle.byId.get(relation.from)?.type ?? "");
       return { label: `${written(relation)} (incoming)`, hint: from };
     },
     "from",

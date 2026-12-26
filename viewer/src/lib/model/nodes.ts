@@ -1,8 +1,12 @@
 import type { Bundle } from "./bundle";
-import type { FieldValue, ModelNode } from "./types";
+import type { FieldValue, ModelNode, Value } from "./types";
 
-export function fieldValue(node: ModelNode, key: string): string | undefined {
-  return node.fields.find((field) => field.key === key)?.value;
+/** What a value says: its text or, for a reference, the ID that it points to. */
+export const textOf = (value: Value): string => (value.kind === "ref" ? value.id : value.value);
+
+export function fieldValue(node: ModelNode, name: string): string | undefined {
+  const found = node.fields.find(({ field }) => field === name);
+  return found && textOf(found.value);
 }
 
 /** What a field of a node says now; `null` when it is no longer there. */
@@ -13,7 +17,7 @@ export function readField(
   const node = asked && bundle.byId.get(asked.id);
   if (!node) return null;
   const { field } = asked;
-  const values = node.fields.filter(({ key }) => key === field);
+  const values = node.fields.filter((value) => value.field === field);
   return values.length > 0 ? { node, field, values } : null;
 }
 

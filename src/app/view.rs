@@ -30,6 +30,7 @@ use crate::domain::profile::CONFIG_FILE;
 use crate::operations::change::current_revision;
 use crate::operations::edit::{Scope, E_HASH_CONFLICT};
 use crate::operations::export::{declared_assets, media_type};
+use crate::operations::filter::Filter;
 
 use super::ack::{self, AckRequest};
 use super::edit::prepare_text;
@@ -245,7 +246,7 @@ impl Session {
     }
 
     fn export(&self) -> HttpResponse {
-        match load_bundle(&self.root) {
+        match load_bundle(&self.root, &Filter::default()) {
             Ok(bundle) => match bundle.jsonl() {
                 Ok(jsonl) => HttpResponse::new(200, "application/x-ndjson", jsonl)
                     .with_header("X-Dall-Revision", bundle.context.revision),

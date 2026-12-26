@@ -32,5 +32,5 @@ export function accepts(profile: Profile, wanted: string[], kind: string): boole
 
 /** Kinds that have at least one node, sorted by canonical name. */
 export function presentKinds(bundle: Bundle): string[] {
-  return [...new Set(bundle.nodes.map((node) => node.kind))].sort();
+  return [...new Set(bundle.nodes.map((node) => node.type))].sort();
 }

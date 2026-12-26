@@ -15,16 +15,16 @@ The embedded library exposes the `_std::docs::term` template from `src/domain/st
 
   selfdoc::requirements::ac std-term-structure {
     _nid: n_cc8990de5cf05eb1ab2ad4c300d1b4b3
-    _hash: h1_9afacf3c34382dc000f2799f91df6006
+    _hash: h1_18479ce716e9b0213775dda337e112e9
     _test: "tests/std/templates.rs::term"
     statement: ````
 The effective `_std::docs::term` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/term.dall`.
 
 ```toml
 [fields]
-definition = { format = "markdown", required = true, type = "prose" }
-synonyms = { many = true, type = "string" }
-term = { required = true, type = "string" }
+definition = { format = "markdown", required = true, kind = "prose" }
+synonyms = { many = true, kind = "string" }
+term = { required = true, kind = "string" }
 ```
 ````
     status: implemented

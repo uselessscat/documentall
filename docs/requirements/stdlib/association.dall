@@ -15,19 +15,19 @@ Endpoints and optional multiplicity strings capture a binary link. UML describes
 
   selfdoc::requirements::ac std-association-structure {
     _nid: n_f1345efca4743342786b2b2801ef6592
-    _hash: h1_0cf5bde75817cbe2165bfc442c49b035
+    _hash: h1_a7e623858b203d3fd1ca5c631130a3da
     _test: "tests/std/templates.rs::association"
     statement: ````
 The effective `_std::docs::association` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/association.dall`.
 
 ```toml
 [fields]
-from = { required = true, targets = ["_std::docs::class", "_std::docs::entity", "_std::docs::component", "_std::docs::interface", "_std::docs::actor", "_std::docs::usecase"], type = "ref" }
-multiplicity_from = { type = "string" }
-multiplicity_to = { type = "string" }
-role = { type = "string" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::class", "_std::docs::entity", "_std::docs::component", "_std::docs::interface", "_std::docs::actor", "_std::docs::usecase"], type = "ref" }
+from = { required = true, targets = ["_std::docs::class", "_std::docs::entity", "_std::docs::component", "_std::docs::interface", "_std::docs::actor", "_std::docs::usecase"], kind = "ref" }
+multiplicity_from = { kind = "string" }
+multiplicity_to = { kind = "string" }
+role = { kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::class", "_std::docs::entity", "_std::docs::component", "_std::docs::interface", "_std::docs::actor", "_std::docs::usecase"], kind = "ref" }
 ```
 ````
     status: implemented

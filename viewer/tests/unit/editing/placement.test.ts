@@ -17,7 +17,7 @@ describe("placement", () => {
     open.profile.types["my::fr::ac"] = { ...ac, components: ["_std::docs::ac"], owner: "my::fr" };
     expect(creatableKinds(open.profile, nodeOf(open, "FR-07"))).toEqual(["_std::docs::ac", "my::ac"]);
     const own = nodeOf(open, "AC-LOAN-1");
-    own.kind = "my::ac";
+    own.type = "my::ac";
     expect(canHold(open, nodeOf(open, "FR-07"), own)).toBe(true);
   });
 

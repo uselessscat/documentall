@@ -104,15 +104,15 @@ _std::docs::fr A {
             {"op": "create", "type": "_std::docs::fr", "id": "B", "file": "B", "fields": {
                 "title": {"kind": "string", "value": "B"},
                 "status": {"kind": "bare", "value": "draft"},
-                "statement": {"kind": "prose", "text": "See @A."}
+                "statement": {"kind": "prose", "value": "See @A."}
             }},
             {"op": "add", "id": "B", "field": "relates", "value": {"kind": "ref", "id": "A", "role": "depends_on"}},
             {"op": "add", "id": "A", "field": "relates", "value": {"kind": "ref", "id": "B", "role": "relates_to"}},
             {"op": "create", "type": "_std::docs::ac", "id": "C1", "parent": "B", "fields": {
-                "statement": {"kind": "prose", "text": "First"}
+                "statement": {"kind": "prose", "value": "First"}
             }},
             {"op": "create", "type": "_std::docs::ac", "id": "C2", "parent": "B", "fields": {
-                "statement": {"kind": "prose", "text": "Second"}
+                "statement": {"kind": "prose", "value": "Second"}
             }}
         ]),
     );
@@ -126,7 +126,7 @@ _std::docs::fr A {
             )
             .replace("type: _std::docs::fr", "type: requirement"),
     );
-    assert_eq!(node(&project, "B")["kind"], "_std::docs::fr");
+    assert_eq!(node(&project, "B")["type"], "_std::docs::fr");
     assert!(dall_ok(project.path(), &["refs", "B"]).contains("depends_on"));
     assert!(dall_ok(project.path(), &["refs", "A"]).contains("relates_to"));
     let yaml_nid = node(&project, "B")["nid"].clone();
@@ -215,7 +215,7 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
     let hash = node(&project, "A")["subtree_hash"].clone();
     dall_ok(
         project.path(),
-        &["ack", "A", "--at", hash.as_str().unwrap()],
+        &["ack", "--write", "A", "--at", hash.as_str().unwrap()],
     );
     let original = node(&project, "A");
     let source = project.read("A.dall");
@@ -240,7 +240,7 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|field| (&field["key"], &field["value"]))
+            .map(|field| (&field["field"], &field["value"]))
             .filter(|(key, _)| matches!(key.as_str(), Some("texts" | "tokens")))
             .map(|(key, value)| (key.as_str().unwrap().to_owned(), value.clone()))
             .collect::<Vec<_>>();
@@ -249,11 +249,11 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
     };
     let before_format = values(&yaml);
     dall_ok(project.path(), &["fmt", "--write"]);
-    dall_ok(project.path(), &["fmt", "--check"]);
+    dall_ok(project.path(), &["fmt"]);
     assert_eq!(values(&node(&project, "A")), before_format);
     apply(
         &project,
-        json!([{"op": "add", "id": "A", "field": "texts", "value": {"kind": "prose", "text": "new text"}}]),
+        json!([{"op": "add", "id": "A", "field": "texts", "value": {"kind": "prose", "value": "new text"}}]),
     );
     let yaml = project.read("A.dall.yml");
     assert!(yaml.contains("new text"));
@@ -261,13 +261,13 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
     assert_eq!(node(&project, "A")["nid"], original["nid"]);
     let after_edit = node(&project, "A");
     let hash = after_edit["subtree_hash"].as_str().unwrap();
-    dall_ok(project.path(), &["ack", "A", "--at", hash]);
+    dall_ok(project.path(), &["ack", "--write", "A", "--at", hash]);
     assert!(project.read("A.dall.yml").contains("_ack: h2_"));
     dall_ok(project.path(), &["check", "--strict"]);
     assert!(!project.path().join("A.dall").exists());
     let result = dall(
         project.path(),
-        &["export", "--jsonl", "--out", "A.dall.yml"],
+        &["export", "--out", "A.dall.yml"],
     );
     assert_ne!(exit_code(&result), 0);
     assert!(project.read("A.dall.yml").contains("documents:"));
@@ -297,7 +297,7 @@ fn yaml_prose_without_a_final_newline_is_the_same_prose() {
     assert_eq!(node(&project, "A")["subtree_hash"], original["subtree_hash"]);
     apply(
         &project,
-        json!([{"op": "remove", "id": "A", "field": "texts", "value": {"kind": "prose", "text": "hello"}}]),
+        json!([{"op": "remove", "id": "A", "field": "texts", "value": {"kind": "prose", "value": "hello"}}]),
     );
     let yaml = project.read("A.dall.yml");
     assert!(!yaml.contains("hello"), "{yaml}");
@@ -327,8 +327,8 @@ fn yaml_quotes_a_dash_id_and_names_the_values_it_cannot_hold() {
         .contains("link: {ref: \"-\", role: \"-\"}"));
     for (field, value, expected) in [
         ("token", json!({"kind": "bare", "value": "-"}), "bare value '-'"),
-        ("text", json!({"kind": "prose", "text": "a\u{feff}b"}), "U+FEFF"),
-        ("text", json!({"kind": "prose", "text": "a\0b"}), "U+0000"),
+        ("text", json!({"kind": "prose", "value": "a\u{feff}b"}), "U+FEFF"),
+        ("text", json!({"kind": "prose", "value": "a\0b"}), "U+0000"),
     ] {
         let message = rejected(
             &project,

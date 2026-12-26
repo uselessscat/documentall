@@ -1,4 +1,4 @@
-//! Format scope: canonical `fmt --check|--write`.
+//! Format scope: canonical `fmt`, which only writes with `--write`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -24,7 +24,6 @@ fn noncanonical_diagnostic(path: &str) -> Diagnostic {
 /// again, and only then are they valid.
 pub fn fmt(
     base_root: &Path,
-    check: bool,
     write: bool,
     rehash: bool,
     paths: &[String],
@@ -67,15 +66,14 @@ pub fn fmt(
     let changed_files = change.changed_files();
     let diff = change.diff();
 
-    if check {
+    if !write {
         let omitted = count(&validation);
         let diagnostics = changed_files.iter().map(|path| noncanonical_diagnostic(path)).collect();
         let ok = changed_files.is_empty();
         let data = fmt_ops::FmtResult {
-            mode: "check".to_string(),
+            dry_run: true,
             changed_files,
             diff,
-            written: false,
         };
         let data = serde_json::to_value(&data).unwrap_or(serde_json::Value::Null);
         return Outcome::completed(ok, data, diagnostics, Some(revision)).omitted(omitted);
@@ -99,10 +97,9 @@ pub fn fmt(
         };
     }
     let data = fmt_ops::FmtResult {
-        mode: "write".to_string(),
+        dry_run: false,
         changed_files,
         diff,
-        written,
     };
     let data = serde_json::to_value(&data).unwrap_or(serde_json::Value::Null);
     // It only changes how files are written, so what is pending is not its news.

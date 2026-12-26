@@ -13,10 +13,10 @@ export const symbol = (page: Page, id: string) => page.locator(`.graph .svelte-f
 export const visits = (page: Page) => page.getByRole("navigation", { name: "History" }).getByRole("listitem");
 
 export const title = (page: Page) => page.getByRole("textbox", { name: "title" });
-export const setField = (field: string, value: { kind: string; text?: string; value?: string }) => [
+export const setField = (field: string, value: { kind: string; value: string }) => [
   { op: "set", id: "FR-07", field, value },
 ];
-export const setTitle = (text: string) => setField("title", { kind: "string", text });
+export const setTitle = (value: string) => setField("title", { kind: "string", value });
 export const could = setField("priority", { kind: "bare", value: "could" });
 export const saveButton = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
 export const writeButton = (page: Page) => page.getByRole("button", { name: "Write to working tree" });

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use clap::{Args, ColorChoice, Parser, Subcommand, ValueEnum};
 
+use crate::operations::filter::Filter;
 use crate::operations::search::Match;
 
 pub(super) const HELP_TEMPLATE: &str = "{name} {version} — structured, verifiable documentation\n\
@@ -16,10 +17,10 @@ Commands:\n\
 Options:\n\
 {options}\n\
 \n\
+apply, schema apply, fmt and ack only show what they would write: --write writes it.\n\
 --ops takes a path relative to the root, or any absolute one.\n\
-`ack <ID> --at <h2_...>` records that the node was read at that subtree hash;\n\
-`ack <ID>=<h2_...> ...` acknowledges a batch (at most ack_limit nodes).\n\
-`export` needs --jsonl, --html [DIR] or the global --json (records in the envelope).\n\
+`ack <ID> --at <h2_...> --write` records that the node was read at that subtree hash;\n\
+`ack <ID>=<h2_...> ... --write` acknowledges a batch (at most ack_limit nodes).\n\
 `view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
 --strict promotes validation warnings (including pending _ack) to errors.\n\
 Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
@@ -70,15 +71,18 @@ impl From<MatchLevel> for Match {
 
 const APPLY_HELP: &str = r#"Operations, in {"ops":[...]}:
   set, add, remove   id, field, value
-  create             type, id, fields; parent or file; after
+  replace            id, field, old, new; all, if a text has it several times
+  create             type, id, fields (a list for several values); parent or file; after
   move               id; parent or file; after or position
   rename             id, new_id
-  retype             id, type
+  retype             id, type; fields: {"old_name":"new_name","unwanted":null}
   flag               id, flag
   delete             id
-All but create take expect_hash. A value is {"kind":"string"|"prose","text":...},
-{"kind":"bare","value":...} or {"kind":"ref","id":...,"role":...}.
-To change types: dall schema apply."#;
+In place of id, all but create and rename take "where":{...}, for every document
+that has all it asks: id ('FR-*'), type, folder, parent, without (a field).
+With id, all but create take expect_hash. A value is
+{"kind":"string"|"prose"|"bare","value":...} or {"kind":"ref","id":...,"role":...},
+as `dall get` and `dall export` give it. To change types: dall schema apply."#;
 
 const SCHEMA_APPLY_HELP: &str = r#"Operations, in {"ops":[...]}, as in `dall apply`:
   rename             id, new_id
@@ -86,16 +90,42 @@ const SCHEMA_APPLY_HELP: &str = r#"Operations, in {"ops":[...]}, as in `dall app
   delete             id
   create             type (_type, _field or _check), id, fields; parent or file; after
   set, add, remove   id, field, value
+  replace            id, field, old, new: another name for a value of an enum or a role
 An id is a type, app::req; its field, app::req.owner; or its check, app::req._check.name.
 The documents follow the new names and lose the deleted fields. Any other thing
-that they have to change is left as W-TYPE-STALE, for `dall apply`."#;
+that they have to change is left as W-TYPE-STALE, with its operation for `dall apply`;
+{"ops":[]} only lists what is left."#;
+
+/// The same names as in the `where` of `dall apply`.
+#[derive(Debug, Args)]
+#[command(next_help_heading = "Only the documents")]
+pub(super) struct FilterArgs {
+    /// With this ID, where `*` is any text, as in 'FR-*'; repeatable
+    #[arg(long, value_name = "PATTERN")]
+    id: Vec<String>,
+    /// Of this type or composed from it, by its whole name; repeatable
+    #[arg(long = "type", value_name = "TYPE")]
+    types: Vec<String>,
+    /// Inside this folder, at any depth; repeatable
+    #[arg(long, value_name = "FOLDER")]
+    folder: Vec<String>,
+    /// Directly inside the document with this ID, which can have `*`; repeatable
+    #[arg(long, value_name = "PATTERN")]
+    parent: Vec<String>,
+    /// That do not have this field; repeatable
+    #[arg(long, value_name = "FIELD")]
+    without: Vec<String>,
+}
+
+impl From<FilterArgs> for Filter {
+    fn from(args: FilterArgs) -> Self {
+        Filter { ids: args.id, types: args.types, folders: args.folder, parents: args.parent, without: args.without }
+    }
+}
 
 #[derive(Debug, Args)]
 pub(super) struct ApplyArgs {
-    /// Preview changes without writing
-    #[arg(long)]
-    pub(super) dry_run: bool,
-    /// Write changes atomically
+    /// Write the changes; without it, they are only shown
     #[arg(long)]
     pub(super) write: bool,
     /// Operations JSON file (or - for stdin)
@@ -147,21 +177,14 @@ pub(super) enum Command {
         /// How much of the query a node needs; those without typos come first
         #[arg(long = "match", value_name = "LEVEL", value_enum, default_value_t = MatchLevel::Fuzzy)]
         level: MatchLevel,
-        /// Only the nodes with this ID, where `*` is any text, as in 'FR-*'; repeatable
-        #[arg(long, value_name = "PATTERN")]
-        id: Vec<String>,
         /// Look for the words only in this field, or in `id`; repeatable
         #[arg(long, value_name = "FIELD")]
         field: Vec<String>,
-        /// Only this type and those composed from it, by its whole name; repeatable
-        #[arg(long, value_name = "TYPE")]
-        kind: Vec<String>,
-        /// Only files under this first-level folder; repeatable
-        #[arg(long, value_name = "FOLDER")]
-        folder: Vec<String>,
         /// Maximum number of results
         #[arg(long, value_name = "N", default_value_t = 20)]
         limit: usize,
+        #[command(flatten)]
+        filter: FilterArgs,
     },
     /// Outgoing, incoming/inverse references and mentions
     Refs {
@@ -182,22 +205,15 @@ pub(super) enum Command {
         max_bytes: Option<usize>,
     },
     /// Checks that documents do not meet
-    Trace {
-        /// List the unmet checks (required)
-        #[arg(long)]
-        gaps: bool,
-    },
+    Trace,
     /// Types of the project: their fields, roles, children and checks
     Schema {
         #[command(subcommand)]
         action: SchemaAction,
     },
-    /// Check or rewrite Documentall source files in canonical format
+    /// Canonical format of the files; exit 1 if some does not have it
     Fmt {
-        /// Report non-canonical files without writing (exit 1)
-        #[arg(long)]
-        check: bool,
-        /// Rewrite non-canonical files atomically
+        /// Rewrite those files; without it, the changes are only shown
         #[arg(long)]
         write: bool,
         /// Accept documents edited by hand: compute their `_hash` again
@@ -227,21 +243,20 @@ pub(super) enum Command {
         /// Renew the acknowledgements whose hash is of an earlier version of dall
         #[arg(long)]
         migrate: bool,
-        /// Preview the canonical rewrite without writing
+        /// Write the acknowledgements; without it, they are only shown
         #[arg(long)]
-        dry_run: bool,
+        write: bool,
     },
-    /// Export the read model (documentall.export)
+    /// Write the documents and all that is known of them as JSON Lines
     Export {
-        /// Write JSON Lines, one record per line
-        #[arg(long, conflicts_with = "html")]
-        jsonl: bool,
-        /// Write a read-only viewer folder (defaults to the project name)
+        /// Write a read-only viewer folder instead (defaults to the project name)
         #[arg(long, value_name = "DIR", num_args = 0..=1)]
         html: Option<Option<PathBuf>>,
-        /// Destination of --jsonl (defaults to stdout)
-        #[arg(long, value_name = "FILE", requires = "jsonl")]
+        /// File for the records (defaults to stdout)
+        #[arg(long, value_name = "FILE", conflicts_with = "html")]
         out: Option<PathBuf>,
+        #[command(flatten)]
+        filter: FilterArgs,
     },
     /// Browse the model in a local viewer on 127.0.0.1
     View {

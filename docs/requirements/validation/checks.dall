@@ -50,11 +50,11 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
 
   selfdoc::requirements::ac val-checks-3 {
     _nid: n_de446e19cb1851abc63c6dec8e370e45
-    _hash: h1_f4116183235b9397a64e3efeeb30ea8d
+    _hash: h1_cdb406e60fa695f57adf1f0d79c25a43
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/test_links.rs::trace_and_export_tell_the_same_checks_that_fail"
     statement: ```
-`trace --gaps` lists why each check fails, because the document lacks what is asked or because its evidence does not support it, and the diagnostics of the profile. The export says the same. With `--strict`, warnings are errors in both lists and make the command fail.
+`trace` lists why each check fails, because the document lacks what is asked or because its evidence does not support it, and the diagnostics of the profile. The export says the same. With `--strict`, warnings are errors in both lists and make the command fail.
 ```
     status: implemented
   }

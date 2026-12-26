@@ -58,7 +58,7 @@ impl Outcome {
     }
 
     /// A completed command whose `ok` flag may still be false (exit 1) while
-    /// carrying a data payload, e.g. `check`, `trace --gaps` or `sources`.
+    /// carrying a data payload, e.g. `check`, `trace` or `sources`.
     pub(crate) fn completed(
         ok: bool,
         data: Value,

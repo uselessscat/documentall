@@ -119,7 +119,7 @@ fn revision(project: &TempDir) -> String {
 }
 
 fn title_op(text: &str) -> Value {
-    json!({ "op": "set", "id": "FR-07", "field": "title", "value": { "kind": "string", "text": text } })
+    json!({ "op": "set", "id": "FR-07", "field": "title", "value": { "kind": "string", "value": text } })
 }
 
 /// An operation with the hash of its node as it is now.
@@ -277,7 +277,7 @@ fn ops_preview_write_and_conflict() {
     let read = seen(&project, title_op(""));
     let body = |text: &str, dry_run: bool| {
         let mut op = read.clone();
-        op["value"]["text"] = json!(text);
+        op["value"]["value"] = json!(text);
         json!({ "ops": [op], "expect_revision": base, "dry_run": dry_run })
     };
 
@@ -396,7 +396,7 @@ impl Server {
 
 fn new_document(file: &str) -> Value {
     let fields = json!({
-        "title": { "kind": "string", "text": "New" },
+        "title": { "kind": "string", "value": "New" },
         "status": { "kind": "bare", "value": "active" },
     });
     json!({ "op": "create", "type": "_std::docs::legal", "id": "LEGAL-NEW", "file": file, "fields": fields })
@@ -604,7 +604,7 @@ fn the_viewer_always_says_what_it_read() {
     let server = Server::start(project.path(), true);
     let before = export(project.path());
     let write = |ops: Value| server.post("/api/ops", &json!({ "ops": ops, "dry_run": false }));
-    let text = json!({ "kind": "string", "text": "x" });
+    let text = json!({ "kind": "string", "value": "x" });
     for op in [
         json!({ "op": "set", "id": "FR-07", "field": "title", "value": text }),
         json!({ "op": "add", "id": "FR-07", "field": "tags", "value": text }),
@@ -636,7 +636,7 @@ fn a_direct_write_only_minds_the_nodes_that_it_changes() {
     let server = Server::start(project.path(), true);
     let state = records(&export(project.path()));
     let mut mine = title_op("Mine");
-    mine["expect_hash"] = node(&state, "FR-07")["local_hash"].clone();
+    mine["expect_hash"] = node(&state, "FR-07")["hash"].clone();
     let write = || server.post("/api/ops", &json!({ "ops": [mine], "dry_run": false }));
 
     // Somebody else, in another document.

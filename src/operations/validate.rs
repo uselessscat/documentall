@@ -875,7 +875,7 @@ fn check_acknowledgements(
         diagnostics.push(Diagnostic::warning(
             W_ACK_VERSION,
             format!(
-                "{outdated} acknowledgement(s) have the hash of an earlier version of dall, and nothing that it covered has changed; `dall ack --migrate` renews them all"
+                "{outdated} acknowledgement(s) have the hash of an earlier version of dall, and nothing that it covered has changed; `dall ack --migrate --write` renews them all"
             ),
             config_path,
         ));

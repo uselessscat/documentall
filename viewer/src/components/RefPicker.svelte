@@ -55,7 +55,7 @@
     onblur={() => (open = false)}
     {onkeydown}
   />
-  {#if target && !open}<KindTag kind={target.kind} />{/if}
+  {#if target && !open}<KindTag kind={target.type} />{/if}
   <ul id={listId} role="listbox" aria-label={`${label} options`} hidden={options.length === 0}>
     {#each options as node, index (node.id)}
       <li
@@ -67,7 +67,7 @@
           choose(node);
         }}
       >
-        <strong>{node.id}</strong> <KindTag kind={node.kind} />
+        <strong>{node.id}</strong> <KindTag kind={node.type} />
       </li>
     {/each}
   </ul>

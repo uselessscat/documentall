@@ -52,7 +52,7 @@
 
   function cell(node: ModelNode, column: string): string {
     if (column === "id") return node.id;
-    if (column === "type") return kindLabel(model.profile, node.kind);
+    if (column === "type") return kindLabel(model.profile, node.type);
     if (column === "ack") return node.ack_status;
     if (column === "test") {
       return (node.tests ?? [])
@@ -104,7 +104,7 @@
                   {#if column === "id"}
                     <th scope="row"><RefLink id={item.id} /></th>
                   {:else if column === "type"}
-                    <td><KindTag kind={item.kind} /></td>
+                    <td><KindTag kind={item.type} /></td>
                   {:else if column === "file"}
                     <td class="path">{item.file}</td>
                   {:else if column === "test"}

@@ -29,7 +29,7 @@ describe("search", () => {
     const bundle = library();
     const [first, ...others] = bundle.nodes;
     if (!first) throw new Error("no nodes");
-    const field = { key: "statement", value_kind: "prose" as const, value: "Run `frob` first.", span: { start: 0, end: 0 } };
+    const field = { field: "statement", value: { kind: "prose" as const, value: "Run `frob` first." }, span: { start: 0, end: 0 } };
     const search = createSearch({ ...bundle, nodes: [{ ...first, fields: [field] }, ...others] });
     expect(search("frob").map(({ match }) => match)).toEqual(["exact"]);
   });
@@ -38,7 +38,7 @@ describe("search", () => {
     const bundle = library();
     const [first, ...others] = bundle.nodes;
     if (!first) throw new Error("no nodes");
-    const field = { key: "title", value_kind: "string" as const, value: "𐐀𐐁𐐂𐐃", span: { start: 0, end: 0 } };
+    const field = { field: "title", value: { kind: "string" as const, value: "𐐀𐐁𐐂𐐃" }, span: { start: 0, end: 0 } };
     const search = createSearch({ ...bundle, nodes: [{ ...first, fields: [field] }, ...others] });
     expect(search("𐐀𐐁𐐂𐐄").map(({ match }) => match)).toEqual(["fuzzy"]);
     expect(search("𐐀𐐆𐐅𐐄")).toEqual([]);

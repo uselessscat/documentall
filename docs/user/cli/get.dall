@@ -1,10 +1,10 @@
 selfdoc::user::cli get {
   _nid: n_de1babb2d64c0732e8f7c3e39a43cd11
-  _hash: h1_4987d8584ff9a5c86c345097f9108f60
+  _hash: h1_7c3cafd23dd1fdbaf080b2e299b639a7
   arguments: "ID: global identifier of the node to read."
   command: "get"
   description: ```
-Returns the requested node (@query-read), in `data.node`, with full identity: `id`, canonical `kind`, `nid`, `hash`, `local_hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, and `flag`; also `file`, `span`, `parent`, ordered `children` and `fields`, a list of `{key, value, value_kind}` with one item for each value (reserved fields are not listed). `diagnostics` has only those of the node, and `omitted_diagnostics` counts the others. Exit codes: 0 success; 1 nonexistent node or graph with structural errors; 2 usage or I/O. Neither unmet checks nor an edit by hand (`E-HASH-MISMATCH`, with the command that accepts it) prevent reading the node.
+Returns the requested node (@query-read), in `data.node`, with full identity: `id`, canonical `type`, `nid`, `hash`, `subtree_hash`, `ack`, `ack_status`, `needs_ack`, and `flag`; also `file`, `span`, `parent`, ordered `children` and `fields`, a list of `{field, value}` with one item for each value, which has the form that `dall apply` takes: `{kind, value}`, or `{kind, id, role}` for a reference (reserved fields are not listed). `diagnostics` has only those of the node, and `omitted_diagnostics` counts the others. Exit codes: 0 success; 1 nonexistent node or graph with structural errors; 2 usage or I/O. Neither unmet checks nor an edit by hand (`E-HASH-MISMATCH`, with the command that accepts it) prevent reading the node.
 ```
   examples: ````
 Read a node and get its subtree hash to acknowledge afterward:
@@ -17,7 +17,7 @@ dall --root docs get project --json
 Read one value from the JSON:
 
 ```bash
-dall --root docs get project --json | jq -r '.data.node.fields[] | select(.key == "title") | .value'
+dall --root docs get project --json | jq -r '.data.node.fields[] | select(.field == "title") | .value.value'
 ```
 ````
   options: "--json: emits the uniform JSON envelope."

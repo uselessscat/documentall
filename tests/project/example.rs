@@ -235,7 +235,7 @@ fn library_cli_check_reports_expected_counts() {
 
 #[test]
 fn library_cli_fmt_check_is_canonical() {
-    let output = dall(&project_dir("library"), &["fmt", "--check", "--json"]);
+    let output = dall(&project_dir("library"), &["fmt", "--json"]);
     assert_eq!(output.status.code(), Some(0));
     let json = parse_json(&output);
     assert_eq!(json["ok"], true);

@@ -15,17 +15,17 @@ Title and attribute strings can describe a class. Attribute types, multiplicity,
 
   selfdoc::requirements::ac std-class-structure {
     _nid: n_e464095a05fe17da21b740821d9302ed
-    _hash: h1_994b7b9bf77bfb55bd9dd79cf4462324
+    _hash: h1_2177cfbb399727d025942f25f713e71b
     _test: "tests/std/templates.rs::class"
     statement: ````
 The effective `_std::docs::class` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/class.dall`.
 
 ```toml
 [fields]
-attributes = { many = true, type = "string" }
-statement = { format = "markdown", type = "prose" }
-stereotype = { type = "string" }
-title = { required = true, type = "string" }
+attributes = { many = true, kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+stereotype = { kind = "string" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

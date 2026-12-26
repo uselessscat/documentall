@@ -15,16 +15,16 @@ The embedded library exposes the `_std::docs::usecase` template from `src/domain
 
   selfdoc::requirements::ac std-usecase-structure {
     _nid: n_c3576ab7d72f0cb5c12109e006bbeb47
-    _hash: h1_576f47b6390ab684981ef46fb76107eb
+    _hash: h1_bcc315ee5731386c8e264e6d5d5642d7
     _test: "tests/std/templates.rs::usecase"
     statement: ````
 The effective `_std::docs::usecase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/usecase.dall`.
 
 ```toml
 [fields]
-actors = { many = true, targets = ["_std::docs::actor"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+actors = { many = true, targets = ["_std::docs::actor"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

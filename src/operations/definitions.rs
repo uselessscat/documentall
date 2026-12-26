@@ -5,10 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::adapters::workspace::{types_of, LoadedProject};
-use crate::domain::format::serialize_file;
+use crate::domain::format::{is_bare_token, serialize_file};
 use crate::domain::identity::materialize_hash;
 use crate::domain::model::{Diagnostic, Node, ParsedFile, Value};
-use crate::domain::profile::{Profile, ProjectConfig, Registry};
+use crate::domain::profile::{Profile, ProjectConfig, Registry, TypeDef};
 use crate::domain::syntax::{
     is_canonical_name, is_user_name_segment, PROFILE_KINDS, PROFILE_KIND_CHECK, PROFILE_KIND_FIELD, PROFILE_KIND_TYPE,
 };
@@ -80,6 +80,15 @@ fn text_of(value: &Value) -> &str {
     match value {
         Value::String { value } | Value::Bare { value } | Value::Prose { value } => value,
         Value::Ref { id, .. } => id,
+    }
+}
+
+/// A value without quotes, if it does not need them.
+fn written(text: &str) -> Value {
+    if is_bare_token(text) {
+        Value::Bare { value: text.to_string() }
+    } else {
+        Value::String { value: text.to_string() }
     }
 }
 
@@ -316,6 +325,110 @@ impl Definitions {
         Ok(())
     }
 
+    /// Change a value of a type, field or check. The documents follow the new
+    /// name of a value of an enum and of a role.
+    pub fn replace(
+        &mut self,
+        documents: &mut [WorkFile],
+        id: &str,
+        key: &str,
+        old: &str,
+        new: &str,
+    ) -> Result<(), Rejected> {
+        let is_field = Address::parse(id).member.is_some_and(|(what, _)| what == PROFILE_KIND_FIELD);
+        let follows = is_field && ["values", "role"].contains(&key);
+        let (index, node) = self.find(id)?;
+        let has = |node: &Node, text: &str| node.fields.iter().any(|field| field.key == key && text_of(&field.value) == text);
+        let (has_old, has_new) = (has(node, old), has(node, new));
+        if old == new {
+            return Ok(());
+        }
+        if has_old && has_new {
+            return Err(reject(
+                format!(
+                    "'{key}' in '{id}' already has '{new}'. To join them, `remove` '{old}' here and `replace` it in the documents with `dall apply`"
+                ),
+                id,
+            ));
+        }
+        // Somebody may have changed it by hand, and only the documents are left.
+        if !has_old && !(follows && has_new) {
+            return Err(reject(format!("'{id}' does not have '{key}' '{old}'"), id));
+        }
+        for field in node.fields.iter_mut().filter(|field| field.key == key && text_of(&field.value) == old) {
+            field.value = match &field.value {
+                Value::Bare { .. } if is_bare_token(new) => Value::Bare { value: new.to_string() },
+                _ => Value::String { value: new.to_string() },
+            };
+        }
+        if has_old {
+            self.touch(index);
+        }
+        if follows {
+            self.follow_value(documents, id, key, old, new)?;
+        }
+        Ok(())
+    }
+
+    /// The checks and the documents say the new name of a value or of a role.
+    fn follow_value(
+        &mut self,
+        documents: &mut [WorkFile],
+        id: &str,
+        key: &str,
+        old: &str,
+        new: &str,
+    ) -> Result<(), Rejected> {
+        let Address { kind, member: Some((_, name)) } = Address::parse(id) else {
+            return Ok(());
+        };
+        let has_it = |def: &&TypeDef| def.fields.get(name).is_some_and(|field| field.origin == kind);
+        let affected: BTreeSet<String> = {
+            // The names do not change, so the types as they were also say it.
+            self.profile.types.iter().filter(|(_, def)| has_it(def)).map(|(kind, _)| kind.clone()).collect()
+        };
+        if key == "values" {
+            for affected in &affected {
+                let Some((index, node)) = definition_of(&mut self.files, affected) else { continue };
+                let mut changed = false;
+                for check in node.children.iter_mut().filter(|child| child.kind == PROFILE_KIND_CHECK) {
+                    let is_about_it =
+                        check.fields.iter().any(|field| field.key == "when_field" && text_of(&field.value) == name);
+                    for field in check.fields.iter_mut().filter(|field| is_about_it && field.key == "when_value") {
+                        if text_of(&field.value) == old {
+                            field.value = written(new);
+                            changed = true;
+                        }
+                    }
+                }
+                if changed {
+                    self.touch(index);
+                }
+            }
+        }
+        change_nodes(documents, &mut |node| {
+            let mut changed = false;
+            if !affected.contains(&node.kind) {
+                return changed;
+            }
+            for field in node.fields.iter_mut().filter(|field| field.key == name) {
+                match &mut field.value {
+                    Value::Ref { role: Some(role), .. } if key == "role" && role == old => {
+                        *role = new.to_string();
+                        changed = true;
+                    }
+                    Value::Bare { value } | Value::String { value } if key == "values" && value == old => {
+                        field.value = written(new);
+                        changed = true;
+                    }
+                    _ => {}
+                }
+            }
+            changed
+        });
+        Ok(())
+    }
+
     /// Give another name to a type, field or check. `new_id` is its address or,
     /// for what is inside a type, only the name.
     pub fn rename(
@@ -479,7 +592,7 @@ impl Definitions {
         if let Some((what, name)) = member {
             if what == PROFILE_KIND_FIELD {
                 self.read()?;
-                let has_it = |def: &&crate::domain::profile::TypeDef| {
+                let has_it = |def: &&TypeDef| {
                     def.fields.get(name).is_some_and(|field| field.origin == kind)
                 };
                 let affected: BTreeSet<&str> =

@@ -462,11 +462,11 @@ fn schema_json_describes_profile_and_reserved_names() {
         serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test"])
     );
     assert_eq!(
-        schema["reserved_kinds"],
+        schema["reserved_types"],
         serde_json::json!(["_type", "_field", "_check"])
     );
     assert_eq!(schema["reserved_namespaces"], serde_json::json!(["_std"]));
-    assert_eq!(schema["types"]["fr"]["fields"]["status"]["type"], "enum");
+    assert_eq!(schema["types"]["fr"]["fields"]["status"]["kind"], "enum");
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["required"], true);
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["origin"], "fr");
     assert_eq!(
@@ -493,7 +493,7 @@ fn schema_json_describes_profile_and_reserved_names() {
     let std_profile = build_profile("std", true, &[]);
     let std_schema = profile_schema_json(&std_profile);
     assert_eq!(
-        std_schema["types"]["_std::docs::source"]["fields"]["url"]["type"],
+        std_schema["types"]["_std::docs::source"]["fields"]["url"]["kind"],
         "external"
     );
     assert!(std_schema["types"].get("_std::docs::diagram").is_some());

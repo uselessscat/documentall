@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptsTarget, createOps, draftOf, fieldOps, missingRequired, reconcile, type Draft } from "../../../src/lib/editing/draft";
+import { acceptsTarget, createOp, draftOf, fieldOps, missingRequired, reconcile, type Draft } from "../../../src/lib/editing/draft";
 import { fieldOf, library, nodeOf, typeOf } from "../support/fixtures";
 
 const bundle = library();
@@ -25,7 +25,7 @@ describe("fieldOps", () => {
     });
     expect(fieldOps(node, type, base, draft)).toEqual(
       expect.arrayContaining([
-        { op: "set", id: "FR-07", field: "title", value: { kind: "string", text: "New" } },
+        { op: "set", id: "FR-07", field: "title", value: { kind: "string", value: "New" } },
         { op: "set", id: "FR-07", field: "priority", value: { kind: "bare", value: "could" } },
         expect.objectContaining({ op: "remove", id: "FR-07", field: "verification" }),
       ]),
@@ -56,7 +56,7 @@ describe("fieldOps", () => {
   });
 });
 
-it("creates with one value per field and adds the rest", () => {
+it("creates with all the values of each field", () => {
   const draft: Draft = {
     title: [{ value: "T", role: "" }],
     relates: [
@@ -64,10 +64,17 @@ it("creates with one value per field and adds the rest", () => {
       { value: "ADR-CARD-2", role: "constrained_by" },
     ],
   };
-  const ops = createOps("library::fr", "FR-08", type, draft, { file: "requirements/FR-08.dall" });
-  expect(ops).toHaveLength(2);
-  expect(ops[0]).toMatchObject({ op: "create", type: "library::fr", id: "FR-08", file: "requirements/FR-08.dall" });
-  expect(ops[1]).toMatchObject({ op: "add", id: "FR-08", field: "relates" });
+  const op = createOp("library::fr", "FR-08", type, draft, { file: "requirements/FR-08.dall" });
+  expect(op).toMatchObject({ op: "create", type: "library::fr", id: "FR-08", file: "requirements/FR-08.dall" });
+  expect(op).toMatchObject({
+    fields: {
+      title: [{ kind: "string", value: "T" }],
+      relates: [
+        { kind: "ref", id: "ADR-CARD-1", role: "constrained_by" },
+        { kind: "ref", id: "ADR-CARD-2", role: "constrained_by" },
+      ],
+    },
+  });
   expect(missingRequired(type, draft)).toContain("statement");
 });
 

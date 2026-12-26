@@ -45,7 +45,7 @@ export class NodeForm {
     readonly panel: Panel,
   ) {
     this.node = node;
-    const type = model.profile.types[node.kind];
+    const type = model.profile.types[node.type];
     if (type) {
       this.base = draftOf(node, type);
       this.draft = structuredClone(this.base);
@@ -68,7 +68,7 @@ export class NodeForm {
     this.lost = node === undefined;
     if (!node) return;
     this.node = node;
-    const type = model.profile.types[node.kind];
+    const type = model.profile.types[node.type];
     if (this.panel !== "edit" || !type) return;
     const merged = reconcile(this.base, $state.snapshot(this.draft), draftOf(node, type));
     this.base = merged.base;

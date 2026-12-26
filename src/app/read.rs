@@ -64,10 +64,8 @@ pub fn get(base_root: &Path, id: &str) -> Outcome {
 }
 
 pub fn search(base_root: &Path, request: &finder::Request) -> Outcome {
-    let nothing = |values: &[String]| values.iter().all(|value| value.trim().is_empty());
-    let filters = [&request.ids, &request.kinds, &request.folders];
-    if request.query.trim().is_empty() && filters.into_iter().all(|values| nothing(values)) {
-        return Outcome::usage("search requires a query, --id, --kind or --folder");
+    if request.query.trim().is_empty() && request.filter.is_empty() {
+        return Outcome::usage("search requires a query or a filter: --id, --type, --folder, --parent or --without");
     }
     let root = match prepare_root(base_root) {
         Ok(root) => root,

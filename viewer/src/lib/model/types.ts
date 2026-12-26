@@ -28,7 +28,7 @@ export type FieldType =
   | "ref";
 
 export interface FieldDef {
-  type: FieldType;
+  kind: FieldType;
   /** How prose is read; absent in other types and in older exports. */
   format?: string;
   required: boolean;
@@ -96,11 +96,12 @@ export interface Profile {
 
 export type ValueKind = "string" | "bare" | "prose" | "ref";
 
+/** A value, the same when it is read and when it is written. */
+export type Value = { kind: Exclude<ValueKind, "ref">; value: string } | { kind: "ref"; id: string; role?: string };
+
 export interface FieldValue {
-  key: string;
-  value_kind: ValueKind;
-  value: string;
-  role?: string;
+  field: string;
+  value: Value;
   span: Span;
 }
 
@@ -117,11 +118,10 @@ export type Severity = "error" | "warning";
 
 export interface ModelNode {
   id: string;
-  kind: string;
+  type: string;
   title: string | null;
   nid: string;
   hash: string;
-  local_hash: string;
   subtree_hash: string;
   ack: string | null;
   ack_status: AckStatus;
@@ -147,7 +147,7 @@ export interface Relation {
   role: string | null;
   to: string;
   to_nid: string;
-  target_kind: string;
+  target_type: string;
   occurrence: number;
 }
 
@@ -168,7 +168,7 @@ export interface Gap {
   kind: CheckDef["kind"];
   severity: Severity;
   source: string;
-  source_kind: string;
+  source_type: string;
   missing: string[];
   field: string | null;
   scope: string | null;
@@ -186,7 +186,7 @@ export interface CheckAnswer {
 
 /** A check of a type that has documents, answered by the engine for each one. */
 export interface CheckRecord {
-  kind: string;
+  type: string;
   check: string;
   state: "fails" | "unchecked" | "passes" | "not_applicable";
   answers: CheckAnswer[];

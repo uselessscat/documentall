@@ -15,17 +15,17 @@ The embedded library exposes the `_std::docs::decision` template from `src/domai
 
   selfdoc::requirements::ac std-decision-structure {
     _nid: n_b38494dcadda3e25fd9aab51f4a028ec
-    _hash: h1_0e766a004ddd34edf65f403138614cdd
+    _hash: h1_7ea2963d89bfb29382d94a69e5267c59
     _test: "tests/std/templates.rs::decision"
     statement: ````
 The effective `_std::docs::decision` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/decision.dall`.
 
 ```toml
 [fields]
-condition = { type = "string" }
-outgoing = { many = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+condition = { kind = "string" }
+outgoing = { many = true, targets = ["_std::docs::activity", "_std::docs::decision", "_std::docs::boundary"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

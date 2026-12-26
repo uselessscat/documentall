@@ -15,17 +15,17 @@ The embedded library exposes the `_std::docs::boundary` template from `src/domai
 
   selfdoc::requirements::ac std-boundary-structure {
     _nid: n_16b3797d0c15ef8d6abf5af1c28291b7
-    _hash: h1_19f261eebb005fbfaa6df806f2045f81
+    _hash: h1_5619275f2eea9fbb093f4bcc754f93fe
     _test: "tests/std/templates.rs::boundary"
     statement: ````
 The effective `_std::docs::boundary` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/boundary.dall`.
 
 ```toml
 [fields]
-next = { targets = ["_std::docs::process"], type = "ref" }
-owner = { type = "string" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+next = { targets = ["_std::docs::process"], kind = "ref" }
+owner = { kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

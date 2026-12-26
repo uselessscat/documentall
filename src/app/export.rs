@@ -1,4 +1,4 @@
-//! Export scope: `export --jsonl|--html` over the export contract.
+//! Export scope: `export`, as records or as a folder, over the export contract.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use crate::adapters::{fs_store, viewer_assets};
 use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl, Record};
+use crate::operations::filter::Filter;
 
 use super::read::{load_for_read, ReadContext};
 use super::{prepare_root, Outcome};
@@ -34,18 +35,22 @@ impl ExportBundle {
 }
 
 /// Load, validate (with the read policy) and build the export.
-pub(super) fn load_bundle(root: &Path) -> Result<ExportBundle, Outcome> {
+pub(super) fn load_bundle(root: &Path, filter: &Filter) -> Result<ExportBundle, Outcome> {
     let context = load_for_read(root)?;
-    let records = build_export(&context.project, &context.revision, &context.diagnostics);
+    let records = build_export(&context.project, &context.revision, &context.diagnostics, filter)
+        .map_err(|diagnostics| Outcome::domain_failure(diagnostics, Some(context.revision.clone())))?;
     Ok(ExportBundle { context, records })
 }
 
-pub fn export(base_root: &Path, format: &ExportFormat) -> Outcome {
+pub fn export(base_root: &Path, format: &ExportFormat, filter: &Filter) -> Outcome {
+    if matches!(format, ExportFormat::Html { .. }) && !filter.is_empty() {
+        return Outcome::usage("--html writes the whole project: the filters are for the records");
+    }
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
-    let bundle = match load_bundle(&root) {
+    let bundle = match load_bundle(&root, filter) {
         Ok(bundle) => bundle,
         Err(outcome) => return outcome,
     };

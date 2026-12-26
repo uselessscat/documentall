@@ -8,6 +8,7 @@ mod apply;
 mod commands;
 mod export;
 mod flag;
+mod operations;
 mod schema;
 mod search;
 mod support;

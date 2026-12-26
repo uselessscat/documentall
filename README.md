@@ -57,7 +57,7 @@ The system exports a report as CSV.
 ```bash
 dall --root . check
 dall --root . check --strict --json
-dall --root . fmt --check
+dall --root . fmt
 dall --root . get FR-1 --json
 ```
 
@@ -116,20 +116,22 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | Command | Purpose |
 |---|---|
 | `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--summary` only counts the warnings, and `--run` also executes the programs of the project that check it. |
-| `dall search [QUERY]...` | Find nodes by ID or text, with typos allowed; `--match related` also lists partial matches, and `--id 'FR-*'`, `--field`, `--kind` and `--folder` narrow it. |
+| `dall search [QUERY]...` | Find nodes by ID or text, with typos allowed; `--match related` also lists partial matches, `--field` looks only in one field, and `--id 'FR-*'`, `--type`, `--folder`, `--parent` and `--without` choose the documents. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
 | `dall impact <ID>` | Find dependents of a node. |
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
-| `dall trace --gaps` | List the checks that documents do not meet. |
+| `dall trace` | List the checks that documents do not meet. |
 | `dall schema list` | Names and labels of the types that the project uses. |
 | `dall schema get [TYPE...]` | Fields, children, roles, and checks of some types, or of all of them. |
-| `dall schema apply --dry-run\|--write` | Rename, move, delete or edit types and fields, and change their documents with them. What somebody has to decide stays as `W-TYPE-STALE`. |
-| `dall fmt --check\|--write` | Check or rewrite canonical `.dall` and `.dall.yml` files; `--rehash` accepts those edited by hand. |
-| `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `retype`, `flag`, `delete`). |
-| `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash; `dall ack --migrate` renews those of an earlier version of the hash. |
+| `dall schema apply [--write]` | Rename, move, delete or edit types, fields and their values, and change their documents with them. What somebody has to decide stays as `W-TYPE-STALE`, with its operation for `dall apply`. |
+| `dall fmt [--write]` | Check or rewrite canonical `.dall` and `.dall.yml` files; `--rehash` accepts those edited by hand. |
+| `dall apply [--write]` | Apply semantic operations by ID, or on all the documents of a `where` (`set`, `add`, `remove`, `replace`, `create`, `move`, `rename`, `retype`, `flag`, `delete`). |
+| `dall ack <ID> --at <h2_...> [--write]` | Record acknowledgement of a node at its current subtree hash; `dall ack --migrate` renews those of an earlier version of the hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
-| `dall export --jsonl\|--html [DIR]` | Export the read model, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
+| `dall export [--html [DIR]]` | Export the read model as JSON Lines, whole or with the filters of `search`, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
+
+`apply`, `schema apply`, `fmt` and `ack` only show what they would write; `--write` writes it.
 
 Global flags: `--root DIR`, `--json`, and `--strict`.
 

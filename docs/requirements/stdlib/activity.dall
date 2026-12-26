@@ -15,19 +15,19 @@ A title and predecessor/successor links capture a unit of work and ordering. BPM
 
   selfdoc::requirements::ac std-activity-structure {
     _nid: n_7af995f47f1c68ddf9f946e6ca9540b7
-    _hash: h1_c2617c4f89be5f7fb1cbd4c69b63f48c
+    _hash: h1_f790484bc818a4f102250a1a6235afcd
     _test: "tests/std/templates.rs::activity"
     statement: ````
 The effective `_std::docs::activity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/activity.dall`.
 
 ```toml
 [fields]
-actor = { many = true, targets = ["_std::docs::actor", "_std::docs::component", "_std::docs::process"], type = "ref" }
-follows = { many = true, targets = ["_std::docs::activity"], type = "ref" }
-next = { targets = ["_std::docs::activity"], type = "ref" }
-owner = { type = "string" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+actor = { many = true, targets = ["_std::docs::actor", "_std::docs::component", "_std::docs::process"], kind = "ref" }
+follows = { many = true, targets = ["_std::docs::activity"], kind = "ref" }
+next = { targets = ["_std::docs::activity"], kind = "ref" }
+owner = { kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

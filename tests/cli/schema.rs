@@ -33,7 +33,7 @@ fn schema(project: &TempDir, ops: Value) -> Value {
 
 fn rejected(root: &std::path::Path, ops: Value) -> String {
     let ops = write_ops(root, "ops.json", ops);
-    let output = run(root, &["schema", "apply", "--dry-run", "--ops", ops.to_str().unwrap(), "--json"]);
+    let output = run(root, &["schema", "apply", "--ops", ops.to_str().unwrap(), "--json"]);
     let result = parse_json(&output);
     assert_eq!(exit_code(&output), 1, "{result}");
     result["diagnostics"][0]["message"].as_str().unwrap().to_string()
@@ -48,7 +48,7 @@ fn acknowledge(project: &TempDir, ids: &[&str]) {
         .iter()
         .map(|id| format!("{id}={}", dall(project, &["get", id])["data"]["node"]["subtree_hash"].as_str().unwrap()))
         .collect();
-    let mut args = vec!["ack"];
+    let mut args = vec!["ack", "--write"];
     args.extend(pairs.iter().map(String::as_str));
     assert_eq!(exit_code(&run(project.path(), &args)), 0);
 }
@@ -193,6 +193,11 @@ fn what_the_documents_cannot_follow_is_left_as_stale() {
     );
     let left = &result["data"]["to_migrate"];
     assert_eq!(left.as_array().unwrap().len(), 2, "{result}");
+    let of_type = json!({"type": ["task"], "without": ["owner"]});
+    let set = json!({"op": "set", "where": of_type, "field": "owner", "value": {"kind": "string", "value": null}});
+    assert_eq!(left[0]["ops"], json!([set]));
+    let replace = json!({"op": "replace", "where": {"type": ["task"]}, "field": "state", "old": "done", "new": null});
+    assert_eq!(left[1]["ops"], json!([replace]));
     assert_eq!((&left[0]["type"], &left[0]["field"], &left[0]["nodes"]), (&json!("task"), &json!("owner"), &json!(["A", "B"])));
     assert_eq!((&left[0]["code"], &left[1]["code"]), (&json!("E-FIELD-MISSING"), &json!("E-ENUM")));
     assert_eq!(result["data"]["changed_files"], json!(["types.dall"]), "nobody invents what they say");
@@ -204,7 +209,7 @@ fn what_the_documents_cannot_follow_is_left_as_stale() {
     assert_eq!(codes(&dall(&project, &["get", "A"])), ["W-TYPE-STALE", "W-TYPE-STALE"]);
 
     // Each document is put right on its own, also in several steps.
-    let text = |value: &str| json!({"kind": "string", "text": value});
+    let text = |value: &str| json!({"kind": "string", "value": value});
     let apply = |ops: Value| write(&project, &["apply"], ops);
     assert_eq!(apply(json!([{"op": "set", "id": "A", "field": "owner", "value": text("me")}]))["ok"], true);
     assert_eq!(apply(json!([{"op": "rename", "id": "A", "new_id": "C"}]))["ok"], true);
@@ -241,7 +246,7 @@ fn a_new_check_does_not_block_the_other_documents() {
     assert!(text.contains("checks that documents do not meet:\n  person.phone (1): ANA (E-CHECK-FIELD, "), "{text}");
     assert_eq!(dall(&project, &["check"])["ok"], false, "the type says that it is an error");
     // It was not met before this change either.
-    let title = |id: &str| json!([{"op": "set", "id": id, "field": "title", "value": {"kind": "string", "text": "New"}}]);
+    let title = |id: &str| json!([{"op": "set", "id": id, "field": "title", "value": {"kind": "string", "value": "New"}}]);
     assert_eq!(write(&project, &["apply"], title("T"))["ok"], true);
     // But a new document has to meet it.
     let new = write(&project, &["apply"], json!([{"op": "create", "type": "person", "id": "LUZ", "file": "LUZ"}]));
@@ -278,7 +283,7 @@ fn the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them() {
     // What the new type asks for goes in the same batch.
     let result = write(&project, &["apply"], json!([{"op": "retype", "id": "B", "type": "other"}]));
     assert_eq!(codes(&result), ["E-FIELD-TYPE"], "{result}");
-    let owner = json!({"kind": "string", "text": "Ana"});
+    let owner = json!({"kind": "string", "value": "Ana"});
     let ops = json!([{"op": "retype", "id": "B", "type": "other"}, {"op": "set", "id": "B", "field": "owner", "value": owner}]);
     assert_eq!(write(&project, &["apply"], ops)["ok"], true);
 }
@@ -291,14 +296,14 @@ fn a_schema_is_edited_with_the_operations_of_apply() {
     schema(
         &project,
         json!([
-            {"op": "create", "type": "_type", "id": "app::note", "file": "types/note", "fields": {"label": {"kind": "string", "text": "Note"}}},
+            {"op": "create", "type": "_type", "id": "app::note", "file": "types/note", "fields": {"label": {"kind": "string", "value": "Note"}}},
             {"op": "create", "type": "_field", "parent": "app::note", "id": "app::note.last", "fields": {"kind": bare("string")}},
             {"op": "create", "type": "_field", "parent": "app::note", "id": "first", "fields": {"kind": bare("ref")}},
             {"op": "add", "id": "app::note.first", "field": "target", "value": bare("person")},
             {"op": "move", "id": "app::note.first", "parent": "app::note", "position": "start"},
             {"op": "create", "type": "_check", "parent": "app::note", "id": "first", "fields": {"strategy": bare("field"), "field": bare("first")}},
             {"op": "rename", "id": "app::note._check.first", "new_id": "has_first"},
-            {"op": "set", "id": "app::note", "field": "label", "value": {"kind": "string", "text": "A note"}},
+            {"op": "set", "id": "app::note", "field": "label", "value": {"kind": "string", "value": "A note"}},
             {"op": "create", "type": "_type", "parent": "app::note", "id": "line"},
         ]),
     );
@@ -313,7 +318,7 @@ fn a_schema_is_edited_with_the_operations_of_apply() {
         json!({"op": "create", "type": "task", "parent": "task", "id": "x"}),
         json!({"op": "create", "type": "_field", "file": "x", "id": "x"}),
         json!({"op": "set", "id": "task", "field": "child", "value": bare("bug")}),
-        json!({"op": "add", "id": "task.owner", "field": "target", "value": {"kind": "string", "text": "person"}}),
+        json!({"op": "add", "id": "task.owner", "field": "target", "value": {"kind": "string", "value": "person"}}),
         json!({"op": "add", "id": "task.owner", "field": "kind", "value": bare("prose")}),
         json!({"op": "remove", "id": "task.owner", "field": "role"}),
         json!({"op": "delete", "id": "bug.owner"}),
@@ -352,7 +357,7 @@ fn renaming_a_field_reaches_its_type_the_checks_and_the_documents() {
     let root = project.path();
     let hash = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
     let pairs: Vec<String> = ["T", "B", "ANA"].iter().map(|id| format!("{id}={}", hash(id))).collect();
-    let mut args = vec!["ack"];
+    let mut args = vec!["ack", "--write"];
     args.extend(pairs.iter().map(String::as_str));
     assert_eq!(exit_code(&run(root, &args)), 0);
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
@@ -399,7 +404,91 @@ fn a_field_rename_that_is_not_clear_is_rejected() {
     // A check that also counts the field of another type cannot follow both.
     project.write("types.dall", &project.read("types.dall").replace("    from: task\n", ""));
     let ops = write_ops(root, "ops.json", rename("task", "owner", "assignee"));
-    let output = parse_json(&run(root, &["schema", "apply", "--dry-run", "--ops", ops.to_str().unwrap(), "--json"]));
+    let output = parse_json(&run(root, &["schema", "apply", "--ops", ops.to_str().unwrap(), "--json"]));
     let message = output["diagnostics"][0]["message"].as_str().unwrap();
     assert!(message.contains("person.busy") && message.contains("'other'"), "{output}");
+}
+
+/// Take the operations that `schema apply` leaves ready, and write `value`
+/// where somebody has to decide.
+fn filled(result: &Value, value: &str) -> Value {
+    fn fill(json: &mut Value, value: &str) {
+        match json {
+            Value::Null => *json = json!(value),
+            Value::Array(items) => items.iter_mut().for_each(|item| fill(item, value)),
+            Value::Object(items) => items.values_mut().for_each(|item| fill(item, value)),
+            _ => {}
+        }
+    }
+    let groups = result["data"]["to_migrate"].as_array().unwrap();
+    let mut ops: Vec<Value> = groups.iter().flat_map(|group| group["ops"].as_array().unwrap().clone()).collect();
+    ops.iter_mut().for_each(|op| fill(op, value));
+    json!(ops)
+}
+
+#[test]
+fn what_is_left_as_stale_comes_with_its_operations() {
+    let project = with_owners();
+    let bare = |value: &str| json!({"kind": "bare", "value": value});
+    let field = |parent: &str, id: &str, kind: &str| {
+        json!({"op": "create", "type": "_field", "parent": parent, "id": id, "fields": {"kind": bare(kind), "required": bare("true")}})
+    };
+    let left = schema(&project, json!([field("task", "due", "date"), field("person", "about", "prose")]));
+    let not_yet = write(&project, &["apply"], left["data"]["to_migrate"][0]["ops"].clone());
+    assert_eq!(not_yet["ok"], false);
+    let message = not_yet["diagnostics"][0]["message"].as_str().unwrap();
+    assert!(message.contains("operation 1 (set): 'value.value' is null"), "{message}");
+
+    let result = write(&project, &["apply"], filled(&left, "2026-01-02"));
+    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(schema(&project, json!([]))["data"].get("to_migrate"), None);
+
+    // The type changed by hand: what is left is asked for without any change.
+    let types = project.read("types.dall").replace("_type person", "_type human");
+    project.write("types.dall", &types.replace("person", "human"));
+    let left = schema(&project, json!([]));
+    let groups = left["data"]["to_migrate"].as_array().unwrap();
+    let retype = groups.iter().find(|group| group["code"] == "E-TYPE-UNKNOWN").unwrap();
+    assert_eq!(retype["ops"], json!([{"op": "retype", "where": {"type": ["person"]}, "type": null}]), "{left}");
+    let result = write(&project, &["apply"], filled(&json!({"data": {"to_migrate": [retype]}}), "human"));
+    assert_eq!(result["ok"], true, "{result}");
+}
+
+#[test]
+fn the_documents_follow_a_value_and_a_role_with_another_name() {
+    let project = TempDir::empty();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write(
+        "types.dall",
+        "_type task {\n  _field state {\n    kind: enum\n    values: open\n    values: done\n  }\n\n  _field needs {\n    kind: ref\n    many: true\n    target: task\n    role: before\n  }\n\n  _field title {\n    kind: string\n  }\n\n  _check titled {\n    field: title\n    strategy: field\n    when_field: state\n    when_value: done\n  }\n}\n\n_type bug + task {\n}\n\n_type idea {\n  _field state {\n    kind: enum\n    values: done\n  }\n}\n",
+    );
+    write_doc(project.path(), "A.dall", "task A {\n  state: done\n  title: \"done\"\n}\n");
+    write_doc(project.path(), "B.dall", "bug B {\n  state: done\n  title: \"B\"\n  needs: @A as before\n}\n");
+    write_doc(project.path(), "C.dall", "idea C {\n  state: done\n}\n");
+    acknowledge(&project, &["A", "B", "C"]);
+    let known = nid(&project, "A");
+    let replace = |field: &str, key: &str, old: &str, new: &str| json!([{"op": "replace", "id": field, "field": key, "old": old, "new": new}]);
+
+    let result = schema(&project, replace("task.state", "values", "done", "closed"));
+    assert_eq!((&result["data"]["kept_acks"], &result["data"]["stale_acks"]), (&json!(2), &json!([])), "{result}");
+    schema(&project, replace("task.needs", "role", "before", "first"));
+    assert!(project.read("types.dall").contains("when_value: closed"), "{}", project.read("types.dall"));
+    assert!(project.read("A.dall").contains("state: closed") && project.read("A.dall").contains("title: \"done\""));
+    assert!(project.read("B.dall").contains("state: closed") && project.read("B.dall").contains("@A as first"));
+    assert!(project.read("C.dall").contains("state: done"), "the field of another type");
+    assert_eq!(nid(&project, "A"), known);
+    assert_eq!(dall(&project, &["check", "--strict"])["ok"], true);
+
+    let refused = |ops: Value| rejected(project.path(), json!({ "ops": ops }));
+    // To join two values is to decide about the documents.
+    assert!(refused(replace("task.state", "values", "closed", "open")).contains("already has 'open'"));
+    assert!(refused(replace("task.state", "values", "nope", "new")).contains("does not have 'values' 'nope'"));
+    let several = json!([{"op": "set", "where": {"id": "*"}, "field": "kind", "value": {"kind": "bare", "value": "string"}}]);
+    assert!(refused(several).contains("'where' is for documents"));
+
+    // Somebody wrote the new name in the type.
+    project.write("types.dall", &project.read("types.dall").replace("closed", "shut"));
+    schema(&project, replace("task.state", "values", "closed", "shut"));
+    assert!(project.read("B.dall").contains("state: shut"));
+    assert_eq!(dall(&project, &["check", "--strict"])["ok"], true);
 }

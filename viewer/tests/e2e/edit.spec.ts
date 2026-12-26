@@ -6,7 +6,7 @@ test("saves at once, without a dialog", async ({ page, library }) => {
   await edit(page, "Require a valid card");
   // Somebody else is editing another node meanwhile.
   const listen = await deafen(page);
-  library.apply([{ op: "set", id: "AC-LOAN-1", field: "statement", value: { kind: "prose", text: "Other." } }]);
+  library.apply([{ op: "set", id: "AC-LOAN-1", field: "statement", value: { kind: "prose", value: "Other." } }]);
   const request = page.waitForRequest("**/api/ops");
   await saveButton(page).click();
   const { ops, dry_run } = (await request).postDataJSON() as { ops: { expect_hash: string }[]; dry_run: boolean };

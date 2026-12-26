@@ -15,17 +15,17 @@ Lifeline endpoints and a scalar `order` summarize a message. UML models send and
 
   selfdoc::requirements::ac std-message-structure {
     _nid: n_71f9468dff22cdb6a92aa01cb5990364
-    _hash: h1_bb6be264ad9f44fd8d4e0883c2da4481
+    _hash: h1_9f76d3445b4ac0a78386dd1ce825a16c
     _test: "tests/std/templates.rs::message"
     statement: ````
 The effective `_std::docs::message` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/message.dall`.
 
 ```toml
 [fields]
-from = { required = true, targets = ["_std::docs::lifeline"], type = "ref" }
-order = { type = "scalar" }
-statement = { format = "markdown", type = "prose" }
-to = { required = true, targets = ["_std::docs::lifeline"], type = "ref" }
+from = { required = true, targets = ["_std::docs::lifeline"], kind = "ref" }
+order = { kind = "scalar" }
+statement = { format = "markdown", kind = "prose" }
+to = { required = true, targets = ["_std::docs::lifeline"], kind = "ref" }
 ```
 ````
     status: implemented

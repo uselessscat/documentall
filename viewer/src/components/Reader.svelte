@@ -40,7 +40,7 @@
 >
   <header class="row spread">
     <div class="row">
-      <KindTag kind={node.kind} />
+      <KindTag kind={node.type} />
       <strong class="id">{node.id}</strong>
       <span class="muted">{name}</span>
       <CopyButton text={values.map((value) => value.value).join("\n")} label={`Copy ${name}`} />

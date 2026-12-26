@@ -25,7 +25,7 @@
 
   const title = $derived(name.replaceAll("_", " "));
   const canAdd = $derived(def.many || values.length === 0);
-  const inputType = $derived(def.type === "date" ? "date" : "text");
+  const inputType = $derived(def.kind === "date" ? "date" : "text");
 </script>
 
 <fieldset class="field-input">
@@ -33,25 +33,25 @@
   {#each values as item, index (index)}
     {const label = $derived(def.many ? `${title} ${index + 1}` : title)}
     <div class="row">
-      {#if def.type === "ref"}
-        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(model.profile, def, node.kind)} />
+      {#if def.kind === "ref"}
+        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(model.profile, def, node.type)} />
         {#if def.roles.length > 0}
           <select aria-label={`${label} role`} bind:value={item.role}>
             <option value="">role…</option>
             {#each def.roles as role (role)}<option value={role}>{role}</option>{/each}
           </select>
         {/if}
-      {:else if def.type === "prose"}
+      {:else if def.kind === "prose"}
         <textarea
           class={{ mono: formats.get(def.format).monospace }}
           aria-label={label}
           rows="6"
           bind:value={item.value}
         ></textarea>
-      {:else if def.type === "enum" || def.type === "bool"}
+      {:else if def.kind === "enum" || def.kind === "bool"}
         <select aria-label={label} bind:value={item.value}>
           <option value="">—</option>
-          {#each def.type === "bool" ? ["true", "false"] : def.values as value (value)}
+          {#each def.kind === "bool" ? ["true", "false"] : def.values as value (value)}
             <option {value}>{value}</option>
           {/each}
         </select>
@@ -59,8 +59,8 @@
         <input
           aria-label={label}
           type={inputType}
-          inputmode={def.type === "number" ? "decimal" : undefined}
-          placeholder={def.type === "asset" ? "path inside the project" : def.type === "external" ? "https://…" : undefined}
+          inputmode={def.kind === "number" ? "decimal" : undefined}
+          placeholder={def.kind === "asset" ? "path inside the project" : def.kind === "external" ? "https://…" : undefined}
           bind:value={item.value}
         />
       {/if}

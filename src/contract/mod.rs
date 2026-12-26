@@ -71,7 +71,7 @@ pub fn profile_schema_json(profile: &Profile) -> Value {
         "ack_limit_default": DEFAULT_ACK_LIMIT,
         "start": profile.start,
         "reserved_fields": ["_nid", "_hash", "_ack", "_flag", "_test"],
-        "reserved_kinds": ["_type", "_field", "_check"],
+        "reserved_types": ["_type", "_field", "_check"],
         "reserved_namespaces": ["_std"],
         "types": &profile.types,
     })
@@ -81,7 +81,7 @@ pub fn pretty_json(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| "{}".to_string())
 }
 
-/// Write everything now. A closed pipe (`export --jsonl | head`) is not an
+/// Write everything now. A closed pipe (`export | head`) is not an
 /// error; any other failure, such as a full disk, is an I/O one.
 pub(crate) fn write_stdout(text: std::fmt::Arguments) {
     use std::io::{ErrorKind, Write};

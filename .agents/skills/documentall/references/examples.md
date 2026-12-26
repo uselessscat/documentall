@@ -83,13 +83,13 @@ A batch with a decision, a requirement that refers to it, and an acceptance crit
      "fields": {
        "title": {"kind": "string", "value": "Use CSV for report exports"},
        "status": {"kind": "bare", "value": "accepted"},
-       "decision": {"kind": "prose", "text": "Reports are exported as CSV."}
+       "decision": {"kind": "prose", "value": "Reports are exported as CSV."}
      }},
     {"op": "create", "file": "docs/REQ-1", "type": "_std::docs::fr", "id": "REQ-1",
      "fields": {
        "title": {"kind": "string", "value": "Export a report as CSV"},
        "status": {"kind": "bare", "value": "approved"},
-       "statement": {"kind": "prose", "text": "The system exports a report as CSV."},
+       "statement": {"kind": "prose", "value": "The system exports a report as CSV."},
        "priority": {"kind": "bare", "value": "must"},
        "relates": {"kind": "ref", "id": "DEC-1", "role": "constrained_by"}
      }},

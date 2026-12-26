@@ -8,6 +8,7 @@
 //! - `output.rs`: JSON envelope vs. human output selection and exit codes.
 
 use std::ffi::OsString;
+use std::io::IsTerminal;
 use std::path::Path;
 
 use clap::Parser;
@@ -65,13 +66,11 @@ pub fn run() -> i32 {
             let outcome = app::get(&base_root, &id);
             finish(json_mode, View::Get, outcome)
         }
-        Command::Search { query, level, id, field, kind, folder, limit } => {
+        Command::Search { query, level, field, filter, limit } => {
             let request = Request {
                 query: query.join(" "),
-                ids: id,
+                filter: filter.into(),
                 fields: field,
-                kinds: kind,
-                folders: folder,
                 upto: level.into(),
                 limit,
             };
@@ -93,10 +92,7 @@ pub fn run() -> i32 {
             let outcome = app::context(&base_root, &id, max_bytes);
             finish(json_mode, View::Context, outcome)
         }
-        Command::Trace { gaps } => {
-            if !gaps {
-                return usage_error(json_mode, "trace requires --gaps");
-            }
+        Command::Trace => {
             let outcome = app::trace(&base_root, strict);
             finish(json_mode, View::Trace, outcome)
         }
@@ -105,16 +101,8 @@ pub fn run() -> i32 {
             SchemaAction::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Types, &args),
             SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&base_root, &types, false)),
         },
-        Command::Fmt {
-            check,
-            write,
-            rehash,
-            paths,
-        } => {
-            if check == write {
-                return usage_error(json_mode, "fmt requires exactly one of --check or --write");
-            }
-            let outcome = app::fmt(&base_root, check, write, rehash, &paths, strict);
+        Command::Fmt { write, rehash, paths } => {
+            let outcome = app::fmt(&base_root, write, rehash, &paths, strict);
             finish(json_mode, View::Fmt, outcome)
         }
         Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
@@ -124,7 +112,7 @@ pub fn run() -> i32 {
             as_text,
             limit,
             migrate,
-            dry_run,
+            write,
         } => {
             let request = app::AckRequest {
                 targets,
@@ -132,26 +120,18 @@ pub fn run() -> i32 {
                 as_text,
                 limit,
                 migrate,
-                dry_run,
+                dry_run: !write,
             };
             let outcome = app::ack(&base_root, &request);
             finish(json_mode, View::Ack, outcome)
         }
-        Command::Export {
-            jsonl,
-            html,
-            out,
-        } => {
-            let format = match (jsonl, html) {
-                (_, Some(out)) => app::ExportFormat::Html { out },
-                (true, None) if json_mode && out.is_none() => app::ExportFormat::Records,
-                (true, None) => app::ExportFormat::Jsonl { out },
-                (false, None) if json_mode => app::ExportFormat::Records,
-                (false, None) => {
-                    return usage_error(json_mode, "export requires --jsonl, --html [DIR] or --json")
-                }
+        Command::Export { html, out, filter } => {
+            let format = match (html, out) {
+                (Some(out), _) => app::ExportFormat::Html { out },
+                (None, None) if json_mode => app::ExportFormat::Records,
+                (None, out) => app::ExportFormat::Jsonl { out },
             };
-            let outcome = app::export(&base_root, &format);
+            let outcome = app::export(&base_root, &format, &filter.into());
             finish(json_mode, View::Export, outcome)
         }
         Command::View {
@@ -175,8 +155,8 @@ pub fn run() -> i32 {
 
 /// Report the viewer address before serving, so callers can read it from a pipe.
 fn apply(base_root: &Path, json_mode: bool, strict: bool, scope: EditScope, args: &ApplyArgs) -> i32 {
-    if args.dry_run == args.write {
-        return usage_error(json_mode, "apply requires exactly one of --dry-run or --write");
+    if args.ops.is_none() && std::io::stdin().is_terminal() {
+        return usage_error(json_mode, "the operations go in --ops FILE or in the standard input");
     }
     let outcome =
         app::apply(base_root, scope, args.write, args.ops.as_deref(), args.expect_revision.as_deref(), strict);

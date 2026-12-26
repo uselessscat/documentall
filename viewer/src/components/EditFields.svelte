@@ -6,7 +6,7 @@
 
   let { model, form, onclose }: { model: Model; form: Form; onclose: () => void } = $props();
 
-  const type = $derived(model.profile.types[form.node.kind]);
+  const type = $derived(model.profile.types[form.node.type]);
   // Only what was changed here is written: the rest follows the disk.
   const ops = $derived(type ? fieldOps(form.node, type, form.base, $state.snapshot(form.draft)) : []);
   const ready = $derived(!form.lost && !form.undecided && ops.length > 0);

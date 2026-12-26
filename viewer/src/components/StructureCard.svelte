@@ -26,7 +26,7 @@
   const type = $derived(isType ? model.profile.types[name] : undefined);
   const checks = $derived(isType ? typeChecks(model.profile).filter(({ kind }) => kind === name) : []);
   /** Those that the Checks view has: the type has documents. */
-  const answered = $derived(new Set(model.checks.filter(({ kind }) => kind === name).map(({ check }) => check)));
+  const answered = $derived(new Set(model.checks.filter(({ type }) => type === name).map(({ check }) => check)));
   const asking = $derived(
     (isType ? askedBy(model.profile, name) : []).map(typeId).filter((id) => world.elements.has(id)),
   );
@@ -42,7 +42,7 @@
   const markdown = $derived(isType ? typeText(model.profile, name) : `# ${name}\n`);
   const traits = (field: FieldDef) =>
     [
-      field.type,
+      field.kind,
       formats.isInitial(field.format) ? "" : field.format,
       field.required ? "required" : "",
       field.many ? "many" : "",
