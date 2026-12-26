@@ -28,14 +28,14 @@
 </script>
 
 {#if history.length > 0}
-  <nav class="history-bar" aria-label="History">
-    <span class="history-icon" title="History" role="img" aria-label="History">
+  <nav class="flex min-w-0 items-start gap-2" aria-label="History">
+    <span class="inline-flex h-6.5 shrink-0 items-center text-muted" title="History" role="img" aria-label="History">
       <History size={15} aria-hidden="true" />
     </span>
-    <ol class="history" bind:this={list}>
+    <ol class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-2 [scrollbar-width:thin]" bind:this={list}>
       {#each history as id (id)}
         <li
-          class="visit"
+          class="visit relative inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5 aria-[current=true]:border-action"
           aria-current={id === current ? "true" : undefined}
           data-fade={levels.get(id) || undefined}
           animate:flip={{ duration: 200 }}

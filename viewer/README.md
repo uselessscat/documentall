@@ -13,6 +13,12 @@ just lint-viewer test-viewer test-browser
 
 The recipes build the viewer when its source is newer. `just test-viewer` also measures the coverage of `src/lib`. The two of `test` write reports in `target/reports`, where `just docs` reads them; to run a part of a suite, use `npm test` or `npm run e2e`, which do not.
 
+## UI
+
+Use Bits UI for dialogs, command navigation, reference suggestions and tooltips. Documentall supplies the search results and their order. Use unprefixed Tailwind utilities and the shared theme in `src/app.css`. The graph and rendered documents use their own layout rules, so the build omits Tailwind Preflight.
+
+When upgrading Bits UI, run the palette browser test. The Vite plugin in `vite.config.ts` replaces the inline display style on the command item wrapper with the Tailwind `contents` class to preserve the content security policy of both viewer builds.
+
 ## Architecture
 
 | Path | Holds |

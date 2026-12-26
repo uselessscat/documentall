@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Combobox } from "bits-ui";
   import type { Model } from "../lib/app.svelte";
   import type { ModelNode } from "../lib/model/types";
   import KindTag from "./KindTag.svelte";
@@ -10,65 +11,43 @@
     label,
   }: { model: Model; value: string; accepts: (node: ModelNode) => boolean; label: string } = $props();
 
-  const listId = $props.id();
   let open = $state(false);
-  let active = $state(0);
   const options = $derived(open ? model.search(value).map(({ node }) => node).filter(accepts).slice(0, 12) : []);
   const target = $derived(model.byId.get(value));
-
-  function choose(node: ModelNode | undefined) {
-    if (!node) return;
-    value = node.id;
-    open = false;
-  }
-  function onkeydown(event: KeyboardEvent) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      open = true;
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      active = Math.max(0, Math.min(options.length - 1, active + step));
-    } else if (event.key === "Enter" && open && options[active]) {
-      event.preventDefault();
-      choose(options[active]);
-    } else if (event.key === "Escape" && open) {
-      event.stopPropagation();
-      open = false;
-    }
-  }
 </script>
 
-<div class="picker">
-  <input
-    role="combobox"
-    aria-label={label}
-    aria-expanded={open && options.length > 0}
-    aria-controls={listId}
-    aria-autocomplete="list"
-    aria-activedescendant={options[active] ? `${listId}-${active}` : undefined}
-    placeholder="Search a node"
-    bind:value
-    oninput={() => {
-      open = true;
-      active = 0;
-    }}
-    onfocus={() => (open = true)}
-    onblur={() => (open = false)}
-    {onkeydown}
-  />
-  {#if target && !open}<KindTag kind={target.type} />{/if}
-  <ul id={listId} role="listbox" aria-label={`${label} options`} hidden={options.length === 0}>
-    {#each options as node, index (node.id)}
-      <li
-        id={`${listId}-${index}`}
-        role="option"
-        aria-selected={index === active}
-        onmousedown={(event) => {
-          event.preventDefault();
-          choose(node);
-        }}
+<div class="min-w-48 flex-1">
+  <Combobox.Root type="single" bind:open inputValue={value} onValueChange={(id) => (value = id)} allowDeselect={false}>
+    <Combobox.Input
+      class="w-full text-sm"
+      aria-label={label}
+      placeholder="Search a node"
+      onfocus={() => (open = true)}
+      oninput={(event) => {
+        value = event.currentTarget.value;
+        open = true;
+      }}
+    />
+    {#if target && !open}<KindTag kind={target.type} />{/if}
+    <Combobox.Portal>
+      <Combobox.Content
+        aria-label={`${label} options`}
+        sideOffset={4}
+        align="start"
+        class="z-60 max-h-64 w-[min(22rem,92vw)] overflow-auto rounded-xl bg-surface p-1 shadow-lg"
       >
-        <strong>{node.id}</strong> <KindTag kind={node.type} />
-      </li>
-    {/each}
-  </ul>
+        {#each options as node (node.id)}
+          <Combobox.Item
+            value={node.id}
+            label={node.id}
+            class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 data-highlighted:bg-raised"
+          >
+            <strong>{node.id}</strong> <KindTag kind={node.type} />
+          </Combobox.Item>
+        {:else}
+          <p class="text-muted p-2">No matching nodes</p>
+        {/each}
+      </Combobox.Content>
+    </Combobox.Portal>
+  </Combobox.Root>
 </div>

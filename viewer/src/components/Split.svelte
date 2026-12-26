@@ -43,7 +43,7 @@
 </script>
 
 <div
-  class={["split", { stacked, dragging }]}
+  class={["grid flex-1", stacked ? "min-h-192" : "min-h-0", dragging && "select-none"]}
   bind:this={container}
   bind:clientWidth={width}
   style:grid-template-columns={stacked ? "minmax(0, 1fr)" : tracks}
@@ -54,7 +54,11 @@
   <!-- A focusable separator is the ARIA pattern for a window splitter. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
-    class="divider"
+    class={[
+      "grid touch-none place-items-center before:rounded-xs before:content-[''] hover:before:bg-action",
+      stacked ? "cursor-row-resize before:h-1 before:w-10" : "cursor-col-resize before:h-10 before:w-1",
+      dragging ? "before:bg-action" : "before:bg-line",
+    ]}
     role="separator"
     tabindex="0"
     aria-label={name}

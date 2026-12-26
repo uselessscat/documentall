@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vitest/config";
 
@@ -5,7 +6,20 @@ import { defineConfig } from "vitest/config";
 // and CSS served by `dall view` and copied into the folder of `export --html`.
 // A classic script (not a module) can also be loaded from `file://`.
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [
+    tailwindcss(),
+    {
+      // Both the server and file export prohibit inline style attributes.
+      name: "command-item-csp",
+      enforce: "pre",
+      transform(code, id) {
+        if (id.endsWith("/bits-ui/dist/bits/command/components/command-item.svelte")) {
+          return code.replace('style="display: contents;"', 'class="contents"');
+        }
+      },
+    },
+    svelte(),
+  ],
   base: "./",
   build: {
     outDir: "dist",

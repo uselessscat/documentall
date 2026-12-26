@@ -6,7 +6,7 @@
     $props();
 </script>
 
-<details class="part" aria-label={title} {open}>
-  <summary><h3>{title}</h3>{#if brief}<span class="brief">{@render brief()}</span>{/if}</summary>
-  <div class="content">{@render children()}</div>
+<details aria-label={title} {open}>
+  <summary class="cursor-pointer"><h3 class="inline">{title}</h3>{#if brief}<span class="ml-2 inline-flex flex-wrap gap-1 align-middle">{@render brief()}</span>{/if}</summary>
+  <div class="mt-2.5 flex flex-col gap-3">{@render children()}</div>
 </details>

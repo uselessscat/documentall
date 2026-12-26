@@ -16,7 +16,7 @@
   const label = $derived(status ? ANSWER_LABELS[status] : state ? STATE_LABELS[state] : "");
 </script>
 
-<span class={["chip", "check-mark", { bad, good }]}>
+<span class={["badge", { "bg-error-soft text-error": bad, "bg-success-soft text-success": good }]}>
   <Icon size={12} aria-hidden="true" />
-  {name.replaceAll("_", " ")}<span class="visually-hidden">: {label}</span>
+  {name.replaceAll("_", " ")}<span class="sr-only">: {label}</span>
 </span>

@@ -72,7 +72,7 @@
   const visible = $derived(rows.slice(0, limit));
 </script>
 
-<div class="row spread">
+<div class="row justify-between">
   <h1>Table</h1>
   {#if app.source.canEdit}
     <button aria-pressed={creating} onclick={() => (creating = !creating)}>New document</button>
@@ -90,9 +90,9 @@
 {#snippet list()}
   <section aria-label="Nodes">
     {#if matches.length === 0}
-      <p class="empty">No node matches these filters.</p>
+      <p class="py-8 text-muted">No node matches these filters.</p>
     {:else}
-      <div class="table-scroll">
+      <div class="table-scroll max-h-full">
         <table>
           <SortableHead {columns} />
           <tbody>
@@ -126,11 +126,11 @@
 {/snippet}
 
 {#snippet side()}
-  <section class="side" aria-label="Card">
+  <section class="side relative min-h-0" aria-label="Card">
     {#if opened}<SideCard {model} element={opened} {controls} />{/if}
   </section>
 {/snippet}
 
-<div class="workspace listing">
+<div class="flex min-h-96 flex-1 flex-col gap-2 listing">
   <Split name="Resize table and card" first={list} second={opened ? side : undefined} />
 </div>

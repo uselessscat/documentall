@@ -28,10 +28,10 @@
 </script>
 
 {#if value.kind === "ref"}
-  <RefLink id={value.id} />{#if value.role}<span class="muted"> as {value.role}</span>{/if}
+  <RefLink id={value.id} />{#if value.role}<span class="text-muted"> as {value.role}</span>{/if}
 {:else if asset}
   {#if url && asset.media_type.startsWith("image/")}
-    <img class="asset" src={url} alt={asset.path} />
+    <img class="block max-h-96 max-w-full" src={url} alt={asset.path} />
   {/if}
   {#if url?.startsWith("data:")}
     <a href={url} download={asset.path.split("/").at(-1)}>{asset.path}</a>
@@ -40,7 +40,7 @@
   {:else}
     <span>{asset.path}</span>
   {/if}
-  <span class="muted">{size(asset.bytes)}</span>
+  <span class="text-muted">{size(asset.bytes)}</span>
 {:else if external}
   <a href={text} target="_blank" rel="noreferrer">{text}</a>
 {:else if def?.kind === "prose"}

@@ -27,4 +27,4 @@
   );
 </script>
 
-<div class="prose"><Blocks {blocks} /></div>
+<div class="prose flex max-w-[70ch] flex-col gap-2.5"><Blocks {blocks} /></div>

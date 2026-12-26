@@ -10,11 +10,11 @@
 </script>
 
 {#if node.flag}
-  <span class="chip warn">⚑ {node.flag}</span>
+  <span class="badge bg-warning-soft text-warning">⚑ {node.flag}</span>
 {/if}
 {#if node.ack_status !== "ok"}
-  <span class="chip warn">ack {node.ack_status}</span>
+  <span class="badge bg-warning-soft text-warning">ack {node.ack_status}</span>
 {/if}
 {#if errors > 0}
-  <span class="chip bad">{errors} {errors === 1 ? "error" : "errors"}</span>
+  <span class="badge bg-error-soft text-error">{errors} {errors === 1 ? "error" : "errors"}</span>
 {/if}

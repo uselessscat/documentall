@@ -93,8 +93,8 @@
   };
 </script>
 
-<h1 class="visually-hidden">{title}</h1>
-<div class="row toolbar">
+<h1 class="sr-only">{title}</h1>
+<div class="row">
   <Layers bind:layers={() => exploration.layers, (layers) => (exploration = { ...exploration, layers })} />
   <FilterBar {model} {count} />
   {@render tools?.()}
@@ -114,20 +114,20 @@
 <HistoryBar {model} history={app.visited.ids} {levels} {current} />
 {@render notice?.()}
 
-<div class="workspace">
+<div class="flex min-h-96 flex-1 flex-col gap-2">
   <Split name="Resize boxes and graph">
     {#snippet first()}
-      <section class="boxes" aria-label="Boxes">
+      <section class="boxes relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Boxes">
         <div inert={reading !== null}>
           <BoxCanvas bind:this={canvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
           onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
         </div>
-        {#if boxes.length === 0}<p class="empty">Nothing to show with these filters.</p>{/if}
+        {#if boxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">Nothing to show with these filters.</p>{/if}
         {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
       </section>
     {/snippet}
     {#snippet second()}
-      <section class="map" aria-label="Graph">
+      <section class="map relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Graph">
         <GraphCanvas {model} {view} visits={exploration.visits} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
         {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
       </section>

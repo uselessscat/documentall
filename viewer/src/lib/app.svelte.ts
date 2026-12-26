@@ -35,7 +35,6 @@ class App {
 
   paletteOpen = $state(false);
   recent = $state.raw<string[]>([]);
-  hover = $state.raw<{ id: string; rect: DOMRect } | null>(null);
   /** Field shown over the cards. Going anywhere closes it. */
   reading = $state.raw<{ id: string; field: string } | null>(null);
   /** Card holding the link just followed: the next node hangs from it. */
@@ -110,7 +109,6 @@ class App {
     const previous = this.navigator.sync();
     this.keepFilters(previous);
     const { route } = this.navigator;
-    this.hover = null;
     this.reading = null;
     if (route.name !== "node") {
       this.origin = null;
@@ -160,7 +158,6 @@ class App {
     this.origin = from;
     // The address does not change, so nothing else would bring it into view.
     if (location.hash !== this.href(id)) return;
-    this.hover = null;
     this.reading = null;
     const { route } = this.navigator;
     if (route.name === "node") this.openNode(id);

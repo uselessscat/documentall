@@ -39,7 +39,7 @@
       </p>
     </details>
   {/if}
-  <p class="muted small">
+  <p class="text-sm text-muted">
     References to a deleted node must be removed or deleted in the same change; otherwise the engine rejects the
     deletion without writing.
   </p>

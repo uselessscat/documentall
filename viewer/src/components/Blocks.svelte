@@ -9,37 +9,37 @@
 
 {#each blocks as block, index (index)}
   {#if block.type === "code"}
-    <div class="code-block">
-      <div class="code-bar">
-        {#if block.language}<span class="muted small">{block.language}</span>{/if}
+    <div class="code-block min-w-0 rounded-md bg-raised">
+      <div class="flex items-center justify-end pt-1 pr-1.5 pl-2.5">
+        {#if block.language}<span class="mr-auto text-sm text-muted">{block.language}</span>{/if}
         <CopyButton text={block.text} label="Copy code" />
       </div>
-      <pre>{block.text}</pre>
+      <pre class="overflow-x-auto px-2.5 pt-1 pb-2.5">{block.text}</pre>
     </div>
   {:else if block.type === "list"}
-    <svelte:element this={block.ordered ? "ol" : "ul"} start={block.ordered ? block.start : undefined}>
+    <svelte:element class={block.ordered ? "list-decimal pl-6" : "list-disc pl-5"} this={block.ordered ? "ol" : "ul"} start={block.ordered ? block.start : undefined}>
       {#each block.items as item, position (position)}
-        <li class={{ task: item.checked !== undefined }}>
+        <li class={["not-first:mt-1", item.checked !== undefined && "-ml-5 flex items-baseline gap-2"]}>
           {#if item.checked !== undefined}
             <input type="checkbox" checked={item.checked} disabled aria-label={item.checked ? "Done" : "Pending"} />
           {/if}
-          <div><Blocks blocks={item.blocks} /></div>
+          <div class="flex flex-col gap-1"><Blocks blocks={item.blocks} /></div>
         </li>
       {/each}
     </svelte:element>
   {:else if block.type === "heading"}
-    <p class="heading" role="heading" aria-level={Math.min(block.level + 3, 6)} data-level={block.level}>
+    <p class="font-semibold whitespace-pre-line data-[level=1]:text-[1.15em] data-[level=2]:text-[1.07em]" role="heading" aria-level={Math.min(block.level + 3, 6)} data-level={block.level}>
       <InlineText inline={block.inline} />
     </p>
   {:else if block.type === "quote"}
-    <blockquote><Blocks blocks={block.blocks} /></blockquote>
+    <blockquote class="m-0 flex flex-col gap-1 border-l-3 border-line pl-3 text-muted"><Blocks blocks={block.blocks} /></blockquote>
   {:else if block.type === "table"}
-    <div class="table-block">
+    <div class="overflow-x-auto">
       <table>
         <thead>
           <tr>
             {#each block.header as cell, column (column)}
-              <th style:text-align={block.align[column]}><InlineText inline={cell} /></th>
+              <th class="static" style:text-align={block.align[column]}><InlineText inline={cell} /></th>
             {/each}
           </tr>
         </thead>
@@ -55,8 +55,8 @@
       </table>
     </div>
   {:else if block.type === "rule"}
-    <hr />
+    <hr class="m-0 w-full border-0 border-t border-line" />
   {:else}
-    <p class={{ verbatim: block.type === "verbatim" }}><InlineText inline={block.inline} /></p>
+    <p class={block.type === "verbatim" ? "whitespace-pre-wrap" : "whitespace-pre-line"}><InlineText inline={block.inline} /></p>
   {/if}
 {/each}

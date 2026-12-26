@@ -29,4 +29,4 @@
     <Copy size={13} aria-hidden="true" />
   {/if}
 </button>
-<span class="visually-hidden" role="status">{result === "idle" ? "" : title}</span>
+<span class="sr-only" role="status">{result === "idle" ? "" : title}</span>

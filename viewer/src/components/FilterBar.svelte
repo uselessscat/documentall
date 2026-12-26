@@ -18,9 +18,9 @@
   }
 </script>
 
-<div class="filters" role="search">
+<div class="flex flex-wrap items-center gap-x-3 gap-y-2" role="search">
   <input
-    type="search"
+    class="w-68" type="search"
     placeholder="Filter by ID or text"
     aria-label="Filter"
     value={filters.q}
@@ -28,20 +28,20 @@
   />
   {#each model.facets as facet (facet.key)}
     {const selected = $derived(filters.values[facet.key] ?? [])}
-    <details class="facet">
-      <summary class={{ active: selected.length > 0 }}>
+    <details class="facet relative">
+      <summary class={["cursor-pointer rounded-md border bg-surface px-2.5 py-1 capitalize", selected.length ? "border-action text-action" : "border-line"]}>
         {facet.label}{selected.length > 0 ? ` (${selected.length})` : ""}
       </summary>
-      <div class="facet-options">
+      <div class="absolute z-4 mt-1 max-h-80 min-w-52 overflow-auto rounded-md border border-line bg-surface p-1.5 shadow-lg">
         {#each facet.options as option (option.value)}
-          <label>
+          <label class="flex items-center gap-2 px-1 py-1 whitespace-nowrap">
             <input
               type="checkbox"
               checked={selected.includes(option.value)}
               onchange={() => toggle(facet.key, option.value)}
             />
             <span>{option.label}</span>
-            <span class="muted">{option.count}</span>
+            <span class="ml-auto text-muted">{option.count}</span>
           </label>
         {/each}
       </div>
@@ -50,5 +50,5 @@
   {#if active > 0 || filters.q}
     <button onclick={clear}>Clear</button>
   {/if}
-  <span class="muted" role="status">{count} of {model.nodes.length} nodes</span>
+  <span class="text-muted" role="status">{count} of {model.nodes.length} nodes</span>
 </div>

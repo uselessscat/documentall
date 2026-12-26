@@ -77,12 +77,12 @@
     {#if app.source.canEdit}
       <button aria-pressed={creating} onclick={() => (creating = !creating)}>New document</button>
     {/if}
-    {#if shown.truncated}<span class="muted">Graph limited to {CAP} nodes</span>{/if}
+    {#if shown.truncated}<span class="text-muted">Graph limited to {CAP} nodes</span>{/if}
   {/snippet}
   {#snippet notice()}
     {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
     {#if missing}
-      <p class="banner" role="alert">{missing} is not in this model. It may have been renamed or deleted.</p>
+      <p class="rounded-md bg-raised px-3.5 py-2.5" role="alert">{missing} is not in this model. It may have been renamed or deleted.</p>
     {/if}
   {/snippet}
 </Workspace>

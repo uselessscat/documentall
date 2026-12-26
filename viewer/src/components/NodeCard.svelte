@@ -79,7 +79,7 @@
   {#snippet alerts()}<Badges {node} />{/snippet}
 
   {#if canEdit}
-    <div class="row actions" role="toolbar" aria-label="Node actions">
+    <div class="row pb-1" role="toolbar" aria-label="Node actions">
       <button aria-pressed={panel === "edit"} onclick={() => toggle("edit")}>Edit fields</button>
       {#if (type?.children.length ?? 0) > 0}
         <button aria-pressed={panel === "child"} onclick={() => toggle("child")}>Add child</button>
@@ -113,7 +113,7 @@
         location
         <CopyButton text={`${node.file} bytes ${node.span.start}–${node.span.end}`} label="Copy source" />
       </dt>
-      <dd><Location {path} file={node.file} /> <span class="muted small">bytes {node.span.start}–{node.span.end}</span></dd>
+      <dd><Location {path} file={node.file} /> <span class="text-sm text-muted">bytes {node.span.start}–{node.span.end}</span></dd>
       <dt>
         type
         <CopyButton text={node.type} label="Copy type" />
@@ -141,7 +141,7 @@
       </dt>
       <dd>
         <code>{node.ack ?? "none"}</code>
-        <div class="muted small">{!node.needs_ack ? "ack not required: nothing refers to it, or its parent covers it" : `ack ${node.ack_status}`}</div>
+        <div class="text-sm text-muted">{!node.needs_ack ? "ack not required: nothing refers to it, or its parent covers it" : `ack ${node.ack_status}`}</div>
       </dd>
     </dl>
   </Part>
@@ -153,7 +153,7 @@
         {#each checks as { name, status, text, evidence } (name)}
           <dt><RefLink id={typeId(node.type)} label={name.replaceAll("_", " ")} /></dt>
           <dd>
-            <div><span class={["answer", status]}>{ANSWER_LABELS[status]}</span> · {text}</div>
+            <div><span class={["whitespace-nowrap", status === "met" ? "text-success" : status === "failed" || status === "missing" ? "text-error" : "text-muted"]}>{ANSWER_LABELS[status]}</span> · {text}</div>
             {#each evidence as test, index (index)}
               <div>
                 {#if test.kind === "url"}
@@ -161,8 +161,8 @@
                 {:else}
                   <code class="path">{test.target}</code>
                 {/if}
-                <span class="muted">{test.strategy}: {test.status.replaceAll("_", " ")}</span>
-                {#if test.detail}<span class="muted small">{test.detail}</span>{/if}
+                <span class="text-muted">{test.strategy}: {test.status.replaceAll("_", " ")}</span>
+                {#if test.detail}<span class="text-sm text-muted">{test.detail}</span>{/if}
               </div>
             {/each}
           </dd>

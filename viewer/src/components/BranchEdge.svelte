@@ -5,4 +5,4 @@
   let { sourceX, sourceY, targetX, targetY }: EdgeProps = $props();
 </script>
 
-<path class="branch-line" d={`M${sourceX} ${sourceY}H${sourceX + 20}V${targetY}H${targetX}`} />
+<path class="fill-none stroke-line" vector-effect="non-scaling-stroke" shape-rendering="crispEdges" d={`M${sourceX} ${sourceY}H${sourceX + 20}V${targetY}H${targetX}`} />

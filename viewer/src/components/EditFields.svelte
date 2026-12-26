@@ -32,7 +32,7 @@
   >
     <NodeForm {model} {type} bind:draft={form.draft} conflicts={form.conflicts} onresolve={(field, keep) => form.resolve(field, keep)} />
     {#each homeless as field (field)}
-      <p class="banner bad" role="alert">
+      <p class="rounded-md bg-error-soft px-3.5 py-2.5" role="alert">
         This type no longer has the field {field}. You wrote: {text(form.draft[field])}
         <button type="button" onclick={() => form.resolve(field, "theirs")}>Discard it</button>
       </p>
@@ -42,9 +42,9 @@
       <button type="button" disabled={!ready} onclick={() => app.editor.propose(build)}>Preview changes</button>
       <button type="button" onclick={onclose}>{form.lost ? "Discard draft" : "Cancel"}</button>
       {#if form.undecided}
-        <span class="muted">Decide first what to keep in: {Object.keys(form.conflicts).join(", ")}</span>
+        <span class="text-muted">Decide first what to keep in: {Object.keys(form.conflicts).join(", ")}</span>
       {:else if missing.length > 0}
-        <span class="muted">Required and empty: {missing.join(", ")}</span>
+        <span class="text-muted">Required and empty: {missing.join(", ")}</span>
       {/if}
     </footer>
   </form>

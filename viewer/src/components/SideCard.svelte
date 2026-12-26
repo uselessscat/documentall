@@ -14,7 +14,7 @@
   const reading = $derived(readField(model, app.reading));
 </script>
 
-<div class="under" inert={reading !== null}>
+<div class="h-full" inert={reading !== null}>
   {#key element.id}
     {#if node}
       <NodeCard {model} {node} {controls} />

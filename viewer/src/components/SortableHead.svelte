@@ -18,7 +18,7 @@
   <tr>
     {#each columns as column (column)}
       <th aria-sort={sort.key !== column ? "none" : sort.descending ? "descending" : "ascending"}>
-        <button class="quiet" onclick={() => sortBy(column)}>
+        <button class="inline-flex items-center gap-1 border-transparent bg-transparent p-0 text-inherit" onclick={() => sortBy(column)}>
           {column}
           {#if sort.key === column}
             {#if sort.descending}<ArrowDown size={13} aria-hidden="true" />{:else}<ArrowUp size={13} aria-hidden="true" />{/if}

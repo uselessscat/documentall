@@ -7,7 +7,7 @@
   let { path, file = "" }: { path: readonly string[]; file?: string } = $props();
 </script>
 
-<nav class="breadcrumbs" aria-label="Containment">
+<nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Containment">
   {#if file}<span class="path"><RefLink id={pathId(file)} label={file} /></span>{/if}
   {#each path as id, index (id)}
     {#if index > 0 || file}<ChevronRight size={12} aria-hidden="true" />{/if} <RefLink {id} />

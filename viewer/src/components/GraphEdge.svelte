@@ -44,5 +44,5 @@
     interactionWidth={12}
     style={`stroke:${color};stroke-width:${lit ? 3 : 1.5};${dashed ? "stroke-dasharray:6 4" : ""}`}
   />
-  {#if label}<text class="edge-label" x={line.x} y={line.y}>{label}</text>{/if}
+  {#if label}<text class="pointer-events-none fill-muted stroke-surface stroke-3 text-[9px]" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" x={line.x} y={line.y}>{label}</text>{/if}
 </g>

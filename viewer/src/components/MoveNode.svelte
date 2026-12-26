@@ -27,7 +27,7 @@
     event.preventDefault();
     void app.editor.save(build);
   }}>
-  <div class="grid">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
     <div>
       New parent
       <RefPicker {model} label="New parent" bind:value={() => parent, (id) => (form.parent = id)} {accepts} />

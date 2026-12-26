@@ -18,12 +18,12 @@
   <Part title="Links" open>
     <LinkGroup label="part of" ids={parent} />
     {#if outgoing.length > 0}
-      <div class="links-side" data-testid="outgoing">
+      <div class="flex flex-col gap-3" data-testid="outgoing">
         {#each outgoing as group (group.label + group.hint)}<LinkGroup {...group} />{/each}
       </div>
     {/if}
     {#if incoming.length > 0 || mentions.size > 0}
-      <div class="links-side" data-testid="incoming">
+      <div class="flex flex-col gap-3" data-testid="incoming">
         {#each incoming as group (group.label + group.hint)}<LinkGroup {...group} />{/each}
         <LinkGroup label="mentioned in" hint="free text" ids={mentions} />
       </div>

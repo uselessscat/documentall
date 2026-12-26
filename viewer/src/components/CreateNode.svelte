@@ -60,7 +60,7 @@
     event.preventDefault();
     void app.editor.save(build);
   }}>
-  <div class="grid">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
     <label>
       Type
       <select bind:value={creation.kind}>
@@ -94,9 +94,9 @@
     <button type="button" disabled={!ready} onclick={() => app.editor.propose(build)}>Preview creation</button>
     <button type="button" onclick={onclose}>{lost ? "Discard draft" : "Cancel"}</button>
     {#if id && idError}
-      <span class="muted">{idError}</span>
+      <span class="text-muted">{idError}</span>
     {:else if missing.length > 0}
-      <span class="muted">Required and empty: {missing.join(", ")}</span>
+      <span class="text-muted">Required and empty: {missing.join(", ")}</span>
     {/if}
   </footer>
 </form>

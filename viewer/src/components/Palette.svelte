@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Command, Dialog } from "bits-ui";
   import { app, type Model } from "../lib/app.svelte";
   import { findStructures } from "../lib/model/world";
   import { nodeHref, viewHref } from "../lib/navigation/router";
@@ -11,10 +12,7 @@
   /** Why something that does not have what was typed is in the list. */
   const DETAIL: Record<Match, string> = { exact: "", fuzzy: "Similar", related: "Related" };
 
-  let dialog: HTMLDialogElement;
   let query = $state("");
-  let active = $state(0);
-  $effect(() => dialog.showModal());
 
   interface Item {
     key: string;
@@ -48,57 +46,36 @@
       ...nodes((match) => match !== "exact"),
     ];
   });
-
-  function go(item: Item | undefined) {
-    if (!item) return;
-    app.paletteOpen = false;
-    location.hash = item.href;
-  }
-  function onkeydown(event: KeyboardEvent) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      active = Math.max(0, Math.min(items.length - 1, active + step));
-      document.getElementById(`palette-${active}`)?.scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      go(items[active]);
-    }
-  }
 </script>
 
-<dialog
-  bind:this={dialog}
-  class="palette"
-  aria-label="Go to node or view"
-  onclose={() => (app.paletteOpen = false)}
-  onclick={(event) => {
-    if (event.target === dialog) dialog.close();
-  }}
->
-  <!-- svelte-ignore a11y_autofocus -->
-  <input
-    autofocus
-    role="combobox"
-    aria-label="Go to"
-    aria-expanded="true"
-    aria-controls="palette-list"
-    aria-activedescendant={items[active] ? `palette-${active}` : undefined}
-    placeholder="ID or text"
-    bind:value={query}
-    oninput={() => (active = 0)}
-    {onkeydown}
-  />
-  <ul id="palette-list" role="listbox" aria-label="Results">
-    {#each items as item, index (item.key)}
-      <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <li id={`palette-${index}`} role="option" aria-selected={index === active} onclick={() => go(item)}>
-        <strong>{item.title}</strong>
-        {#if item.kind}<KindTag kind={item.kind} />{/if}
-        <span class="muted clip">{item.detail}</span>
-      </li>
-    {:else}
-      <li class="muted">Nothing matches “{query}”.</li>
-    {/each}
-  </ul>
-</dialog>
+<Dialog.Root bind:open={app.paletteOpen}>
+  <Dialog.Portal>
+    <Dialog.Overlay class="fixed inset-0 z-40 bg-black/45" />
+    <Dialog.Content class="fixed top-[12vh] left-1/2 z-50 w-[92vw] max-w-2xl -translate-x-1/2 rounded-xl bg-surface p-3 shadow-xl">
+      <Dialog.Title class="sr-only">Go to node or view</Dialog.Title>
+      <Command.Root label="Go to" shouldFilter={false}>
+        <Command.Input class="w-full px-3 py-2" placeholder="ID or text" bind:value={query} />
+        <Command.List aria-label="Results" class="mt-2 max-h-[50vh] overflow-auto">
+          <Command.Viewport>
+            {#each items as item (item.key)}
+              <Command.Item
+                class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 aria-selected:bg-raised"
+                value={item.key}
+                onSelect={() => {
+                  app.paletteOpen = false;
+                  location.hash = item.href;
+                }}
+              >
+                <strong>{item.title}</strong>
+                {#if item.kind}<KindTag kind={item.kind} />{/if}
+                <span class="text-muted min-w-0 truncate">{item.detail}</span>
+              </Command.Item>
+            {:else}
+              <p class="text-muted p-2">Nothing matches “{query}”.</p>
+            {/each}
+          </Command.Viewport>
+        </Command.List>
+      </Command.Root>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>

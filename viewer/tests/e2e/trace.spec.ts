@@ -77,3 +77,20 @@ test("the history of a trace fades with visits, not with distance", async ({ pag
   await expect(page).toHaveURL(/view\/trace\?.*from=OBL-07.*to=ADR-CARD-2/);
   await expect(visits(page)).toHaveText(["ADR-CARD-2", "FR-07", "OBL-07"]);
 });
+
+test("selects a trace start by keyboard and previews references", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07");
+  const start = page.getByRole("combobox", { name: "Start node" });
+  await start.fill("library card");
+  await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("FR-07");
+  await start.press("Enter");
+  await expect(start).toHaveValue("FR-07");
+  await expect(page).toHaveURL(/from=FR-07/);
+  await at(page, "n:FR-07").locator(".face").click();
+  const link = card(page, "FR-07").getByTestId("outgoing").getByRole("link", { name: "BOOK-LOAN" });
+  await link.hover();
+  await expect(page.getByRole("tooltip")).toContainText("BOOK-LOAN");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});

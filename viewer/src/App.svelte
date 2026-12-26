@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "bits-ui";
   import { X } from "@lucide/svelte";
   import { app } from "./lib/app.svelte";
   import { NAVIGATION, VIEW_ICONS } from "./lib/navigation/menu";
@@ -6,7 +7,6 @@
   import { failingChecks } from "./lib/presentation/checks";
   import ChangeDialog from "./components/ChangeDialog.svelte";
   import DiagnosticList from "./components/DiagnosticList.svelte";
-  import HoverCard from "./components/HoverCard.svelte";
   import NodePanel from "./components/NodePanel.svelte";
   import Palette from "./components/Palette.svelte";
   import ChecksView from "./views/ChecksView.svelte";
@@ -40,43 +40,44 @@
 
 <svelte:window {onkeydown} {ondrop} ondragover={(event) => event.preventDefault()} />
 
-<a class="skip" href="#main" onclick={(event) => { event.preventDefault(); document.getElementById("main")?.focus(); }}>
+<a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:bg-surface focus:px-3 focus:py-1.5" href="#main" onclick={(event) => { event.preventDefault(); document.getElementById("main")?.focus(); }}>
   Skip to content
 </a>
 
+<Tooltip.Provider delayDuration={250}>
 {#if model}
   {const { manifest } = $derived(model)}
-  <header class="topbar">
-    <a class="brand" href={viewHref("explore")}>{manifest.project}</a>
+  <header class="z-5 flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-4 py-2">
+    <a class="font-semibold text-ink no-underline" href={viewHref("explore")}>{manifest.project}</a>
     {#if app.startDocument}
-      <a class="start-link" href={nodeHref(app.startDocument)}>Start here</a>
+      <a class="rounded-md border border-action px-2 py-0.5 text-sm font-semibold text-action no-underline hover:bg-action/10" href={nodeHref(app.startDocument)}>Start here</a>
     {/if}
-    <dl class="provenance" data-testid="provenance">
-      <div><dt>Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
+    <dl class="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-sm max-[900px]:ml-0" data-testid="provenance">
+      <div class="flex gap-1.5"><dt class="text-muted">Revision</dt><dd title={manifest.revision}>{manifest.revision.replace("sha256:", "").slice(0, 12)}</dd></div>
       {#if app.source.kind === "server"}
-        <div><dt>Sync</dt><dd class={{ "bad-text": live.failure !== null }} data-testid="sync">{sync}</dd></div>
+        <div class="flex gap-1.5"><dt class="text-muted">Sync</dt><dd class={{ "text-error": live.failure !== null }} data-testid="sync">{sync}</dd></div>
       {/if}
-      <div><dt>Mode</dt><dd>{app.source.canEdit ? "edit" : app.source.kind === "file" ? "static file" : "read-only"}</dd></div>
+      <div class="flex gap-1.5"><dt class="text-muted">Mode</dt><dd>{app.source.canEdit ? "edit" : app.source.kind === "file" ? "static file" : "read-only"}</dd></div>
     </dl>
     {#if app.source.kind === "server"}
       <button disabled={live.loading} onclick={() => live.reload()}>{live.loading ? "Loading…" : "Reload"}</button>
     {/if}
   </header>
-  <nav class="subnav" aria-label="Views">
+  <nav class="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3" aria-label="Views">
     {#each NAVIGATION as { view, label } (view)}
       {const active = $derived(route.name === "node" ? view === "explore" : route.view === view)}
       {const Icon = $derived(VIEW_ICONS[view])}
-      <a href={viewHref(view)} aria-current={active ? "page" : undefined}>
-        <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
+      <a class="flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 whitespace-nowrap text-muted no-underline hover:text-ink aria-[current=page]:border-action aria-[current=page]:font-semibold aria-[current=page]:text-ink" href={viewHref(view)} aria-current={active ? "page" : undefined}>
+        <Icon class="shrink-0" size={15} strokeWidth={1.5} aria-hidden="true" />
         {label}
-        {#if view === "checks" && failing > 0}<span class="chip bad">{failing}</span>{/if}
+        {#if view === "checks" && failing > 0}<span class="badge bg-error-soft text-error">{failing}</span>{/if}
       </a>
     {/each}
   </nav>
     <!-- What is typed or clicked while saving would be lost when its form closes. -->
     <main id="main" tabindex="-1" inert={editor.saving}>
       {#if live.failure}
-        <div class="banner bad" role="alert">
+        <div class="rounded-md bg-error-soft px-3.5 py-2.5" role="alert">
           {#if editor.unread}
             <p>
               <strong>Saved to disk.</strong> Only loading the new version failed.
@@ -93,15 +94,15 @@
         </div>
       {/if}
       {#if app.source.kind === "server" && app.source.editable && !app.source.token}
-        <p class="banner">Editing is on, but this tab has no session token. Open the URL printed by <code>dall view --edit</code>.</p>
+        <p class="rounded-md bg-raised px-3.5 py-2.5">Editing is on, but this tab has no session token. Open the URL printed by <code>dall view --edit</code>.</p>
       {/if}
       {#if editor.notice}
-        <p class="banner good" role="status">
+        <p class="flex items-center gap-2 rounded-md bg-success-soft px-3.5 py-2.5" role="status">
           {editor.notice} <button class="icon" aria-label="Dismiss" onclick={() => (editor.notice = null)}><X size={14} aria-hidden="true" /></button>
         </p>
       {/if}
       {#each lost as form (form)}
-        <section class="banner bad" aria-label={`Draft of ${form.node.id}`}>
+        <section class="rounded-md bg-error-soft px-3.5 py-2.5" aria-label={`Draft of ${form.node.id}`}>
           <p role="alert">
             {form.node.id} is no longer in the model{model.byId.has(form.node.id)
               ? ": another node has that ID now"
@@ -124,9 +125,8 @@
     </main>
   {#if app.paletteOpen}<Palette {model} />{/if}
   {#if editor.proposal && !editor.saving}<ChangeDialog proposal={editor.proposal} />{/if}
-  <HoverCard />
 {:else if live.failure}
-  <main id="main" class="fatal" tabindex="-1">
+  <main id="main" class="mx-auto my-12 max-w-208" tabindex="-1">
     <h1>The model cannot be shown</h1>
     {#if live.failure.diagnostics.length > 0}
       <p>Fix these problems and reload. <code>dall check</code> reports the same list.</p>
@@ -137,5 +137,6 @@
     {#if app.source.kind === "server"}<button onclick={() => live.reload()}>Reload</button>{/if}
   </main>
 {:else}
-  <p class="fatal" role="status">Loading the model…</p>
+  <p class="mx-auto my-12 max-w-208" role="status">Loading the model…</p>
 {/if}
+</Tooltip.Provider>

@@ -28,11 +28,11 @@
   const inputType = $derived(def.kind === "date" ? "date" : "text");
 </script>
 
-<fieldset class="field-input">
-  <legend>{title}{#if def.required}<span class="required" title="Required"> *</span>{/if}</legend>
+<fieldset class="m-0 min-w-0 border-0 p-0">
+  <legend class="p-0 text-sm font-semibold capitalize">{title}{#if def.required}<span class="text-error" title="Required"> *</span>{/if}</legend>
   {#each values as item, index (index)}
     {const label = $derived(def.many ? `${title} ${index + 1}` : title)}
-    <div class="row">
+    <div class="my-1 flex items-center gap-2.5">
       {#if def.kind === "ref"}
         <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(model.profile, def, node.type)} />
         {#if def.roles.length > 0}
@@ -43,7 +43,7 @@
         {/if}
       {:else if def.kind === "prose"}
         <textarea
-          class={{ mono: formats.get(def.format).monospace }}
+          class={["w-full", formats.get(def.format).monospace && "font-mono text-sm"]}
           aria-label={label}
           rows="6"
           bind:value={item.value}
@@ -56,7 +56,7 @@
           {/each}
         </select>
       {:else}
-        <input
+        <input class="w-full"
           aria-label={label}
           type={inputType}
           inputmode={def.kind === "number" ? "decimal" : undefined}
@@ -81,14 +81,14 @@
     </button>
   {/if}
   {#if theirs}
-    <div class="conflict" role="alert" aria-label={`${title} also changed on disk`}>
+    <div class="my-1.5 rounded border-l-3 border-error bg-error-soft px-3 py-2.5" role="alert" aria-label={`${title} also changed on disk`}>
       <p>This field also changed on disk. Yours is above; on disk it is now:</p>
       {#each theirs as item, index (index)}
-        <pre>{item.value}{item.role ? ` (${item.role})` : ""}</pre>
+        <pre class="my-1.5 max-h-48 overflow-auto whitespace-pre-wrap">{item.value}{item.role ? ` (${item.role})` : ""}</pre>
       {:else}
-        <p class="muted">Empty</p>
+        <p class="text-muted">Empty</p>
       {/each}
-      <div class="row">
+      <div class="my-1 flex items-center gap-2.5">
         <button type="button" onclick={() => onresolve?.("mine")}>Keep mine</button>
         <button type="button" onclick={() => onresolve?.("theirs")}>Use the one on disk</button>
       </div>

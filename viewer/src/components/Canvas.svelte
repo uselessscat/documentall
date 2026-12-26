@@ -377,7 +377,6 @@
       if (!event) return;
       moved = true;
       trail = [];
-      app.hover = null;
     }}
     onmove={(event, viewport) => {
       zoom = viewport.zoom;
