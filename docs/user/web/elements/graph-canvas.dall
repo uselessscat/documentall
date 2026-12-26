@@ -1,31 +1,31 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
-  _hash: h1_0129d8a2a96852b42d5be942929e3a5e
-  _ack: h2_0d2100f909c6c4b67116f21f3a479b0a
+  _hash: h1_e5dc680b44b54d6e5e43491c259e102d
+  _ack: h2_3460ad3d454139589f56a2ce1619f3ff
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > makes room for new nodes without moving the others"
   _test: "viewer/tests/unit/exploration/surroundings.test.ts::graph next to the boxes > shows what was opened aged, with the neighbors of unfolded ones, and capped"
   _test: "viewer/tests/unit/model/graph.test.ts::semantic graph > has one edge per containment and typed reference"
   _test: "viewer/tests/e2e/graph.spec.ts::the selected and hovered nodes stay above the rest with a readable label"
   _test: "viewer/tests/e2e/graph.spec.ts::visiting a node puts it in the middle, and only Explore zooms to its links"
   _test: "viewer/tests/unit/canvas/geometry.test.ts::geometry > keeps a node in the middle of the area with all the others"
   _test: "viewer/tests/e2e/trace.spec.ts::pointing at a node outside the path shows it, and only it"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > brings what the opened node shares between it and the other hub"
-  _test: "viewer/tests/unit/canvas/separate.test.ts::room for names > moves what is new before what was there, and never what was put by hand"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > opens a node near what it is linked to, however crowded that is"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > gives what is opened its own space, not that of the others"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > brings together what gains a link"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > never moves what was put by hand, nor anything when nothing is new"
   _test: "viewer/tests/e2e/graph.spec.ts::a dragged node takes its group along while the rest makes way"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > takes its group along and pushes the others away, before it is dropped"
-  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > leaves it where it was dropped, and the rest comes to rest with room for names"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > does not move what was put by hand before"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > leaves it where it was dropped, and the rest comes to rest without covering any node"
+  _test: "viewer/tests/unit/canvas/names.test.ts::names of the graph > cuts a name where another one begins, and less from nearer"
+  _test: "viewer/tests/unit/canvas/names.test.ts::names of the graph > leaves something of every name, and more to the first ones"
+  _test: "viewer/tests/unit/canvas/names.test.ts::names of the graph > does not go over other symbols when there is room to avoid them"
+  _test: "viewer/tests/e2e/graph.spec.ts::names are cut to the room they have, and read whole under the pointer, over everything"
   description: ```
 Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```
   interaction: ```
-Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. The selected node stays above the rest, and the one under the pointer above both, with a background that keeps their labels readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging a node takes its group along and the others make way at the same time, which serves to put groups in order; when it is dropped it stays there, whatever moves later, until Rearrange releases it. Dragging the background moves the canvas, and the wheel or buttons zoom. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
+Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. Every node has its name, cut to the room that the others leave, which is more from nearer and for what was opened; the selected one and the one under the pointer are read whole. The selected node stays above the rest, and the one under the pointer above both, with its name always in sight and a background that keeps it readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging a node takes its group along and the others make way at the same time, which serves to put groups in order; when it is dropped it stays there, whatever moves later, until Rearrange releases it. Dragging the background moves the canvas, and the wheel or buttons zoom. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
 ```
   kind: graph
   location: "Second column of the split space in Explore and Traceability."

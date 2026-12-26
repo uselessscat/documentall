@@ -29,6 +29,7 @@
     edgeTypes = {},
     label,
     sizes = $bindable(new Map()),
+    zoom = $bindable(1),
     pin = null,
     follow = null,
     overview = false,
@@ -41,6 +42,7 @@
     onedge,
     onplace,
     onpin,
+    onrest,
     onrearrange,
   }: {
     items: Item[];
@@ -60,6 +62,7 @@
     instant?: boolean;
     /** Measured size of each node. */
     sizes?: ReadonlyMap<string, Size>;
+    zoom?: number;
     draggable?: boolean;
     /** Makes nodes react to each other, from where they are, when one is dragged or all are rearranged. */
     forces?: (places: ReadonlyMap<string, Point>, heat: number) => Forces;
@@ -71,20 +74,25 @@
     onplace?: (places: ReadonlyMap<string, Point>) => void;
     /** A node was dropped, and stays there. */
     onpin?: (id: string) => void;
+    /** Nodes that were reacting to each other are still again. */
+    onrest?: () => void;
     onrearrange: () => void;
   } = $props();
 
   const DURATION = 550;
+  /** In a graph, what goes far takes longer: it has to be followed with the eye. */
+  const LONGEST = 1200;
   const MARGIN = 12;
   const duration = () => (prefersReducedMotion.current ? 0 : DURATION);
 
   let pane: HTMLElement;
   let camera: Camera;
   let ready = $state(false);
-  let zoom = $state(1);
   let nodes = $state.raw<Node[]>([]);
   let lines = $state.raw<Edge[]>([]);
   let frame = 0;
+  /** How long the last travel takes: the camera goes along. */
+  let pace = DURATION;
   /** Where nodes were moved to since they were last laid out. */
   let displaced: ReadonlyMap<string, Point> = new Map();
   /** While it lasts, nodes react to each other. */
@@ -127,9 +135,11 @@
         frame = requestAnimationFrame(step);
         return;
       }
-      displace(live.settled());
+      const places = live.places();
+      displace(places);
+      draw(items, (item) => places.get(item.id) ?? item.position);
       live = null;
-      travel(items.map((item) => ({ ...item, position: displaced.get(item.id) ?? item.position })));
+      onrest?.();
       done();
     };
     frame = requestAnimationFrame(step);
@@ -166,16 +176,17 @@
     cancelAnimationFrame(frame);
     const now = new Map(nodes.map((node) => [node.id, node.position]));
     const starts = targets.map((item) => now.get(item.id) ?? item.from ?? item.position);
-    const still = targets.every(
-      ({ position }, index) =>
-        Math.hypot(position.x - (starts[index]?.x ?? 0), position.y - (starts[index]?.y ?? 0)) < 0.5,
-    );
-    const total = still || instant ? 0 : duration();
+    const farthest = targets.reduce((most, { position }, index) => {
+      const start = starts[index] ?? position;
+      return Math.max(most, Math.hypot(position.x - start.x, position.y - start.y));
+    }, 0);
+    pace = forces ? Math.min(LONGEST, Math.max(DURATION, 1.25 * farthest)) : DURATION;
+    const total = farthest < 0.5 || instant || prefersReducedMotion.current ? 0 : pace;
     let elapsed = 0;
     let last = performance.now();
     const step = (time: number) => {
       // A slow frame delays the movement instead of skipping part of it.
-      elapsed += Math.min(40, Math.max(0, time - last));
+      elapsed += Math.min(forces ? 20 : 40, Math.max(0, time - last));
       last = time;
       const progress = total === 0 ? 1 : Math.min(1, elapsed / total);
       const eased = cubicInOut(progress);
@@ -319,7 +330,7 @@
     void visit;
     if (!ready || !overview) return;
     untrack(() => {
-      const time = framed ? duration() : 0;
+      const time = framed && !prefersReducedMotion.current ? pace : 0;
       // At first, only `fit` knows how near to be: the others see it all.
       const visiting = visit > 0 && visit !== gone && (framed || follow?.mode === "fit");
       gone = visit;
@@ -342,7 +353,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class={["stage", { far: zoom < 0.7 }]}
+  class="stage"
   style:--zoom={zoom}
   bind:this={pane}
   onfocusin={(event) => {

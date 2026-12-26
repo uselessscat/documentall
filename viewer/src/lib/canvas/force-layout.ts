@@ -3,9 +3,8 @@
 // What is drawn keeps its place as a starting point, but everything is free to
 // move: a group that opens or is dragged pushes the others away.
 
-import { forceLink, forceManyBody, forceSimulation, type Force } from "d3-force";
+import { forceCollide, forceLink, forceManyBody, forceSimulation, type Force } from "d3-force";
 import type { Point } from "./geometry";
-import { extentOf, separate, zoomOf, type Footprint } from "./separate";
 
 type Link = readonly [string, string];
 type Neighbors = ReadonlyMap<string, ReadonlySet<string>>;
@@ -20,15 +19,26 @@ interface Particle extends Point {
   fy?: number | undefined;
 }
 
+/**
+ * Every node is the same small circle, whatever it holds and whatever its name:
+ * names are drawn where they fit, so that everything is near.
+ */
+const NODE = 18;
 /** Repulsion between any two nodes, and how far it reaches. */
-const CHARGE = -600;
-const REACH = 900;
+const CHARGE = -200;
+const REACH = 500;
+/** Length of a link, and what it gains with the links of its ends. */
+const LINK = 30;
+const BUSY = 2;
 /** Keeps groups near each other; weak enough not to press them. */
-const GRAVITY = 0.04;
+const GRAVITY = 0.08;
 /** Neighbors that make a node the middle of a group of its own. */
 const HUB = 4;
-const REST = 0.002;
+/** Below this heat nothing moves enough to be seen. */
+const REST = 0.02;
 const TICKS = 200;
+/** Heat below which nodes no longer pass over each other. */
+const UNTANGLED = 0.4;
 /** How much a drawing is shaken when it grows and while a node is dragged. */
 const REHEAT = 0.5;
 const DRAGGED = 0.3;
@@ -90,7 +100,7 @@ function startingPlaces(
   const degree = (id: string) => near.get(id)?.size ?? 0;
   for (const id of [...ids].sort((a, b) => degree(b) - degree(a))) {
     if (places.has(id)) continue;
-    put(id, middle, 60 * Math.sqrt(places.size));
+    put(id, middle, 2 * NODE * Math.sqrt(places.size));
     spread();
   }
   return places;
@@ -124,32 +134,15 @@ function groupGravity(groups: readonly Particle[][], middle: Point): Force<Parti
   };
 }
 
-/** Names push each other, more as things calm down: before, nodes have to pass. */
-function roomForNames(particles: readonly Particle[], footprint: Footprint): Force<Particle, undefined> {
-  const sizes = particles.map((particle) => ({ particle, size: footprint(particle.id) }));
-  return (alpha) => {
-    // Seen from afar, the names that are always there take more of the drawing.
-    const zoom = zoomOf(particles);
-    const boxes = sizes.map(({ particle, size }) => ({ particle, ...extentOf(size, zoom) }));
-    const strength = 0.5 * Math.max(0, 1 - alpha) ** 4;
-    for (const [index, a] of boxes.entries()) {
-      for (let next = index + 1; next < boxes.length; next += 1) {
-        const b = boxes[next];
-        if (!b) continue;
-        const [dx, dy] = [b.particle.x - a.particle.x, b.particle.y - a.particle.y];
-        const overX = a.side + b.side - Math.abs(dx);
-        const overY = (dy > 0 ? a.below + b.above : a.above + b.below) - Math.abs(dy);
-        if (overX <= 0 || overY <= 0) continue;
-        // The shortest way out.
-        const [axis, push] =
-          overX < overY
-            ? (["vx", (overX * strength * (dx < 0 ? -1 : 1)) / 2] as const)
-            : (["vy", (overY * strength * (dy < 0 ? -1 : 1)) / 2] as const);
-        a.particle[axis] -= push;
-        b.particle[axis] += push;
-      }
-    }
+/** Nodes do not cover each other, once groups are untangled: before, they have to pass. */
+function roomForNodes(): Force<Particle, undefined> {
+  const collide = forceCollide<Particle>(NODE).iterations(2);
+  const force: Force<Particle, undefined> = (alpha) => {
+    collide.strength(Math.min(1, Math.max(0, (UNTANGLED - alpha) / (UNTANGLED - DRAGGED))));
+    collide(alpha);
   };
+  force.initialize = (nodes, random) => collide.initialize?.(nodes, random);
+  return force;
 }
 
 function speedLimit(particles: readonly Particle[]): Force<Particle, undefined> {
@@ -173,14 +166,11 @@ export interface Forces {
   advance: (ticks: number) => boolean;
   /** Where everything is now. */
   places: () => Map<string, Point>;
-  /** Where everything stays, with no name over another. */
-  settled: () => Map<string, Point>;
 }
 
 function simulate(
   start: ReadonlyMap<string, Point>,
   { near, pairs }: ReturnType<typeof neighborsOf>,
-  footprint: Footprint,
   fixed: ReadonlySet<string>,
   middle: Point,
   heat: number,
@@ -205,19 +195,18 @@ function simulate(
       "links",
       // Around a busy node there is more to make room for.
       forceLink<Particle, (typeof links)[number]>(links).distance(
-        ({ source, target }) => 40 + 10 * (Math.sqrt(source.degree) + Math.sqrt(target.degree)),
+        ({ source, target }) => LINK + BUSY * (Math.sqrt(source.degree) + Math.sqrt(target.degree)),
       ),
     )
     .force("charge", forceManyBody<Particle>().strength(CHARGE).distanceMax(REACH))
     .force("gravity", groupGravity(groupsOf(particles, near), middle))
-    .force("names", roomForNames(particles, footprint))
+    .force("room", roomForNodes())
     .alpha(heat)
     .alphaMin(REST)
     .alphaDecay(1 - Math.pow(REST / heat, 1 / TICKS))
     .stop();
   // The last one: it limits what the others add up to.
   if (onScreen) simulation.force("speed", speedLimit(particles));
-  const places = () => new Map(particles.map(({ id, x, y }) => [id, { x, y }]));
   return {
     hold(id, { x, y }) {
       const particle = byId.get(id);
@@ -230,8 +219,7 @@ function simulate(
       simulation.tick(ticks);
       return simulation.alphaTarget() > 0 || simulation.alpha() > REST;
     },
-    places,
-    settled: () => separate(places(), footprint, (id) => (byId.get(id)?.fx === undefined ? "new" : "fixed")),
+    places: () => new Map(particles.map(({ id, x, y }) => [id, { x, y }])),
   };
 }
 
@@ -244,11 +232,10 @@ function middleOf(points: readonly Point[]): Point {
 export function liveForces(
   places: ReadonlyMap<string, Point>,
   links: readonly Link[],
-  footprint: Footprint,
   { fixed = new Set<string>(), heat = 0 }: { fixed?: ReadonlySet<string>; heat?: number } = {},
 ): Forces {
   const joined = neighborsOf([...places.keys()], links);
-  return simulate(places, joined, footprint, fixed, middleOf([...places.values()]), Math.max(DRAGGED, heat), true);
+  return simulate(places, joined, fixed, middleOf([...places.values()]), Math.max(DRAGGED, heat), true);
 }
 
 /**
@@ -258,7 +245,6 @@ export function liveForces(
 export function forceLayout(
   ids: readonly string[],
   links: readonly Link[],
-  footprint: Footprint,
   options: {
     known?: ReadonlyMap<string, Point>;
     fixed?: ReadonlySet<string>;
@@ -272,10 +258,10 @@ export function forceLayout(
   const start = startingPlaces(ids, joined.near, known, middle);
   const before = new Set(drawn.map(([a, b]) => linkKey(a, b)));
   if (old.length === ids.length && [...joined.pairs.keys()].every((key) => before.has(key))) {
-    return separate(start, footprint, (id) => (fixed.has(id) ? "fixed" : "placed"));
+    return start;
   }
   const held = new Set([...fixed].filter((id) => known.has(id)));
-  const forces = simulate(start, joined, footprint, held, middle, old.length > 0 ? REHEAT : 1);
+  const forces = simulate(start, joined, held, middle, old.length > 0 ? REHEAT : 1);
   forces.advance(TICKS);
-  return forces.settled();
+  return forces.places();
 }

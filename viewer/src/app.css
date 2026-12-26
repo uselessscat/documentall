@@ -372,18 +372,20 @@ a.icon svg {
   top: 100%;
   left: 50%;
   translate: -50% 1px;
-  font-size: 11px;
+  /* The same size from any near zoom; from afar, names get small with the drawing. */
+  font-size: calc(10.5px / max(var(--zoom), 0.9));
   line-height: 1.2;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
 }
-/* From afar only the labels that matter, at a readable size. */
-.far .graph-label {
-  display: none;
+.graph-node:is(.first, :hover) .graph-label {
+  font-size: calc(10.5px / var(--zoom));
 }
-.far .graph-node:is(.named, :hover) .graph-label {
-  display: block;
-  font-size: calc(9.5px / var(--zoom));
+/* Whole, whatever it covers. */
+.graph-node:is(.focus, :hover) .graph-label {
+  max-width: none !important;
 }
 /* The selected node stays above the rest; the one under the pointer, above it.
    xyflow sets z-index inline on the wrapper, so this has to override it. */
@@ -399,8 +401,8 @@ a.icon svg {
 /* A solid backing keeps other labels from mixing with the one being read. */
 .graph-node:is(:hover, .focus) .graph-label {
   translate: -50% 2px;
-  padding: 0.08rem 0.35rem;
-  border-radius: 4px;
+  padding: 0.12em 0.5em;
+  border-radius: 0.4em;
   background: var(--surface);
   text-shadow: none;
 }

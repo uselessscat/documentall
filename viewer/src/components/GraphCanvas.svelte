@@ -7,11 +7,12 @@
   import { edgeLabel } from "../lib/model/graph";
   import type { Follow } from "../lib/canvas/geometry";
   import { forceLayout, liveForces } from "../lib/canvas/force-layout";
+  import { widthsOfNames } from "../lib/canvas/names";
   import { renames } from "../lib/session/model";
   import type { GraphView } from "../lib/exploration/workspace";
   import Canvas, { type Edge, type Item, type Point } from "./Canvas.svelte";
   import GraphEdge from "./GraphEdge.svelte";
-  import GraphNode from "./GraphNode.svelte";
+  import GraphNode, { provideWidths } from "./GraphNode.svelte";
 
   let {
     model,
@@ -45,19 +46,6 @@
   let placed = untrack(() => model);
   const subject = $derived(drawing);
   let drawn = "";
-  /** Types and folders are larger, and their name is always there. */
-  const large = (id: string) => layerOf(id) !== "nodes" && graph.getNodeAttribute(id, "kind") !== FILE;
-  const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
-  const measure = document.createElement("canvas").getContext("2d")!;
-  function footprint(id: string) {
-    const text = label(id);
-    const weight = id === view.focus ? 650 : 400;
-    measure.font = `${weight} 11px system-ui, sans-serif`;
-    const near = measure.measureText(text).width + 12;
-    measure.font = `${weight} 9.5px system-ui, sans-serif`;
-    const far = named(id) ? measure.measureText(text).width + 12 : 0;
-    return { radius: radius(id), near, far };
-  }
   /** A node with another name is still in its place. */
   function followNames() {
     if (placed === model) return;
@@ -75,7 +63,7 @@
     const edges = selection.edges.map((key) => graph.extremities(key));
     const again = subject !== drawn;
     if (again) fixed.clear();
-    known = forceLayout(selection.nodes, edges, footprint, again ? {} : { known: before, fixed, drawn: lines });
+    known = forceLayout(selection.nodes, edges, again ? {} : { known: before, fixed, drawn: lines });
     lines = edges;
     drawn = subject;
     return { places: known, before, edges };
@@ -95,6 +83,35 @@
     return element?.count === undefined ? id : `${element.name} (${element.count})`;
   }
 
+  /** What was opened has a name that is read from afar. */
+  const first = (id: string) => id === view.focus || (view.named?.has(id) ?? false);
+  const pen = document.createElement("canvas").getContext("2d");
+  function widthOf(id: string): number {
+    if (!pen) return 0;
+    pen.font = `${id === view.focus ? 650 : 400} 10.5px system-ui, sans-serif`;
+    return pen.measureText(label(id)).width + 12;
+  }
+  let zoom = $state(1);
+  /** Grows each time that nodes come to rest somewhere else. */
+  let rests = $state(0);
+  // By steps, and with the least zoom of each: with more, there is more room.
+  const step = $derived(2 ** (Math.floor(4 * Math.log2(zoom)) / 4));
+  const widths = $derived.by(() => {
+    void rests;
+    // The selected one, what was opened, and then what holds more.
+    const rank = (id: string) => (id === view.focus ? 2 : first(id) ? 1 : 0);
+    const nodes = selection.nodes.map((id) => ({
+      id,
+      ...(layout.places.get(id) ?? { x: 0, y: 0 }),
+      radius: radius(id),
+      width: widthOf(id),
+      first: first(id),
+    }));
+    nodes.sort((a, b) => rank(b.id) - rank(a.id) || b.radius - a.radius);
+    return widthsOfNames(nodes, step);
+  });
+  provideWidths(() => widths);
+
   const items = $derived.by(() => {
     const { places, before, edges } = layout;
     // A new node grows out of the one that brought it.
@@ -107,7 +124,7 @@
     }
     return selection.nodes.map((id): Item => ({
       id,
-      overhang: footprint(id).far / 2,
+      overhang: first(id) ? widthOf(id) / 2 : 0,
       type: "symbol",
       origin: [0.5, 0.5],
       position: places.get(id) ?? { x: 0, y: 0 },
@@ -120,7 +137,7 @@
         radius: radius(id),
         opacity: opacity(id),
         focus: id === view.focus,
-        named: named(id),
+        first: first(id),
       },
     }));
   });
@@ -171,18 +188,20 @@
 
 <div class="graph" data-nodes={selection.nodes.length} data-edges={selection.edges.length}>
   <Canvas
+    bind:zoom
     {items}
     {edges}
     {nodeTypes}
     {edgeTypes}
     label={view.label}
     draggable
-    forces={(places, heat) => liveForces(places, layout.edges, footprint, { fixed, heat })}
+    forces={(places, heat) => liveForces(places, layout.edges, { fixed, heat })}
     onopen={view.onopen}
     onremove={view.onremove}
     {onedge}
     onplace={place}
     onpin={(id) => fixed.add(id)}
+    onrest={() => (rests += 1)}
     onrearrange={() => fixed.clear()}
     overview
     {follow}
