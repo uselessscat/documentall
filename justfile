@@ -105,10 +105,39 @@ version type:
     git fetch --no-tags origin main
     ./scripts/version.sh --target-branch origin/main --type {{ type }}
 
-# Publish the version of Cargo.toml in crates.io, once everything passes
+# Everything that must hold to publish in crates.io, without publishing
 [group('release')]
-publish: check
+publish-check: release-version release-git check release-crate
+
+# Publish in crates.io, if `publish-check` passes. It cannot be undone
+[group('release')]
+publish: publish-check
     cargo publish --locked
+
+# crates.io does not have the version of Cargo.toml yet
+[group('release')]
+release-version:
+    version=$(just _version); \
+    published=$(curl -fsS --retry 2 https://index.crates.io/do/cu/documentall | jq -r .vers); \
+    if grep -qxF "$version" <<< "$published"; then echo "crates.io already has $version: bump the version in Cargo.toml"; exit 1; fi; \
+    echo "$version is not in crates.io yet"
+
+# Everything is committed and in origin/main, and the tag of the version has the same crate
+[group('release')]
+release-git:
+    test -z "$(git status --porcelain)" || { echo "There are changes without a commit"; exit 1; }
+    git fetch --quiet --no-tags origin main
+    test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" || { echo "HEAD is not origin/main: push or pull first"; exit 1; }
+    tag="v$(just _version)"; \
+    git fetch --quiet --no-tags origin "refs/tags/$tag" || { echo "origin has no tag $tag: the Tag workflow creates it when the new version reaches main"; exit 1; }; \
+    git diff --exit-code --stat FETCH_HEAD HEAD -- Cargo.toml Cargo.lock README.md src tests viewer \
+        || { echo "The crate changed after $tag: bump the version"; exit 1; }; \
+    echo "HEAD is in origin/main, with the crate of $tag"
+
+# The crate compiles by itself, as whoever installs it will do
+[group('release')]
+release-crate: _viewer
+    cargo publish --dry-run --locked
 
 # Prepare everything (cargo-nextest, cargo-llvm-cov, jq and Node 22 go apart)
 [group('setup')]
@@ -138,6 +167,9 @@ _viewer:
 
 _dall: _viewer
     cargo build --locked --release
+
+@_version:
+    cargo metadata --no-deps --format-version 1 | jq -er '.packages[0].version'
 
 @_minimum-rust:
     cargo metadata --no-deps --format-version 1 | jq -er '.packages[0].rust_version'
