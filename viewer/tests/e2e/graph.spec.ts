@@ -55,6 +55,50 @@ test("the selected and hovered nodes stay above the rest with a readable label",
   }
 });
 
+test("lines go below the nodes of both sides, and are not seen through the faintest", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=2&to=ADR-CARD-2");
+  await expect(symbol(page, "ADR-CARD-1").locator(".graph-node")).toHaveCSS("--shown", "0.15");
+  await expect(page.locator('.box[data-key$="n:FR-07"]')).toHaveCSS("opacity", "0.76");
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(1300);
+  const middles = await page.locator(".graph .svelte-flow__node, .boxes .svelte-flow__node").evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const pane = node.closest(".svelte-flow")?.getBoundingClientRect();
+      if (!pane) return [];
+      const side = node.closest(".graph") ? "graph" : "boxes";
+      const { left, right, top, bottom, width, height } = node.getBoundingClientRect();
+      // A symbol is narrower than its square: only its middle is all inside.
+      const [dx, dy] = side === "graph" ? [width / 2 - 2, height / 2 - 2] : [4, 4];
+      const [x, y] = [Math.ceil(Math.max(left + dx, pane.left)), Math.ceil(Math.max(top + dy, pane.top))];
+      const clip = { x, y, width: Math.floor(Math.min(right - dx, pane.right)) - x, height: Math.floor(Math.min(bottom - dy, pane.bottom)) - y };
+      // What is out of sight cannot be looked at.
+      return clip.width > 0 && clip.height > 0 ? [{ name: `${side} ${node.getAttribute("data-id")}`, clip }] : [];
+    }),
+  );
+  const names = middles.map(({ name }) => name).join("\n");
+  expect(names).toContain("graph ADR-CARD-1");
+  expect(names).toMatch(/boxes .*n:FR-07/);
+  const look = async () => {
+    const shots: string[] = [];
+    for (const { clip } of middles) shots.push((await page.screenshot({ clip })).toString("base64"));
+    return shots;
+  };
+  const before = await look();
+  // One line of each side as thick as to be behind everything.
+  await page.evaluate(() => {
+    for (const side of [".graph", ".boxes"]) {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M-5000 0H5000");
+      path.setAttribute("stroke", "red");
+      path.setAttribute("stroke-width", "10000");
+      document.querySelector(`${side} .svelte-flow__edge-wrapper`)?.append(path);
+    }
+  });
+  const after = await look();
+  for (const [index, { name }] of middles.entries()) expect(after[index] === before[index], name).toBe(true);
+});
+
 test("names are cut to the room they have, and read whole under the pointer, over everything", async ({ page, library }) => {
   await page.goto(await library.view());
   await go(page, "#/n/FR-07");

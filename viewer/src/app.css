@@ -312,6 +312,11 @@ a.icon svg {
 .boxes .svelte-flow__handle {
   top: 1.3rem;
 }
+/* Lines go below: however faint a box is, they are not seen through it. */
+.boxes .svelte-flow__node {
+  border-radius: 6px;
+  background: var(--surface);
+}
 .svelte-flow__controls {
   display: flex;
   flex-direction: column;
@@ -340,15 +345,22 @@ a.icon svg {
   color: var(--muted);
   text-decoration: none;
 }
+/* Lines go below: a node is as faint as `--shown` says by getting near the color
+   of the canvas, because with `opacity` they would be seen through it. */
 .graph-node {
+  --strength: calc(var(--shown) * 100%);
   position: relative;
   display: grid;
   cursor: pointer;
-  transition: opacity 0.4s;
 }
 .graph-node .kind,
 .graph-node svg {
   display: block;
+}
+.graph-node svg {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, currentColor var(--strength), var(--surface));
+  transition: stroke 0.4s;
 }
 .graph-node .svelte-flow__handle {
   left: 50%;
@@ -357,14 +369,14 @@ a.icon svg {
 }
 /* However faint it is, the node under the pointer is seen in full; its links, once opened. */
 .graph-node:hover {
-  opacity: 1 !important;
+  --shown: 1 !important;
 }
 .graph-node:hover svg {
   filter: brightness(1.15);
 }
 .graph-node.focus svg {
   overflow: visible;
-  stroke: var(--text);
+  color: var(--text) !important;
   stroke-width: 2;
 }
 .graph-label {
@@ -378,7 +390,10 @@ a.icon svg {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
+  color: color-mix(in srgb, var(--text) var(--strength), var(--surface));
+  -webkit-text-stroke: 0.5em var(--surface);
+  paint-order: stroke;
+  transition: color 0.4s;
 }
 .graph-node:is(.first, :hover) .graph-label {
   font-size: calc(10.5px / var(--zoom));
@@ -404,7 +419,6 @@ a.icon svg {
   padding: 0.12em 0.5em;
   border-radius: 0.4em;
   background: var(--surface);
-  text-shadow: none;
 }
 .graph-edge {
   transition: opacity 0.4s;

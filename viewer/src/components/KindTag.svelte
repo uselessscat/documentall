@@ -11,6 +11,6 @@
 </script>
 
 <span class="kind inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted" title={kind}>
-  <Icon class="shrink-0" size={size} color={style?.color ?? "gray"} aria-hidden="true" />
+  <Icon class="shrink-0" size={size} style={`color:${style?.color ?? "gray"}`} aria-hidden="true" />
   {#if !plain}{app.model ? kindLabel(app.model.profile, kind) : kind}{/if}
 </span>

@@ -1,6 +1,6 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
-  _hash: h1_e5dc680b44b54d6e5e43491c259e102d
+  _hash: h1_1747463e76fcd76983f0e1147567fc11
   _ack: h2_3460ad3d454139589f56a2ce1619f3ff
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
@@ -21,11 +21,12 @@ selfdoc::user::web::element graph-canvas {
   _test: "viewer/tests/unit/canvas/names.test.ts::names of the graph > leaves something of every name, and more to the first ones"
   _test: "viewer/tests/unit/canvas/names.test.ts::names of the graph > does not go over other symbols when there is room to avoid them"
   _test: "viewer/tests/e2e/graph.spec.ts::names are cut to the room they have, and read whole under the pointer, over everything"
+  _test: "viewer/tests/e2e/graph.spec.ts::lines go below the nodes of both sides, and are not seen through the faintest"
   description: ```
 Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```
   interaction: ```
-Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. Every node has its name, cut to the room that the others leave, which is more from nearer and for what was opened; the selected one and the one under the pointer are read whole. The selected node stays above the rest, and the one under the pointer above both, with its name always in sight and a background that keeps it readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging a node takes its group along and the others make way at the same time, which serves to put groups in order; when it is dropped it stays there, whatever moves later, until Rearrange releases it. Dragging the background moves the canvas, and the wheel or buttons zoom. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
+Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. Every node has its name, cut to the room that the others leave, which is more from nearer and for what was opened; the selected one and the one under the pointer are read whole. The selected node stays above the rest, and the one under the pointer above both, with its name always in sight and a background that keeps it readable. Lines always go below the nodes and their names, and are not seen through them however faint they are. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging a node takes its group along and the others make way at the same time, which serves to put groups in order; when it is dropped it stays there, whatever moves later, until Rearrange releases it. Dragging the background moves the canvas, and the wheel or buttons zoom. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
 ```
   kind: graph
   location: "Second column of the split space in Explore and Traceability."

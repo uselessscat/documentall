@@ -40,7 +40,7 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
     await page.mouse.move(5, 5);
     await expect(box(id)).toHaveClass(/current/);
     await expect(box(id)).toHaveCSS("opacity", "1");
-    await expect(symbol(page, id).locator(".graph-node")).toHaveCSS("opacity", "1");
+    await expect(symbol(page, id).locator(".graph-node")).toHaveCSS("--shown", "1");
     await expect(box(other)).toHaveCSS("opacity", "0.88");
   };
   await go(page, "#/n/FR-07");
@@ -48,7 +48,7 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
   await go(page, "#/n/ADR-CARD-2");
   await alive("ADR-CARD-2", "FR-07");
   // What FR-07 brought was never opened: it does not fade with it.
-  await expect(symbol(page, "AC-LOAN-1").locator(".graph-node")).toHaveCSS("opacity", "1");
+  await expect(symbol(page, "AC-LOAN-1").locator(".graph-node")).toHaveCSS("--shown", "1");
   // On the card itself, in the graph, and through a link of the other card.
   await card(page, "FR-07").getByRole("heading", { level: 2 }).click();
   await alive("FR-07", "ADR-CARD-2");

@@ -20,7 +20,7 @@ test("a trace fades with distance, shows structure and keeps its links", async (
   const box = (id: string) => page.locator(`.box[data-key$="n:${id}"]`);
   await expect(box("ADR-CARD-2")).toHaveCSS("opacity", "0.88");
   await expect(box("FR-07")).toHaveCSS("opacity", "0.76");
-  await expect(symbol(page, "FR-07").locator(".graph-node")).toHaveCSS("opacity", "0.76");
+  await expect(symbol(page, "FR-07").locator(".graph-node")).toHaveCSS("--shown", "0.76");
   await box("ADR-CARD-2").locator(".face").click();
   // Within reach a link opens the card; further away the trace goes on from it.
   await card(page, "ADR-CARD-2").getByRole("link", { name: "FR-07", exact: true }).first().click();
@@ -50,7 +50,7 @@ test("pointing at a node outside the path shows it, and only it", async ({ page,
   await page.goto(await library.view());
   await go(page, "#/view/trace?from=OBL-07&depth=2&to=ADR-CARD-2");
   const seen = (id: string, opacity: string) =>
-    expect(symbol(page, id).locator(".graph-node")).toHaveCSS("opacity", opacity);
+    expect(symbol(page, id).locator(".graph-node")).toHaveCSS("--shown", opacity);
   const lines = page.locator('.graph .graph-edge:not([style*="0.15"])');
   await seen("ADR-CARD-1", "0.15");
   await symbol(page, "ADR-CARD-1").hover();

@@ -40,7 +40,7 @@
 {/snippet}
 
 {#snippet grid()}
-  <div class="table-scroll matrix min-h-0">
+  <div class="table-scroll matrix min-h-0 p-3">
     <table class="w-auto">
       <thead>
         <tr>
