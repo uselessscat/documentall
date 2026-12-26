@@ -79,6 +79,7 @@ fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
         tests: Default::default(),
         name: name.to_string(),
+        format: Default::default(),
         ack_limit: None,
         start: None,
     }

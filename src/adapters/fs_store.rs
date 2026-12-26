@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use tempfile::{Builder, NamedTempFile};
 
 use crate::domain::model::Diagnostic;
+use crate::domain::source::DocumentFormat;
 
 pub fn safe_relative(path: &str) -> Option<PathBuf> {
     if path.is_empty() || path.starts_with('/') || path.contains('\\') {
@@ -360,7 +361,7 @@ pub fn write_folder(folder: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<
 
 fn refuse_model_source(path: &Path) -> Result<(), String> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    if name.ends_with(".dall") || name == "documentall.toml" {
+    if DocumentFormat::from_path(&name).is_some() || name == "documentall.toml" {
         return Err(format!(
             "Refusing to overwrite a model source with an export: {}",
             path.display()

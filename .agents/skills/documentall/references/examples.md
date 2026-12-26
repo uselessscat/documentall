@@ -79,13 +79,13 @@ A batch with a decision, a requirement that refers to it, and an acceptance crit
 ```json
 {
   "ops": [
-    {"op": "create", "file": "docs/DEC-1.dall", "type": "_std::docs::adr", "id": "DEC-1",
+    {"op": "create", "file": "docs/DEC-1", "type": "_std::docs::adr", "id": "DEC-1",
      "fields": {
        "title": {"kind": "string", "value": "Use CSV for report exports"},
        "status": {"kind": "bare", "value": "accepted"},
        "decision": {"kind": "prose", "text": "Reports are exported as CSV."}
      }},
-    {"op": "create", "file": "docs/REQ-1.dall", "type": "_std::docs::fr", "id": "REQ-1",
+    {"op": "create", "file": "docs/REQ-1", "type": "_std::docs::fr", "id": "REQ-1",
      "fields": {
        "title": {"kind": "string", "value": "Export a report as CSV"},
        "status": {"kind": "bare", "value": "approved"},

@@ -116,7 +116,7 @@ fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String>
     Ok(())
 }
 
-fn ordered_fields<'a>(node: &'a Node) -> Vec<&'a Field> {
+pub(super) fn ordered_fields(node: &Node) -> Vec<&Field> {
     let mut groups: BTreeMap<&str, Vec<&Field>> = BTreeMap::new();
     for field in &node.fields {
         groups.entry(field.key.as_str()).or_default().push(field);

@@ -1,0 +1,63 @@
+selfdoc::requirements::requirement lang-syntax-yaml {
+  _nid: n_872a09e46e64c69ff97632e485bcde00
+  _hash: h1_32c53a9f6c42afc49cdecebf02d88ebd
+  _ack: h2_0c35ef4e005cb2a244d99f93dec90ba8
+  category: functional
+  derives_from: @typed-documentation
+  relates: @lang-syntax as relates_to
+  statement: ```
+Authors can store Documentall documents in `*.dall.yml` files alongside `.dall` documents in the same project. Both formats use the same project profile, document IDs, typed references, identity metadata, and validation rules. Type definitions are declared in `.dall` files.
+```
+  status: draft
+  title: "YAML syntax for Documentall documents"
+  verification: test
+
+  selfdoc::requirements::ac lang-syntax-yaml-1 {
+    _nid: n_09d153ccb4051bdc642364448bd297bf
+    _hash: h1_a3124af38fc29e2965bb787708325003
+    _test: "tests/cli/yaml.rs::project_format_selects_the_suffix_of_new_documents"
+    statement: ```
+Project discovery loads `*.dall.yml` using the same path exclusions as `.dall` and ignores ordinary `.yml` files. A YAML file contains a mapping with an optional ordered `imports` list and a non-empty ordered `documents` list. An import is a type or namespace name with an optional `as <alias>`, with the same meaning as a `use` declaration in `.dall`. Each document has `type` and `id`, an optional `fields` mapping for profile and reserved fields, and an optional ordered `children` list of documents with the same structure.
+```
+    status: implemented
+    title: "Discovery and file structure"
+  }
+
+  selfdoc::requirements::ac lang-syntax-yaml-2 {
+    _nid: n_2c9691f8a48cdb3cdbfd37bd1b1320f7
+    _hash: h1_df80f3f81236f4f8541a1cbfb60fc7fe
+    _test: "tests/cli/yaml.rs::yaml_reads_file_local_imports_and_resolves_references_across_formats"
+    _test: "src/domain/yaml.rs::every_character_survives_or_is_refused_before_writing"
+    _test: "tests/cli/yaml.rs::yaml_quotes_a_dash_id_and_names_the_values_it_cannot_hold"
+    _test: "tests/cli/yaml.rs::yaml_prose_without_a_final_newline_is_the_same_prose"
+    statement: ```
+YAML can express quoted strings, bare scalars, literal block prose, and typed references. For example, `{ref: FR-1, role: depends_on}` is a reference, and the role may be omitted where the profile permits it. Repeated fields use sequences in value order. Scalar decoding preserves the Documentall value kind and the spelling of bare values. A typed reference can cross between formats in either direction and is validated against the same project-wide IDs, target types, roles, and cardinality. Prose is the same with or without a final line break in its block. YAML cannot hold the bare value `-`, nor prose with NUL or U+FEFF: writing them is rejected with the node and the field.
+```
+    status: implemented
+    title: "Field values and references"
+  }
+
+  selfdoc::requirements::ac lang-syntax-yaml-3 {
+    _nid: n_b74d8d59412155d1cd5c78ce6de80e4a
+    _hash: h1_9f108272a7e6304e0698b8e890f9dd4c
+    _test: "tests/cli/yaml.rs::yaml_errors_report_original_source_locations"
+    _test: "src/domain/yaml.rs::a_node_ends_where_its_text_does"
+    _test: "src/domain/model.rs::an_index_finds_the_same_positions_as_a_scan"
+    statement: ```
+Project loading rejects malformed YAML, duplicate mapping keys, unknown document structure keys, and YAML profile definitions. It also rejects YAML anchors, aliases, and tags. Each diagnostic identifies the file, line, and column, and failed loads return no partial model. The span of a node covers its own text, without the comments or blank lines that follow. Document fields and reserved metadata follow the same validation rules as in `.dall`.
+```
+    status: implemented
+    title: "Diagnostics"
+  }
+
+  selfdoc::requirements::ac lang-syntax-yaml-4 {
+    _nid: n_4fbdb5e80701ed5589d2070b30b65312
+    _hash: h1_7506063c209d055d5758ebe3d04294d9
+    _test: "tests/cli/yaml.rs::yaml_formatting_and_edits_preserve_document_identity_and_values"
+    statement: ```
+`dall apply` creates documents in the format that `format` in `documentall.toml` chooses, and edits YAML documents by ID. The creation path goes without an extension, and `.dall` (the default) or `.dall.yml` is added to it; a path that ends in another `.dall`, `.yml` or `.yaml` is rejected, and any other dot is part of the name. `dall apply`, `dall ack`, and `dall fmt --write` keep the format of each file they rewrite. Rewriting a YAML file does not keep its comments. Formatting YAML is idempotent. A document serialized in either syntax with the same semantic content and metadata keeps its `_nid`, `_hash`, subtree hash, and acknowledgement state.
+```
+    status: implemented
+    title: "Editing and formatting"
+  }
+}

@@ -1,4 +1,4 @@
-//! Workspace adapter: project loading, `*.dall` traversal, path confinement
+//! Workspace adapter: project loading, source discovery, path confinement
 //! and the deterministic project revision manifest.
 //!
 //! This is the concrete filesystem boundary for reading a documentall project.
@@ -7,8 +7,8 @@
 //!
 //! v2 has no reserved profile directory: every `.dall` file under the root is
 //! scanned and classified by its root kind (`_type` is a profile
-//! definitions, anything else is a document). Project configuration lives in
-//! `documentall.toml`.
+//! definition, anything else is a document). YAML sources hold documents.
+//! Project configuration lives in `documentall.toml`.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -22,14 +22,15 @@ use crate::domain::evidence::{parse_link, Evidence, Strategies, Strategy, Strate
 use crate::domain::format::serialize_file;
 use crate::domain::identity::{RESERVED_ACK, RESERVED_FLAG, RESERVED_TEST};
 use crate::domain::mentions::mentions;
-use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Span, Value};
+use crate::domain::model::{Diagnostic, LineIndex, Field, Import, Node, ParsedFile, Span, Value};
 use crate::domain::profile::{
     assemble_profile, build_file_imports, build_registry, load_stdlib_definitions, parse_config,
     parse_definition_file, resolve_type_name, DefinitionFile, FileImports, Profile,
     ProjectConfig, Registry, ResolveError, CONFIG_FILE, USER_DIALECT,
 };
+use crate::domain::source::DocumentFormat;
 use crate::domain::syntax::{
-    parse_file_bytes, starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_CHECK,
+    starts_with_profile_kind, MAX_FILE_BYTES, PROFILE_KIND_CHECK,
     PROFILE_KIND_FIELD, PROFILE_KIND_TYPE,
 };
 use crate::domain::testcode::language_of;
@@ -134,7 +135,12 @@ impl LoadedProject {
 
     /// Canonical text of a document, whose types are in canonical form. A type
     /// keeps its alias where its own name is that of another type.
-    pub fn document_text(&self, path: &str, mut file: ParsedFile) -> Result<String, String> {
+    pub fn document_text(&self, path: &str, file: ParsedFile) -> Result<String, String> {
+        let format = DocumentFormat::from_path(path).ok_or_else(|| format!("unknown document format for '{path}'"))?;
+        format.serialize(&self.with_written_types(path, file)?)
+    }
+
+    fn with_written_types(&self, path: &str, mut file: ParsedFile) -> Result<ParsedFile, String> {
         let names = build_file_imports(path, "", &file.imports, &self.registry, USER_DIALECT).map_err(|errors| {
             errors.into_iter().map(|error| error.message).collect::<Vec<_>>().join("; ")
         })?;
@@ -146,7 +152,7 @@ impl LoadedProject {
                 .to_string();
             pending.extend(&mut node.children);
         }
-        serialize_file(&file)
+        Ok(file)
     }
 
     /// Where `path`, inside `base`, really is, without following links out of
@@ -200,7 +206,7 @@ impl LoadedProject {
             node.fields.retain(|field| field.key != RESERVED_ACK && field.key != RESERVED_FLAG);
             pending.extend(&mut node.children);
         }
-        self.document_text(path, file).ok()
+        serialize_file(&self.with_written_types(path, file).ok()?).ok()
     }
 
     fn locate_asset(&self, raw: &str) -> Option<Located<'_>> {
@@ -357,8 +363,8 @@ pub fn unreachable_document(root: &Path, path: &Path) -> Option<String> {
                 .to_string(),
         );
     }
-    if !names.last().is_some_and(|name| name.ends_with(".dall")) {
-        return Some("document files must end with '.dall'".to_string());
+    if !names.last().is_some_and(|name| DocumentFormat::from_path(name).is_some()) {
+        return Some("document files must end with '.dall' or '.dall.yml'".to_string());
     }
     if names.len() - 1 > MAX_DIR_DEPTH {
         return Some(format!("documents under more than {MAX_DIR_DEPTH} folders are not loaded by the engine"));
@@ -370,7 +376,7 @@ pub fn unreachable_document(root: &Path, path: &Path) -> Option<String> {
     Some(format!("'{}' is a link or a file, and only folders are searched", relative_display(blocked)))
 }
 
-fn collect_dall_files(
+fn collect_source_files(
     dir: &Path,
     base: &Path,
     depth: usize,
@@ -398,9 +404,9 @@ fn collect_dall_files(
             if is_skipped(&name) {
                 continue;
             }
-            collect_dall_files(&path, base, depth + 1, out)?;
+            collect_source_files(&path, base, depth + 1, out)?;
         } else if file_type.is_file() {
-            if name.starts_with('.') || !name.ends_with(".dall") {
+            if name.starts_with('.') || DocumentFormat::from_path(&name).is_none() {
                 continue;
             }
             if let Ok(relative) = path.strip_prefix(base) {
@@ -562,14 +568,14 @@ pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
     load_project(root).map(|project| project.profile)
 }
 
-/// Load the profile and every `*.dall` file under `root`.
+/// Load the profile and every Documentall source file under `root`.
 pub fn load_project(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
 
     let config = read_config(root, &mut diagnostics);
 
     let mut relative_paths = Vec::new();
-    if let Err(err) = collect_dall_files(root, root, 0, &mut relative_paths) {
+    if let Err(err) = collect_source_files(root, root, 0, &mut relative_paths) {
         diagnostics.push(Diagnostic::error(
             "E-IO",
             format!("Could not traverse project: {err}"),
@@ -639,7 +645,11 @@ fn build_project(
     let mut scanned: Vec<ScannedFile> = Vec::new();
     let mut sources: BTreeMap<String, String> = BTreeMap::new();
     for (relative, raw_bytes) in files {
-        match parse_file_bytes(&relative, &raw_bytes) {
+        let Some(format) = DocumentFormat::from_path(&relative) else {
+            diagnostics.push(Diagnostic::error("E-FILE-NAME", "Unknown document source format", relative));
+            continue;
+        };
+        match format.parse(&relative, &raw_bytes) {
             Ok(parsed) => {
                 let bytes = String::from_utf8_lossy(&raw_bytes).into_owned();
                 sources.insert(relative.clone(), bytes.clone());
@@ -647,7 +657,7 @@ fn build_project(
             }
             Err(mut parse_errors) => {
                 let text = String::from_utf8_lossy(&raw_bytes).into_owned();
-                if starts_with_profile_kind(&text) {
+                if format == DocumentFormat::Dall && starts_with_profile_kind(&text) {
                     for error in &mut parse_errors {
                         if error.code == "E-SYNTAX" {
                             error.code = "E-PROFILE-PARSE".to_string();
@@ -835,8 +845,9 @@ fn resolve_document(
             FileImports::default()
         });
     let (path, source) = (file.path.clone(), file.bytes.clone());
+    let lines = LineIndex::new(&source);
     for root in file.roots_mut() {
-        resolve_document_node(root, &table, registry, &path, &source, &mut Vec::new(), diagnostics);
+        resolve_document_node(root, &table, registry, &path, &lines, &mut Vec::new(), diagnostics);
     }
     LoadedFile {
         path: file.path,
@@ -859,7 +870,7 @@ fn resolve_document_node(
     imports: &FileImports,
     registry: &Registry,
     path: &str,
-    source: &str,
+    lines: &LineIndex<'_>,
     ancestors: &mut Vec<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -868,7 +879,7 @@ fn resolve_document_node(
         node.kind.as_str(),
         PROFILE_KIND_TYPE | PROFILE_KIND_FIELD | PROFILE_KIND_CHECK
     ) {
-        let (line, column) = crate::domain::model::line_col(source, span.start);
+        let (line, column) = lines.line_col(span.start);
         diagnostics.push(
             Diagnostic::error(
                 "E-RESERVED-NAME",
@@ -888,7 +899,7 @@ fn resolve_document_node(
                 if let Some(owner) = registry.local_owners.get(&canonical) {
                     let allowed = ancestors.iter().any(|kind| kind == owner);
                     if !allowed {
-                        let (line, column) = crate::domain::model::line_col(source, span.start);
+                        let (line, column) = lines.line_col(span.start);
                         diagnostics.push(
                             Diagnostic::error(
                                 "E-LOCAL-TYPE-OUTSIDE",
@@ -906,7 +917,7 @@ fn resolve_document_node(
                 node.kind = canonical;
             }
             Err(ResolveError::ImportRequired) => {
-                let (line, column) = crate::domain::model::line_col(source, span.start);
+                let (line, column) = lines.line_col(span.start);
                 diagnostics.push(
                     Diagnostic::error(
                         "E-IMPORT-REQUIRED",
@@ -935,7 +946,7 @@ fn resolve_document_node(
             imports,
             registry,
             path,
-            source,
+            lines,
             ancestors,
             diagnostics,
         );

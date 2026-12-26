@@ -133,7 +133,7 @@ pub(super) enum Command {
     },
     /// Profile schema (types, fields, roles, checks)
     Schema,
-    /// Check or rewrite .dall files in canonical format
+    /// Check or rewrite Documentall source files in canonical format
     Fmt {
         /// Report non-canonical files without writing (exit 1)
         #[arg(long)]

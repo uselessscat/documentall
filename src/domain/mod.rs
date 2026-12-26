@@ -8,5 +8,7 @@ pub mod mentions;
 pub mod model;
 pub mod profile;
 pub mod prose;
+pub mod source;
 pub mod syntax;
 pub mod testcode;
+mod yaml;

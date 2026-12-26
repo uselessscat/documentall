@@ -2,7 +2,7 @@
 
 Structured, queryable, and verifiable documentation for humans and agents.
 
-`documentall` stores requirements, acceptance criteria, decisions, processes, diagrams, obligations, contracts, risks, glossaries, evidence, and external sources as versioned `.dall` files. The CLI is `dall`: a local-first Rust binary with no database, lockfile, or network access. An optional viewer, embedded in the same binary, runs only on your machine.
+`documentall` stores requirements, acceptance criteria, decisions, processes, diagrams, obligations, contracts, risks, glossaries, evidence, and external sources as versioned `.dall` or `.dall.yml` files. The CLI is `dall`: a local-first Rust binary with no database, lockfile, or network access. An optional viewer, embedded in the same binary, runs only on your machine.
 
 ## Install
 
@@ -33,6 +33,8 @@ Create `documentall.toml`:
 ```toml
 name = "my-docs"
 ```
+
+New documents are created as `.dall`, or as `.dall.yml` with `format = "yaml"` in `documentall.toml`; their path goes without the extension. The same project can load documents in both formats. Declare types in `.dall` files.
 
 Define your own types, or import common ones from the embedded standard library, which is only a set of definitions ready to use. To add fields to one, compose your own type from it (`_type my::fr + _std::docs::fr`): it is accepted wherever the original is. A `.dall` document looks like this:
 
@@ -121,7 +123,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | `dall context <ID>` | Produce deterministic minimal context within an optional byte budget. |
 | `dall trace --gaps` | List the checks that documents do not meet. |
 | `dall schema --json` | Inspect the effective profile, without the standard types that nothing uses. |
-| `dall fmt --check\|--write` | Check or rewrite canonical `.dall` files. |
+| `dall fmt --check\|--write` | Check or rewrite canonical `.dall` and `.dall.yml` files. |
 | `dall apply --dry-run\|--write` | Apply semantic operations (`set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, `delete`). |
 | `dall ack <ID> --at <h2_...>` | Record acknowledgement of a node at its current subtree hash. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |

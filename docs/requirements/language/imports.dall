@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement lang-imports {
   _nid: n_17acf9150864dd93488054c93985d879
-  _hash: h1_ff44d924548f1a009d186b509f4f280d
-  _ack: h2_6434a30b87ac3cd780f5ba9f81735f4b
+  _hash: h1_274d68bdfdd2da6796d620a454ca0660
+  _ack: h2_79866be745b9cb427037e76a231bcf0a
   category: functional
   derives_from: @typed-documentation
   priority: must
   relates: @lang-profile as depends_on
   statement: ```
-Types have a global canonical name with `::` separator (`Type` or `ns::...::Type`); the namespace is part of the kind and of the node hash. Instance IDs and internal references are global and unqualified. Each file imports with `use` the types or namespaces it needs, including the embedded `_std` types, which are only common definitions ready to use; imports are local to the file and never alter the stored canonical name.
+Types have a global canonical name with `::` separator (`Type` or `ns::...::Type`); the namespace is part of the kind and of the node hash. Instance IDs and internal references are global and unqualified. Files use local imports for types and namespaces, including the embedded `_std` types. `.dall` files declare imports with `use`. YAML documents list them under `imports` (@lang-syntax-yaml). Imports preserve the stored canonical name.
 ```
   status: approved
   title: "Canonical namespaces and local imports"

@@ -21,6 +21,7 @@ use crate::domain::identity::{
     RESERVED_FIELDS,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::source::DocumentFormat;
 use crate::domain::profile::{
     CheckKind, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
 };
@@ -481,7 +482,7 @@ fn markdown_asset_path(node: &Node, target: &str) -> Option<String> {
     };
     let normalized = asset_path(&joined)?;
     let hidden = normalized.split('/').any(|part| part.starts_with('.'));
-    if hidden || normalized == "documentall.toml" || normalized.ends_with(".dall") {
+    if hidden || normalized == "documentall.toml" || DocumentFormat::from_path(&normalized).is_some() {
         return None;
     }
     Some(normalized)

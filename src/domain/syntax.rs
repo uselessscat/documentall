@@ -209,6 +209,10 @@ pub fn parse_bytes(path: &str, bytes: &[u8]) -> Result<Node, Vec<Diagnostic>> {
 
 /// Parse raw bytes, validating size and UTF-8 first, returning imports + root.
 pub fn parse_file_bytes(path: &str, bytes: &[u8]) -> Result<ParsedFile, Vec<Diagnostic>> {
+    parse_file_str(path, decode_source(path, bytes)?)
+}
+
+pub(crate) fn decode_source<'a>(path: &str, bytes: &'a [u8]) -> Result<&'a str, Vec<Diagnostic>> {
     if bytes.len() > MAX_FILE_BYTES {
         let diagnostic = Diagnostic::error(
             E_FILE_TOO_LARGE,
@@ -235,7 +239,7 @@ pub fn parse_file_bytes(path: &str, bytes: &[u8]) -> Result<ParsedFile, Vec<Diag
             return Err(vec![diagnostic]);
         }
     };
-    parse_file_str(path, text)
+    Ok(text)
 }
 
 /// Parse a document from UTF-8 text, returning only the root node.

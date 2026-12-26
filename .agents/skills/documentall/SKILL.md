@@ -1,11 +1,11 @@
 ---
 name: documentall
-description: Reads, searches, edits, validates, and acknowledges structured documentation stored in `.dall` files with the `dall` CLI. Use when a repository contains `.dall` files or `documentall.toml`; when asked to find, create, change, rename, or delete requirements, decisions, or other documentall nodes, define their types and checks, or link tests to documents; or when `dall` reports a diagnostic such as `W-TEST-UNLINKED`, `W-REF-STALE`, or `E-HASH-MISMATCH`. Also for Spanish requests such as "documenta esto en documentall", "actualiza el requisito", or "arregla el dall check". Not for generic Markdown documentation or other documentation tools.
+description: Reads, searches, edits, validates, and acknowledges structured documentation stored in `.dall` or `.dall.yml` files with the `dall` CLI. Use when a repository contains `.dall` or `.dall.yml` files or `documentall.toml`; when asked to find, create, change, rename, or delete requirements, decisions, or other documentall nodes, define their types and checks, or link tests to documents; or when `dall` reports a diagnostic such as `W-TEST-UNLINKED`, `W-REF-STALE`, or `E-HASH-MISMATCH`. Also for Spanish requests such as "documenta esto en documentall", "actualiza el requisito", or "arregla el dall check". Not for generic Markdown documentation or other documentation tools.
 ---
 
 # documentall (`dall`)
 
-A documentall project is a tree of `.dall` files holding typed nodes: fields, children, and references (`@ID`) to other nodes. The tool stores in each node an identity (`_nid`), a content hash (`_hash`), and, when somebody has reviewed it, an acknowledgement (`_ack`) of the exact state they read.
+A documentall project is a tree of `.dall` files, or `.dall.yml` in YAML, holding typed nodes: fields, children, and references (`@ID`) to other nodes. The tool stores in each node an identity (`_nid`), a content hash (`_hash`), and, when somebody has reviewed it, an acknowledgement (`_ack`) of the exact state they read.
 
 Install with `cargo install documentall`; the executable is `dall`.
 
@@ -71,7 +71,7 @@ A batch is all or nothing. Operations run in order, and the project is validated
 | `set` | `id`, `field`, `value` | Sets or replaces a field that is not `many`. |
 | `add` | `id`, `field`, `value` | Appends a value to a `many` field or to `_test`, or sets an absent field. |
 | `remove` | `id`, `field`, `value?` | Removes the one value that is equal to `value`, or the whole field without it. |
-| `create` | `type`, `id`, `fields?`, and `parent` + `after?`, or `file` | Creates a child of `parent` (last, or after the sibling `after`), or a root in a new `.dall` file. |
+| `create` | `type`, `id`, `fields?`, and `parent` + `after?`, or `file` | Creates a child of `parent` (last, or after the sibling `after`), or a root in a new file. |
 | `move` | `id`, `parent`, `after?` or `position?` (`start`, `end`) | Moves a child under `parent`, by default at the end. Roots cannot be moved. |
 | `rename` | `id`, `new_id` | Changes the ID and rewrites all its references and mentions. |
 | `flag` | `id`, `flag` | Marks the node for review with `"suspicious"`, or clears the mark with `null`. |
@@ -80,7 +80,7 @@ A batch is all or nothing. Operations run in order, and the project is validated
 - `type` is the full name (`_std::docs::fr`, not `fr`). Imports are added for you.
 - `fields` in `create` takes one value per field. For more values of a `many` field, follow with `add` in the same batch.
 - To replace one value of a `many` field, `remove` it and `add` the new one, which goes last. If the order matters, remove the whole field and add all the values.
-- `file` must not exist, and its folders are created. `apply` cannot add a second root to an existing file.
+- `file` goes without an extension (`docs/REQ-1`): the project adds `.dall`, or `.dall.yml` with `format = "yaml"`. It must not exist, and its folders are created. `apply` cannot add a second root to an existing file.
 - `expect_hash` is accepted by every operation except `create`, and rejects the batch if the node on disk is not the one you read. Always send it: without it, you overwrite what others changed in the meantime. `h1_` covers the node's own fields; use `h2_` when you relied on its references, tests, or children.
 
 ### Values

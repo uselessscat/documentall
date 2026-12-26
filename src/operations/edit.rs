@@ -16,6 +16,7 @@ use crate::domain::identity::{
 use crate::domain::mentions::rename_mentions;
 use crate::domain::model::{Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value};
 use crate::domain::profile::{build_file_imports, rename_start, FieldDef, Profile, Registry, USER_DIALECT};
+use crate::domain::source::DocumentFormat;
 use crate::operations::ack_index::{AckIndex, AckPreview};
 use crate::operations::change::{revision_conflict, PlannedChange};
 use crate::operations::query::{impact_of, project_revision, Dependent};
@@ -707,8 +708,27 @@ fn normalize_new_document_path(
     root: &Path,
     work: &[WorkFile],
     raw: &str,
+    format: DocumentFormat,
 ) -> Result<String, Diagnostic> {
-    let Some(relative) = safe_relative(raw) else {
+    // The path is a name: the project decides the format, and a dot in the name
+    // is not an extension, except in one that tries to choose the format.
+    let suffix = format.suffix();
+    let lowercase = raw.to_ascii_lowercase();
+    let named = if raw.ends_with(suffix) || raw.is_empty() || raw.ends_with('/') {
+        raw.to_string()
+    } else if [".dall", ".yml", ".yaml"].iter().any(|other| lowercase.ends_with(other)) {
+        return Err(apply_error(
+            format!(
+                "Invalid document file path '{raw}': the project writes new documents as '{suffix}'; leave the extension out"
+            ),
+            raw,
+            None,
+            None,
+        ));
+    } else {
+        format!("{raw}{suffix}")
+    };
+    let Some(relative) = safe_relative(&named) else {
         return Err(apply_error(
             format!(
                 "Invalid document file path '{raw}': expected a relative path inside the project root"
@@ -772,8 +792,7 @@ fn ensure_import(registry: &Registry, file: &mut WorkFile, kind: &str) -> Result
 
 fn apply_create(
     root: &Path,
-    profile: &Profile,
-    registry: &Registry,
+    project: &LoadedProject,
     work: &mut Vec<WorkFile>,
     parent: Option<&str>,
     kind: &str,
@@ -782,6 +801,8 @@ fn apply_create(
     after: Option<&str>,
     file: Option<&str>,
 ) -> Result<(), Diagnostic> {
+    let profile = &project.profile;
+    let registry = &project.registry;
     if parent.is_some() && file.is_some() {
         return Err(apply_error(
             "create cannot combine 'parent' with 'file'",
@@ -813,7 +834,7 @@ fn apply_create(
         })?;
         work[file_idx].path.clone()
     } else {
-        normalize_new_document_path(root, work, file.expect("file present"))?
+        normalize_new_document_path(root, work, file.expect("file present"), project.config.format)?
     };
 
     if crate::domain::syntax::PROFILE_KINDS.contains(&kind) {
@@ -1346,8 +1367,7 @@ fn apply_one(
                 .collect();
             apply_create(
                 root,
-                profile,
-                &project.registry,
+                project,
                 work,
                 parent.as_deref(),
                 kind,

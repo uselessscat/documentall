@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
-  _hash: h1_8e28089c1ced33fc6861aefb04129bbf
-  _ack: h2_2ae44d55d56e4202f29dee3e648b5d78
+  _hash: h1_2781657749d33baa02d87811d1106b7e
+  _ack: h2_49a2446e844137ddfaf6b9ede9cf25ef
   category: functional
   derives_from: @typed-documentation
   priority: must
   relates: @lang-syntax as depends_on
   statement: ```
-The project profile is declared with `_type` nodes, with `_field` and `_check` inside, written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains only `name` and, optionally, `ack_limit`, the `start` document and the strategies of `_test` (@val-tests); it never declares types, fields, or checks (@val-checks). Profile definitions carry no reserved document fields.
+The project profile is declared with `_type` nodes, with `_field` and `_check` inside, written in `.dall` at any project path. The engine scans all `.dall` files, ignores hidden directories, `.git`, `target`, `node_modules`, and symlinks, and classifies each root as a profile definition or document. `documentall.toml` contains the required `name` and accepts `format`, `ack_limit`, `start`, and strategies for `_test` (@val-tests). It configures the project while types, fields, and checks belong to the profile (@val-checks). Profile definitions carry no reserved document fields.
 ```
   status: approved
   title: "Declarative profile in .dall"
@@ -15,12 +15,13 @@ The project profile is declared with `_type` nodes, with `_field` and `_check` i
 
   selfdoc::requirements::ac lang-profile-1 {
     _nid: n_6db8abf96bfb7732d978d655d275f8d5
-    _hash: h1_9fa647a3388bf678a7ee68cadeeeacf4
+    _hash: h1_fbbbedecafcd3fd12794dad599b6689d
     _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
     _test: "tests/project/validation.rs::load_project_missing_profile_and_empty_project"
     _test: "tests/project/validation.rs::missing_or_broken_profile_is_diagnosed"
+    _test: "tests/cli/yaml.rs::project_format_selects_the_suffix_of_new_documents"
     statement: ```
-`documentall.toml` requires a non-empty `name` and accepts a positive integer `ack_limit`, a `start` document and `[tests.<name>]` tables; unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
+`documentall.toml` requires a non-empty `name` and accepts `format` set to `dall` or `yaml`, a positive integer `ack_limit`, a `start` document and `[tests.<name>]` tables. Unknown keys or invalid values fail with E-PROFILE-INVALID and a missing file with E-PROFILE-MISSING.
 ```
     status: implemented
   }

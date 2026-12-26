@@ -12,3 +12,4 @@ mod search;
 mod support;
 mod test_links;
 mod view_server;
+mod yaml;

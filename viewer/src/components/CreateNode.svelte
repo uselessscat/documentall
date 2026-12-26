@@ -84,7 +84,7 @@
     {:else}
       <label>
         File
-        <input bind:value={creation.file} placeholder="folder/NAME.dall" autocomplete="off" />
+        <input bind:value={creation.file} placeholder="folder/NAME" autocomplete="off" />
       </label>
     {/if}
   </div>

@@ -1,0 +1,8 @@
+use _std::docs::fr
+
+_type demo::fr + _std::docs::fr {
+
+  _field reviewer {
+    kind: string
+  }
+}

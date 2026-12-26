@@ -23,8 +23,9 @@ field := key ":" value
 ```
 
 - A file holds either type definitions (roots `_type`) or documents, never both. It can have several roots.
-- Every `.dall` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
-- There are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
+- Every `.dall` and `.dall.yml` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
+- `.dall.yml` files hold the same documents in YAML, but not types. Edit them with `dall apply` too; rewriting one drops its YAML comments.
+- In `.dall` there are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
 - UTF-8 without BOM. Indentation has no meaning; `dall fmt` sets it.
 - IDs match `[A-Za-z0-9_.-]+`, are case-sensitive, and are unique in the whole project. They cannot start with `_` or end with `.`. Roles follow the same rules.
 - Field keys match `[a-z][a-z0-9_]*`. Names starting with `_` belong to the tool.
@@ -132,6 +133,7 @@ Only `name` is mandatory. A new project needs nothing else.
 
 ```toml
 name = "my-docs"
+format = "dall"            # of new documents: "dall" (default) or "yaml"
 start = "home"             # ID of the document where reading begins
 ack_limit = 30             # most nodes that one `dall ack` accepts
 

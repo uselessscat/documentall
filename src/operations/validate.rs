@@ -11,7 +11,7 @@ use crate::domain::identity::{
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
     RESERVED_NID, RESERVED_TEST,
 };
-use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::model::{Diagnostic, Field, LineIndex, Node, Severity, Span, Value};
 use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType, TypeDef};
 use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
 
@@ -42,7 +42,7 @@ pub(crate) fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
 }
 
 fn make_diag(
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     file: &str,
     span: Span,
     code: &str,
@@ -61,7 +61,7 @@ fn make_diag(
         field: None,
     };
     if let Some(text) = file_texts.get(file) {
-        let (line, column) = line_col(text, span.start);
+        let (line, column) = text.line_col(span.start);
         diagnostic.line = Some(line);
         diagnostic.column = Some(column);
     }
@@ -150,10 +150,10 @@ pub fn missing_start(project: &LoadedProject) -> Option<Diagnostic> {
 
 fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    let file_texts: HashMap<String, &str> = project
+    let file_texts: HashMap<String, LineIndex<'_>> = project
         .files
         .iter()
-        .map(|file| (file.path.clone(), file.bytes.as_str()))
+        .map(|file| (file.path.clone(), LineIndex::new(&file.bytes)))
         .collect();
     let nodes = project.all_nodes();
 
@@ -325,7 +325,7 @@ fn against(
     project: &LoadedProject,
     node: &Node,
     found: &Evidence,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
 ) -> Option<Diagnostic> {
     let code = match found.status {
         EvidenceStatus::Found | EvidenceStatus::Passed | EvidenceStatus::Covered | EvidenceStatus::Unchecked => {
@@ -354,7 +354,7 @@ fn against(
 fn check_tests(
     project: &LoadedProject,
     nodes: &[&Node],
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let mut linked: BTreeSet<(String, String)> = BTreeSet::new();
@@ -460,7 +460,7 @@ fn scalar_reserved_text(field: &Field) -> Option<&str> {
 
 fn validate_node_identity(
     node: &Node,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     seen_nids: &mut HashMap<String, String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -732,7 +732,7 @@ fn validate_node_identity(
 /// (both warnings by default; `--strict` promotes them to errors).
 fn check_acknowledgements(
     index: &AckIndex,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for entry in index.entries() {
@@ -841,7 +841,7 @@ fn scan_unresolved_mentions(
     project: &LoadedProject,
     nodes: &[&Node],
     index: &AckIndex,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for (node, entry) in nodes.iter().zip(index.entries()) {
@@ -877,7 +877,7 @@ fn validate_field_value(
     field: &Field,
     def: &FieldDef,
     first_by_id: &HashMap<&str, &Node>,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let push = |diagnostics: &mut Vec<Diagnostic>, span, code, message: String| {
@@ -1129,7 +1129,7 @@ fn validate_field_value(
 fn collect_cycles(
     project: &LoadedProject,
     first_by_id: &HashMap<&str, &Node>,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let mut adjacency: BTreeMap<String, Vec<(String, Span, String)>> = BTreeMap::new();
@@ -1238,10 +1238,10 @@ pub struct CheckGap<'p> {
 /// Everything that makes a check of the project fail, with the same diagnostics that
 /// [`validate_project`] reports, by type, check and document.
 pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
-    let file_texts: HashMap<String, &str> = project
+    let file_texts: HashMap<String, LineIndex<'_>> = project
         .files
         .iter()
-        .map(|file| (file.path.clone(), file.bytes.as_str()))
+        .map(|file| (file.path.clone(), LineIndex::new(&file.bytes)))
         .collect();
     let mut gaps = Vec::new();
     for Asked { name, check, answers, .. } in ask_checks(project) {
@@ -1416,7 +1416,7 @@ impl<'a> Documents<'a> {
     }
 }
 
-fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String, &str>) -> Diagnostic {
+fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String, LineIndex<'_>>) -> Diagnostic {
     let prefix = if check.severity == Severity::Error { "E" } else { "W" };
     let (suffix, field, asked) = match check.kind {
         CheckKind::Field => {

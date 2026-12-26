@@ -4,7 +4,7 @@
 //! under the project root and classifies it by its root kind:
 //!
 //! ```text
-//! documentall.toml        # project config: name, ack_limit
+//! documentall.toml        # project config: name, format, ack_limit
 //! types/library.dall         # root `_type library::fr { ... }`
 //! requirements/FR-07.dall # root `fr FR-07 { ... }` (document)
 //! ```
@@ -27,6 +27,7 @@ use crate::domain::model::{
     line_col, Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value,
 };
 use crate::domain::prose;
+use crate::domain::source::DocumentFormat;
 use crate::domain::syntax::{
     is_bare_value, is_canonical_name, is_instance_id, parse_file_str, PROFILE_KIND_CHECK,
     PROFILE_KIND_FIELD, PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
@@ -258,6 +259,7 @@ impl Profile {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ProjectConfig {
     pub name: String,
+    pub format: DocumentFormat,
     pub ack_limit: Option<u64>,
     /// Node ID of the document where reading starts.
     pub start: Option<String>,
@@ -292,6 +294,8 @@ pub const STDLIB_DIALECT: Dialect = Dialect {
 struct RawConfig {
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    format: DocumentFormat,
     #[serde(default)]
     ack_limit: Option<i64>,
     #[serde(default)]
@@ -469,7 +473,7 @@ pub fn parse_config(path: &str, source: &str) -> Result<ProjectConfig, Vec<Diagn
     }
 
     if diagnostics.is_empty() {
-        Ok(ProjectConfig { name, ack_limit, start, tests })
+        Ok(ProjectConfig { name, format: raw.format, ack_limit, start, tests })
     } else {
         Err(diagnostics)
     }

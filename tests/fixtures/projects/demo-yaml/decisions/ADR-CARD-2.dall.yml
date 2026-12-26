@@ -1,0 +1,17 @@
+imports:
+  - _std::docs::adr
+documents:
+  - type: _std::docs::adr
+    id: ADR-CARD-2
+    fields:
+      _nid: n_956758a1f4d2ab80d5e4e22f33c2c46f
+      _hash: h1_18a46692e72e5b04e434f4fd35cce2d6
+      _ack: h2_339311966b80254fa2908e019500554d
+      consequences: "ACs and the loan process reference this decision."
+      context: "A single criterion is needed to lend a book."
+      date: 2026-12-18
+      decision: "Use the issuing branch as the validity scope."
+      relates: {ref: FR-07, role: relates_to}
+      statement: "Card validity is evaluated per branch."
+      status: accepted
+      title: "Card validity per branch"
