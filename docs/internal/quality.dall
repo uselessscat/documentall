@@ -1,24 +1,21 @@
 selfdoc::internal::quality quality {
   _nid: n_0f795ee6222eab6a8913aa888ddfc6ed
-  _hash: h1_fc10e482a98f049b2cbd649fc3933650
-  _ack: h2_b1b1fa72f4cfe0a80cbb733cc7c4eb32
+  _hash: h1_90bb98b6d19b0c4288845b1a02e662e0
+  _ack: h2_f20eafde2fc09e6d5638125e1be55a83
   _test: "rust-tests:*"
   _test: "rust-coverage:*"
   _test: "viewer-unit:*"
   _test: "viewer-e2e:*"
   _test: "viewer-coverage:*"
   commands: ````
-From the root of the repository, with `cargo-nextest`, `cargo-llvm-cov` and the dependencies of the viewer installed:
+The recipes of the `justfile` are the only place where the commands are. From the root of the repository, with `just`, `cargo-nextest`, `cargo-llvm-cov`, `jq` and Node installed:
 
 ```bash
-cargo llvm-cov nextest --profile ci --lcov --output-path target/reports/rust.info
-cargo build
-npm --prefix viewer run coverage
-npm --prefix viewer run e2e:report
-cargo run -- --root docs check --strict
+just setup
+just check
 ```
 
-Only these commands write the reports: the others, which may run a part of a suite, leave them as they are.
+`just check` runs `lint`, `package`, `test` and `docs`, which can also be run apart, and `just` lists what each one has. Only the recipes of `test` write the reports: the other commands, which may run a part of a suite, leave them as they are.
 ````
   description: ```
 Every test of the engine and of the viewer passes, and the tests execute a minimum of the lines. Each `_test` of this document reads one report of the last run, and one that is missing is noticed because it has its own strategy in `documentall.toml`, where the minimums are too.
@@ -27,7 +24,7 @@ Every test of the engine and of the viewer passes, and the tests execute a minim
 - `viewer-unit` and `viewer-coverage`: the unit tests of the viewer and the lines of `viewer/src/lib` that they execute.
 - `viewer-e2e`: the tests in a browser. They drive the build embedded in the binary, so the coverage of the components is not measured.
 
-In CI, the `rust` and `viewer` jobs keep their reports as artifacts, and the `docs` job puts them together and runs `dall --root docs check --strict`. The documentation is published only after it passes. The reports are not committed: without them, `dall check` warns with `W-TEST-NO-RESULT` and `--strict` fails.
+CI runs the same recipes, one job for each group: `test` keeps the reports as an artifact, and `docs` reads them. The documentation is published only after all of them pass. The reports are not committed: without them, `dall check` warns with `W-TEST-NO-RESULT` and `--strict` fails.
 ```
   title: "Tests and coverage"
 }

@@ -554,7 +554,7 @@ fn help_and_version_json_envelopes_and_fmt_help() {
     for args in [vec!["--version"], vec!["-V"]] {
         let output = run(root, &args);
         assert_eq!(exit_code(&output), 0, "args={args:?}");
-        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "dall 0.2.0");
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), concat!("dall ", env!("CARGO_PKG_VERSION")));
     }
     let version = run(root, &["--version", "--json"]);
     assert_eq!(parse_json(&version)["data"]["version"], "0.1");

@@ -8,52 +8,11 @@ on:
 permissions:
   contents: read
 
+# Each job prepares its tools and runs the recipe of its name: the commands are
+# in the justfile, and `just check` runs them all.
 jobs:
-  rust:
+  lint:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      
-      - run: rustup component add llvm-tools-preview
-      
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-nextest,cargo-llvm-cov
-      
-      - run: cargo fetch --locked
-      
-      - name: Tests, with JUnit and coverage reports
-        run: cargo llvm-cov nextest --offline --profile ci --lcov --output-path target/reports/rust.info
-      
-      - name: Package includes the viewer build
-        run: |
-          cargo package --list --offline > "$RUNNER_TEMP/files"
-          for file in index.html app.js app.css; do
-            grep -qx "viewer/dist/$file" "$RUNNER_TEMP/files"
-          done
-      
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: reports-rust
-          path: target/reports
-
-  minimum-rust:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      
-      - name: The Rust version that Cargo.toml declares is enough
-        run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[0].rust_version')
-          rustup toolchain install "$version" --profile minimal
-          cargo "+$version" check --locked --all-targets
-
-  viewer:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: viewer
     steps:
       - uses: actions/checkout@v7
       
@@ -63,51 +22,73 @@ jobs:
           cache: npm
           cache-dependency-path: viewer/package-lock.json
       
-      - run: npm ci
-      
-      - run: npm run check
-      
-      - run: npm run coverage
-      
-      - run: npm run build
-      
-      - name: Committed build matches the source
-        run: |
-          git diff --exit-code --stat -- dist
-          test -z "$(git status --porcelain -- dist)"
-      
-      - name: Size budget
-        run: test "$(gzip -c dist/app.js | wc -c)" -lt 300000
-      
-      - run: cargo build --locked
-        working-directory: .
-      
-      - run: npx playwright install --with-deps chromium-headless-shell
-      
-      - run: npm run e2e:report
-      
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+      - uses: taiki-e/install-action@v2
         with:
-          name: reports-viewer
-          path: target/reports
+          tool: just
+      
+      - run: just setup-rust setup-viewer
+      
+      - run: just lint
 
-  docs:
-    needs: [rust, viewer]
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       
-      - run: cargo build --locked --release
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      
+      - run: just setup-viewer
+      
+      - run: just package
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,cargo-nextest,cargo-llvm-cov
+      
+      - run: just setup-rust setup-viewer
+      
+      - run: just setup-browser --with-deps
+      
+      - run: just test
+      
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: reports
+          path: target/reports
+
+  docs:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
       
       - uses: actions/download-artifact@v8
         with:
-          pattern: reports-*
-          merge-multiple: true
+          name: reports
           path: target/reports
       
-      - name: Every test has its document, every document was read after the last change, and results and coverage support them
-        run: ./target/release/dall --root docs check --strict
-      
-      - name: Export HTML
-        run: ./target/release/dall --root docs export --html build-docs/documentall
+      - run: just docs

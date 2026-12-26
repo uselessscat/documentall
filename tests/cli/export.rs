@@ -478,6 +478,8 @@ fn an_output_that_cannot_be_completed_leaves_the_previous_one() {
         .args(["-c", "trap '' XFSZ; ulimit -f 1; exec \"$0\" \"$@\"", env!("CARGO_BIN_EXE_dall"), "--root"])
         .arg(&root)
         .args(args)
+        // The limit would also cut its coverage report, which then breaks the whole one.
+        .env("LLVM_PROFILE_FILE", "/dev/null")
         .output()
         .unwrap();
     assert_eq!(exit_code(&output), 2, "{}", String::from_utf8_lossy(&output.stderr));
