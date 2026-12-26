@@ -94,15 +94,76 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
   await expect(symbol(page, "FR-07")).toBeVisible();
   await page.waitForTimeout(800);
   const place = (id: string) => symbol(page, id).evaluate((node) => (node as HTMLElement).style.transform);
+  const point = (transform: string) => {
+    const match = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(transform);
+    return { x: Number(match?.[1] ?? Number.NaN), y: Number(match?.[2] ?? Number.NaN) };
+  };
+  const shift = (from: string[], to: string[]) =>
+    Math.max(
+      ...from.map((value, index) => {
+        const [a, b] = [point(value), point(to[index] ?? "")];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }),
+    );
   const ids = ["AC-LOAN-1", "AC-LOAN-2", "BOOK-LOAN"];
-  const before = await Promise.all(ids.map(place));
+  // What opens pushes the rest to have its own space.
   await go(page, "#/n/ADR-CARD-2");
   await expect(symbol(page, "OBL-07")).toBeVisible();
   await page.waitForTimeout(800);
-  expect(await Promise.all(ids.map(place))).toEqual(before);
-  await page.locator(".map").getByRole("button", { name: "Rearrange" }).click();
+  const before = await Promise.all(ids.map(place));
+  await go(page, "#/n/FR-07");
   await page.waitForTimeout(800);
-  expect(await Promise.all(ids.map(place))).not.toEqual(before);
+  const after = await Promise.all(ids.map(place));
+  // Going back brings nothing new: at most, it makes room for a name.
+  expect(shift(before, after)).toBeLessThan(30);
+  // Put by hand, it stays there until it is asked for.
+  const box = await symbol(page, "ADR-CARD-2").boundingBox();
+  if (!box) throw new Error("ADR-CARD-2 is not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 160, box.y + 120, { steps: 10 });
+  await page.mouse.up();
+  const dropped = await place("ADR-CARD-2");
+  await page.waitForTimeout(3000);
+  expect(await place("ADR-CARD-2")).toEqual(dropped);
+  await page.locator(".map").getByRole("button", { name: "Rearrange" }).click();
+  await expect.poll(async () => shift([dropped], [await place("ADR-CARD-2")])).toBeGreaterThan(30);
+});
+
+test("a dragged node takes its group along while the rest makes way", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  await expect(symbol(page, "FR-07")).toBeVisible();
+  await page.waitForTimeout(800);
+  const places = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll<HTMLElement>(".graph .svelte-flow__node")].map((node) => {
+          const { x, y } = new DOMMatrix(getComputedStyle(node).transform).transformPoint();
+          return [node.dataset["id"] ?? "", { x, y }];
+        }),
+      ),
+    );
+  const before = await places();
+  const box = await symbol(page, "FR-07").boundingBox();
+  if (!box) throw new Error("FR-07 is not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 160, { steps: 20 });
+  await page.waitForTimeout(500);
+  // The button is still down: this is not what happens when dropping it.
+  const during = await places();
+  const way = (id: string) => {
+    const [a, b] = [before[id], during[id]];
+    if (!a || !b) throw new Error(`${id} is not in the graph`);
+    return { x: b.x - a.x, y: b.y - a.y };
+  };
+  const led = way("FR-07");
+  for (const id of ["AC-LOAN-1", "AC-LOAN-2"]) {
+    const { x, y } = way(id);
+    expect((x * led.x + y * led.y) / Math.hypot(led.x, led.y), id).toBeGreaterThan(0.5 * Math.hypot(led.x, led.y));
+  }
+  await page.mouse.up();
 });
 
 test("a node renamed on disk stays where it was in the graph", async ({ page, library }) => {
@@ -123,12 +184,11 @@ test("a node renamed on disk stays where it was in the graph", async ({ page, li
     await page.mouse.down();
     await page.mouse.move(box.x + 70, box.y + 90, { steps: 5 });
     await page.mouse.up();
-    const others = ["AC-LOAN-2", "BOOK-LOAN"];
-    const before = await Promise.all([from, ...others].map(place));
+    const before = await place(from);
     library.apply([{ op: "rename", id: from, new_id: to }]);
     await expect(symbol(page, to)).toBeVisible({ timeout: 4000 });
     await page.waitForTimeout(800);
-    expect(await Promise.all([to, ...others].map(place))).toEqual(before);
+    expect(await place(to)).toEqual(before);
   }
 });
 

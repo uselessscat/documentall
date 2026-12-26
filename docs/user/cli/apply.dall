@@ -1,6 +1,7 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
   _hash: h1_e0dc62e03ed68836eae95d4ee3b27440
+  _ack: h2_e7fddb3c521f24a438685b5d47995b61
   arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```

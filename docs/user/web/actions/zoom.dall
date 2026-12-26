@@ -1,7 +1,7 @@
 selfdoc::user::web::action zoom {
   _nid: n_d05e490125c1631e6ee28b254cfb3d33
   _hash: h1_53afa2b8c77df92013596a450df5f313
-  _ack: h2_5316cf7d27bf0d2d790df9cdff143f95
+  _ack: h2_dc13d2731886e74ef9abd3c591c14613
   _test: "viewer/tests/e2e/canvas.spec.ts::the boxes move and zoom like a canvas, without opening anything"
   description: ```
 Changes the zoom and framing of the visible canvas without altering the model, the selection, or the hash.

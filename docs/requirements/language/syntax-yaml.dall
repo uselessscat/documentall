@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax-yaml {
   _nid: n_872a09e46e64c69ff97632e485bcde00
   _hash: h1_32c53a9f6c42afc49cdecebf02d88ebd
-  _ack: h2_0c35ef4e005cb2a244d99f93dec90ba8
+  _ack: h2_b2d36edcc13aa2da5d6ef8919c884556
   category: functional
   derives_from: @typed-documentation
   relates: @lang-syntax as relates_to

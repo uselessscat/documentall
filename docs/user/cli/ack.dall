@@ -1,6 +1,7 @@
 selfdoc::user::cli ack {
   _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
   _hash: h1_553d03a685780072c1eff1c7b8cfe726
+  _ack: h2_3c135d10721680e583bd56f08aa3f228
   arguments: "ID: identifier of the node to acknowledge individually with `--at`."
   arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "ack"

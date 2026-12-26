@@ -18,6 +18,7 @@
   import { prefersReducedMotion } from "svelte/motion";
   import { untrack } from "svelte";
   import { app } from "../lib/app.svelte";
+  import type { Forces } from "../lib/canvas/force-layout";
   import { centered, type Follow, type Rect } from "../lib/canvas/geometry";
   import Camera from "./Camera.svelte";
 
@@ -31,14 +32,15 @@
     pin = null,
     follow = null,
     overview = false,
-    arrangement = 0,
     start = "",
     instant = false,
     draggable = false,
+    forces,
     onopen,
     onremove,
     onedge,
     onplace,
+    onpin,
     onrearrange,
   }: {
     items: Item[];
@@ -50,8 +52,6 @@
     follow?: Follow | null;
     /** Everything is seen at first and when what is drawn changes without a visit. */
     overview?: boolean;
-    /** A change is another arrangement, to be seen whole. */
-    arrangement?: number;
     /** Bring this node to the top once: the list continues after it. */
     pin?: { id: string } | null;
     /** A change goes back to the beginning, where the new content is. */
@@ -61,12 +61,16 @@
     /** Measured size of each node. */
     sizes?: ReadonlyMap<string, Size>;
     draggable?: boolean;
+    /** Makes nodes react to each other, from where they are, when one is dragged or all are rearranged. */
+    forces?: (places: ReadonlyMap<string, Point>, heat: number) => Forces;
     onopen?: (id: string) => void;
     /** Right button on a node. */
     onremove?: (id: string) => void;
     onedge?: (id: string) => void;
-    /** A node was dropped somewhere else. */
-    onplace?: (id: string, position: Point) => void;
+    /** Nodes are somewhere else since they were last laid out. */
+    onplace?: (places: ReadonlyMap<string, Point>) => void;
+    /** A node was dropped, and stays there. */
+    onpin?: (id: string) => void;
     onrearrange: () => void;
   } = $props();
 
@@ -81,10 +85,81 @@
   let nodes = $state.raw<Node[]>([]);
   let lines = $state.raw<Edge[]>([]);
   let frame = 0;
-  /** Where nodes were dropped since they were last laid out. */
-  let dropped = new Map<string, Point>();
+  /** Where nodes were moved to since they were last laid out. */
+  let displaced: ReadonlyMap<string, Point> = new Map();
+  /** While it lasts, nodes react to each other. */
+  let live: Forces | null = null;
+  /** Node under the pointer that drags it. */
+  let held: string | null = null;
   /** The person moved the canvas since the last automatic framing. */
   let moved = false;
+
+  function draw(targets: Item[], placeOf: (item: Item, index: number) => Point) {
+    const known = new Map(nodes.map((node) => [node.id, node]));
+    nodes = targets.map((target, index) => {
+      const { from: _from, overhang: _overhang, ...item } = target;
+      const measured = known.get(item.id)?.measured;
+      const node = { ...item, position: placeOf(target, index), dragging: item.id === held };
+      return measured ? { ...node, measured } : node;
+    });
+  }
+  function displace(places: ReadonlyMap<string, Point>) {
+    displaced = places;
+    onplace?.(places);
+  }
+
+  /** Each frame, the forces go on from where the last one left everything. */
+  function react(done: () => void = () => {}) {
+    cancelAnimationFrame(frame);
+    let last = performance.now();
+    const step = (time: number) => {
+      if (!live) return;
+      const reduced = prefersReducedMotion.current;
+      // Without motion, only the dragged node moves until it is dropped.
+      if (reduced && held !== null) return;
+      // The same speed whatever the screen refreshes at.
+      const ticks = reduced ? 1000 : Math.min(5, Math.max(1, Math.round((time - last) / 8)));
+      last = time;
+      if (live.advance(ticks)) {
+        const places = live.places();
+        displace(places);
+        draw(items, (item) => places.get(item.id) ?? item.position);
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      displace(live.settled());
+      live = null;
+      travel(items.map((item) => ({ ...item, position: displaced.get(item.id) ?? item.position })));
+      done();
+    };
+    frame = requestAnimationFrame(step);
+  }
+  const shown = () => new Map(nodes.map((node) => [node.id, node.position]));
+
+  function drag(node: Node | undefined) {
+    if (!node) return;
+    if (!forces) return cancelAnimationFrame(frame);
+    const begins = live === null || held !== node.id;
+    live ??= forces(shown(), 0);
+    held = node.id;
+    live.hold(node.id, node.position);
+    if (begins) react();
+  }
+  function drop(node: Node | undefined) {
+    held = null;
+    if (!node) return;
+    displace(new Map([...displaced, [node.id, node.position]]));
+    onpin?.(node.id);
+    live?.release();
+    if (live) react();
+  }
+  function rearrange() {
+    onrearrange();
+    if (!forces) return;
+    live = forces(shown(), 1);
+    frameAll(duration());
+    react(() => moved || frameAll(duration()));
+  }
 
   /** Everything travels together from where it is now to its new place. */
   function travel(targets: Item[]) {
@@ -104,15 +179,9 @@
       last = time;
       const progress = total === 0 ? 1 : Math.min(1, elapsed / total);
       const eased = cubicInOut(progress);
-      const known = new Map(nodes.map((node) => [node.id, node]));
-      nodes = targets.map(({ from: _from, overhang: _overhang, ...item }, index) => {
-        const start = starts[index] ?? item.position;
-        const position = {
-          x: start.x + (item.position.x - start.x) * eased,
-          y: start.y + (item.position.y - start.y) * eased,
-        };
-        const measured = known.get(item.id)?.measured;
-        return measured ? { ...item, position, measured } : { ...item, position };
+      draw(targets, ({ position }, index) => {
+        const start = starts[index] ?? position;
+        return { x: start.x + (position.x - start.x) * eased, y: start.y + (position.y - start.y) * eased };
       });
       if (progress < 1) frame = requestAnimationFrame(step);
     };
@@ -122,7 +191,7 @@
   function rectOf(item: Item): Rect {
     const size = sizes.get(item.id) ?? { width: item.initialWidth ?? 0, height: item.initialHeight ?? 0 };
     const [ox, oy] = item.origin ?? [0, 0];
-    const { x, y } = dropped.get(item.id) ?? item.position;
+    const { x, y } = displaced.get(item.id) ?? item.position;
     return { x: x - ox * size.width, y: y - oy * size.height, ...size };
   }
 
@@ -193,12 +262,18 @@
     camera.home(MARGIN, duration());
   }
 
+  /** What is linked to what: while it is the same, the forces go on. */
+  const drawing = $derived(JSON.stringify([items.map(({ id }) => id), edges.map(({ id }) => id)]));
+  let reacting = "";
   $effect(() => {
-    const [targets, next] = [items, edges];
+    const [targets, next, now] = [items, edges, drawing];
     untrack(() => {
-      dropped = new Map();
-      travel(targets);
       lines = next;
+      if (live && now === reacting) return react();
+      reacting = now;
+      live = null;
+      displaced = new Map();
+      travel(targets);
     });
     return () => cancelAnimationFrame(frame);
   });
@@ -227,12 +302,12 @@
     });
   });
   // `show` also follows the node when it grows, not when it is moved.
-  const shown = $derived(follow?.mode === "show" ? follow.id : null);
-  const watched = $derived(shown === null ? undefined : sizes.get(shown));
-  const watchedKey = $derived(watched ? `${shown} ${watched.width} ${watched.height}` : null);
+  const revealed = $derived(follow?.mode === "show" ? follow.id : null);
+  const watched = $derived(revealed === null ? undefined : sizes.get(revealed));
+  const watchedKey = $derived(watched ? `${revealed} ${watched.width} ${watched.height}` : null);
   $effect(() => {
     if (!ready || watchedKey === null || visit === left) return;
-    untrack(() => shown !== null && !instant && show(shown));
+    untrack(() => revealed !== null && !instant && show(revealed));
   });
 
   let framed = false;
@@ -241,7 +316,6 @@
   const members = $derived(items.map((item) => item.id).join("\n"));
   $effect(() => {
     void members;
-    void arrangement;
     void visit;
     if (!ready || !overview) return;
     untrack(() => {
@@ -327,15 +401,11 @@
       event.preventDefault();
       onremove(node.id);
     }}
-    onnodedragstart={() => cancelAnimationFrame(frame)}
-    onnodedragstop={({ nodes: released }) => {
-      for (const node of released) {
-        dropped.set(node.id, node.position);
-        onplace?.(node.id, node.position);
-      }
-    }}
+    onnodedragstart={({ nodes: [node] }) => drag(node)}
+    onnodedrag={({ nodes: [node] }) => drag(node)}
+    onnodedragstop={({ nodes: [node] }) => drop(node)}
     onedgeclick={({ edge }) => onedge?.(edge.id)}
   >
-    <Camera bind:this={camera} {onrearrange} />
+    <Camera bind:this={camera} onrearrange={rearrange} />
   </SvelteFlow>
 </div>

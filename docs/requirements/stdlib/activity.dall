@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-activity {
   _nid: n_72cdb8dc386a31609f466d7574324799
   _hash: h1_c8726ab388fe1c03068b0212b2a266f5
-  _ack: h2_f4b3115f9ac361f7d943c167ad77e80b
+  _ack: h2_5524ff79dbfa49e6727c246785a511db
   category: functional
   derives_from: @typed-documentation
   statement: ```

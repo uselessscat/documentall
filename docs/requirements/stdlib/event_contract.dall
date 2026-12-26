@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-event_contract {
   _nid: n_b5e72881557189ae0589307166065066
   _hash: h1_7d7fa5b67a2c25467ae53666730ee187
-  _ack: h2_2119577882d4f8670441340b4c888ddf
+  _ack: h2_8ea8b74a1103d2453981fd677cf740f5
   category: functional
   derives_from: @typed-documentation
   statement: ```

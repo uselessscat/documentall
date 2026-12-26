@@ -1,7 +1,7 @@
 selfdoc::user::web::element graph-canvas {
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
-  _hash: h1_28311bfec6b339a38c2fa1af56116e43
-  _ack: h2_cdd5c3c1b67f35859f47e18386db08d2
+  _hash: h1_0129d8a2a96852b42d5be942929e3a5e
+  _ack: h2_0d2100f909c6c4b67116f21f3a479b0a
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > makes room for new nodes without moving the others"
@@ -14,11 +14,18 @@ selfdoc::user::web::element graph-canvas {
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > brings what the opened node shares between it and the other hub"
   _test: "viewer/tests/unit/canvas/separate.test.ts::room for names > moves what is new before what was there, and never what was put by hand"
   _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > opens a node near what it is linked to, however crowded that is"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > gives what is opened its own space, not that of the others"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > brings together what gains a link"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > never moves what was put by hand, nor anything when nothing is new"
+  _test: "viewer/tests/e2e/graph.spec.ts::a dragged node takes its group along while the rest makes way"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > takes its group along and pushes the others away, before it is dropped"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > leaves it where it was dropped, and the rest comes to rest with room for names"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > does not move what was put by hand before"
   description: ```
 Semantic graph of the view: distinguishes containment from reference and uses edges typed by field and role. In Explore it shows local relationships around what is open; in Traceability it shows the scope of the trace with fainter nodes at each step and highlighted path edges.
 ```
   interaction: ```
-Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. The selected node stays above the rest, and the one under the pointer above both, with a background that keeps their labels readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging moves, the wheel or buttons zoom, and Rearrange reorganizes. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
+Clicking a node opens it and puts it in the middle: Explore also adjusts the zoom so that everything it is linked to is in sight, and Traceability only moves, with the zoom as it was. Right-clicking removes it, and clicking an edge shows its detail with field, role, origin, and destination. The selected node stays above the rest, and the one under the pointer above both, with a background that keeps their labels readable. However faint the rest is, the node under the pointer is seen in full; its links, once it is opened. Dragging a node takes its group along and the others make way at the same time, which serves to put groups in order; when it is dropped it stays there, whatever moves later, until Rearrange releases it. Dragging the background moves the canvas, and the wheel or buttons zoom. The graph is limited to 150 nodes, where the most recently opened go first, and to 600 edges in extensive traces.
 ```
   kind: graph
   location: "Second column of the split space in Explore and Traceability."

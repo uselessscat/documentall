@@ -9,7 +9,7 @@ describe("room for names", () => {
     ["c", { x: 80, y: 0 }],
     ["far", { x: 600, y: 400 }],
   ]);
-  const names = (id: string) => (id === "far" ? 0 : 120);
+  const names = (id: string) => ({ radius: 8, near: 0, far: id === "far" ? 0 : 120 });
 
   it("moves names apart, and nothing else", () => {
     const after = separate(places, names);

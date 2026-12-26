@@ -1,7 +1,7 @@
 selfdoc::home::home home {
   _nid: n_598deb8ed1c98e15d7758b322d0efbcd
   _hash: h1_a699c29dc77230cf1a9cc92363abb0b8
-  _ack: h2_b48340ae38ce2c3ce84da218ac192def
+  _ack: h2_269d7e736a5aa286d417c78c3100a2c2
   description: ```
 documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` or `.dall.yml` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
 

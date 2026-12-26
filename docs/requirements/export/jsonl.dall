@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
   _hash: h1_2e3e2694a4f3f6012013c433901807a0
-  _ack: h2_4529d77a26faa0c3ce7e10905d8f29b6
+  _ack: h2_90ef017e7b6d667279aeb8688b08ffbd
   category: functional
   derives_from: @derived-viewer
   priority: must

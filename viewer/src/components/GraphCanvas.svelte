@@ -6,7 +6,7 @@
   import { FILE, layerOf } from "../lib/model/ids";
   import { edgeLabel } from "../lib/model/graph";
   import type { Follow } from "../lib/canvas/geometry";
-  import { arrange, extend } from "../lib/canvas/arrange";
+  import { forceLayout, liveForces } from "../lib/canvas/force-layout";
   import { renames } from "../lib/session/model";
   import type { GraphView } from "../lib/exploration/workspace";
   import Canvas, { type Edge, type Item, type Point } from "./Canvas.svelte";
@@ -36,23 +36,28 @@
   const graph = $derived(model.world.graph);
   const selection = $derived(view.selection);
 
-  // What is on screen stays where it is; only the button moves it all.
+  // What is on screen is where the next drawing starts, unless it is another one.
   let known = new Map<string, Point>();
   let fixed = new Set<string>();
-  /** Ends of the lines on screen: what gains one may move next to it. */
+  /** Ends of the lines on screen: without new ones, nothing moves. */
   let lines: [string, string][] = [];
   /** Model whose IDs those places use. */
   let placed = untrack(() => model);
-  let round = $state(0);
-  let arrangedRound = 0;
   const subject = $derived(drawing);
   let drawn = "";
   /** Types and folders are larger, and their name is always there. */
   const large = (id: string) => layerOf(id) !== "nodes" && graph.getNodeAttribute(id, "kind") !== FILE;
-  const room = (id: string) => (large(id) ? 2.4 : 1);
   const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
-  /** Pixels of a name that is always there, at about six each letter. */
-  const names = (id: string) => (named(id) ? 6 * label(id).length + 4 : 0);
+  const measure = document.createElement("canvas").getContext("2d")!;
+  function footprint(id: string) {
+    const text = label(id);
+    const weight = id === view.focus ? 650 : 400;
+    measure.font = `${weight} 11px system-ui, sans-serif`;
+    const near = measure.measureText(text).width + 12;
+    measure.font = `${weight} 9.5px system-ui, sans-serif`;
+    const far = named(id) ? measure.measureText(text).width + 12 : 0;
+    return { radius: radius(id), near, far };
+  }
   /** A node with another name is still in its place. */
   function followNames() {
     if (placed === model) return;
@@ -68,13 +73,10 @@
     followNames();
     const before = known;
     const edges = selection.edges.map((key) => graph.extremities(key));
-    const again = round !== arrangedRound || subject !== drawn;
+    const again = subject !== drawn;
     if (again) fixed.clear();
-    known = again
-      ? arrange(selection.nodes, edges, room, names)
-      : extend(before, selection.nodes, edges, { focus: view.focus ?? null, fixed, drawn: lines, room, names });
+    known = forceLayout(selection.nodes, edges, footprint, again ? {} : { known: before, fixed, drawn: lines });
     lines = edges;
-    arrangedRound = round;
     drawn = subject;
     return { places: known, before, edges };
   });
@@ -105,7 +107,7 @@
     }
     return selection.nodes.map((id): Item => ({
       id,
-      overhang: names(id) / 2,
+      overhang: footprint(id).far / 2,
       type: "symbol",
       origin: [0.5, 0.5],
       position: places.get(id) ?? { x: 0, y: 0 },
@@ -162,12 +164,8 @@
     return { id: focus, mode, visit: visits, around: [...new Set(linked.flat())] };
   });
 
-  function place(id: string, position: Point) {
-    known.set(id, position);
-    fixed.add(id);
-  }
-  function rearrange() {
-    round += 1;
+  function place(places: ReadonlyMap<string, Point>) {
+    for (const [id, position] of places) known.set(id, position);
   }
 </script>
 
@@ -179,13 +177,14 @@
     {edgeTypes}
     label={view.label}
     draggable
+    forces={(places, heat) => liveForces(places, layout.edges, footprint, { fixed, heat })}
     onopen={view.onopen}
     onremove={view.onremove}
     {onedge}
     onplace={place}
-    onrearrange={rearrange}
+    onpin={(id) => fixed.add(id)}
+    onrearrange={() => fixed.clear()}
     overview
-    arrangement={round}
     {follow}
   />
 </div>

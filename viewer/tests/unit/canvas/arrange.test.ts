@@ -53,6 +53,25 @@ describe("arrangement", () => {
     expect(closest(arrange(apart, [], () => 2.4))).toBeGreaterThan(100);
   });
 
+  it("keeps close-up labels apart on expansion and rearrangement", () => {
+    const links = star("a", 16);
+    const ids = nodesOf(links);
+    const footprint = () => ({ radius: 10, near: 140, far: 0 });
+    const origin = { x: 0, y: 0 };
+    const expanded = extend(new Map([["a", origin]]), ids, links, {
+      focus: "a", fixed: new Set(["a"]), footprint,
+    });
+    expect(expanded.get("a")).toBe(origin);
+    for (const places of [expanded, arrange(ids, links, undefined, footprint)]) {
+      const points = [...places.values()];
+      for (const [index, a] of points.entries()) {
+        for (const b of points.slice(index + 1)) {
+          expect(Math.abs(a.x - b.x) >= 150 || Math.abs(a.y - b.y) >= 48).toBe(true);
+        }
+      }
+    }
+  });
+
   it("makes room for new nodes without moving the others", () => {
     const first = star("a", 40);
     const before = arrange(nodesOf(first), first);

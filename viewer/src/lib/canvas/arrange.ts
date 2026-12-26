@@ -4,7 +4,7 @@
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force";
 import type { Point } from "./geometry";
-import { separate } from "./separate";
+import { separate, type Footprint } from "./separate";
 
 type Link = readonly [string, string];
 type Places = Map<string, Point>;
@@ -16,9 +16,7 @@ const RING_STEP = 40;
 /** How many times the usual space a node needs. */
 type Room = (id: string) => number;
 const usual: Room = () => 1;
-/** Pixels that the name of a node takes at any zoom, if it is always there. */
-type Names = (id: string) => number;
-const nameless: Names = () => 0;
+const nameless: Footprint = () => ({ radius: 8, near: 0, far: 0 });
 const total = (ids: readonly string[], room: Room) => ids.reduce((sum, id) => sum + room(id), 0);
 
 /** Rings that hold leaves around their only neighbor; `count` adds their room. */
@@ -301,14 +299,14 @@ function placeAlone(alone: readonly string[], places: Places, room: Room): void 
   });
 }
 
-/** Lay out everything. `room` and `names` say what each node needs. */
+/** Lay out everything. `room` and `footprint` say what each node needs. */
 export function arrange(
   nodes: readonly string[],
   links: readonly Link[],
   room: Room = usual,
-  names: Names = nameless,
+  footprint: Footprint = nameless,
 ): Places {
-  return separate(drawAll(nodes, links, room), names);
+  return separate(drawAll(nodes, links, room), footprint);
 }
 
 /**
@@ -565,10 +563,10 @@ export function extend(
     fixed?: ReadonlySet<string>;
     drawn?: readonly Link[];
     room?: Room;
-    names?: Names;
+    footprint?: Footprint;
   } = {},
 ): Places {
-  const { focus = null, fixed = new Set(), drawn = [], room = usual, names = nameless } = options;
+  const { focus = null, fixed = new Set(), drawn = [], room = usual, footprint = nameless } = options;
   const places: Places = new Map();
   for (const id of nodes) {
     const place = known.get(id);
@@ -586,9 +584,9 @@ export function extend(
   const fresh = nodes.filter((id) => !places.has(id));
   /** Names and nodes make room for each other; what was there, last. */
   const apart = () =>
-    separate(places, names, (id) => (fixed.has(id) ? "fixed" : known.get(id) === places.get(id) ? "placed" : "new"));
+    separate(places, footprint, (id) => (fixed.has(id) ? "fixed" : known.get(id) === places.get(id) ? "placed" : "new"));
   if (fresh.length === 0 && shared.length === 0) return apart();
-  if (places.size === 0) return arrange(nodes, links, room, names);
+  if (places.size === 0) return arrange(nodes, links, room, footprint);
 
   const linesNow = () =>
     links.flatMap(([a, b]) => {
@@ -610,7 +608,7 @@ export function extend(
   const between = new Set(shared.flatMap(({ members }) => members));
   const own = focus ? fresh.filter((id) => id !== focus && !between.has(id) && near.get(focus)?.has(id)) : [];
   // Mostly new content is a new drawing.
-  if (fresh.filter((id) => !between.has(id)).length - own.length > 40) return arrange(nodes, links, room, names);
+  if (fresh.filter((id) => !between.has(id)).length - own.length > 40) return arrange(nodes, links, room, footprint);
   if (focus && near.has(focus)) {
     const around = rings(total(own, room)).outer;
     for (const id of between) places.delete(id);

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-interface {
   _nid: n_27d373810087366292f23960d427e912
   _hash: h1_30fba01a4e84eb36714f56d7a5348364
-  _ack: h2_50308379622f10198c51322595ffb339
+  _ack: h2_4566d8cef35916b4380d7bcfcde6b292
   category: functional
   derives_from: @typed-documentation
   statement: ```

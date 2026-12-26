@@ -6,10 +6,20 @@ import { generateXConstraints, generateYConstraints, Rectangle } from "webcola/d
 import { Solver, Variable } from "webcola/dist/src/vpsc";
 import type { Point } from "./geometry";
 
-/** Half the side of the box of a symbol. */
-const SYMBOL = 14;
-/** From the middle of a symbol to the bottom of its name, in pixels. */
-const NAME = 26;
+/** Label widths in graph units up close and screen pixels from afar. */
+export type Footprint = (id: string) => { radius: number; near: number; far: number };
+
+const GAP = 8;
+/** What a node with its name takes at each side, above and below its middle. */
+export function extentOf({ radius, near, far }: ReturnType<Footprint>, zoom = 1) {
+  return {
+    // Keep room for ordinary labels even when zoomed out so zooming
+    // back in never requires moving the graph.
+    side: Math.max(radius, near / 2, far / (2 * zoom)) + GAP,
+    above: radius + GAP,
+    below: radius + GAP + Math.max(near ? 18 : 0, far ? 16 / zoom : 0),
+  };
+}
 /**
  * The canvas that a drawing is expected to be seen in. With a much smaller one,
  * names push nodes, the zoom goes down, and names need more: it runs away.
@@ -23,7 +33,7 @@ const APART = 1e-4;
 const WEIGHT = { new: 1, placed: 20, fixed: 1e6 };
 
 /** The zoom that shows everything. Names keep their size, whatever it is. */
-function zoomOf(points: readonly Point[]): number {
+export function zoomOf(points: readonly Point[]): number {
   const [x, y] = [points.map((point) => point.x), points.map((point) => point.y)];
   const width = Math.max(...x) - Math.min(...x) + 150;
   const height = Math.max(...y) - Math.min(...y) + 80;
@@ -32,18 +42,18 @@ function zoomOf(points: readonly Point[]): number {
 
 export function separate(
   places: ReadonlyMap<string, Point>,
-  names: (id: string) => number,
+  footprint: Footprint,
   state: (id: string) => keyof typeof WEIGHT = () => "new",
 ): Map<string, Point> {
-  const nodes = [...places].map(([id, at]) => ({ id, at, x: at.x, y: at.y, name: names(id), state: state(id) }));
+  const nodes = [...places].map(([id, at]) => ({ id, at, x: at.x, y: at.y, ...footprint(id), state: state(id) }));
   // A drawing that grows is seen smaller, and its names need more of it.
   for (let round = 0; round < 4 && nodes.length > 1; round += 1) {
     const zoom = zoomOf(nodes);
-    const boxes = nodes.map(({ x, y, name }, index) => {
-      const half = Math.max(SYMBOL, name / 2 / zoom);
+    const boxes = nodes.map((node, index) => {
+      const { side, above, below } = extentOf(node, zoom);
       // Of two boxes in line, WebCola forgets one: no two of them are.
-      const [left, top] = [x + index * APART, y + index * APART];
-      return new Rectangle(left - half, left + half, top - SYMBOL, top + (name ? NAME / zoom : SYMBOL));
+      const [x, y] = [node.x + index * APART, node.y + index * APART];
+      return new Rectangle(x - side, x + side, y - above, y + below);
     });
     let moved = 0;
     const solve = (axis: "x" | "y") => {

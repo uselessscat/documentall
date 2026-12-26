@@ -1,7 +1,7 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
   _hash: h1_63d956474da8e24e54d51f84d68cf3ac
-  _ack: h2_47e9765f7bde500b2866ac8d8349db60
+  _ack: h2_420b87ccfff7b4ae55447c2538f4a5f8
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
   _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
   _test: "viewer/tests/e2e/explore.spec.ts::a card opens its element in Traceability and in Table"

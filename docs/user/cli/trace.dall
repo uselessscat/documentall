@@ -1,7 +1,7 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
   _hash: h1_901981fb9ca20b5bda4671814d24398e
-  _ack: h2_0408ff677dd0d971a72588f83b6bfaa0
+  _ack: h2_d64b5baaf26c1e84548b6156749ce50f
   arguments: "No positional arguments."
   command: "trace"
   description: ```

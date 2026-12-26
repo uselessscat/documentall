@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-actor {
   _nid: n_a7affc5c1cc7deda708138b6c3c05e35
   _hash: h1_fe59c4a9030dd8c7b1ba7d840414dd88
-  _ack: h2_e342bae895b8dee655fcd3ab43ecd264
+  _ack: h2_63b14b805eea8651eb1dc39a19171bca
   category: functional
   derives_from: @typed-documentation
   statement: ```

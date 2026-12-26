@@ -1,7 +1,7 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
-  _hash: h1_e02d45b371e83551f9eb3a61e0ba904d
-  _ack: h2_57dce68139b11f0e893dc44fbbfef859
+  _hash: h1_d9ee5669435f2e395e5e598b9a1f4c02
+  _ack: h2_e2c5c2f2d773abd9ba3ac0cff4e383c8
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hangs an element from its origin, else from an open neighbor, else alone"
@@ -59,7 +59,7 @@ Top bar with project and provenance; view bar; a toolbar with layer selector, fi
 Main view for reading the model as connected cards. Shows boxes on one side and a synchronized graph on the other; it lets you open nodes, types, folders, and files, follow references, and copy content without leaving the view.
 ```
   responsive: ```
-The two-column space stacks below 760 px and the divider changes to horizontal orientation; cards can be resized and the graph looks for space for new nodes and moves as little as it can of what is already placed.
+The two-column space stacks below 760 px and the divider changes to horizontal orientation; cards can be resized and the graph makes room for new nodes, starting from where everything was.
 ```
   route: "#/view/explore or #/n/<ID>?q=..."
   states: @needs-attention

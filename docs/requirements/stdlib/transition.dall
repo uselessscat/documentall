@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-transition {
   _nid: n_7d3fd923a7b96581ccd5a6294b0451b0
   _hash: h1_d891d522f3850348d6394632b325586f
-  _ack: h2_26de7e8c625308759a34d50fd0ff1455
+  _ack: h2_9d1b11cb5a56eab8360e9877eefc209a
   category: functional
   derives_from: @typed-documentation
   statement: ```

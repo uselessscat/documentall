@@ -1,14 +1,14 @@
 selfdoc::user::web::action toggle-layer {
   _nid: n_ac631387ef28a2a2a72de743d62c2058
-  _hash: h1_e0882323783044c7f73ba6d6d6552d8a
-  _ack: h2_a9f098fad85a3158db5cdcabb288ec92
+  _hash: h1_673ce16ad2c379337a69ec0360271cf5
+  _ack: h2_5573c1322bb076514b66980243647ee1
   _test: "viewer/tests/e2e/explore.spec.ts::types, nodes and folders can be shown apart, and all open alike"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hides layers without forgetting what was open in them"
   description: ```
 Enables or disables the Types, Nodes, and Folders layers to decide what boxes and the graph show.
 ```
   effect: ```
-Changes the set of visible layers and always leaves at least one active. Explore starts with all three layers and Traceability with Nodes only; if a node's layer is hidden, its type or its file represents it. When layers change, the graph looks for free space for new items.
+Changes the set of visible layers and always leaves at least one active. Explore starts with all three layers and Traceability with Nodes only; if a node's layer is hidden, its type or its file represents it. When layers change, the graph lays itself out again.
 ```
   failure: ```
 It does not allow turning off the last active layer.

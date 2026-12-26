@@ -1,6 +1,7 @@
 selfdoc::user::cli export {
   _nid: n_b7a3c7d9e5a863024a75774bdffdd097
   _hash: h1_5b320de31d3dfd2a9c74723ca9659827
+  _ack: h2_be72b1dbf1daa581f3ac038de1bd7f12
   arguments: "No positional arguments."
   command: "export"
   description: ```

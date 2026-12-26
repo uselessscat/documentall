@@ -1,6 +1,7 @@
 selfdoc::user::cli get {
   _nid: n_de1babb2d64c0732e8f7c3e39a43cd11
   _hash: h1_7c3cafd23dd1fdbaf080b2e299b639a7
+  _ack: h2_e2c470c64f31df41214fe5eb57c70974
   arguments: "ID: global identifier of the node to read."
   command: "get"
   description: ```

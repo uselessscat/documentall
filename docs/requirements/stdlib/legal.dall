@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-legal {
   _nid: n_58835e9b03cb65801d98eb7b58219d8f
   _hash: h1_534cd7928f6247da5eaa7b1f9856e715
-  _ack: h2_c4089bfc7591d969e328dcf85fd4aa1b
+  _ack: h2_60c09fc286a3388d866b5712e135b5f3
   category: functional
   derives_from: @typed-documentation
   statement: ```

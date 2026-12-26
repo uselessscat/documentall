@@ -1,6 +1,7 @@
 selfdoc::user::cli schema {
   _nid: n_5cf6b7c93082f4fa647ef14ac8d31766
   _hash: h1_c8bf5f9759257ea595b81ebb3423178f
+  _ack: h2_95c39c2bb201409a17baeda00b5ddde5
   arguments: "list: only the name and the label of each type."
   arguments: "get [TYPE...]: the types in full, by their whole name or by the last segment if only one has it; if omitted, all of them."
   arguments: "apply: changes types and their documents, with JSON operations from stdin or from `--ops`."

@@ -1,7 +1,7 @@
 selfdoc::user::syntax standard-library {
   _nid: n_3cb366f58d5bf760e337ae9136c739f2
   _hash: h1_edd12a94a7ad502b4c3da89f9e124372
-  _ack: h2_b5c1e7f487f10b7243eb538511af6d11
+  _ack: h2_2d72facb623eb447b5315c4790d72c2c
   description: ````
 Each embedded `_std::docs` template declares its published references with `source` on the embedded `_type`. It has a functional requirement with an acceptance criterion that records the expected schema. The linked Rust test reads the criterion and compares both the expected schema and the cited URLs with the built-in definition. Omitted structural sections and flags use the schema defaults.
 

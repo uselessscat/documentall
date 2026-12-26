@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-risk {
   _nid: n_c841502bff2aa14143a5e56bc356f244
   _hash: h1_6f834cd79ab5b28f67a4b1bafbaf758d
-  _ack: h2_b1caac7598e001a7138006227dd98d93
+  _ack: h2_98c84374a9dfe32201ccce66d9136507
   category: functional
   derives_from: @typed-documentation
   statement: ```
