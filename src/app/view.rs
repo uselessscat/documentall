@@ -24,12 +24,13 @@ use sha2::{Digest, Sha256};
 use crate::adapters::fs_store::{E_PROJECT_BUSY, E_REVISION_CONFLICT};
 use crate::adapters::http::{self, HttpRequest, HttpResponse, LoopbackServer};
 use crate::adapters::{viewer_assets, workspace};
-use crate::contract::envelope;
+use crate::contract::{envelope, with_omitted};
 use crate::domain::model::Diagnostic;
 use crate::domain::profile::CONFIG_FILE;
 use crate::operations::change::current_revision;
-use crate::operations::edit::E_HASH_CONFLICT;
+use crate::operations::edit::{Scope, E_HASH_CONFLICT};
 use crate::operations::export::{declared_assets, media_type};
+use crate::operations::filter::Filter;
 
 use super::ack::{self, AckRequest};
 use super::edit::prepare_text;
@@ -170,11 +171,9 @@ fn outcome_response(outcome: Outcome) -> HttpResponse {
     };
     json_response(
         status,
-        &envelope(
-            outcome.ok,
-            outcome.data,
-            &outcome.diagnostics,
-            outcome.revision.as_deref(),
+        &with_omitted(
+            envelope(outcome.ok, outcome.data, &outcome.diagnostics, outcome.revision.as_deref()),
+            &outcome.omitted,
         ),
     )
 }
@@ -247,7 +246,7 @@ impl Session {
     }
 
     fn export(&self) -> HttpResponse {
-        match load_bundle(&self.root) {
+        match load_bundle(&self.root, &Filter::default()) {
             Ok(bundle) => match bundle.jsonl() {
                 Ok(jsonl) => HttpResponse::new(200, "application/x-ndjson", jsonl)
                     .with_header("X-Dall-Revision", bundle.context.revision),
@@ -407,7 +406,7 @@ impl Session {
         }
         let ops = json!({ "ops": body.ops }).to_string();
         self.answer(body.dry_run, || {
-            prepare_text(&self.root, &ops, body.expect_revision.as_deref(), false)
+            prepare_text(&self.root, Scope::Documents, &ops, body.expect_revision.as_deref(), false)
         })
     }
 
@@ -428,6 +427,7 @@ impl Session {
             at: None,
             as_text: body.as_text,
             limit: None,
+            migrate: false,
             dry_run: body.dry_run,
         };
         self.answer(body.dry_run, || {

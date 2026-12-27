@@ -1,14 +1,14 @@
 selfdoc::requirements::requirement val-refs {
   _nid: n_a73f096362d86d9e075dc6e503762770
-  _hash: h1_543334c6fe99099900967590d885ce50
-  _ack: h2_9bd4521b1a88e743766b6a1594224164
+  _hash: h1_47f6b67b2db23102df5b81b119fb9b3a
+  _ack: h2_caf8d8240c811d7c6540e8aa0d108193
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
   priority: must
   relates: @lang-profile as depends_on
   statement: ```
-Every internal reference is validated on each model load, in `check`, and in `apply`: the target must exist, belong to an allowed type or to one composed from it (@lang-composition), and satisfy the declared role and cardinality. Any broken reference, or one with an invalid role or incorrect type, blocks the operation with a diagnostic. Free mentions with an at sign and an ID inside prose are not typed edges; they are recorded for impact and query and are diagnosed if they do not resolve and no acknowledgement has accepted them as text (@id-anti-rot). What is written as `code`, and an at sign inside a word, a path or an address, is not a mention: that is how a handle or a package name is always written.
+Every internal reference is validated on each model load, in `check`, and in `apply`: the target must exist, belong to an allowed type or to one composed from it (@lang-composition), and satisfy the declared role and cardinality. Missing targets block reading and writing. Recoverable type or role mismatches on existing references can remain as `W-TYPE-STALE` during a migration. Free mentions with an at sign and an ID inside prose are not typed edges; they are recorded for impact and query and are diagnosed if they do not resolve and no acknowledgement has accepted them as text (@id-anti-rot). What is written as `code`, and an at sign inside a word, a path or an address, is not a mention: that is how a handle or a package name is always written.
 ```
   status: approved
   title: "Permanent validation of internal links"
@@ -28,10 +28,11 @@ A reference to a nonexistent ID fails with E-REF-NOT-FOUND, a disallowed target 
 
   selfdoc::requirements::ac val-refs-2 {
     _nid: n_26a5ae581c5f35a149bb07c540982dcf
-    _hash: h1_651a0a9b249fe0891c3b80a2c2dc8d17
+    _hash: h1_fb0dd96cd207bf286e6828e381a83b80
     _test: "tests/project/invalid.rs::broken_internal_links_block_graph_read_commands_with_json_envelope"
+    _test: "tests/cli/operations.rs::ownership_cascade_and_path_reuse_are_atomic"
     statement: ```
-No read or write operation returns a graph with broken typed references; `apply` validates the entire candidate project after all operations in the batch.
+Reads and writes reject references to missing targets, including in fields awaiting migration. `apply` validates the entire candidate after the batch. Missing child targets, containment cycles and multiple ownership are also blocking errors.
 ```
     status: implemented
   }

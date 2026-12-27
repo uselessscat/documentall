@@ -7,7 +7,7 @@ use serde_json::{json, Value as JsonValue};
 
 use crate::adapters::workspace::LoadedProject;
 use crate::domain::identity::{
-    explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
+    explicit_flag, explicit_nid, is_reserved_field, node_hash, normalize_newlines,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Value};
 use crate::operations::ack_index::{AckIndex, AckStatus};
@@ -22,15 +22,6 @@ fn not_found(id: &str) -> Vec<Diagnostic> {
     ]
 }
 
-pub fn value_kind(value: &Value) -> &'static str {
-    match value {
-        Value::String { .. } => "string",
-        Value::Bare { .. } => "bare",
-        Value::Ref { .. } => "ref",
-        Value::Prose { .. } => "prose",
-    }
-}
-
 pub fn display_value(value: &Value) -> String {
     match value {
         Value::Prose { value } => normalize_newlines(value),
@@ -38,11 +29,18 @@ pub fn display_value(value: &Value) -> String {
     }
 }
 
+/// A value as reads give it and `apply` takes it.
+pub fn written_value(value: &Value) -> Value {
+    match value {
+        Value::Prose { value } => Value::Prose { value: normalize_newlines(value) },
+        other => other.clone(),
+    }
+}
+
 fn field_json(field: &Field) -> JsonValue {
     json!({
-        "key": field.key,
-        "value": display_value(&field.value),
-        "value_kind": value_kind(&field.value),
+        "field": field.key,
+        "value": written_value(&field.value),
         "span": { "start": field.span.start, "end": field.span.end },
         "value_span": { "start": field.value_span.start, "end": field.value_span.end },
     })
@@ -50,6 +48,7 @@ fn field_json(field: &Field) -> JsonValue {
 
 pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
     let parent = project.parent_of(&node.id).map(|p| p.id.clone());
+    let external = parent.is_some() && project.files.iter().flat_map(|file| file.roots()).any(|root| root.id == node.id);
     let children: Vec<&str> = node.children.iter().map(|c| c.id.as_str()).collect();
     let fields: Vec<JsonValue> = node
         .fields
@@ -57,20 +56,15 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
         .filter(|field| !is_reserved_field(&field.key))
         .map(field_json)
         .collect();
-    let local_hash = node_hash(node);
-    let hash = explicit_hash(node)
-        .unwrap_or(local_hash.as_str())
-        .to_string();
     let nid = explicit_nid(node).unwrap_or("").to_string();
     let index = AckIndex::build(project);
     let entry = index.entry(&node.id);
     json!({
         "node": {
             "id": node.id,
-            "kind": node.kind,
+            "type": node.kind,
             "nid": nid,
-            "hash": hash,
-            "local_hash": local_hash,
+            "hash": node_hash(node),
             "subtree_hash": entry.map(|entry| entry.subtree_hash.clone()),
             "ack": entry.and_then(|entry| entry.ack.clone()),
             "ack_status": entry.map(|entry| entry.status.label()),
@@ -80,6 +74,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
+            "external": external,
             "children": children,
             "fields": fields,
         }
@@ -160,7 +155,7 @@ pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diag
     let entry = index.entry(id);
 
     Ok(json!({
-        "local_hash": node_hash(node),
+        "hash": node_hash(node),
         "subtree_hash": entry.map(|entry| entry.subtree_hash.clone()),
         "ack": entry.and_then(|entry| entry.ack.clone()),
         "ack_status": entry.map(|entry| entry.status.label()),
@@ -176,6 +171,7 @@ pub fn refs_for(project: &LoadedProject, id: &str) -> Result<JsonValue, Vec<Diag
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Dependent {
     pub id: String,
+    #[serde(rename = "type")]
     pub kind: String,
     pub distance: usize,
     pub via_field: String,
@@ -319,7 +315,7 @@ pub fn context_for(
     let ack_status = entry.map(|entry| entry.status.label()).unwrap_or("ok");
     let needs_ack = entry.map(|entry| entry.needs_ack).unwrap_or(false);
     let mut identity_text = format!(
-        "id: {}\nkind: {}\nnid: {}\nhash: {}\nsubtree_hash: {}\nack: {}\nack_status: {}\nneeds_ack: {}\nfile: {}\nspan: {}..{}\n",
+        "id: {}\ntype: {}\nnid: {}\nhash: {}\nsubtree_hash: {}\nack: {}\nack_status: {}\nneeds_ack: {}\nfile: {}\nspan: {}..{}\n",
         node.id,
         node.kind,
         nid,
@@ -543,7 +539,7 @@ fn gap_json(diagnostic: &Diagnostic) -> JsonValue {
     })
 }
 
-/// The `trace --gaps` data payload.
+/// The data payload of `trace`.
 pub fn gaps_json(gaps: &[Diagnostic]) -> JsonValue {
     json!({ "gaps": gaps.iter().map(gap_json).collect::<Vec<_>>() })
 }

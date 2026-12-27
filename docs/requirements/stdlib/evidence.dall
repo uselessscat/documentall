@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-evidence {
   _nid: n_56d78d6e23c89a839a3f2adac84c20d7
   _hash: h1_6111140b3a29e2cb23ded354e6acca90
-  _ack: h2_dbb7bd9a776c099abc3de30c4b3eb95b
+  _ack: h2_52045da7bcfe91ba9bc0537b83b7a4af
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,21 +15,21 @@ The embedded library exposes the `_std::docs::evidence` template from `src/domai
 
   selfdoc::requirements::ac std-evidence-structure {
     _nid: n_96817c130ad2447e9fb3a49dd0f0e8b0
-    _hash: h1_d2888638dc2e07aeea4df02979703cce
+    _hash: h1_7f0f6796c7d0c1dac0f5244ff7f110f0
     _test: "tests/std/templates.rs::evidence"
     statement: ````
 The effective `_std::docs::evidence` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/evidence.dall`.
 
 ```toml
 [fields]
-artifact = { type = "asset" }
-date = { type = "date" }
-digest = { type = "string" }
-kind = { type = "enum", values = ["test_report", "review", "screenshot", "document", "other"] }
-source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-testcase = { many = true, targets = ["_std::docs::testcase"], type = "ref" }
-title = { required = true, type = "string" }
+artifact = { kind = "asset" }
+date = { kind = "date" }
+digest = { kind = "string" }
+kind = { kind = "enum", values = ["test_report", "review", "screenshot", "document", "other"] }
+source = { many = true, targets = ["_std::docs::source"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+testcase = { many = true, targets = ["_std::docs::testcase"], kind = "ref" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

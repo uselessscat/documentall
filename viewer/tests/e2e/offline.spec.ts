@@ -15,7 +15,7 @@ test("relative Markdown links and images point to copied assets", async ({ page,
       field: "statement",
       value: {
         kind: "prose",
-        text: "![Card diagram](_assets/card.svg)\n\n[Download card](_assets/card.txt)\n",
+        value: "![Card diagram](_assets/card.svg)\n\n[Download card](_assets/card.txt)\n",
       },
     },
   ]);

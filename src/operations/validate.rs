@@ -11,9 +11,9 @@ use crate::domain::identity::{
     node_hash, FLAG_VALUES, RESERVED_ACK, RESERVED_FIELDS, RESERVED_FLAG, RESERVED_HASH,
     RESERVED_NID, RESERVED_TEST,
 };
-use crate::domain::model::{line_col, Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::model::{Diagnostic, DiagnosticData, Field, LineIndex, Node, Severity, Span, Value};
 use crate::domain::profile::{CheckDef, CheckKind, FieldDef, FieldType, TypeDef};
-use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_REF_STALE};
+use crate::operations::ack_index::{ack_hint, AckIndex, AckStatus, W_ACK_MISSING, W_ACK_VERSION, W_REF_STALE};
 
 
 pub use crate::adapters::workspace::{load_project, LoadedFile, LoadedProject};
@@ -42,7 +42,7 @@ pub(crate) fn sort_diagnostics(diagnostics: &mut [Diagnostic]) {
 }
 
 fn make_diag(
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     file: &str,
     span: Span,
     code: &str,
@@ -50,6 +50,8 @@ fn make_diag(
     message: String,
 ) -> Diagnostic {
     let mut diagnostic = Diagnostic {
+        operation: None,
+        details: None,
         code: code.to_string(),
         severity,
         message,
@@ -61,7 +63,7 @@ fn make_diag(
         field: None,
     };
     if let Some(text) = file_texts.get(file) {
-        let (line, column) = line_col(text, span.start);
+        let (line, column) = text.line_col(span.start);
         diagnostic.line = Some(line);
         diagnostic.column = Some(column);
     }
@@ -148,12 +150,34 @@ pub fn missing_start(project: &LoadedProject) -> Option<Diagnostic> {
     Some(Diagnostic::error("E-PROFILE-INVALID", message, file))
 }
 
-fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
+/// Nodes of a local type that are not inside an instance of the type that has
+/// it, with the name of that type.
+fn outside_their_owner(project: &LoadedProject) -> HashMap<&str, &str> {
+    fn walk<'a>(project: &'a LoadedProject, node: &'a Node, above: &mut Vec<&'a str>, out: &mut HashMap<&'a str, &'a str>) {
+        let owner = project.registry.local_owners.get(&node.kind);
+        if let Some(owner) = owner.filter(|owner| !above.contains(&owner.as_str())) {
+            out.insert(&node.id, owner);
+        }
+        above.push(&node.kind);
+        for child in &node.children {
+            walk(project, child, above, out);
+        }
+        above.pop();
+    }
+    let mut out = HashMap::new();
+    for root in project.roots() {
+        walk(project, root, &mut Vec::new(), &mut out);
+    }
+    out
+}
+
+/// Everything that is wrong in the documents, whoever is to blame for it.
+pub fn find_problems(project: &LoadedProject) -> Vec<Diagnostic> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    let file_texts: HashMap<String, &str> = project
+    let file_texts: HashMap<String, LineIndex<'_>> = project
         .files
         .iter()
-        .map(|file| (file.path.clone(), file.bytes.as_str()))
+        .map(|file| (file.path.clone(), LineIndex::new(&file.bytes)))
         .collect();
     let nodes = project.all_nodes();
 
@@ -184,6 +208,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     diagnostics.extend(missing_start(project));
 
     let mut seen_nids: HashMap<String, String> = HashMap::new();
+    let outside = outside_their_owner(project);
 
     let acks = AckIndex::build(project);
     scan_unresolved_mentions(project, &nodes, &acks, &file_texts, &mut diagnostics);
@@ -192,13 +217,34 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
         // Explicit identity and local semantic hash are checked before schema lookup.
         validate_node_identity(node, &file_texts, &mut seen_nids, &mut diagnostics);
 
+        // A type migration can leave a reference in a field that no longer
+        // exists, or whose new type is text. Its target must still exist.
+        for field in &node.fields {
+            if let Value::Ref { id, .. } = &field.value {
+                if !first_by_id.contains_key(id.as_str()) {
+                    diagnostics.push(
+                        make_diag(
+                            &file_texts,
+                            &node.file,
+                            value_span(field),
+                            "E-REF-NOT-FOUND",
+                            Severity::Error,
+                            format!("Broken reference: node @{id} does not exist"),
+                        )
+                        .on_node(&node.id)
+                        .on_field(&field.key)
+                        .with_details(DiagnosticData::Reference { target: id.clone() }),
+                    );
+                }
+            }
+        }
         let Some(type_def) = project.profile.types.get(&node.kind) else {
             diagnostics.push(
                 make_diag(
                     &file_texts,
                     &node.file,
                     node_span(node),
-                    "E-TYPE-UNKNOWN",
+                    E_TYPE_UNKNOWN,
                     Severity::Error,
                     format!("Unknown node type '{}'", node.kind),
                 )
@@ -206,6 +252,18 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
             );
             continue;
         };
+
+        if let Some(owner) = outside.get(node.id.as_str()) {
+            let message = format!(
+                "Local type '{}' is private to '{owner}' and can only appear inside an instance of '{owner}'",
+                node.kind
+            );
+            let span = node_span(node);
+            diagnostics.push(
+                make_diag(&file_texts, &node.file, span, "E-LOCAL-TYPE-OUTSIDE", Severity::Error, message)
+                    .on_node(node.id.clone()),
+            );
+        }
 
         for child in &node.children {
             let allowed_child = type_def
@@ -225,7 +283,12 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
                             child.id, child.kind, node.kind, node.id
                         ),
                     )
-                    .on_node(child.id.clone()),
+                    .on_node(child.id.clone())
+                    .with_details(DiagnosticData::ChildType {
+                        parent: node.id.clone(),
+                        allowed_children: type_def.children.clone(),
+                        kind: child.kind.clone(),
+                    }),
                 );
             }
         }
@@ -305,7 +368,7 @@ fn validate_project_internal(project: &LoadedProject) -> Vec<Diagnostic> {
     collect_cycles(project, &first_by_id, &file_texts, &mut diagnostics);
 
     // Anti-rot acknowledgements (`_ack`) against the derived subtree hashes.
-    check_acknowledgements(&acks, &file_texts, &mut diagnostics);
+    check_acknowledgements(&acks, &project.config_path, &file_texts, &mut diagnostics);
 
     // What each type asks of its documents.
     for found in ask_checks(project) {
@@ -325,7 +388,7 @@ fn against(
     project: &LoadedProject,
     node: &Node,
     found: &Evidence,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
 ) -> Option<Diagnostic> {
     let code = match found.status {
         EvidenceStatus::Found | EvidenceStatus::Passed | EvidenceStatus::Covered | EvidenceStatus::Unchecked => {
@@ -354,7 +417,7 @@ fn against(
 fn check_tests(
     project: &LoadedProject,
     nodes: &[&Node],
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let mut linked: BTreeSet<(String, String)> = BTreeSet::new();
@@ -460,7 +523,7 @@ fn scalar_reserved_text(field: &Field) -> Option<&str> {
 
 fn validate_node_identity(
     node: &Node,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     seen_nids: &mut HashMap<String, String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -608,15 +671,21 @@ fn validate_node_identity(
                             file_texts,
                             &node.file,
                             field.span,
-                            "E-HASH-MISMATCH",
+                            E_HASH_MISMATCH,
                             Severity::Error,
                             format!(
-                                "declared _hash '{}' does not match recalculated '{}'",
-                                value, expected
+                                "declared _hash '{value}' does not match recalculated '{expected}': '{}' was edited without dall; to keep that edit run `dall fmt --write --rehash {}`, or else restore the file",
+                                node.id, node.file
                             ),
                         )
                         .on_node(node.id.clone())
-                        .on_field(RESERVED_HASH),
+                        .on_field(RESERVED_HASH)
+                        .with_details(DiagnosticData::HashMismatch {
+                            declared: value.into(),
+                            actual: expected,
+                            file: node.file.clone(),
+                            recovery: ["restore".into(), "fmt --rehash".into()],
+                        }),
                     );
                 }
             }
@@ -732,10 +801,15 @@ fn validate_node_identity(
 /// (both warnings by default; `--strict` promotes them to errors).
 fn check_acknowledgements(
     index: &AckIndex,
-    file_texts: &HashMap<String, &str>,
+    config_path: &str,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for entry in index.entries() {
+        // Said once for all of them, below.
+        if entry.outdated {
+            continue;
+        }
         // A malformed `_ack` is already an `E-ACK-INVALID` error; do not add a
         // staleness warning on top of it.
         if entry
@@ -749,14 +823,19 @@ fn check_acknowledgements(
         let affected = if entry.incoming.is_empty() {
             "no incoming references".to_string()
         } else {
-            let listed: Vec<String> = entry
+            const SHOWN: usize = 5;
+            let mut listed: Vec<String> = entry
                 .incoming
                 .iter()
+                .take(SHOWN)
                 .map(|reference| match &reference.role {
                     Some(role) => format!("{}.{} as {role}", reference.from, reference.field),
                     None => format!("{}.{}", reference.from, reference.field),
                 })
                 .collect();
+            if entry.incoming.len() > SHOWN {
+                listed.push(format!("and {} more", entry.incoming.len() - SHOWN));
+            }
             format!("incoming references: {}", listed.join(", "))
         };
         // Once a target is acknowledged, only its hash remembers that it changed.
@@ -795,11 +874,16 @@ fn check_acknowledgements(
                             "Node '{}' requires an acknowledgement because {reason}; current subtree hash is {}; {}",
                             entry.id,
                             entry.subtree_hash,
-                            ack_hint(&entry.id, &entry.subtree_hash)
+                            ack_hint(&entry.id)
                         ),
                     )
                     .on_node(entry.id.clone())
-                    .on_field(RESERVED_ACK),
+                    .on_field(RESERVED_ACK)
+                    .with_details(DiagnosticData::AckMissing {
+                        children: entry.children,
+                        incoming: entry.incoming.len(),
+                        reason,
+                    }),
                 );
             }
             AckStatus::Stale => {
@@ -816,14 +900,29 @@ fn check_acknowledgements(
                             entry.id,
                             entry.ack.clone().unwrap_or_default(),
                             entry.subtree_hash,
-                            ack_hint(&entry.id, &entry.subtree_hash)
+                            ack_hint(&entry.id)
                         ),
                     )
                     .on_node(entry.id.clone())
-                    .on_field(RESERVED_ACK),
+                    .on_field(RESERVED_ACK)
+                    .with_details(DiagnosticData::AckStale {
+                        pending_dependencies: pending.into_iter().map(str::to_owned).collect(),
+                        ack: entry.ack.clone(),
+                        subtree_hash: entry.subtree_hash.clone(),
+                    }),
                 );
             }
         }
+    }
+    let outdated = index.entries().iter().filter(|entry| entry.outdated).count();
+    if outdated > 0 {
+        diagnostics.push(Diagnostic::warning(
+            W_ACK_VERSION,
+            format!(
+                "{outdated} acknowledgement(s) have the hash of an earlier version of dall; inspect with `dall review ack --migrate`"
+            ),
+            config_path,
+        ));
     }
 }
 
@@ -841,7 +940,7 @@ fn scan_unresolved_mentions(
     project: &LoadedProject,
     nodes: &[&Node],
     index: &AckIndex,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for (node, entry) in nodes.iter().zip(index.entries()) {
@@ -867,8 +966,113 @@ fn scan_unresolved_mentions(
     }
 }
 
+/// A document was edited by hand, so its `_hash` is that of another text.
+pub const E_HASH_MISMATCH: &str = "E-HASH-MISMATCH";
+
+/// A recoverable mismatch after a type or containment migration.
+pub const W_TYPE_STALE: &str = "W-TYPE-STALE";
+
+/// A project type that no document uses and no type composes from.
+pub const W_TYPE_UNUSED: &str = "W-TYPE-UNUSED";
+
+/// Warnings for project types that no document instantiates, directly or as a
+/// component of another type. Standard-library types are not reported.
+pub fn unused_type_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
+    let kinds = project.all_nodes().into_iter().map(|node| node.kind.as_str());
+    let mut diagnostics: Vec<Diagnostic> = project
+        .profile
+        .unused_types(kinds)
+        .into_iter()
+        .filter_map(|name| {
+            let def = project.profile.types.get(name)?;
+            let file = def.file.as_deref()?;
+            let source = project
+                .profile_files
+                .iter()
+                .find(|profile_file| profile_file.path == file)
+                .map(|profile_file| profile_file.bytes.as_str())
+                .unwrap_or("");
+            let (line, column) = crate::domain::model::line_col(source, def.span.start);
+            Some(
+                Diagnostic::warning(
+                    W_TYPE_UNUSED,
+                    format!(
+                        "Unused type '{name}': no document uses it and no type is composed from it; use it or remove it with `dall schema apply`"
+                    ),
+                    file,
+                )
+                .at_span(def.span)
+                .at_line_col(line, column)
+                .on_node(name),
+            )
+        })
+        .collect();
+    sort_diagnostics(&mut diagnostics);
+    diagnostics
+}
+
+/// What a change of a type can make wrong in documents that were right.
+const AGAINST_TYPE: &[&str] = &[
+    E_TYPE_UNKNOWN,
+    "E-LOCAL-TYPE-OUTSIDE",
+    "E-CHILD-TYPE",
+    "E-FIELD-UNKNOWN",
+    "E-FIELD-MISSING",
+    "E-FIELD-DUPLICATE",
+    "E-FIELD-TYPE",
+    "E-ENUM",
+    "E-DATE",
+    "E-NUMBER",
+    "E-BOOL",
+    "E-EXTERNAL",
+    // A schema may change the allowed target kinds or roles of an existing
+    // link. The target must still exist and acyclic fields must stay acyclic.
+    "E-REF-TYPE",
+    "E-ROLE",
+    "E-ROLE-NOT-ALLOWED",
+];
+
+const E_TYPE_UNKNOWN: &str = "E-TYPE-UNKNOWN";
+
+/// Whether a diagnostic of `find_problems` is about a document and its type.
+pub fn is_against_type(diagnostic: &Diagnostic) -> bool {
+    let is_reserved = diagnostic.field.as_deref().is_some_and(is_reserved_field);
+    is_unmet_check(diagnostic) || !is_reserved && AGAINST_TYPE.contains(&diagnostic.code.as_str())
+}
+
+/// Nodes whose text is not the one that `dall` wrote.
+fn edited_by_hand(problems: &[Diagnostic]) -> BTreeSet<String> {
+    problems
+        .iter()
+        .filter(|found| found.code.starts_with("E-HASH-") || found.code.starts_with("E-NID-"))
+        .filter_map(|found| found.node.clone())
+        .collect()
+}
+
+/// Leave as pending what is wrong only because a type changed. It is an error
+/// in the nodes that somebody edited by hand, and in those of `edited`.
+pub fn settle(mut problems: Vec<Diagnostic>, edited: &BTreeSet<String>) -> Vec<Diagnostic> {
+    let by_hand = edited_by_hand(&problems);
+    for found in &mut problems {
+        let is_edited = found.node.as_ref().is_some_and(|node| by_hand.contains(node) || edited.contains(node));
+        if is_edited || is_unmet_check(found) || !is_against_type(found) {
+            continue;
+        }
+        let what_to_do = if found.code == E_TYPE_UNKNOWN {
+            "if it has another name now, `rename` in `dall schema apply` changes its documents"
+        } else {
+            "update it to match its type with `dall apply`"
+        };
+        found.message = format!("{}; {what_to_do}", found.message);
+        found.details.get_or_insert_with(Default::default).code =
+            Some(std::mem::replace(&mut found.code, W_TYPE_STALE.to_string()));
+        found.severity = Severity::Warning;
+    }
+    problems
+}
+
 pub fn validate_project(project: &LoadedProject) -> Vec<Diagnostic> {
-    validate_project_internal(project)
+    settle(find_problems(project), &BTreeSet::new())
 }
 
 fn validate_field_value(
@@ -877,15 +1081,16 @@ fn validate_field_value(
     field: &Field,
     def: &FieldDef,
     first_by_id: &HashMap<&str, &Node>,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let push = |diagnostics: &mut Vec<Diagnostic>, span, code, message: String| {
-        diagnostics.push(
-            make_diag(file_texts, &node.file, span, code, Severity::Error, message)
-                .on_node(node.id.clone())
-                .on_field(field.key.clone()),
-        );
+    let error = |span, code, message: String| {
+        make_diag(file_texts, &node.file, span, code, Severity::Error, message)
+            .on_node(node.id.clone())
+            .on_field(field.key.clone())
+    };
+    let push = |diagnostics: &mut Vec<Diagnostic>, span, code, message| {
+        diagnostics.push(error(span, code, message));
     };
 
     match def.field_type {
@@ -1054,17 +1259,19 @@ fn validate_field_value(
                             .iter()
                             .any(|kind| project.profile.accepts(kind, &target.kind));
                     if !targets_any {
-                        push(
-                            diagnostics,
-                            value_span(field),
-                            "E-REF-TYPE",
-                            format!(
-                                "Reference @{} points to type '{}' not allowed for '{}' (allowed: {})",
-                                id,
-                                target.kind,
-                                field.key,
-                                def.targets.join(", ")
-                            ),
+                        diagnostics.push(
+                            error(
+                                value_span(field),
+                                "E-REF-TYPE",
+                                format!(
+                                    "Reference @{} points to type '{}' not allowed for '{}' (allowed: {})",
+                                    id,
+                                    target.kind,
+                                    field.key,
+                                    def.targets.join(", ")
+                                ),
+                            )
+                            .with_details(DiagnosticData::Reference { target: id.clone() }),
                         );
                     }
 
@@ -1107,13 +1314,6 @@ fn validate_field_value(
                             Some(_) => {}
                         }
                     }
-                } else {
-                    push(
-                        diagnostics,
-                        value_span(field),
-                        "E-REF-NOT-FOUND",
-                        format!("Broken reference: node @{} does not exist", id),
-                    );
                 }
             }
             _ => push(
@@ -1129,7 +1329,7 @@ fn validate_field_value(
 fn collect_cycles(
     project: &LoadedProject,
     first_by_id: &HashMap<&str, &Node>,
-    file_texts: &HashMap<String, &str>,
+    file_texts: &HashMap<String, LineIndex<'_>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let mut adjacency: BTreeMap<String, Vec<(String, Span, String)>> = BTreeMap::new();
@@ -1238,10 +1438,10 @@ pub struct CheckGap<'p> {
 /// Everything that makes a check of the project fail, with the same diagnostics that
 /// [`validate_project`] reports, by type, check and document.
 pub fn check_gaps(project: &LoadedProject) -> Vec<CheckGap<'_>> {
-    let file_texts: HashMap<String, &str> = project
+    let file_texts: HashMap<String, LineIndex<'_>> = project
         .files
         .iter()
-        .map(|file| (file.path.clone(), file.bytes.as_str()))
+        .map(|file| (file.path.clone(), LineIndex::new(&file.bytes)))
         .collect();
     let mut gaps = Vec::new();
     for Asked { name, check, answers, .. } in ask_checks(project) {
@@ -1416,7 +1616,7 @@ impl<'a> Documents<'a> {
     }
 }
 
-fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String, &str>) -> Diagnostic {
+fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String, LineIndex<'_>>) -> Diagnostic {
     let prefix = if check.severity == Severity::Error { "E" } else { "W" };
     let (suffix, field, asked) = match check.kind {
         CheckKind::Field => {
@@ -1443,7 +1643,13 @@ fn unmet(name: &str, check: &CheckDef, node: &Node, file_texts: &HashMap<String,
         check.severity,
         format!("{reason} (check {name} of {})", check.origin),
     )
-    .on_node(node.id.clone());
+    .on_node(node.id.clone())
+    .with_details(DiagnosticData::Check {
+        check: name.into(),
+        when_field: check.when_field.clone(),
+        field: check.field.clone(),
+        strategy: check.strategy.clone(),
+    });
     match field {
         Some(field) => diagnostic.on_field(field),
         None => diagnostic,

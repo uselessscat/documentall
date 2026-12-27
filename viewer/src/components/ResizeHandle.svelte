@@ -57,7 +57,14 @@
 
 {#each ["right", "bottom", "corner"] as const as edge (edge)}
   <button
-    class={["resize", "nopan", edge]}
+    class={[
+      "resize nopan absolute z-2 touch-none border-0 bg-transparent p-0",
+      {
+        "right top-0 -right-1 h-full w-2 cursor-ew-resize": edge === "right",
+        "bottom -bottom-1 left-0 h-2 w-full cursor-ns-resize": edge === "bottom",
+        "corner right-0 bottom-0 size-4 cursor-nwse-resize text-muted hover:text-action": edge === "corner",
+      },
+    ]}
     tabindex={edge === "corner" ? 0 : -1}
     aria-hidden={edge === "corner" ? undefined : "true"}
     aria-label="Resize card with the arrow keys"

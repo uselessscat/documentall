@@ -8,7 +8,7 @@ use documentall::format::serialize_file;
 use documentall::identity::{materialize_hash, set_nid};
 use documentall::model::{Diagnostic, Node, ParsedFile, Severity};
 use documentall::syntax::parse_file_str;
-use documentall::validate::{load_project, validate_project};
+use documentall::validate::{load_project, find_problems};
 
 
 fn negative_fixture(name: &str) -> PathBuf {
@@ -70,7 +70,7 @@ fn parser_negative_fixture_reports_syntax() {
 fn schema_negative_fixture_reports_each_schema_error() {
     let project =
         load_project(&negative_fixture("schema")).expect("schema fixture loads");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         has_code_for(&diagnostics, "E-TYPE-UNKNOWN", "M-1"),
         "{diagnostics:?}"
@@ -113,7 +113,7 @@ fn schema_negative_fixture_reports_each_schema_error() {
 fn reference_negative_fixture_reports_each_reference_error() {
     let project = load_project(&negative_fixture("references"))
         .expect("references fixture loads");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         has_code_for(&diagnostics, "E-REF-NOT-FOUND", "FR-BROKEN-REF"),
         "{diagnostics:?}"
@@ -142,7 +142,7 @@ fn reference_negative_fixture_reports_each_reference_error() {
 fn diagram_negative_fixture_reports_refs_and_missing_fields() {
     let project =
         load_project(&negative_fixture("diagrams")).expect("diagrams fixture loads");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         has_code_for(&diagnostics, "E-REF-NOT-FOUND", "D-BROKEN"),
         "{diagnostics:?}"
@@ -177,7 +177,7 @@ fn diagram_negative_fixture_reports_refs_and_missing_fields() {
 fn unmet_checks_are_reported_and_a_reference_to_oneself_does_not_count() {
     let project =
         load_project(&negative_fixture("checks")).expect("checks fixture loads");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         diagnostics.iter().any(|d| {
             d.code == "E-CHECK-CHILD"
@@ -261,7 +261,7 @@ fn missing_std_import_is_a_load_error() {
         )],
     );
     let project = load_project(dir.path()).expect("unknown kinds still load");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(has_code(&diagnostics, "E-TYPE-UNKNOWN"), "{diagnostics:?}");
 }
 

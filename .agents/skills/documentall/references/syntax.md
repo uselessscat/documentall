@@ -23,8 +23,10 @@ field := key ":" value
 ```
 
 - A file holds either type definitions (roots `_type`) or documents, never both. It can have several roots.
-- Every `.dall` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
-- There are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
+- A document may mix nested children and `_child: @ID` in one ordered sequence. In YAML, use `- _child: ID` in `children`. The child is stored as a physical root. It has exactly one logical parent, even across files. Missing IDs, repeated placements and containment cycles are errors. `_child` accepts no role and is managed through `create` and `move`.
+- Every `.dall` and `.dall.yml` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
+- `.dall.yml` files hold the same documents in YAML, but not types. Edit them with `dall apply` too; rewriting one drops its YAML comments.
+- In `.dall` there are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
 - UTF-8 without BOM. Indentation has no meaning; `dall fmt` sets it.
 - IDs match `[A-Za-z0-9_.-]+`, are case-sensitive, and are unique in the whole project. They cannot start with `_` or end with `.`. Roles follow the same rules.
 - Field keys match `[a-z][a-z0-9_]*`. Names starting with `_` belong to the tool.
@@ -61,18 +63,11 @@ All of them are under `_std::docs::`.
 | Processes | `process`, `activity`, `decision`, `flow`, `boundary`, `rule`, `kpi`, `risk`, `runbook` |
 | Modeling | `diagram`, `actor`, `usecase`, `include`, `class`, `interface`, `component`, `association`, `dependency`, `generalization`, `realization`, `lifeline`, `message`, `state`, `transition`, `entity` |
 
-`dall schema` shows only those that the project uses. To see the fields of another one without touching the project:
-
-```bash
-probe=$(mktemp -d)
-echo 'name = "probe"' > "$probe/documentall.toml"
-printf 'use _std::docs::nfr\n\n_type probe {\n  child: _std::docs::nfr\n}\n' > "$probe/probe.dall"
-dall --root "$probe" schema --json | jq -c '.data.types["_std::docs::nfr"] | {children, checks, fields}'
-```
+`dall schema list` and `dall schema get` show only those that the project uses. To see the fields of another one, ask for it by its name: `dall schema get _std::docs::nfr`.
 
 ## Define a type
 
-Type definitions are written by hand, in any file without documents. They have no hashes and cannot contain `@` references. Run `dall check` after changing one: the documents of that type must still be valid.
+Type definitions can be written by hand, in any file without documents. They have no hashes and cannot contain `@` references. Run `dall check` after changing one: the documents that no longer follow it are `W-TYPE-STALE`, until you update them with `dall apply`. To rename, move or delete a type or a field use `dall schema apply`, which also changes its documents.
 
 ```text
 _type <name> [+ <component> ...] {
@@ -132,8 +127,9 @@ Only `name` is mandatory. A new project needs nothing else.
 
 ```toml
 name = "my-docs"
+format = "dall"            # of new documents: "dall" (default) or "yaml"
 start = "home"             # ID of the document where reading begins
-ack_limit = 30             # most nodes that one `dall ack` accepts
+ack_limit = 30             # most nodes that one `dall review ack` accepts
 
 [tests.unit]
 kind = "code"
@@ -165,14 +161,14 @@ A strategy cannot be named `field`, `child`, or `incoming`. All of them accept `
 | Field | Meaning |
 |---|---|
 | `_nid` | Permanent identity. `rename` and `move` keep it. |
-| `_hash` (`h1_`, `local_hash`) | Hash of the type, the ID, and the fields, without references, `_test`, or children. |
+| `_hash` (`h1_`, `hash` in JSON) | Hash of the type, the ID, and the fields, without references, `_test`, or children. |
 | `_ack` | The `h2_` that somebody accepted. |
 | `_flag` | `suspicious`, or absent. It changes no hash. |
 | `_test` | Target of the evidence; repeatable. |
 
 `h2_` (`subtree_hash`) is calculated, not stored. An `_ack` is stale when it is not the current `h2_`, which changes when any of these does:
 
-- the node's `h1_`, also by a `rename`;
+- the node's `h1_`, also by a `rename`, but then `apply` keeps the `_ack` if it was in force;
 - its children, or their order;
 - its references: the target, the role, or the content of the target or its children;
 - the nodes that its texts mention, including one that is created or deleted;

@@ -6,12 +6,13 @@
   import { FILE, layerOf } from "../lib/model/ids";
   import { edgeLabel } from "../lib/model/graph";
   import type { Follow } from "../lib/canvas/geometry";
-  import { arrange, extend } from "../lib/canvas/arrange";
+  import { circleOf, forceLayout, liveForces } from "../lib/canvas/force-layout";
+  import { widthsOfNames } from "../lib/canvas/names";
   import { renames } from "../lib/session/model";
   import type { GraphView } from "../lib/exploration/workspace";
   import Canvas, { type Edge, type Item, type Point } from "./Canvas.svelte";
   import GraphEdge from "./GraphEdge.svelte";
-  import GraphNode from "./GraphNode.svelte";
+  import GraphNode, { provideWidths } from "./GraphNode.svelte";
 
   let {
     model,
@@ -35,24 +36,24 @@
 
   const graph = $derived(model.world.graph);
   const selection = $derived(view.selection);
+  const focus = $derived(view.focus ?? null);
+  /** Types and folders grow with what they hold. */
+  function radius(id: string): number {
+    const own = 8 + 3 * Math.log10(Math.max(1, model.world.elements.get(id)?.count ?? 1));
+    return id === view.focus ? Math.max(13, own) : own;
+  }
+  const radii = $derived(new Map(selection.nodes.map((id) => [id, radius(id)])));
 
-  // What is on screen stays where it is; only the button moves it all.
+  // What is on screen is where the next drawing starts, unless it is another one.
   let known = new Map<string, Point>();
   let fixed = new Set<string>();
-  /** Ends of the lines on screen: what gains one may move next to it. */
+  /** Ends of the lines on screen, to distinguish growth from a visit. */
   let lines: [string, string][] = [];
   /** Model whose IDs those places use. */
   let placed = untrack(() => model);
-  let round = $state(0);
-  let arrangedRound = 0;
   const subject = $derived(drawing);
   let drawn = "";
-  /** Types and folders are larger, and their name is always there. */
-  const large = (id: string) => layerOf(id) !== "nodes" && graph.getNodeAttribute(id, "kind") !== FILE;
-  const room = (id: string) => (large(id) ? 2.4 : 1);
-  const named = (id: string) => id === view.focus || large(id) || (view.named?.has(id) ?? false);
-  /** Pixels of a name that is always there, at about six each letter. */
-  const names = (id: string) => (named(id) ? 6 * label(id).length + 4 : 0);
+  let previousFocus: string | null = null;
   /** A node with another name is still in its place. */
   function followNames() {
     if (placed === model) return;
@@ -63,19 +64,22 @@
     known = new Map([...known].map(([id, point]) => [now(id), point]));
     fixed = new Set([...fixed].map(now));
     lines = lines.map(([a, b]) => [now(a), now(b)]);
+    if (previousFocus !== null) previousFocus = now(previousFocus);
   }
   const layout = $derived.by(() => {
     followNames();
     const before = known;
     const edges = selection.edges.map((key) => graph.extremities(key));
-    const again = round !== arrangedRound || subject !== drawn;
+    const again = subject !== drawn;
     if (again) fixed.clear();
-    known = again
-      ? arrange(selection.nodes, edges, room, names)
-      : extend(before, selection.nodes, edges, { focus: view.focus ?? null, fixed, drawn: lines, room, names });
+    known = forceLayout(
+      selection.nodes,
+      edges,
+      again ? { focus, radii } : { known: before, fixed, drawn: lines, focus, previousFocus, radii },
+    );
     lines = edges;
-    arrangedRound = round;
     drawn = subject;
+    previousFocus = focus;
     return { places: known, before, edges };
   });
 
@@ -83,15 +87,39 @@
     if (view.highlight && !view.highlight.nodes.has(id)) return DIMMED;
     return FADE[view.fade?.get(id) ?? 0] ?? 1;
   };
-  /** Types and folders grow with what they hold. */
-  function radius(id: string): number {
-    const own = 8 + 3 * Math.log10(Math.max(1, model.world.elements.get(id)?.count ?? 1));
-    return id === view.focus ? Math.max(13, own) : own;
-  }
   function label(id: string): string {
     const element = model.world.elements.get(id);
     return element?.count === undefined ? id : `${element.name} (${element.count})`;
   }
+
+  /** What was opened has a name that is read from afar. */
+  const first = (id: string) => id === view.focus || (view.named?.has(id) ?? false);
+  const pen = document.createElement("canvas").getContext("2d");
+  function widthOf(id: string): number {
+    if (!pen) return 0;
+    pen.font = `${id === view.focus ? 650 : 400} 10.5px system-ui, sans-serif`;
+    return pen.measureText(label(id)).width + 12;
+  }
+  let zoom = $state(1);
+  /** Grows each time that nodes come to rest somewhere else. */
+  let rests = $state(0);
+  // By steps, and with the least zoom of each: with more, there is more room.
+  const step = $derived(2 ** (Math.floor(4 * Math.log2(zoom)) / 4));
+  const widths = $derived.by(() => {
+    void rests;
+    // The selected one, what was opened, and then what holds more.
+    const rank = (id: string) => (id === view.focus ? 2 : first(id) ? 1 : 0);
+    const nodes = selection.nodes.map((id) => ({
+      id,
+      ...(layout.places.get(id) ?? { x: 0, y: 0 }),
+      radius: radius(id),
+      width: widthOf(id),
+      first: first(id),
+    }));
+    nodes.sort((a, b) => rank(b.id) - rank(a.id) || b.radius - a.radius);
+    return widthsOfNames(nodes, step);
+  });
+  provideWidths(() => widths);
 
   const items = $derived.by(() => {
     const { places, before, edges } = layout;
@@ -105,7 +133,7 @@
     }
     return selection.nodes.map((id): Item => ({
       id,
-      overhang: names(id) / 2,
+      overhang: first(id) ? widthOf(id) / 2 : 0,
       type: "symbol",
       origin: [0.5, 0.5],
       position: places.get(id) ?? { x: 0, y: 0 },
@@ -118,7 +146,8 @@
         radius: radius(id),
         opacity: opacity(id),
         focus: id === view.focus,
-        named: named(id),
+        first: first(id),
+        lit: view.highlight?.nodes.has(id) ?? false,
       },
     }));
   });
@@ -158,34 +187,32 @@
   const follow = $derived.by((): Follow | null => {
     const { focus, following: mode } = view;
     if (!focus) return null;
-    const linked = selection.edges.map((key) => graph.extremities(key)).filter((ends) => ends.includes(focus));
-    return { id: focus, mode, visit: visits, around: [...new Set(linked.flat())] };
+    return { id: focus, mode, visit: visits, reach: circleOf(focus, layout.edges, radii) };
   });
 
-  function place(id: string, position: Point) {
-    known.set(id, position);
-    fixed.add(id);
-  }
-  function rearrange() {
-    round += 1;
+  function place(places: ReadonlyMap<string, Point>) {
+    for (const [id, position] of places) known.set(id, position);
   }
 </script>
 
 <div class="graph" data-nodes={selection.nodes.length} data-edges={selection.edges.length}>
   <Canvas
+    bind:zoom
     {items}
     {edges}
     {nodeTypes}
     {edgeTypes}
     label={view.label}
     draggable
+    forces={(places, heat) => liveForces(places, layout.edges, { fixed, heat, focus, radii })}
     onopen={view.onopen}
     onremove={view.onremove}
     {onedge}
     onplace={place}
-    onrearrange={rearrange}
+    onpin={(id) => fixed.add(id)}
+    onrest={() => (rests += 1)}
+    onrearrange={() => fixed.clear()}
     overview
-    arrangement={round}
     {follow}
   />
 </div>

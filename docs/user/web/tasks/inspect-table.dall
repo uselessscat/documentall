@@ -1,7 +1,7 @@
 selfdoc::user::web::task inspect-table {
   _nid: n_99139f4e5db561ef5d5c46166065f78f
   _hash: h1_e591927c826c1959a30e94053e6c966e
-  _ack: h2_6619988abf77c94055efcabbc45087de
+  _ack: h2_3c92dd84e5e90254843f9c5017e2436a
   goal: ```
 View all filtered nodes as rows, sort them by a column, and read the card of the node of interest beside them.
 ```
@@ -21,10 +21,10 @@ If the table is empty, clear the filters or check the status message; if there a
 
   selfdoc::user::web::step table-open-view {
     _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
-    _hash: h1_be756dd6d7fd273ca8da2557c5d62ff7
+    _hash: h1_8e5995f966defb786197781da6852055
     action: @switch-view
     expected: ```
-The table is shown with ID, type, file and ack columns, and with source or attention states when they add information.
+The table shows ID, type, file, acknowledgement and tests, plus Needs attention when there is something to report.
 ```
     instruction: "Choose Table in the view bar."
     screen: @table
@@ -32,10 +32,10 @@ The table is shown with ID, type, file and ack columns, and with source or atten
 
   selfdoc::user::web::step table-filter-kind {
     _nid: n_7923b5cf08b85745bda5684a90fe3e1b
-    _hash: h1_c0b71f4f24eb7ad6191b5b91e9f78dd3
+    _hash: h1_a71d18e870f61c99b9a5fa95c93e2a15
     action: @filter
     expected: ```
-Only the nodes of that type remain and the counter indicates how many match.
+The main list shows nodes of that type or types composed from it. The counter shows how many match; pinned rows stay visible.
 ```
     instruction: "Filter by a type in the Type facet."
     screen: @table
@@ -43,12 +43,23 @@ Only the nodes of that type remain and the counter indicates how many match.
 
   selfdoc::user::web::step table-sort {
     _nid: n_a4baebef0e894eb6442ef5685ac8d4ac
-    _hash: h1_8967b8cdc8a4ea0d267d26fb44838b88
+    _hash: h1_b44b0a10e90b724b7280eb637bbef65f
     action: @sort-table
     expected: ```
-The table sorts ascending, then descending, and then returns to natural order; `sort` and `dir` remain in the hash.
+The table sorts ascending, then descending, and then returns to natural order. The hash reflects the active order.
 ```
     instruction: "Click a column header to sort."
+    screen: @table
+  }
+
+  selfdoc::user::web::step table-arrange {
+    _nid: n_2e8ea24578b1f405f724d22c4d9af5b1
+    _hash: h1_e124b6fa725fffaab0165bd8356fdcfd
+    action: @arrange-table
+    expected: ```
+Pinned rows stay at the top, also with another filter, and what a row is linked to is in rows below it. Start over unpins and folds the rows, clears the sort and closes the card. The filters stay.
+```
+    instruction: "Pin the rows to compare, drag them into order, and unfold a row to see its links."
     screen: @table
   }
 

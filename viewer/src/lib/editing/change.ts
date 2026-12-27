@@ -1,12 +1,6 @@
 // What can be written, and what is asked of whoever writes it.
 
-import type { Diagnostic, ModelNode } from "../model/types";
-
-export type RawValue =
-  | { kind: "string"; text: string }
-  | { kind: "prose"; text: string }
-  | { kind: "bare"; value: string }
-  | { kind: "ref"; id: string; role?: string };
+import type { Diagnostic, ModelNode, Value } from "../model/types";
 
 /** Hash of the node that was read: if it is another now, nothing is written. */
 interface Expecting {
@@ -19,17 +13,20 @@ export type Op =
       op: "create";
       type: string;
       id: string;
-      fields: Record<string, RawValue>;
+      fields: Record<string, Value[]>;
       parent?: string;
       after?: string;
+      position?: "start" | "end";
+      children?: string[];
       file?: string;
     };
 
 type ChangeOp = Expecting &
   (
-    | { op: "set" | "add"; id: string; field: string; value: RawValue }
-    | { op: "remove"; id: string; field: string; value?: RawValue }
-    | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end" }
+    | { op: "set" | "add"; id: string; field: string; value: Value }
+    | { op: "remove"; id: string; field: string; value?: Value }
+    | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end"; external?: boolean }
+    | { op: "move"; id: string; file: string; external?: boolean }
     | { op: "rename"; id: string; new_id: string }
     | { op: "flag"; id: string; flag: string | null }
     | { op: "delete"; id: string }
@@ -50,7 +47,7 @@ export function guarded(ops: readonly Op[], nodes: ReadonlyMap<string, ModelNode
           (op.op !== "create" &&
             "field" in op &&
             (op.value?.kind === "ref" ||
-              nodes.get(op.id)?.fields.some(({ key, value_kind }) => key === op.field && value_kind === "ref"))),
+              nodes.get(op.id)?.fields.some(({ field, value }) => field === op.field && value.kind === "ref"))),
       )
       .map(({ id }) => id),
   );
@@ -58,7 +55,7 @@ export function guarded(ops: readonly Op[], nodes: ReadonlyMap<string, ModelNode
     const node = nodes.get(op.id);
     // What this batch creates was not read.
     if (op.op === "create" || !node) return op;
-    return { ...op, expect_hash: wide.has(op.id) ? node.subtree_hash : node.local_hash };
+    return { ...op, expect_hash: wide.has(op.id) ? node.subtree_hash : node.hash };
   });
 }
 
@@ -75,7 +72,9 @@ export interface WriteResult {
   proposal_id?: string;
   changed_files: string[];
   diff: string;
-  impact?: { id: string; kind: string; distance: number; via_field: string; mention: boolean }[];
+  /** What refers to the changed nodes; `impact_total` also counts what is further away. */
+  impact?: { id: string; type: string; distance: number; via_field: string; mention: boolean }[];
+  impact_total?: number;
   stale_acks?: AckPreview[];
   ack_needed?: AckPreview[];
 }

@@ -6,14 +6,14 @@
 //! - `policy.rs`: shared outcome type, exit classes and diagnostic policy.
 //! - `read.rs`: node inspection commands (`get`, `search`, `refs`, `impact`,
 //!   `context`).
-//! - `validation.rs`: verification commands (`check`, `trace --gaps`).
+//! - `validation.rs`: verification commands (`check`, `trace`).
 //! - `profile.rs`: profile schema inspection (`schema`).
 //! - `edit.rs`: semantic edit orchestration (`apply`).
 //! - `ack.rs`: anti-rot acknowledgements (`ack`).
-//! - `export.rs`: export (`export --jsonl|--html`).
+//! - `export.rs`: export (records or a viewer folder).
 //! - `view.rs`: local viewer server (`view`, `view --edit`).
 //! - `proposals.rs`: changes previewed in the viewer, waiting for confirmation.
-//! - `fmt.rs`: canonical formatting (`fmt --check|--write`).
+//! - `fmt.rs`: canonical formatting (`fmt`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
 //! not depend on the internal file layout.
@@ -30,12 +30,13 @@ mod validation;
 mod view;
 
 pub use ack::{ack, AckRequest};
-pub use edit::apply;
-pub use export::{export, ExportFormat};
+pub use crate::operations::edit::Scope as EditScope;
+pub use edit::{apply, apply_with_summary};
+pub use export::{export, export_selected, ExportFormat};
 pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};
-pub use profile::schema;
-pub use read::{context, get, impact, refs, search};
+pub use profile::{schema, template};
+pub use read::{context, explain, get, impact, refs, reviews, search};
 pub use validation::{check, trace};
 pub use view::{view, ViewRequest, ViewStarted};
 

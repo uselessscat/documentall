@@ -24,7 +24,7 @@ export function visibleStart(
 ): string | undefined {
   const standing = wanted.flatMap((id) => {
     const node = bundle.byId.get(id);
-    return node ? [id, typeId(node.kind), pathId(node.file)] : [id];
+    return node ? [id, typeId(node.type), pathId(node.file)] : [id];
   });
   return standing.find((id) => world.elements.has(id) && layers.has(layerOf(id))) ?? world.tops.folders[0];
 }

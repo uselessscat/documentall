@@ -1,11 +1,12 @@
 selfdoc::user::web::action configure-trace {
   _nid: n_94a7a9673e15346a0a9029d9364fede0
-  _hash: h1_9932830edfe648563122031a4ae0d3af
-  _ack: h2_f94ec1726ba6e97ff5ed28f10f102da6
+  _hash: h1_d241f3d4e122faa011237bfd4a2e9bfe
+  _ack: h2_13705deec612c978b0977e02a0691a18
   _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > forgets what was open only when it starts somewhere else"
   _test: "viewer/tests/unit/exploration/opened.test.ts::what is open in a trace > is still the same trace when its start is renamed"
   _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > starts where something is visible"
   _test: "viewer/tests/unit/model/trace.test.ts::trace > traces the shortest path and honors direction and depth"
+  _test: "viewer/tests/e2e/trace.spec.ts::selects a trace start by keyboard and previews references"
   description: ```
 Choose the start node, direction, and maximum traceability depth. Changing any of these values resets the trace with the new scope.
 ```
@@ -16,7 +17,7 @@ Updates `from`, `direction`, and `depth` in the hash, discards `to`, and recalcu
 A start text that does not exist in the model is not applied; depth is clamped between 1 and 8, and an invalid value falls back to the default value.
 ```
   input: ```
-Start ID or element, direction Both, Outgoing, or Incoming, and depth between 1 and 8. Without `from`, the best-connected node is used as the default start.
+Start ID or element, direction Both, Outgoing, or Incoming, and depth between 1 and 8. The box of From has the ID of the start and its type. Without `from`, the best-connected node is used as the default start.
 ```
   title: "Configure trace"
   trigger: "Change the From selector, the direction, or the Depth field in the toolbar."

@@ -1,13 +1,13 @@
 selfdoc::user::web::action select-matrix-cell {
   _nid: n_6eb4f016df531f1f95415eb3e1644104
-  _hash: h1_739dc450d41dd6081843c4c5358b336f
-  _ack: h2_3285526ea46aeeac63ac57e9094a79cc
+  _hash: h1_49dfadf4815f90fcd08f075e3043a040
+  _ack: h2_1897a07ae954b5b8fc69c65fed2a405a
   _test: "viewer/tests/e2e/matrix.spec.ts::the matrix shows which nodes of a type lack a link"
   description: ```
 Opens the detail of an origin-destination cell with the proportion of nodes of the origin type that link to the destination type and the list of those that do and those that do not have that link.
 ```
   effect: ```
-Writes `from` and `to` in the hash and shows the detail panel on the right with clickable links. Pressing the same cell again or the × button closes the detail and removes both parameters.
+Writes `from` and `to` in the hash and shows the detail panel on the right with clickable links. Pressing the same cell again or the × button closes the detail and removes both parameters. Any other cell also closes the card that was open below the links.
 ```
   failure: ```
 No domain error; an empty cell has nothing to select.

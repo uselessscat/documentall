@@ -4,7 +4,8 @@
 use serde_json::Value;
 
 use crate::domain::model::{Diagnostic, Severity};
-use crate::operations::validate::is_unmet_check;
+use crate::operations::findings::{count, Counts};
+use crate::operations::validate::{is_unmet_check, E_HASH_MISMATCH};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExitClass {
@@ -30,6 +31,8 @@ pub struct Outcome {
     pub ok: bool,
     pub data: Value,
     pub diagnostics: Vec<Diagnostic>,
+    /// Findings that exist and are not in `diagnostics`, by code.
+    pub omitted: Counts,
     pub revision: Option<String>,
     pub exit: ExitClass,
     /// When set, a human (non-JSON) renderer should print `error: {message}`
@@ -47,6 +50,7 @@ impl Outcome {
             ok: true,
             data,
             diagnostics,
+            omitted: Counts::new(),
             revision,
             exit: ExitClass::Success,
             plain_error: None,
@@ -54,7 +58,7 @@ impl Outcome {
     }
 
     /// A completed command whose `ok` flag may still be false (exit 1) while
-    /// carrying a data payload, e.g. `check`, `trace --gaps` or `sources`.
+    /// carrying a data payload, e.g. `check`, `trace` or `sources`.
     pub(crate) fn completed(
         ok: bool,
         data: Value,
@@ -65,6 +69,7 @@ impl Outcome {
             ok,
             data,
             diagnostics,
+            omitted: Counts::new(),
             revision,
             exit: if ok {
                 ExitClass::Success
@@ -75,16 +80,41 @@ impl Outcome {
         }
     }
 
+    /// Keep only the findings that answer the command and count the others.
+    pub(crate) fn showing(mut self, answers: impl Fn(&Diagnostic) -> bool) -> Self {
+        let (shown, others): (Vec<_>, Vec<_>) = self.diagnostics.into_iter().partition(answers);
+        self.diagnostics = shown;
+        self.omitted(count(&others))
+    }
+
+    pub(crate) fn omitted(mut self, others: Counts) -> Self {
+        for (code, times) in others {
+            *self.omitted.entry(code).or_default() += times;
+        }
+        self
+    }
+
+    /// Warnings are not why something fails: with an error, they only count.
+    fn failure(self) -> Self {
+        if ExitPolicy::has_errors(&self.diagnostics) {
+            self.showing(|diagnostic| diagnostic.severity == Severity::Error)
+        } else {
+            self
+        }
+    }
+
     /// Domain rejection with no data payload (validation / not-found failures).
     pub(crate) fn domain_failure(diagnostics: Vec<Diagnostic>, revision: Option<String>) -> Self {
         Self {
             ok: false,
             data: Value::Null,
             diagnostics,
+            omitted: Counts::new(),
             revision,
             exit: ExitClass::DomainRejection,
             plain_error: None,
         }
+        .failure()
     }
 
     /// Failure while loading the project/profile; exit class is derived from
@@ -95,10 +125,12 @@ impl Outcome {
             ok: false,
             data: Value::Null,
             diagnostics,
+            omitted: Counts::new(),
             revision,
             exit,
             plain_error: None,
         }
+        .failure()
     }
 
     pub(crate) fn usage(message: impl Into<String>) -> Self {
@@ -108,6 +140,7 @@ impl Outcome {
             ok: false,
             data: Value::Null,
             diagnostics: vec![diagnostic],
+            omitted: Counts::new(),
             revision: None,
             exit: ExitClass::UsageOrIo,
             plain_error: Some(message),
@@ -121,6 +154,7 @@ impl Outcome {
             ok: false,
             data: Value::Null,
             diagnostics: vec![diagnostic],
+            omitted: Counts::new(),
             revision: None,
             exit: ExitClass::UsageOrIo,
             plain_error: Some(message),
@@ -135,10 +169,13 @@ impl ExitPolicy {
     /// An error blocks read commands unless it is an unmet check
     /// (those are reported, not fatal, for read operations).
     pub fn is_blocking_read_error(diagnostic: &Diagnostic) -> bool {
-        if diagnostic.severity != Severity::Error {
-            return false;
-        }
-        !is_unmet_check(diagnostic)
+        diagnostic.severity == Severity::Error && !is_unmet_check(diagnostic)
+    }
+
+    /// A node edited by hand says what it says: it can be read, with a warning,
+    /// while nothing can be written nor exported.
+    pub fn is_edited_by_hand(diagnostic: &Diagnostic) -> bool {
+        diagnostic.code == E_HASH_MISMATCH
     }
 
     pub fn has_errors(diagnostics: &[Diagnostic]) -> bool {

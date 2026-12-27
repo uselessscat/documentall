@@ -1,6 +1,6 @@
 # Examples
 
-Each one is complete and independent, and starts from a project that only has `documentall.toml`.
+The first four examples start from a project with `documentall.toml`. The last two work on existing documents.
 
 ## Contents
 
@@ -8,6 +8,8 @@ Each one is complete and independent, and starts from a project that only has `d
 - [Document: requirement with child and acknowledgement](#document-requirement-with-child-and-acknowledgement)
 - [Apply: create linked nodes and a child](#apply-create-linked-nodes-and-a-child)
 - [Document that depends on an external file](#document-that-depends-on-an-external-file)
+- [Reorganize a tree](#reorganize-a-tree)
+- [Compute a batch outside the CLI](#compute-a-batch-outside-the-cli)
 
 ## Profile: custom type, local type, and check
 
@@ -79,17 +81,17 @@ A batch with a decision, a requirement that refers to it, and an acceptance crit
 ```json
 {
   "ops": [
-    {"op": "create", "file": "docs/DEC-1.dall", "type": "_std::docs::adr", "id": "DEC-1",
+    {"op": "create", "file": "docs/DEC-1", "type": "_std::docs::adr", "id": "DEC-1",
      "fields": {
        "title": {"kind": "string", "value": "Use CSV for report exports"},
        "status": {"kind": "bare", "value": "accepted"},
-       "decision": {"kind": "prose", "text": "Reports are exported as CSV."}
+       "decision": {"kind": "prose", "value": "Reports are exported as CSV."}
      }},
-    {"op": "create", "file": "docs/REQ-1.dall", "type": "_std::docs::fr", "id": "REQ-1",
+    {"op": "create", "file": "docs/REQ-1", "type": "_std::docs::fr", "id": "REQ-1",
      "fields": {
        "title": {"kind": "string", "value": "Export a report as CSV"},
        "status": {"kind": "bare", "value": "approved"},
-       "statement": {"kind": "prose", "text": "The system exports a report as CSV."},
+       "statement": {"kind": "prose", "value": "The system exports a report as CSV."},
        "priority": {"kind": "bare", "value": "must"},
        "relates": {"kind": "ref", "id": "DEC-1", "role": "constrained_by"}
      }},
@@ -132,3 +134,31 @@ rule RULE-1 {
 ```
 
 The type and the document go in different files. The document is shown without the `_nid` and `_hash` that `dall apply` adds when it creates it. If the copy does not exist, `check` reports `W-TEST-NOT-FOUND`.
+
+## Reorganize a tree
+
+Suppose `section` accepts `topic` children, `A` and `B` are independent topics, and `C` is the only child of `OLD`, stored separately in `topics/C.dall` through a `_child` slot. Give them a new parent in the order A, C, B while keeping all three topics in their current files. First review `dall impact OLD`. If any incoming references to `OLD` remain, add the corresponding `remove` operations before `delete` in the batch below.
+
+```json
+{"ops":[
+  {"op":"create","type":"section","id":"NEW","file":"guide/index","children":["A","B"]},
+  {"op":"move","id":"C","parent":"NEW","external":true,"after":"A"},
+  {"op":"delete","id":"OLD"}
+]}
+```
+
+`NEW` contains three `_child` slots. Deleting `OLD` removes `OLD.dall` if the file has no roots left. When `C` is inline in `OLD.dall` at the start of the batch, the move keeps `C` in that file as a root, and the file stays. To store `C` in `topics/C` while keeping it between A and B, use `{"op":"move","id":"C","file":"topics/C","external":true}`. To embed `C` at the same position, use `{"op":"move","id":"C","parent":"NEW","after":"A"}`.
+
+## Compute a batch outside the CLI
+
+For a request to change the prefix of every `OLD-` ID, compute each destination in the consumer. Check the proposed IDs for collisions, inspect the dry run, and keep the revision guard for the write.
+
+```bash
+dall export --id 'OLD-*' --select id,title,file,hash --json |
+  jq '{expect_revision:.revision, ops:[.data.records[] |
+    {op:"rename",id,expect_hash:.hash,new_id:(.id | sub("^OLD-";"NEW-"))}]}' > /tmp/rename.json
+dall apply --ops /tmp/rename.json --summary
+dall apply --ops /tmp/rename.json
+```
+
+If the reviewed plan is authorized, add `--write` to the last command. Verify with `dall check --summary` and report pending reviews separately.

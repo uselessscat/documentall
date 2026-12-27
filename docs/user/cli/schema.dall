@@ -1,19 +1,67 @@
 selfdoc::user::cli schema {
   _nid: n_5cf6b7c93082f4fa647ef14ac8d31766
-  _hash: h1_0ff2097ee946309f45d1cd7ade0e87aa
-  arguments: "No positional arguments."
+  _hash: h1_78fcfa76a8ea6c02d6ff8bf0e8b1a05c
+  _ack: h2_5df0cdd839f8ed7819b8f548911fb90d
+  arguments: "list: only the name and the label of each type."
+  arguments: "get [TYPE...]: the types in full, by their whole name or by the last segment if only one has it; if omitted, all of them."
+  arguments: "apply: changes types and their documents, with JSON operations from stdin or from `--ops`."
+  arguments: "template TYPE: an editable JSON batch with one create operation. Fill the ID, file or local parent and typed nulls. Omit unused optional fields; repeatables start with one example slot."
   command: "schema"
   description: ```
-Returns the effective profile: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_kinds`, `reserved_namespaces`, and `types` indexed by canonical name with `label`, `components`, `fields` (each with `origin`), `children`, `checks` (each with `origin`), `tests` (the strategies that its `_test` can use), `local_types`, `owner`, and `file` (`null` for the standard library). Standard definitions that nothing in the project uses are left out. Imports do not appear because they resolve to the canonical name. It is the discovery query for types, roles, and child rules. Exit codes: 0 success; 1 profile error; 2 usage or I/O.
+Reads the types and changes them together with their documents (@edit-schema). `get` returns the effective profile (@query-read), or only the types that are named: `project`/`name`, `ack_limit`, `ack_limit_default` (30), `reserved_fields`, `reserved_types`, `reserved_namespaces`, and `types` indexed by canonical name with `label`, `components`, `fields` (each with `origin`), `children`, `checks` (each with `origin`), `tests` (the strategies that its `_test` can use), `local_types`, `owner`, and `file` (`null` for the standard library). Standard definitions that nothing in the project uses are left out, unless they are asked for by name. Imports do not appear because they resolve to the canonical name. It is the discovery query for types, roles, and child rules. 
+
+`apply` takes the operations of `dall apply` (@apply), with other addresses: `app::req` is a type, `app::req.owner` a field that it declares, and `app::req._check.has_owner` a check.
+
+| Operation | On a schema |
+|---|---|
+| `rename` | `id`, `new_id`: a type, field or check, everywhere it is used. In a field or check, `new_id` can be only the name. |
+| `move` | `id` and `parent`: a type goes inside another one, and `app::duty` becomes `app::law::duty`. With `file` it goes out, to a new file. A field or check changes its place in its type, with `after` or `position`. |
+| `delete` | `id`: the documents lose the field. Those of a deleted type are left for `retype`. |
+| `create` | `type` is `_type`, `_field` or `_check`; `id`, `fields`, and `parent` (with optional `after` or `position`), or `file` for a type of its own. |
+| `set`, `add`, `remove` | `id`, `field`, `value`: an attribute of the definition, such as `required` or `values`. |
+| `replace` | `id`, `field`, `old`, `new`: another value of an attribute. In `values` and `role` it is a new name, which the documents and the checks follow. |
+
+Documents keep their `_nid` and follow renames and deletions in the same batch. Renames preserve current acknowledgements; removing a field value can make them stale. What somebody has to decide is left as `W-TYPE-STALE`, and `to_migrate` says what and where, to change it with `dall apply` when it suits: `ops` has the operations for it, with `null` where a value has to be written. If the types were already changed by hand, a `rename` or a `replace` with the old and the new name makes the documents follow, and `{"ops":[]}` only lists what is left. The types have no hash: to be sure that nothing changed, use `--expect-revision`. The composition of a type (`+`) is changed by hand.
+
+Exit codes: 0 success, also with something left; 1 profile error, a type that does not exist or whose short name several have, or a rejected batch; 2 usage or I/O.
 ```
+  examples: ````
+Find a type and read only that one:
+
+```bash
+dall --root docs schema list
+dall --root docs schema get selfdoc::user::cli
+```
+````
   examples: ````
 Inspect the available types and their fields:
 
 ```bash
-dall --root docs schema --json
+dall --root docs schema get --json
+```
+````
+  examples: ````
+Put a type inside another one, rename a field and a value, and see what would be left to change by hand:
+
+```bash
+dall --root docs schema apply <<'EOF'
+{"ops":[
+  {"op":"move","id":"app::duty","parent":"app::law"},
+  {"op":"rename","id":"app::law.source","new_id":"app::law.citation"},
+  {"op":"replace","id":"app::law.status","field":"values","old":"active","new":"in_force"}
+]}
+EOF
+```
+````
+  examples: ````
+Start a batch from a type and edit the placeholders before previewing:
+
+```bash
+dall --root docs schema template selfdoc::user::cli > /tmp/create.json
 ```
 ````
   options: "--json: emits the effective profile inside the uniform JSON envelope."
+  options: "--write, --ops, --expect-revision, --strict: in `apply`, as in `dall apply`."
   title: "schema command"
-  usage: "dall schema [--json]"
+  usage: "dall schema list | get [TYPE...] | template TYPE | apply [--summary] [--write] [--ops FILE|-] [--expect-revision HASH]"
 }

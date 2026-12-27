@@ -1,14 +1,14 @@
 selfdoc::requirements::requirement query-context {
   _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
-  _hash: h1_1f30536a2e05fa4c17791c5796e716a7
-  _ack: h2_ff8abcb2d4cccdb50c9c0d6f324ae7de
+  _hash: h1_d35edf91443479946f34c26786be9dae
+  _ack: h2_dda3918e4c3230cd0739399f1d8e29ea
   category: functional
   derives_from: @bounded-context
   priority: must
   relates: @query-read as refines
   relates: @id-anti-rot as relates_to
   statement: ```
-context ID delivers the minimal deterministic closure of a node for agents: the node with its fields, its parent, a summary of its children, what its `_test` point to, the IDs of its incoming references, what it refers to and mentions with a summary and its state, and diagnostics in stable order, together with the identity block including subtree_hash, ack, and ack_status. The text and the list of what it left out share the budget of --max-bytes: if the content does not fit, it marks incomplete and names what was omitted, without silent truncation. Unmet checks are shown as a diagnostic or state without preventing reading the node. The agent workflow is context or get to read subtree_hash, then ack with that value, and finally check --strict.
+context ID delivers the minimal deterministic closure of a node for agents: the node with its fields, its parent, a summary of its children, what its `_test` point to, the IDs of its incoming references, what it refers to and mentions with a summary and its state, and diagnostics in stable order, together with the identity block including subtree_hash, ack, and ack_status. The text and the list of what it left out share the budget of --max-bytes: if the content does not fit, it marks incomplete and names what was omitted, without silent truncation. Unmet checks are shown as a diagnostic or state without preventing reading the node. Read `subtree_hash` with `context` or `get`, record the review with `review ack` at that hash, then verify with `check --strict`.
 ```
   status: approved
   title: "Minimal per-node context with byte budget"
@@ -38,10 +38,10 @@ context respects --max-bytes; when the content exceeds the budget it marks incom
 
   selfdoc::requirements::ac query-context-3 {
     _nid: n_79be90c4df4acadabcd57f20220bfcb0
-    _hash: h1_20bd8ff90f16c6624c229c574458e1ee
+    _hash: h1_6e4a345a87fefa81dc38be34cb031db7
     _test: "tests/cli/commands.rs::read_commands_ignore_unmet_checks_but_block_broken_graph"
     statement: ```
-Unmet checks appear as a diagnostic without preventing reading the node, and the flow context, reading subtree_hash, ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
+Unmet checks appear as a diagnostic without preventing reading the node, and the flow context, reading subtree_hash, review ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.
 ```
     status: implemented
   }

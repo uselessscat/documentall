@@ -10,7 +10,7 @@ import type { Op } from "./change";
 export function creatableKinds(profile: Profile, parent: ModelNode | null): string[] {
   const { types } = profile;
   if (!parent) return Object.keys(types).filter((kind) => !types[kind]?.owner);
-  const allowed = types[parent.kind]?.children ?? [];
+  const allowed = types[parent.type]?.children ?? [];
   if (allowed.includes("*")) return Object.keys(types);
   // A local type of another one cannot be used here, whatever it is composed from.
   const composed = Object.keys(types).filter(
@@ -28,16 +28,17 @@ export function idProblem(bundle: Bundle, id: string): string {
 
 /** Whether `node` can be moved inside `parent`. */
 export function canHold(bundle: Bundle, parent: ModelNode, node: ModelNode): boolean {
-  const children = bundle.profile.types[parent.kind]?.children ?? [];
+  const children = bundle.profile.types[parent.type]?.children ?? [];
   return (
     parent.id !== node.id &&
-    accepts(bundle.profile, children, node.kind) &&
+    accepts(bundle.profile, children, node.type) &&
     !ancestors(bundle, parent).some(({ id }) => id === node.id)
   );
 }
 
 /** `place` is `start`, `end` or `after:<ID>`. */
-export function moveOp(id: string, parent: string, place: string): Op {
-  if (place === "start" || place === "end") return { op: "move", id, parent, position: place };
-  return { op: "move", id, parent, after: place.slice("after:".length) };
+export function moveOp(id: string, parent: string, place: string, external = false): Op {
+  const move = { op: "move" as const, id, parent, ...(external && { external }) };
+  if (place === "start" || place === "end") return { ...move, position: place };
+  return { ...move, after: place.slice("after:".length) };
 }

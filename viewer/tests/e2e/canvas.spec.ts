@@ -40,7 +40,7 @@ test("text can be selected and copied", async ({ page, context, library }) => {
 
 test("a prose field is read over all the space of the cards", async ({ page, context, library }) => {
   await context.route("https://example.com/**", (route) => route.fulfill({ body: "elsewhere" }));
-  const statement = { kind: "string", text: "See @OBL-07, @FR-07 and https://example.com/x." };
+  const statement = { kind: "string", value: "See @OBL-07, @FR-07 and https://example.com/x." };
   library.apply([{ op: "set", id: "FR-07", field: "statement", value: statement }]);
   await page.goto(await library.view());
   await go(page, "#/n/FR-07");
@@ -161,7 +161,7 @@ test("both sides have the same controls and share the space as wanted", async ({
 
 test("the boxes move and zoom like a canvas, without opening anything", async ({ page, library }) => {
   const long = Array.from({ length: 40 }, (_, line) => `Paragraph ${line}.`).join("\n\n");
-  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", text: long } }]);
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", value: long } }]);
   await page.goto(await library.view());
   const type = at(page, FR);
   const rect = async () => {

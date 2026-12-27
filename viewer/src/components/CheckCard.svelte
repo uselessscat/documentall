@@ -18,11 +18,11 @@
 </script>
 
 {#snippet rows(list: CheckAnswer[])}
-  <ul class="answers">
+  <ul class="wrap-anywhere">
     {#each list as { node: id, detail } (id)}
-      <li>
+      <li class="flex flex-wrap items-baseline gap-x-2.5 py-0.5">
         <RefLink {id} />
-        {#if detail}<span class="muted small">{detail}</span>{/if}
+        {#if detail}<span class="text-sm text-muted">{detail}</span>{/if}
       </li>
     {/each}
   </ul>
@@ -44,19 +44,19 @@
 {/snippet}
 
 <article class="card full" data-testid="check-card" data-id={result.id}>
-  <header class="row spread bar">
+  <header class="bar">
     <div class="row">
       <KindTag {kind} />
       <strong class="id">{name}</strong>
     </div>
-    <div class="row tools">
+    <div class="flex items-center">
       {@render controls()}
     </div>
   </header>
-  <div class="body">
-    <div class="heading">
-      <h2>{text}</h2>
-      <div class="row"><CheckMark {name} {state} /></div>
+  <div class="body flex flex-col gap-4 px-4 pt-3 pb-5">
+    <div class="heading flex flex-wrap items-center gap-x-1.5">
+      <h2 class="inline">{text}</h2>
+      <div class="row mt-1.5 basis-full"><CheckMark {name} {state} /></div>
     </div>
     <CheckRule {model} item={result}>
       <dt>Type</dt>

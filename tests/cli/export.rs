@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use crate::common::{
     exit_code,    dall, dall_ok, export, node, project_dir, records, repo, write_doc, TempDir,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
 /// `UPDATE_GOLDEN=1 cargo test --test cli export` rewrites the files. Any
 /// difference is a change for whoever reads the export.
@@ -86,7 +86,7 @@ fn out_writes_the_same_bytes_and_refuses_model_files() {
     let copy = TempDir::copy_of("library");
     let out = TempDir::empty();
     let file = out.path().join("model.jsonl");
-    let args = ["export", "--jsonl", "--out"];
+    let args = ["export", "--out"];
     dall_ok(
         copy.path(),
         &[&args[..], &[file.to_str().unwrap()]].concat(),
@@ -122,7 +122,7 @@ fn broken_models_are_not_exported() {
         "requirements/FR-07.dall",
         &text.replace("@BOOK-LOAN", "@NOPE"),
     );
-    let output = dall(copy.path(), &["export", "--jsonl"]);
+    let output = dall(copy.path(), &["export"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
 }
@@ -363,7 +363,7 @@ fn unused_standard_definitions_are_never_shown() {
     let records = records(&export(project.path()));
     let profile = records.iter().find(|record| record["record"] == "profile").unwrap();
     let schema: Value =
-        serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+        serde_json::from_str(&dall_ok(project.path(), &["schema", "get", "--json"])).unwrap();
     for shown in [profile, &schema["data"]] {
         let types: Vec<&String> = shown["types"].as_object().unwrap().keys().collect();
         assert_eq!(types, ["note"]);
@@ -374,7 +374,7 @@ fn unused_standard_definitions_are_never_shown() {
 #[test]
 fn a_full_disk_is_never_a_success() {
     let project = TempDir::copy_of("library");
-    for args in [&["export", "--jsonl"][..], &["export", "--jsonl", "--json"], &["check", "--json"], &["check"]] {
+    for args in [&["export"][..], &["export", "--json"], &["check", "--json"], &["check"]] {
         let full = std::fs::File::options().write(true).open("/dev/full").unwrap();
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_dall"))
             .arg("--root")
@@ -452,7 +452,7 @@ fn the_order_of_the_fields_is_the_same_in_every_output_and_after_formatting() {
         }).collect();
         assert!(places.is_sorted(), "{places:?}");
         let json: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["export", "--json"])).unwrap();
-        let schema: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["schema", "--json"])).unwrap();
+        let schema: serde_json::Value = serde_json::from_str(&dall_ok(project.path(), &["schema", "get", "--json"])).unwrap();
         let of_type = |types: &serde_json::Value| order(&types["both"]["fields"]);
         assert_eq!(of_type(&json["data"]["records"][1]["types"]), ["y", "z", "b", "a"]);
         assert_eq!(of_type(&schema["data"]["types"]), ["y", "z", "b", "a"]);
@@ -469,7 +469,7 @@ fn an_output_that_cannot_be_completed_leaves_the_previous_one() {
     let dir = TempDir::empty();
     let out = dir.path().join("out/model.jsonl");
     let root = project_dir("demo");
-    let args = ["export", "--jsonl", "--out", out.to_str().unwrap()];
+    let args = ["export", "--out", out.to_str().unwrap()];
     dall_ok(&root, &args);
     let before = dir.read("out/model.jsonl");
     dir.write("out/model.jsonl", &format!("{before}previous\n"));
@@ -488,7 +488,37 @@ fn an_output_that_cannot_be_completed_leaves_the_previous_one() {
     // Through a link, the file changes and the link stays.
     let link = dir.path().join("link.jsonl");
     std::os::unix::fs::symlink(&out, &link).unwrap();
-    dall_ok(&root, &["export", "--jsonl", "--out", link.to_str().unwrap()]);
+    dall_ok(&root, &["export", "--out", link.to_str().unwrap()]);
     assert!(link.is_symlink());
     assert_eq!(dir.read("out/model.jsonl"), before);
+}
+
+#[test]
+fn filters_leave_only_some_documents_and_what_is_said_of_them() {
+    let root = project_dir("library");
+    let filtered = |args: &[&str]| {
+        let all: Vec<&str> = ["export"].iter().chain(args).copied().collect();
+        records(&dall_ok(&root, &all))
+    };
+    let of = |records: &[Value], kind: &str, key: &str| -> Vec<String> {
+        let wanted = records.iter().filter(|record| record["record"] == kind);
+        wanted.map(|record| record[key].as_str().unwrap().to_string()).collect()
+    };
+    let some = filtered(&["--type", "_std::docs::fr"]);
+    assert_eq!(of(&some, "node", "id"), ["FR-07"]);
+    assert!(!of(&some, "relation", "from").is_empty());
+    assert!(of(&some, "relation", "from").iter().all(|from| from == "FR-07"));
+    assert_eq!(some[0]["filter"], json!({"type": ["_std::docs::fr"]}));
+    assert_eq!((&some[0]["counts"]["nodes"], &some[0]["counts"]["files"]), (&json!(1), &json!(1)));
+    let types: Vec<&String> = some[1]["types"].as_object().unwrap().keys().collect();
+    assert_eq!(types, ["library::fr"], "only the types of those documents");
+    assert_eq!(of(&some, "check", "type"), ["library::fr"]);
+
+    let children = filtered(&["--parent", "FR-07", "--without", "title"]);
+    assert_eq!(of(&children, "node", "id"), ["AC-LOAN-1", "AC-LOAN-2"]);
+    assert!(filtered(&[])[0].get("filter").is_none());
+    // Nothing is an answer; a name that does not exist is a mistake.
+    assert!(of(&filtered(&["--id", "NOPE"]), "node", "id").is_empty());
+    assert_eq!(exit_code(&dall(&root, &["export", "--type", "nope"])), 1);
+    assert_eq!(exit_code(&dall(&root, &["export", "--html", "site", "--id", "FR-07"])), 2);
 }

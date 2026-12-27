@@ -1,11 +1,22 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  /** Without a second side, the first one has all the space. */
-  let { first, second, name }: { first: Snippet; second?: Snippet | undefined; name: string } = $props();
+  let {
+    first,
+    second,
+    name,
+    rows = false,
+  }: {
+    first: Snippet;
+    /** Without a second side, the first one has all the space. */
+    second?: Snippet | undefined;
+    name: string;
+    /** One always above the other, inside a side of another split. */
+    rows?: boolean;
+  } = $props();
 
-  const KEY = "dall-split";
-  const DEFAULT = 58;
+  // svelte-ignore state_referenced_locally
+  const [KEY, DEFAULT] = rows ? ["dall-split-rows", 45] : ["dall-split", 58];
   const clamp = (value: number) => Math.min(88, Math.max(12, value));
 
   let container: HTMLElement;
@@ -13,7 +24,7 @@
   let dragging = $state(false);
   let share = $state(stored());
   // Side by side, or one above the other when there is no room.
-  const stacked = $derived(second !== undefined && width < 760);
+  const stacked = $derived(second !== undefined && (rows || width < 760));
   const tracks = $derived(!second ? "minmax(0, 1fr)" : `minmax(0, ${share}fr) 0.75rem minmax(0, ${100 - share}fr)`);
 
   function stored(): number {
@@ -43,7 +54,7 @@
 </script>
 
 <div
-  class={["split", { stacked, dragging }]}
+  class={["grid flex-1", stacked && !rows ? "min-h-192" : "min-h-0", dragging && "select-none"]}
   bind:this={container}
   bind:clientWidth={width}
   style:grid-template-columns={stacked ? "minmax(0, 1fr)" : tracks}
@@ -54,7 +65,11 @@
   <!-- A focusable separator is the ARIA pattern for a window splitter. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
-    class="divider"
+    class={[
+      "grid touch-none place-items-center before:rounded-xs before:content-[''] hover:before:bg-action",
+      stacked ? "cursor-row-resize before:h-1 before:w-10" : "cursor-col-resize before:h-10 before:w-1",
+      dragging ? "before:bg-action" : "before:bg-line",
+    ]}
     role="separator"
     tabindex="0"
     aria-label={name}

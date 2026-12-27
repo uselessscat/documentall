@@ -1,22 +1,21 @@
 selfdoc::user::cli trace {
   _nid: n_8e1c03f600ed2de0a2eccdc80d504249
-  _hash: h1_67adc6213eac8e09115d8a7caa3001aa
-  _ack: h2_0408ff677dd0d971a72588f83b6bfaa0
+  _hash: h1_901981fb9ca20b5bda4671814d24398e
+  _ack: h2_d64b5baaf26c1e84548b6156749ce50f
   arguments: "No positional arguments."
   command: "trace"
   description: ```
-Asks every document the checks of its type (@profile) and returns in `data.gaps` why each one fails, because something is missing or because its evidence does not support it, along with all validation diagnostics. Fails on any structural graph error. Exit codes: 0 without errors, although `data.gaps` may hold warnings, as those of evidence or of a check with `severity: warning`; 1 with any error, which under `--strict` includes the warnings; 2 usage or I/O, for example if `--gaps` is omitted.
+Asks every document the checks of its type (@profile) and returns in `data.gaps` why each one fails, because something is missing or because its evidence does not support it, along with every error; other warnings are only counted. Fails on any structural graph error. Exit codes: 0 without errors, although `data.gaps` may hold warnings, as those of evidence or of a check with `severity: warning`; 1 with any error, which under `--strict` includes the warnings; 2 usage or I/O.
 ```
   examples: ````
 List the unmet checks in strict mode:
 
 ```bash
-dall --root docs trace --gaps --strict --json
+dall --root docs trace --strict --json
 ```
 ````
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: promotes validation warnings to errors."
-  options: "--gaps (mandatory): lists why the checks of the documents fail."
   title: "trace command"
-  usage: "dall trace --gaps"
+  usage: "dall trace"
 }

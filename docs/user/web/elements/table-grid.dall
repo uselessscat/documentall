@@ -1,12 +1,15 @@
 selfdoc::user::web::element table-grid {
   _nid: n_f6b07e9cf30275e4ca7bb80adde23e82
-  _hash: h1_cc6f018f03c56ac9c9c587ad2a2e2b83
-  _ack: h2_5ad699996ac7ed46e6f7ef2733b25a32
+  _hash: h1_3df33be1a56bc1e5fc99b727c8dd15a6
+  _ack: h2_64dad2e909cc6cfe92240ce84d9f5b25
+  _test: "viewer/tests/unit/presentation/table.test.ts::rows of the table > puts what a node is linked to below it, saying how"
+  _test: "viewer/tests/unit/presentation/table.test.ts::rows of the table > unfolds a link too, without leading back to where it comes from"
+  _test: "viewer/tests/e2e/table.spec.ts::a row shows what it is linked to as rows below it"
   description: ```
-Table of all nodes that pass the filters, in pages of 120. The columns are ID, type, file and ack, plus source status and needs attention when some listed node has something to say in them. The fields declared by the profile are not columns.
+Table of matching nodes in pages of 120, with pinned rows above the list. The columns are ID, type, file, acknowledgement and tests. Needs attention appears when there is something to report. The card shows the fields declared by the profile.
 ```
   interaction: ```
-Headers sort ascending, descending, and then stop sorting. A click anywhere on a row, or its ID link, opens the card of the node at the side and marks the row. Show more adds the next page.
+Headers sort ascending, descending, and then stop sorting. A click anywhere on a row, or its ID link, opens the card of the node at the side and marks the row. Show more adds the next page. The arrow of a row shows below it what it is linked to, as rows like the others, with the name of the link, and each level further to the right with its arrow, along a line that comes down from the row that it hangs from: what it is part of, its references, what refers to it or mentions it, and what it contains. They open their card, unfold and are pinned too, and do not lead back to the rows that they hang from. Pinned rows stay at the top while the others scroll, unless they take half of the table.
 ```
   kind: list
   location: "Body of the Table view."

@@ -40,7 +40,7 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
     await page.mouse.move(5, 5);
     await expect(box(id)).toHaveClass(/current/);
     await expect(box(id)).toHaveCSS("opacity", "1");
-    await expect(symbol(page, id).locator(".graph-node")).toHaveCSS("opacity", "1");
+    await expect(symbol(page, id).locator(".graph-node")).toHaveCSS("--shown", "1");
     await expect(box(other)).toHaveCSS("opacity", "0.88");
   };
   await go(page, "#/n/FR-07");
@@ -48,7 +48,7 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
   await go(page, "#/n/ADR-CARD-2");
   await alive("ADR-CARD-2", "FR-07");
   // What FR-07 brought was never opened: it does not fade with it.
-  await expect(symbol(page, "AC-LOAN-1").locator(".graph-node")).toHaveCSS("opacity", "1");
+  await expect(symbol(page, "AC-LOAN-1").locator(".graph-node")).toHaveCSS("--shown", "1");
   // On the card itself, in the graph, and through a link of the other card.
   await card(page, "FR-07").getByRole("heading", { level: 2 }).click();
   await alive("FR-07", "ADR-CARD-2");
@@ -152,7 +152,7 @@ test("show more continues the list from its last item", async ({ page, library }
       type: "_std::docs::ac",
       id: `AC-LOAN-${index + 10}`,
       parent: "FR-07",
-      fields: { statement: { kind: "prose", text: `Given ${index}, then more.` } },
+      fields: { statement: { kind: "prose", value: `Given ${index}, then more.` } },
     })),
   );
   await page.goto(await library.view());
@@ -215,18 +215,69 @@ test("types, nodes and folders can be shown apart, and all open alike", async ({
   await expect(card(page, "f:processes%2Flending")).toBeVisible();
 });
 
+test("opens file roots in source order even when they have logical parents", async ({ page, library }) => {
+  const type = "library::entry";
+  const path = "processes/entries.dall";
+  library.write("types/entries.dall", `_type ${type} {\n  child: ${type}\n}\n`);
+  library.apply([
+    { op: "create", type, id: "INDEX", file: "processes/index.dall" },
+    { op: "create", type, id: "DETAIL", file: path },
+    { op: "create", type, id: "PAGE", file: path },
+    { op: "create", type, id: "EMBEDDED", parent: "PAGE" },
+    { op: "create", type, id: "REMOTE", file: "processes/remote.dall" },
+    { op: "move", id: "PAGE", parent: "INDEX", external: true },
+    { op: "move", id: "REMOTE", parent: "PAGE", external: true },
+    { op: "move", id: "DETAIL", parent: "PAGE", external: true },
+  ]);
+
+  const file = `f:${encodeURIComponent(path)}`;
+  await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
+  const fileEntries = card(page, file).locator(".relation-group").filter({
+    has: page.getByRole("heading", { name: "Nodes defined here" }),
+  }).getByRole("link");
+  await expect(fileEntries).toHaveText(["DETAIL", "PAGE"]);
+  await expect(at(page, `f:processes/${file}/n:DETAIL`)).toBeVisible();
+  await expect(at(page, `f:processes/${file}/n:PAGE`)).toBeVisible();
+
+  await fileEntries.filter({ hasText: "PAGE" }).click();
+  const children = card(page, "PAGE").locator(".relation-group").filter({
+    has: page.getByRole("heading", { name: "contains", exact: true }),
+  }).getByRole("link");
+  await expect(children).toHaveText(["EMBEDDED", "REMOTE", "DETAIL"]);
+});
+
+test("shows composed types by their own names in file links, boxes, and the graph", async ({ page, library }) => {
+  library.write("types/process.dall", `
+_type library::process::base {}
+_type library::process::commented + library::process::base {}
+_type library::activity + library::process::commented {}
+_type library::boundary + library::process::commented {}
+`);
+  const file = "f:types%2Fprocess.dall";
+  await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
+  const links = card(page, file).getByRole("group", { name: "Links" });
+  await expect(links.getByRole("heading", { name: "Types defined here" })).toBeVisible();
+
+  for (const kind of ["process::base", "process::commented", "activity", "boundary"]) {
+    const id = `t:library::${kind}`;
+    const name = kind.split("::").at(-1) ?? kind;
+    await expect(links.getByRole("link", { name, exact: true })).toHaveCount(1);
+    await expect(at(page, `f:types/${file}/${id}`).locator(".face strong")).toHaveText(name);
+    await expect(symbol(page, id).locator(".graph-label")).toHaveText(`${name} (0)`);
+  }
+});
+
 test("a filter leaves what it asks for in the first column", async ({ page, library }) => {
   library.apply([{ op: "flag", id: "AC-LOAN-2", flag: "suspicious" }]);
   await page.goto(await library.view());
   await at(page, FR).locator(".face").click();
   await expect(card(page, FR)).toBeVisible();
-  const facet = page.locator(".facet").filter({ hasText: "Needs attention" });
-  await facet.locator("summary").click();
-  await facet.getByRole("checkbox", { name: /flagged/ }).check();
+  await page.getByRole("button", { name: "Needs attention" }).click();
+  await page.getByRole("option", { name: /flagged/ }).click();
   await expect(page.locator(".boxes .box")).toHaveCount(1);
   await expect(at(page, "n:AC-LOAN-2")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".graph .svelte-flow__node")).toHaveCount(1);
-  await facet.locator("summary").click();
+  await page.keyboard.press("Escape");
   await at(page, "n:AC-LOAN-2").locator(".face").click();
   await expect(card(page, "AC-LOAN-2")).toBeVisible();
   // Without the filter, what was open is back.

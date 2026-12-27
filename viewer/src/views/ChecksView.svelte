@@ -57,7 +57,7 @@
 </script>
 
 <h1>Checks</h1>
-{#if results.length > 0}<p class="muted">{failing} of {results.length} checks fail.</p>{/if}
+{#if results.length > 0}<p class="text-muted">{failing} of {results.length} checks fail.</p>{/if}
 
 {#snippet controls()}
   {#if opened && selected}
@@ -69,9 +69,9 @@
 {/snippet}
 
 {#snippet list()}
-  <section class="findings" aria-label="Checks">
+  <section class="overflow-auto" aria-label="Checks">
     {#if results.length > 0}
-      <div class="table-scroll">
+      <div class="table-scroll shrink-0">
         <table>
           <SortableHead columns={COLUMNS} />
           <tbody>
@@ -79,9 +79,9 @@
               <!-- With the keyboard, the link of its name does the same. -->
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <tr aria-current={result.id === selected?.id ? "true" : undefined} onclick={(event) => open(event, result.id)}>
-                <th scope="row"><a class="check-link" href={hrefOf(result.id)}><CheckMark name={result.name} state={result.state} /></a></th>
+                <th scope="row"><a class="text-inherit no-underline hover:underline" href={hrefOf(result.id)}><CheckMark name={result.name} state={result.state} /></a></th>
                 <td><KindTag kind={result.kind} /></td>
-                <td class="wrap">{result.text}</td>
+                <td class="min-w-48 wrap-anywhere">{result.text}</td>
                 <td>{metBy(result)}</td>
                 <td>{result.check.severity}</td>
               </tr>
@@ -90,7 +90,7 @@
         </table>
       </div>
     {:else}
-      <p class="empty">No document of this project has checks to meet.</p>
+      <p class="py-8 text-muted">No document of this project has checks to meet.</p>
     {/if}
     {#if model.attention.diagnostics.length > 0}
       <h2>Findings outside any node</h2>
@@ -98,22 +98,22 @@
     {/if}
     {#if model.attention.files.length > 0}
       <h2>Files not in canonical format</h2>
-      <p class="muted"><code>dall fmt --write</code> rewrites them.</p>
+      <p class="text-muted"><code>dall fmt --write</code> rewrites them.</p>
       <ul>{#each model.attention.files as file (file)}<li><code>{file}</code></li>{/each}</ul>
     {/if}
   </section>
 {/snippet}
 
 {#snippet side()}
-  <section class="side" aria-label="Card">
+  <section class="side relative min-h-0" aria-label="Card">
     {#if opened}
       <SideCard {model} element={opened} {controls} />
     {:else if selected}
-      <div class="under">{#key selected.id}<CheckCard {model} result={selected} {controls} />{/key}</div>
+      <div class="h-full">{#key selected.id}<CheckCard {model} result={selected} {controls} />{/key}</div>
     {/if}
   </section>
 {/snippet}
 
-<div class="workspace listing">
+<div class="flex min-h-96 flex-1 flex-col gap-2 listing">
   <Split name="Resize table and card" first={list} second={opened || selected ? side : undefined} />
 </div>

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
-  import { createOps, emptyValue, missingRequired } from "../lib/editing/draft";
+  import { createOp, emptyValue, missingRequired } from "../lib/editing/draft";
   import { creatableKinds, idProblem } from "../lib/editing/placement";
   import { Creation } from "../lib/editing/editor.svelte";
   import type { ModelNode } from "../lib/model/types";
   import NodeForm from "./NodeForm.svelte";
 
-  /** With `parent` it creates a child; without it, a new document file. */
+  /** With `parent` it creates a child; without it, a physical root. */
   let {
     model,
     creation = new Creation(),
@@ -45,8 +45,10 @@
   const build = () => {
     if (!type || !ready) return null;
     const { kind, after, file, draft } = creation;
-    const placement = parent ? { parent: parent.id, ...(after ? { after } : {}) } : { file };
-    const ops = createOps(kind, id, type, $state.snapshot(draft), placement);
+    const placement = parent
+      ? { parent: parent.id, ...(after === ":start" ? { position: "start" as const } : after ? { after } : {}) }
+      : { file };
+    const ops = [createOp(kind, id, type, $state.snapshot(draft), placement)];
     return {
       title: `Create ${id}`,
       change: { type: "ops" as const, ops },
@@ -60,7 +62,7 @@
     event.preventDefault();
     void app.editor.save(build);
   }}>
-  <div class="grid">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
     <label>
       Type
       <select bind:value={creation.kind}>
@@ -78,13 +80,14 @@
         Position
         <select bind:value={creation.after}>
           <option value="">At the end</option>
+          <option value=":start">First</option>
           {#each parent.children as child (child)}<option value={child}>After {child}</option>{/each}
         </select>
       </label>
     {:else}
       <label>
         File
-        <input bind:value={creation.file} placeholder="folder/NAME.dall" autocomplete="off" />
+        <input bind:value={creation.file} placeholder="folder/NAME" autocomplete="off" />
       </label>
     {/if}
   </div>
@@ -94,9 +97,9 @@
     <button type="button" disabled={!ready} onclick={() => app.editor.propose(build)}>Preview creation</button>
     <button type="button" onclick={onclose}>{lost ? "Discard draft" : "Cancel"}</button>
     {#if id && idError}
-      <span class="muted">{idError}</span>
+      <span class="text-muted">{idError}</span>
     {:else if missing.length > 0}
-      <span class="muted">Required and empty: {missing.join(", ")}</span>
+      <span class="text-muted">Required and empty: {missing.join(", ")}</span>
     {/if}
   </footer>
 </form>

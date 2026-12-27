@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation matrix-cell-detail {
   _nid: n_dc44f27d80725c8df3944c1582ff49bc
-  _hash: h1_8b395a309dcf0d39580c44a07ad6e33c
-  _ack: h2_140121d85037c18aadcaffaba92e0176
+  _hash: h1_09f6d8a8e097817382620e13ca8ed0a2
+  _ack: h2_32baeded2b86d2c33410812d63288049
   description: ```
 Selecting a cell in Matrix opens the side panel with the links of that pair of types and the nodes that lack them. Pressing the same cell again or its close button removes the detail.
 ```
@@ -14,7 +14,7 @@ Selecting a cell in Matrix opens the side panel with the links of that pair of t
   to: @matrix
   trigger: "Click a numeric cell or the × of the detail panel."
   url_behavior: ```
-Adds `from=<type>&to=<type>` to the `#/view/matrix` hash; closing the detail removes both parameters. Opening a link in the detail navigates to `#/n/<ID>` in Explore.
+Adds `from=<type>&to=<type>` to the `#/view/matrix` hash; closing the detail removes both parameters. Opening a link in the detail adds `open=<ID>` and shows its card below; Open in Explore, in the card, goes to `#/n/<ID>`.
 ```
   via: @select-matrix-cell
 }

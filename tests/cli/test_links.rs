@@ -47,7 +47,7 @@ fn acknowledge(dir: &TempDir, id: &str) {
     let root = dir.path().join("docs");
     let node: Value = serde_json::from_str(&dall_ok(&root, &["get", id, "--json"])).unwrap();
     let hash = node["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    dall_ok(&root, &["ack", id, "--at", &hash]);
+    dall_ok(&root, &["review", "ack", "--write", id, "--at", &hash]);
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn a_strategy_can_make_tests_without_a_document_fail_the_check() {
 
     // It never blocks reading, nor the edit that links the test.
     dall_ok(&root, &["get", "R"]);
-    let ops = r#"{"ops":[{"op":"add","id":"R","field":"_test","value":{"kind":"string","text":"code/math.rs::adds"}}]}"#;
+    let ops = r#"{"ops":[{"op":"add","id":"R","field":"_test","value":{"kind":"string","value":"code/math.rs::adds"}}]}"#;
     dir.write("docs/ops.json", ops);
     dall_ok(&root, &["apply", "--write", "--ops", "ops.json"]);
     assert_eq!(exit_code(&dall(&root, &["check"])), 0);
@@ -237,7 +237,7 @@ fn programs_run_only_on_request_and_their_exit_code_decides() {
         (json["diagnostics"].clone(), json["revision"].clone())
     };
     // Reading a project never executes what it declares.
-    for args in [&["check", "--strict"][..], &["get", "R"], &["context", "R"], &["export", "--jsonl"]] {
+    for args in [&["check", "--strict"][..], &["get", "R"], &["context", "R"], &["export"]] {
         dall_ok(&root, args);
     }
     assert!(!root.join("ran").exists());
@@ -332,7 +332,7 @@ fn a_type_with_several_strategies_needs_their_names() {
     let root = dir.path().join("docs");
     let add = |value: &str| {
         let ops = serde_json::json!({ "ops": [
-            { "op": "add", "id": "R", "field": "_test", "value": { "kind": "string", "text": value } },
+            { "op": "add", "id": "R", "field": "_test", "value": { "kind": "string", "value": value } },
         ]});
         dir.write("docs/ops.json", &ops.to_string());
         dall_ok(&root, &["apply", "--write", "--ops", "ops.json"]);
@@ -374,7 +374,7 @@ fn a_check_asks_for_evidence_of_its_strategy_only_at_a_stage() {
     let root = dir.path().join("docs");
     let found = parse_json(&dall(&root, &["get", "R", "--json"]));
     assert_eq!(found["ok"], true, "{found}");
-    let gaps = parse_json(&dall(&root, &["trace", "--gaps", "--json"]));
+    let gaps = parse_json(&dall(&root, &["trace", "--json"]));
     let message = gaps["data"]["gaps"][0]["message"].as_str().unwrap();
     assert_eq!(message, "'R' with status=implemented|verified needs a '_test' of code (check done of req)");
     types("warning");
@@ -403,7 +403,7 @@ fn the_export_answers_each_check_for_each_document_of_its_type() {
     let records = records(&export(&dir.path().join("docs")));
     let answers = |name: &str| {
         let found = records.iter().find(|record| record["record"] == "check" && record["check"] == name).unwrap();
-        assert_eq!(found["kind"], "req");
+        assert_eq!(found["type"], "req");
         let mut all: Vec<String> = found["answers"]
             .as_array()
             .unwrap()
@@ -538,7 +538,7 @@ fn trace_and_export_tell_the_same_checks_that_fail() {
     let gaps: Vec<&Value> = exported.iter().filter(|record| record["record"] == "gap").collect();
     let checks: Vec<&Value> = exported.iter().filter(|record| record["record"] == "check").collect();
     assert_eq!((gaps.len(), &checks[0]["state"]), (1, &Value::from("fails")), "{exported:?}");
-    for (args, severity) in [(&["trace", "--gaps", "--json"][..], "warning"), (&["trace", "--gaps", "--strict", "--json"], "error")] {
+    for (args, severity) in [(&["trace", "--json"][..], "warning"), (&["trace", "--strict", "--json"], "error")] {
         let found = trace(args);
         let told = found["data"]["gaps"].as_array().unwrap();
         assert_eq!(told.len(), 1, "{found}");

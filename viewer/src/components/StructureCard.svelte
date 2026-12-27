@@ -26,7 +26,7 @@
   const type = $derived(isType ? model.profile.types[name] : undefined);
   const checks = $derived(isType ? typeChecks(model.profile).filter(({ kind }) => kind === name) : []);
   /** Those that the Checks view has: the type has documents. */
-  const answered = $derived(new Set(model.checks.filter(({ kind }) => kind === name).map(({ check }) => check)));
+  const answered = $derived(new Set(model.checks.filter(({ type }) => type === name).map(({ check }) => check)));
   const asking = $derived(
     (isType ? askedBy(model.profile, name) : []).map(typeId).filter((id) => world.elements.has(id)),
   );
@@ -42,7 +42,7 @@
   const markdown = $derived(isType ? typeText(model.profile, name) : `# ${name}\n`);
   const traits = (field: FieldDef) =>
     [
-      field.type,
+      field.kind,
       formats.isInitial(field.format) ? "" : field.format,
       field.required ? "required" : "",
       field.many ? "many" : "",
@@ -54,8 +54,8 @@
 
 <Card {element} name={isType ? name : element.name} copy={name} {markdown} {via} {controls}>
   {#snippet alerts()}
-    {#if model.manifest.noncanonical_files.includes(name)}<span class="chip warn">not in canonical format</span>{/if}
-    {#if element.pending.length > 0}<span class="chip warn">{element.pending.length} {element.pending.length === 1 ? "needs" : "need"} attention</span>{/if}
+    {#if model.manifest.noncanonical_files.includes(name)}<span class="badge bg-warning-soft text-warning">not in canonical format</span>{/if}
+    {#if element.pending.length > 0}<span class="badge bg-warning-soft text-warning">{element.pending.length} {element.pending.length === 1 ? "needs" : "need"} attention</span>{/if}
   {/snippet}
 
   <Part title="Identity">
@@ -66,7 +66,7 @@
         {#if type.owner}<dt>local to</dt><dd><TypeLink {model} kind={type.owner} /></dd>{/if}
         {#if type.components.length > 0}
           <dt>composed from</dt>
-          <dd class="options">{#each type.components as component (component)}<span><TypeLink {model} kind={component} /></span>{/each}</dd>
+          <dd class="flex flex-wrap gap-x-3 gap-y-1">{#each type.components as component (component)}<span><TypeLink {model} kind={component} /></span>{/each}</dd>
         {/if}
       {:else}
         <dt>location</dt>
@@ -83,14 +83,14 @@
         {#each Object.entries(type.fields) as [key, field] (key)}
           <dt>{key.replaceAll("_", " ")}</dt>
           <dd>
-            <div class="muted">{traits(field)}</div>
+            <div class="text-muted">{traits(field)}</div>
             {#if field.values.length > 0}
-              <div class="row">{#each field.values as value (value)}<span class="chip">{value}</span>{/each}</div>
+              <div class="row">{#each field.values as value (value)}<span class="badge">{value}</span>{/each}</div>
             {/if}
             {#if field.targets.length > 0}
-              <div class="options">{#each field.targets as target (target)}<span><TypeLink {model} kind={target} /></span>{/each}</div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1">{#each field.targets as target (target)}<span><TypeLink {model} kind={target} /></span>{/each}</div>
             {/if}
-            {#if field.roles.length > 0}<div class="small">as {field.roles.join(", ").replaceAll("_", " ")}</div>{/if}
+            {#if field.roles.length > 0}<div class="text-sm">as {field.roles.join(", ").replaceAll("_", " ")}</div>{/if}
           </dd>
         {/each}
       </dl>
@@ -99,7 +99,7 @@
 
   {#if checks.length > 0}
     <Part title="Checks">
-      {#snippet brief()}<span class="muted">({checks.length})</span>{/snippet}
+      {#snippet brief()}<span class="text-muted">({checks.length})</span>{/snippet}
       {#each checks as item (item.name)}
         <section>
           <h4>
@@ -123,7 +123,7 @@
       {#if byKind.length > 0}
         <div class="relation-group">
           <h4>Nodes by type</h4>
-          <ul class="ids">{#each byKind as [value, count] (value)}<li><TypeLink {model} kind={value} /> <span class="muted">{count}</span></li>{/each}</ul>
+          <ul class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">{#each byKind as [value, count] (value)}<li><TypeLink {model} kind={value} /> <span class="text-muted">{count}</span></li>{/each}</ul>
         </div>
       {/if}
     </Part>

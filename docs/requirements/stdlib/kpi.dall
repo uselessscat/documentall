@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-kpi {
   _nid: n_9a9b3e56bdac09e37208f53cc641444f
   _hash: h1_f6b830185a306f76b9c36e9535b0a33e
-  _ack: h2_8879bc1a043390104eda4941783a97c0
+  _ack: h2_e333623469e3edb1965ba5f20b7e5ad6
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,25 +15,25 @@ Metric, unit, aggregation, and window can capture parts of an indicator definiti
 
   selfdoc::requirements::ac std-kpi-structure {
     _nid: n_ade5c9e155d7d3d6935f383f07cbe8b8
-    _hash: h1_91667bbc0df72a6716296c0a6d2109e0
+    _hash: h1_2b3a6d58e16ed1a6b930f67336dfc857
     _test: "tests/std/templates.rs::kpi"
     statement: ````
 The effective `_std::docs::kpi` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/kpi.dall`.
 
 ```toml
 [fields]
-aggregation = { type = "scalar" }
-comparison = { type = "enum", values = ["lt", "lte", "gt", "gte", "eq"] }
-metric = { type = "string" }
-owner = { type = "string" }
-source = { targets = ["_std::docs::activity", "_std::docs::process", "_std::docs::kpi", "_std::docs::rule"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-target = { type = "number" }
-threshold = { type = "number" }
-title = { required = true, type = "string" }
-unit = { type = "string" }
-window = { type = "string" }
-window_days = { type = "number" }
+aggregation = { kind = "scalar" }
+comparison = { kind = "enum", values = ["lt", "lte", "gt", "gte", "eq"] }
+metric = { kind = "string" }
+owner = { kind = "string" }
+source = { targets = ["_std::docs::activity", "_std::docs::process", "_std::docs::kpi", "_std::docs::rule"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+target = { kind = "number" }
+threshold = { kind = "number" }
+title = { required = true, kind = "string" }
+unit = { kind = "string" }
+window = { kind = "string" }
+window_days = { kind = "number" }
 ```
 ````
     status: implemented

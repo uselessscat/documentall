@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-event_contract {
   _nid: n_b5e72881557189ae0589307166065066
   _hash: h1_7d7fa5b67a2c25467ae53666730ee187
-  _ack: h2_2119577882d4f8670441340b4c888ddf
+  _ack: h2_8ea8b74a1103d2453981fd677cf740f5
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,7 +15,7 @@ The embedded library exposes the `_std::docs::event_contract` template from `src
 
   selfdoc::requirements::ac std-event_contract-structure {
     _nid: n_c78179b87c4d37477eb5d70ecf77d4b3
-    _hash: h1_43011f9b9a7ac891e8b105373fe53f8a
+    _hash: h1_66ec3a0fb6c9a5f8a1cf3c243824bc87
     _test: "tests/std/templates.rs::event_contract"
     statement: ````
 The effective `_std::docs::event_contract` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/event_contract.dall`.
@@ -24,10 +24,10 @@ The effective `_std::docs::event_contract` schema exposes exactly the fields, ch
 children = ["_std::docs::scenario"]
 
 [fields]
-channel = { type = "string" }
-schema = { type = "asset" }
-status = { type = "enum", values = ["draft", "approved", "deprecated"] }
-title = { required = true, type = "string" }
+channel = { kind = "string" }
+schema = { kind = "asset" }
+status = { kind = "enum", values = ["draft", "approved", "deprecated"] }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

@@ -2,6 +2,7 @@
 // involves more than one of them. Each one keeps its own state.
 
 import { Editor } from "./editing/editor.svelte";
+import { Arrangement } from "./exploration/arrangement.svelte";
 import type { BoxKey } from "./exploration/explorer";
 import { Opened, Tracing, Visited } from "./exploration/opened.svelte";
 import { Navigator } from "./navigation/navigator.svelte";
@@ -32,10 +33,10 @@ class App {
   readonly visited = new Visited();
   readonly explorer = new Opened(this.visited);
   readonly tracer = new Tracing(this.visited);
+  readonly table = new Arrangement();
 
   paletteOpen = $state(false);
   recent = $state.raw<string[]>([]);
-  hover = $state.raw<{ id: string; rect: DOMRect } | null>(null);
   /** Field shown over the cards. Going anywhere closes it. */
   reading = $state.raw<{ id: string; field: string } | null>(null);
   /** Card holding the link just followed: the next node hangs from it. */
@@ -83,6 +84,7 @@ class App {
     this.visited.adopt(world, names);
     this.explorer.adopt(world, names);
     this.tracer.adopt(world, names);
+    this.table.adopt(world, names);
     this.recent = this.recent.map((id) => names.get(id) ?? id);
     if (this.reading) this.reading = { ...this.reading, id: names.get(this.reading.id) ?? this.reading.id };
     this.navigator.rename(names);
@@ -110,7 +112,6 @@ class App {
     const previous = this.navigator.sync();
     this.keepFilters(previous);
     const { route } = this.navigator;
-    this.hover = null;
     this.reading = null;
     if (route.name !== "node") {
       this.origin = null;
@@ -143,7 +144,7 @@ class App {
   /** Where links lead: to another place of the same view. */
   href(id: string): string {
     const { route } = this.navigator;
-    if (route.name !== "view" || route.view === "explore" || route.view === "matrix") return nodeHref(id);
+    if (route.name !== "view" || route.view === "explore") return nodeHref(id);
     const params = new URLSearchParams(route.params);
     if (route.view !== "trace") {
       params.set("open", id);
@@ -160,7 +161,6 @@ class App {
     this.origin = from;
     // The address does not change, so nothing else would bring it into view.
     if (location.hash !== this.href(id)) return;
-    this.hover = null;
     this.reading = null;
     const { route } = this.navigator;
     if (route.name === "node") this.openNode(id);

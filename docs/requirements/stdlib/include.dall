@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-include {
   _nid: n_8c90b353b6fe22c2bcb1392a44ddf58c
   _hash: h1_5614e0975f9bdc7f42450d8b9df5244a
-  _ack: h2_0e2359add65cea3701d8859097732048
+  _ack: h2_a96c8012cda9358d020b22c7405e24d9
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,15 +15,15 @@ Required endpoints connect two use cases in the direction of UML's including cas
 
   selfdoc::requirements::ac std-include-structure {
     _nid: n_8d7748cb9c0ae802a78bad29c58a1735
-    _hash: h1_658896d597600bcb0ae77770fc586d1f
+    _hash: h1_9781f5e2eb9d4dcf8873310250f88ba3
     _test: "tests/std/templates.rs::include"
     statement: ````
 The effective `_std::docs::include` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/include.dall`.
 
 ```toml
 [fields]
-from = { required = true, targets = ["_std::docs::usecase"], type = "ref" }
-to = { required = true, targets = ["_std::docs::usecase"], type = "ref" }
+from = { required = true, targets = ["_std::docs::usecase"], kind = "ref" }
+to = { required = true, targets = ["_std::docs::usecase"], kind = "ref" }
 ```
 ````
     status: implemented

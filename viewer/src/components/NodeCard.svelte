@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { ancestors } from "../lib/model/nodes";
+  import { ancestors, textOf } from "../lib/model/nodes";
   import { nodeText } from "../lib/presentation/markdown";
   import { fieldGroups } from "../lib/presentation/node";
   import { ANSWER_LABELS, nodeChecks } from "../lib/presentation/checks";
@@ -37,7 +37,7 @@
   const form = $derived(app.editor.formOf(node));
   const panel = $derived(form?.panel);
 
-  const type = $derived(model.profile.types[node.kind]);
+  const type = $derived(model.profile.types[node.type]);
   const element = $derived(model.world.elements.get(node.id));
   const path = $derived(ancestors(model, node).map(({ id }) => id));
   const diagnostics = $derived(model.diagnosticsByNode.get(node.id) ?? []);
@@ -79,7 +79,7 @@
   {#snippet alerts()}<Badges {node} />{/snippet}
 
   {#if canEdit}
-    <div class="row actions" role="toolbar" aria-label="Node actions">
+    <div class="row pb-1" role="toolbar" aria-label="Node actions">
       <button aria-pressed={panel === "edit"} onclick={() => toggle("edit")}>Edit fields</button>
       {#if (type?.children.length ?? 0) > 0}
         <button aria-pressed={panel === "child"} onclick={() => toggle("child")}>Add child</button>
@@ -113,12 +113,12 @@
         location
         <CopyButton text={`${node.file} bytes ${node.span.start}–${node.span.end}`} label="Copy source" />
       </dt>
-      <dd><Location {path} file={node.file} /> <span class="muted small">bytes {node.span.start}–{node.span.end}</span></dd>
+      <dd><Location {path} file={node.file} /> <span class="text-sm text-muted">bytes {node.span.start}–{node.span.end}</span></dd>
       <dt>
         type
-        <CopyButton text={node.kind} label="Copy type" />
+        <CopyButton text={node.type} label="Copy type" />
       </dt>
-      <dd><RefLink id={typeId(node.kind)} /> <code>{node.kind}</code></dd>
+      <dd><RefLink id={typeId(node.type)} /> <code>{node.type}</code></dd>
 
       <dt>
         nid
@@ -141,7 +141,7 @@
       </dt>
       <dd>
         <code>{node.ack ?? "none"}</code>
-        <div class="muted small">{!node.needs_ack ? "ack not required: nothing refers to it, or its parent covers it" : `ack ${node.ack_status}`}</div>
+        <div class="text-sm text-muted">{!node.needs_ack ? "ack not required: nothing refers to it, or its parent covers it" : `ack ${node.ack_status}`}</div>
       </dd>
     </dl>
   </Part>
@@ -151,9 +151,9 @@
       {#snippet brief()}{#each checks as { name, status } (name)}<CheckMark {name} {status} />{/each}{/snippet}
       <dl class="fields">
         {#each checks as { name, status, text, evidence } (name)}
-          <dt><RefLink id={typeId(node.kind)} label={name.replaceAll("_", " ")} /></dt>
+          <dt><RefLink id={typeId(node.type)} label={name.replaceAll("_", " ")} /></dt>
           <dd>
-            <div><span class={["answer", status]}>{ANSWER_LABELS[status]}</span> · {text}</div>
+            <div><span class={["whitespace-nowrap", status === "met" ? "text-success" : status === "failed" || status === "missing" ? "text-error" : "text-muted"]}>{ANSWER_LABELS[status]}</span> · {text}</div>
             {#each evidence as test, index (index)}
               <div>
                 {#if test.kind === "url"}
@@ -161,8 +161,8 @@
                 {:else}
                   <code class="path">{test.target}</code>
                 {/if}
-                <span class="muted">{test.strategy}: {test.status.replaceAll("_", " ")}</span>
-                {#if test.detail}<span class="muted small">{test.detail}</span>{/if}
+                <span class="text-muted">{test.strategy}: {test.status.replaceAll("_", " ")}</span>
+                {#if test.detail}<span class="text-sm text-muted">{test.detail}</span>{/if}
               </div>
             {/each}
           </dd>
@@ -181,8 +181,8 @@
       {#each groups as [key, values] (key)}
         <dt>
           {key.replaceAll("_", " ")}
-          <CopyButton text={values.map((field) => field.value).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
-          {#if type?.fields[key]?.type === "prose"}
+          <CopyButton text={values.map(({ value }) => textOf(value)).join("\n")} label={`Copy ${key.replaceAll("_", " ")}`} />
+          {#if type?.fields[key]?.kind === "prose"}
             <ExpandButton label={`Expand ${key.replaceAll("_", " ")}`} onclick={() => (app.reading = { id: node.id, field: key })} />
           {/if}
         </dt>

@@ -1,16 +1,44 @@
 selfdoc::user::cli apply {
   _nid: n_2043e898aa41421e0dce14c675abd441
-  _hash: h1_fe04b38ea44ac4f35e1bd9a810369844
+  _hash: h1_feaa91fbf4caab7691a2e5980a6c91f9
+  _ack: h2_911d4e5db7313b5cca42f314a60dea25
   arguments: "No positional arguments; operations arrive via JSON from stdin or from `--ops`."
   command: "apply"
   description: ```
-Applies semantic operations by ID to the model: `set`, `add`, `remove`, `create`, `move`, `rename`, `flag`, and `delete`. The input JSON is strict (`deny_unknown_fields`) and supports `ops` and optional `expect_revision`. Any operation on an existing node accepts an optional `expect_hash`, the `local_hash` or `subtree_hash` that `dall get` returned: if the node is another now, nothing is written. Without it, the last one to write wins. It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `diagnostics`, `impact`, `stale_acks`, and `ack_needed`. After writing, the `revision` of the envelope is the resulting one, ready for the next `--expect-revision`. It never writes `_ack`: `stale_acks` says in `changed` which of the nodes that it points to made each one stale. Acknowledgements are recorded afterward with `dall ack`. Exit codes: 0 success; 1 invalid candidate `E-REVISION-CONFLICT`, `E-HASH-CONFLICT`, or `E-PROJECT-BUSY` when another `dall` keeps writing for more than 5 seconds (all without writing); 2 usage or I/O, including an `--ops` outside the root.
+Changes documents with semantic operations by ID (@edit-apply). It only shows what would change; `--write` writes it. To change the types themselves use `dall schema apply` (@schema).
+
+| Operation | Keys (`?` = optional) | What it does |
+|---|---|---|
+| `set` | `field`, `value` | Gives its value to a field that is not repeatable. |
+| `add` | `field`, `value` | One more value of a repeatable field or of `_test`. |
+| `remove` | `field`, `value?` | Takes out that value, or the whole field. |
+| `replace` | `field`, `old`, `new`, `all?` | Changes a piece of a text, or the whole value of what is not a text; a reference keeps its role. If a text has the piece several times, it asks for `"all": true`. |
+| `create` | `id`, `type`, `fields?`, `children?`, and `parent` or `file` | A new document. `children` is an ordered list of existing parentless IDs. A repeatable field takes a list of values. |
+| `move` | `id`, `parent` or `file`, `external?` | Embed under a parent or make an independent root. `external: true` with `parent` keeps the source file; with `file` it keeps the existing parent and position. |
+| `rename` | `id`, `new_id` | Another ID, also where it is named. |
+| `retype` | `type`, `fields?` | Another type for the same document. `fields` has the new name of its fields, or `null` for one that goes away. |
+| `flag` | `flag` | Marks it for review with `"suspicious"`, or clears the mark with `null`. |
+| `delete` | | Deletes the subtree across files. Only empty files disappear. |
+
+With `parent`, `create` and `move` accept `after` (a sibling ID) or `position` (`start` or `end`, the default). `file` accepts a new path, an existing document or a path freed earlier in this batch. Omit the extension for a new file. Use `move` to change ownership. To replace a container, move its contents before deleting it.
+
+Each operation is about the document of its `id`. All but `create`, `rename` and moves to a file take `where` in its place, for every document that answers to it at that point of the batch, with the filters of `dall search` (@search-command): `id`, `type`, `folder`, `parent` and `without`, each one a text or a list. `where` in the result says how many documents each operation `matched` and `changed`. None is not an error, but a type or a field that does not exist is.
+
+A value is written as `dall get` and `dall export` give it: `{"kind":"string","value":"…"}`, also with `prose` or `bare`, or `{"kind":"ref","id":"…","role":"…"}`.
+
+The JSON has `ops` and an optional `expect_revision`, and an unknown key is an error. An operation with `id` accepts `expect_hash`, the `hash` or `subtree_hash` that `dall get` returned: if the node is another now, nothing is written. Without it, the last one to write wins.
+
+It applies everything in memory, recomputes `_hash` on touched or created nodes, validates the full candidate, and returns `dry_run`, `changed_files`, `diff`, `impact` (what refers to the changed nodes or mentions them), `impact_total` (at any distance), `stale_acks`, `ack_needed`, and `kept_acks`. Only what the change brings is listed: `diagnostics` has the new findings and `omitted_diagnostics` counts by code those that were already there. After writing, the `revision` of the envelope is the resulting one, ready for the next `--expect-revision`. Documents that were already pending after a type change (`W-TYPE-STALE`) or that do not meet a check can be repaired in stages. A `move`, `retype` or `delete` can leave migration work on affected documents in `to_migrate`. A non-strict structural batch can succeed while leaving a newly unmet check. That finding keeps its severity: a later `dall check` may fail even though `apply --write` succeeded. Ordinary edits and new documents must be valid. Missing targets, cycles and multiple parents always block writing.
+
+It never accepts a change: `stale_acks` says in `changed` which of the nodes that it points to made each one stale, and in `cause` if it was only a `move`. An acknowledgement in force stays so if only names changed, and `kept_acks` counts them. Inspect pending work with `dall review list` and `dall review explain ID`. Record a review only after reading the content and receiving authorization.
+
+Exit codes: 0 success, also without changes; 1 invalid candidate, `E-REVISION-CONFLICT`, `E-HASH-CONFLICT`, or `E-PROJECT-BUSY` when another `dall` keeps writing for more than 5 seconds (all without writing); 2 usage or I/O, including a relative `--ops` that leaves the root.
 ```
   examples: ````
 Preview a change before writing it:
 
 ```bash
-dall --root docs apply --dry-run --ops - --json <<'EOF'
+dall --root docs apply --json <<'EOF'
 {"ops":[{"op":"set","id":"project","field":"title","value":{"kind":"string","value":"Configuration"}}]}
 EOF
 ```
@@ -20,15 +48,39 @@ Apply a change and then review pending acknowledgements:
 
 ```bash
 dall --root docs apply --write --ops ops.json --json
-dall --root docs check --strict --json
+dall --root docs review list --json
 ```
 ````
-  options: "--dry-run: simulates the operations and shows the diff without writing or creating directories."
-  options: "--write: applies the changes atomically with rollback if anything fails."
-  options: "--ops FILE|-: JSON operations file relative to the root, or `-` for stdin (default value)."
+  examples: ````
+Give another type to a document, and take a node out to its own document:
+
+```bash
+dall --root docs apply <<'EOF'
+{"ops":[
+  {"op":"retype","id":"REQ-2","type":"app::rule","fields":{"statement":"text","owner":null}},
+  {"op":"move","id":"REQ-1.NOTE","file":"notes/REQ-1"}
+]}
+EOF
+```
+````
+  examples: ````
+Fill in a field where it is missing, and correct a word in a whole folder:
+
+```bash
+dall --root docs apply <<'EOF'
+{"ops":[
+  {"op":"set","where":{"type":"app::req","without":"owner"},"field":"owner","value":{"kind":"string","value":"platform"}},
+  {"op":"replace","where":{"folder":"legal"},"field":"text","old":"costumer","new":"customer","all":true}
+]}
+EOF
+```
+````
+  options: "--write: writes the changes atomically, with rollback if anything fails. Without it they are only shown."
   options: "--expect-revision HASH: rejects with `E-REVISION-CONFLICT` if the project changed since that revision."
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: fails without writing if any warning remains, including pending acknowledgements."
+  options: "--ops FILE|-: JSON operations file, by a path relative to the root or by any absolute one, or `-` for stdin (default value)."
+  options: "--summary: counts operations, changed nodes and files, preserved acknowledgements, migrations, validation findings and reviews before, after and newly pending. Omits the diff and lists of documents; JSON still includes new diagnostics. The migration count includes earlier type mismatches that remain."
   title: "apply command"
-  usage: "dall apply --dry-run|--write [--ops FILE|-] [--expect-revision HASH]"
+  usage: "dall apply [--summary] [--write] [--ops FILE|-] [--expect-revision HASH]"
 }

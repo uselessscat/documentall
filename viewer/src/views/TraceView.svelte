@@ -109,7 +109,7 @@
   onrestart={restart}
 >
   {#snippet tools()}
-    <div class="inline-field">From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} /></div>
+    <div class="flex w-88 max-w-full items-center gap-1.5">From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} /></div>
     <label>
       Direction
       <select value={direction} onchange={(event) => app.navigator.setParams({ direction: event.currentTarget.value })}>
@@ -128,15 +128,15 @@
         onchange={(event) => app.navigator.setParams({ depth: event.currentTarget.value })}
       />
     </label>
-    <span class="muted" role="status">
+    <span class="text-muted" role="status">
       {steps.reached} reached{steps.truncated ? `, nearest ${CAP} shown` : ""}
     </span>
   {/snippet}
   {#snippet notice()}
     {#if path.length > 1}
-      <p class="chain" data-testid="chain">
+      <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1" data-testid="chain">
         {#each path as step (step.id)}
-          {#if step.edge}<span class="muted">{via(step)}</span>{/if}
+          {#if step.edge}<span class="text-muted">{via(step)}</span>{/if}
           <RefLink id={step.id} />
         {/each}
         <button class="quiet" onclick={() => app.navigator.setParams({ to: null })}>Clear path</button>

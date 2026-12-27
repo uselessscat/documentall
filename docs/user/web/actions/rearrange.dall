@@ -1,20 +1,18 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
-  _hash: h1_8e9a9895799037026e9ddc8426e38189
-  _ack: h2_5f359be36ca2f625c9a500d84c07f434
+  _hash: h1_14aaed702700f997f2c0292a5d48c160
+  _ack: h2_9604051a669e00d0c04f4e90e57d6117
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > draws linked stars without crossings or overlaps, always the same"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > gives large nodes the space they need"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > untangles what can be drawn flat"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > puts nodes with the same hubs between them, without crossings"
-  _test: "viewer/tests/unit/canvas/arrange.test.ts::arrangement > keeps nodes without links out of the drawing"
-  _test: "viewer/tests/unit/canvas/separate.test.ts::room for names > moves names apart, and nothing else"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > draws the same thing the same way"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > comes to rest with groups as round as they were while moving"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > puts everything near, without covering any node"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > is rearranged without piling up nor trembling"
   description: ```
-Lays out the visible boxes or graph nodes again with a design that reduces crossings.
+Lays out the visible boxes again, and lets the nodes of the graph find their place by themselves, as if they had weight.
 ```
   effect: ```
-Recalculates positions of what is visible; boxes are resized and the graph adopts the new layout with as few crossings as possible: nodes with the same links go in a column between what they are linked to, and those without links go below. Names that are always there are not over each other nor over a node. Without asking for it, the graph does not move what is already placed except when changing the start, filters, or visible layers, or when opening a node: it finds a place near what it is linked to and, when it shares several nodes with others already open, brings them in between; the rest only makes room for a name or a node that would be over it. What was placed by hand stays.
+Recalculates positions of what is visible; boxes are resized and the graph moves in sight, from where it was, until it comes to rest. Only forces act, as its canvas describes: links pull, nodes and groups repel each other, and everything falls to the common origin (0,0) until nothing else yields. Symbols do not cover each other. What was already in its place barely moves: nodes neither pile up nor tremble on the way. The graph lays out the drawing again when the start, filters, or visible layers change, or when a node that is opened brings something new. When the drawing grows, everything starts from where it was and the new group pushes the others away instead of being drawn over them. Changing the selection in the same drawing pulls its direct neighbors closer within the existing layout. The same forces act while a node is dragged, as its canvas says. What was placed by hand stays until the graph is rearranged.
 ```
   failure: ```
 No domain error; if there are no visible elements, there is nothing to rearrange.

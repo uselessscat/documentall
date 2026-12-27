@@ -1,0 +1,26 @@
+selfdoc::requirements::requirement viewer-file-contents {
+  _nid: n_3368a532fc257649154b24fd0881004e
+  _hash: h1_384fab93be9b30db0b29b46f29d4f2c1
+  _ack: h2_bdf2be438d52bc838d35f058c0d87f60
+  category: functional
+  derives_from: @derived-viewer
+  priority: should
+  relates: @viewer-local as refines
+  statement: ```
+The viewer lets users navigate from a file card to the types and nodes stored at its top level, including nodes that have a logical parent.
+```
+  status: implemented
+  title: "Physical contents of files in the viewer"
+  verification: test
+
+  selfdoc::requirements::ac viewer-file-contents-1 {
+    _nid: n_c3674ad7d5b50151aa115775df3e4f37
+    _hash: h1_a87077284d717d251f1394d01891eae3
+    _test: "viewer/tests/e2e/explore.spec.ts::opens file roots in source order even when they have logical parents"
+    statement: ```
+A file card lists and opens the nodes stored as roots of that file, in source order, even if their logical parent is in the same file or a different file. Embedded nodes and nodes stored elsewhere are not listed directly under the file. Opening a node still shows its logical children, including external children.
+```
+    status: implemented
+    title: "File entries follow storage and preserve logical containment"
+  }
+}

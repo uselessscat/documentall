@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-ac {
   _nid: n_839755d1de8d45026ca68fdffa0280fe
   _hash: h1_9f74e344798f562cf57548019a95c47c
-  _ack: h2_8a72d7bc171f860351434187231f0ff6
+  _ack: h2_8d398d138cf574234de8ac926fb708da
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -17,18 +17,18 @@ ISO/IEC/IEEE 24765:2017 §3.32 describes a condition that a system, component, o
 
   selfdoc::requirements::ac std-ac-structure {
     _nid: n_91b9e29f191ef6f1a4222636560983dc
-    _hash: h1_2b11c4d7f9ce73ad035cb55f129466bd
+    _hash: h1_9b5c2007fa529402153f1f921e066cef
     _test: "tests/std/templates.rs::ac"
     statement: ````
 The effective `_std::docs::ac` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/ac.dall`.
 
 ```toml
 [fields]
-evidence = { many = true, targets = ["_std::docs::evidence", "_std::docs::testcase"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { type = "enum", values = ["draft", "approved", "implemented", "rejected"] }
-title = { type = "string" }
-verifies = { targets = ["_std::docs::fr", "_std::docs::nfr"], type = "ref" }
+evidence = { many = true, targets = ["_std::docs::evidence", "_std::docs::testcase"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { kind = "enum", values = ["draft", "approved", "implemented", "rejected"] }
+title = { kind = "string" }
+verifies = { targets = ["_std::docs::fr", "_std::docs::nfr"], kind = "ref" }
 ```
 ````
     status: implemented

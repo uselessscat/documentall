@@ -10,6 +10,14 @@
   const node = $derived(form.node);
 
   const removed = $derived(descendants(model, node));
+  const deletedFiles = $derived.by(() => {
+    const ids = new Set([node.id, ...removed.map((child) => child.id)]);
+    const files = new Set([node.file, ...removed.map((child) => child.file)]);
+    for (const other of model.byId.values()) {
+      if (!ids.has(other.id)) files.delete(other.file);
+    }
+    return [...files];
+  });
 
   const build = () => {
     if (form.lost) return null;
@@ -28,8 +36,10 @@
   }}>
   <p>
     Delete <strong>{node.id}</strong>{#if removed.length > 0}
-      and its {removed.length} {removed.length === 1 ? "descendant" : "descendants"}{/if}{#if !node.parent}
-      and its document file <code>{node.file}</code>{/if}.
+      and its {removed.length} {removed.length === 1 ? "descendant" : "descendants"}{/if}.
+    {#if deletedFiles.length > 0}
+      Files to delete: <code>{deletedFiles.join(", ")}</code>.
+    {/if}
   </p>
   {#if removed.length > 0}
     <details>
@@ -39,7 +49,7 @@
       </p>
     </details>
   {/if}
-  <p class="muted small">
+  <p class="text-sm text-muted">
     References to a deleted node must be removed or deleted in the same change; otherwise the engine rejects the
     deletion without writing.
   </p>

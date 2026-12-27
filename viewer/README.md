@@ -13,6 +13,12 @@ just lint-viewer test-viewer test-browser
 
 The recipes build the viewer when its source is newer. `just test-viewer` also measures the coverage of `src/lib`. The two of `test` write reports in `target/reports`, where `just docs` reads them; to run a part of a suite, use `npm test` or `npm run e2e`, which do not.
 
+## UI
+
+Use Bits UI for dialogs, command navigation, the options of the filters, reference suggestions and tooltips. Documentall supplies the search results and their order. Use unprefixed Tailwind utilities and the shared theme in `src/app.css`. The graph and rendered documents use their own layout rules, so the build omits Tailwind Preflight.
+
+When upgrading Bits UI, run the browser tests of the palette and the filters. The Vite plugin in `vite.config.ts` replaces the inline display style on the command item wrapper with the Tailwind `contents` class to preserve the content security policy of both viewer builds.
+
 ## Architecture
 
 | Path | Holds |
@@ -28,9 +34,9 @@ The recipes build the viewer when its source is newer. `just test-viewer` also m
 | `model` | What an export says: records, indexes, graph, traces | nothing |
 | `canvas` | Geometry and automatic placement | nothing |
 | `navigation` | Addresses, the current route and the menu | nothing |
-| `presentation` | Colors, prose formats (`formats/`: one strategy per `format:` of the profile, in a registry), Markdown and how cards group their content | `model` |
+| `presentation` | Colors, prose formats (`formats/`: one strategy per `format:` of the profile, in a registry), Markdown, how cards group their content and the rows of the table | `model` |
 | `search` | Full-text index and filters | `model` |
-| `exploration` | What is open in a workspace, its boxes and graph | `model`, `canvas` |
+| `exploration` | What is open in a workspace, its boxes and graph, and how the table is arranged | `model`, `canvas` |
 | `session` | The published model, its updates and where it comes from; declares the `ReadModel` port | `model`, `search`, `presentation` |
 | `editing` | Drafts, operations and proposals; declares the `ChangeWriter` port | `model`, `session` |
 | `server` | Adapters: the `dall view` API and what it leaves in the page | `model`, `session`, `editing` |

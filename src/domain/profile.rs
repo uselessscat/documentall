@@ -4,7 +4,7 @@
 //! under the project root and classifies it by its root kind:
 //!
 //! ```text
-//! documentall.toml        # project config: name, ack_limit
+//! documentall.toml        # project config: name, format, ack_limit
 //! types/library.dall         # root `_type library::fr { ... }`
 //! requirements/FR-07.dall # root `fr FR-07 { ... }` (document)
 //! ```
@@ -27,6 +27,7 @@ use crate::domain::model::{
     line_col, Diagnostic, Field, Import, Node, ParsedFile, Severity, Span, Value,
 };
 use crate::domain::prose;
+use crate::domain::source::DocumentFormat;
 use crate::domain::syntax::{
     is_bare_value, is_canonical_name, is_instance_id, parse_file_str, PROFILE_KIND_CHECK,
     PROFILE_KIND_FIELD, PROFILE_KIND_TYPE, RESERVED_NAMESPACE,
@@ -84,7 +85,7 @@ impl CheckKind {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FieldDef {
-    #[serde(rename = "type")]
+    #[serde(rename = "kind")]
     pub field_type: FieldType,
     /// Registered prose format (see [`super::prose`]); only prose has one.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -110,7 +111,7 @@ fn in_declared_order<S: Serializer>(fields: &BTreeMap<String, FieldDef>, seriali
     serializer.collect_map(ordered)
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct TypeDef {
     pub label: Option<String>,
     /// Canonical component types, lexicographically sorted.
@@ -133,7 +134,26 @@ pub struct TypeDef {
     pub owner: Option<String>,
     /// Project file that declares it (`None` for the standard library).
     pub file: Option<String>,
+    /// Span of its declaration, for diagnostics.
+    #[serde(skip)]
+    pub span: Span,
 }
+
+impl PartialEq for TypeDef {
+    fn eq(&self, other: &Self) -> bool {
+        self.label == other.label
+            && self.components == other.components
+            && self.fields == other.fields
+            && self.children == other.children
+            && self.checks == other.checks
+            && self.tests == other.tests
+            && self.local_types == other.local_types
+            && self.owner == other.owner
+            && self.file == other.file
+    }
+}
+
+impl Eq for TypeDef {}
 
 /// `_check <name>` of a type: a question to each of its documents.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -200,6 +220,32 @@ impl Profile {
         !field.starts_with('_') && def.and_then(|def| def.format.as_deref()) != Some("code")
     }
 
+    /// Project types that no document uses, directly or as a component of
+    /// another type. Standard-library definitions do not count.
+    pub fn unused_types(&self, node_kinds: impl IntoIterator<Item = impl AsRef<str>>) -> Vec<&str> {
+        let mut used: BTreeSet<String> = BTreeSet::new();
+        for kind in node_kinds {
+            let kind = kind.as_ref();
+            if self.types.contains_key(kind) {
+                used.insert(kind.to_string());
+            }
+        }
+        // A type that a composed type builds on is in use, even if no
+        // document names it directly.
+        for def in self.types.values() {
+            for component in &def.components {
+                if self.types.contains_key(component) {
+                    used.insert(component.clone());
+                }
+            }
+        }
+        self.types
+            .iter()
+            .filter(|(name, def)| def.file.is_some() && !used.contains(name.as_str()))
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
     /// The profile without the standard-library definitions the project does
     /// not use. The library only saves writing common types: what nobody uses
     /// is not part of the project and no output shows it.
@@ -258,6 +304,7 @@ impl Profile {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ProjectConfig {
     pub name: String,
+    pub format: DocumentFormat,
     pub ack_limit: Option<u64>,
     /// Node ID of the document where reading starts.
     pub start: Option<String>,
@@ -292,6 +339,8 @@ pub const STDLIB_DIALECT: Dialect = Dialect {
 struct RawConfig {
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    format: DocumentFormat,
     #[serde(default)]
     ack_limit: Option<i64>,
     #[serde(default)]
@@ -469,7 +518,7 @@ pub fn parse_config(path: &str, source: &str) -> Result<ProjectConfig, Vec<Diagn
     }
 
     if diagnostics.is_empty() {
-        Ok(ProjectConfig { name, ack_limit, start, tests })
+        Ok(ProjectConfig { name, format: raw.format, ack_limit, start, tests })
     } else {
         Err(diagnostics)
     }
@@ -2005,6 +2054,7 @@ fn compose_type(
             local_types: def.local_types.clone(),
             owner: def.owner.clone(),
             file: (!def.is_stdlib).then(|| def.file.clone()),
+            span: def.header_span,
         },
     );
 }

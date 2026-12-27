@@ -46,13 +46,131 @@ test("the selected and hovered nodes stay above the rest with a readable label",
     await go(page, hash);
     const selected = symbol(page, selectedId);
     await expect(selected.locator(".graph-node")).toHaveClass(/focus/);
-    await expect(selected).toHaveCSS("z-index", "1");
+    await expect(selected).toHaveCSS("z-index", "3");
     await opaque(selected);
     const hovered = symbol(page, hoveredId);
     await hovered.hover();
-    await expect(hovered).toHaveCSS("z-index", "2");
+    await expect(hovered).toHaveCSS("z-index", "4");
     await opaque(hovered);
   }
+});
+
+test("lines go below the nodes of both sides, except those of the path over what is outside it", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/view/trace?from=OBL-07&depth=2&to=ADR-CARD-2");
+  await expect(symbol(page, "ADR-CARD-1").locator(".graph-node")).toHaveCSS("--shown", "0.15");
+  await expect(page.locator('.box[data-key$="n:FR-07"]')).toHaveCSS("opacity", "0.76");
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(1300);
+  const middles = await page.locator(".graph .svelte-flow__node, .boxes .svelte-flow__node").evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const pane = node.closest(".svelte-flow")?.getBoundingClientRect();
+      if (!pane) return [];
+      const side = node.closest(".graph") ? "graph" : "boxes";
+      const { left, right, top, bottom, width, height } = node.getBoundingClientRect();
+      // A symbol is narrower than its square: only its middle is all inside.
+      const [dx, dy] = side === "graph" ? [width / 2 - 2, height / 2 - 2] : [4, 4];
+      const [x, y] = [Math.ceil(Math.max(left + dx, pane.left)), Math.ceil(Math.max(top + dy, pane.top))];
+      const clip = { x, y, width: Math.floor(Math.min(right - dx, pane.right)) - x, height: Math.floor(Math.min(bottom - dy, pane.bottom)) - y };
+      // What is out of sight cannot be looked at.
+      return clip.width > 0 && clip.height > 0 ? [{ name: `${side} ${node.getAttribute("data-id")}`, clip }] : [];
+    }),
+  );
+  const names = middles.map(({ name }) => name).join("\n");
+  expect(names).toContain("graph ADR-CARD-1");
+  expect(names).toMatch(/boxes .*n:FR-07/);
+  const look = async () => {
+    const shots: string[] = [];
+    for (const { clip } of middles) shots.push((await page.screenshot({ clip })).toString("base64"));
+    return shots;
+  };
+  // One line as thick as to be behind everything.
+  const thicken = (line: string) =>
+    page.locator(`${line} >> nth=0`).evaluate((wrapper) => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M-5000 0H5000");
+      path.setAttribute("stroke", "red");
+      path.setAttribute("stroke-width", "10000");
+      wrapper.append(path);
+    });
+  const before = await look();
+  await thicken(".graph .svelte-flow__edge-wrapper:not(:has(.lit))");
+  await thicken(".boxes .svelte-flow__edge-wrapper");
+  const after = await look();
+  for (const [index, { name }] of middles.entries()) expect(after[index] === before[index], name).toBe(true);
+  await thicken(".graph .svelte-flow__edge-wrapper:has(.lit)");
+  const over = await look();
+  const inside = /^boxes|^graph (OBL-07|ADR-CARD-2)$/;
+  for (const [index, { name }] of middles.entries()) expect(over[index] === before[index], name).toBe(inside.test(name));
+});
+
+test("the names of the lines are as big as those of the nodes, from near and from afar", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const map = page.locator(".map");
+  // On screen, whatever the zoom is.
+  const sizes = (selector: string) =>
+    map.locator(selector).evaluateAll((names) => [
+      ...new Set(
+        names.map((name) => {
+          const zoom = Number(getComputedStyle(name).getPropertyValue("--zoom"));
+          return Math.round(100 * zoom * Number.parseFloat(getComputedStyle(name).fontSize)) / 100;
+        }),
+      ),
+    ]);
+  for (const address of ["#/n/FR-07", "#/view/trace?from=FR-07&depth=2"]) {
+    await go(page, address);
+    await expect(map.locator(".graph-edge text").first()).toBeVisible();
+    await page.waitForTimeout(1300);
+    for (const [button, times] of [["Zoom In", 5], ["Zoom Out", 9]] as const) {
+      for (let press = 0; press < times; press += 1) {
+        const control = map.getByRole("button", { name: button });
+        if (await control.isEnabled()) await control.click();
+      }
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(400);
+      const [lines, nodes] = [await sizes(".graph-edge text"), await sizes(".graph-node:not(.first) .graph-label")];
+      expect(lines).toEqual(nodes);
+      if (button === "Zoom In") expect(lines).toEqual([10.5]);
+      else expect(lines[0]).toBeLessThan(10);
+    }
+  }
+});
+
+test("names are cut to the room they have, and read whole under the pointer, over everything", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  await expect(symbol(page, "FR-07")).toBeVisible();
+  await page.waitForTimeout(1300);
+  // From as near as a visit goes, all of them may fit.
+  for (let press = 0; press < 3; press += 1) await page.locator(".map").getByRole("button", { name: "Zoom Out" }).click();
+  await page.waitForTimeout(400);
+  const names = await page.locator(".graph .graph-label").evaluateAll((labels) =>
+    labels.map((label) => {
+      const { left, right, top, bottom } = label.getBoundingClientRect();
+      const id = label.closest<HTMLElement>(".svelte-flow__node")?.dataset["id"] ?? "";
+      return { id, cut: label.scrollWidth > label.clientWidth + 1, left, right, top, bottom };
+    }),
+  );
+  for (const [index, a] of names.entries()) {
+    expect(a.right - a.left, a.id).toBeGreaterThan(8);
+    for (const b of names.slice(index + 1)) {
+      const over = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      expect(over, `${a.id} and ${b.id}`).toBe(false);
+    }
+  }
+  expect(names.find(({ id }) => id === "FR-07")?.cut).toBe(false);
+  const cut = names.find((name) => name.cut);
+  if (!cut) throw new Error("Every name fits: nothing to point at");
+  const label = symbol(page, cut.id).locator(".graph-label");
+  await symbol(page, cut.id).locator(".graph-node").hover();
+  await expect.poll(() => label.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  const above = await label.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((part) =>
+      element.contains(document.elementFromPoint(left + (right - left) * part, (top + bottom) / 2)),
+    );
+  });
+  expect(above).toBe(true);
 });
 
 test("the graph moves smoothly to its new arrangement", async ({ page, library }) => {
@@ -94,15 +212,93 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
   await expect(symbol(page, "FR-07")).toBeVisible();
   await page.waitForTimeout(800);
   const place = (id: string) => symbol(page, id).evaluate((node) => (node as HTMLElement).style.transform);
+  const point = (transform: string) => {
+    const match = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(transform);
+    return { x: Number(match?.[1] ?? Number.NaN), y: Number(match?.[2] ?? Number.NaN) };
+  };
+  const shift = (from: string[], to: string[]) =>
+    Math.max(
+      ...from.map((value, index) => {
+        const [a, b] = [point(value), point(to[index] ?? "")];
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }),
+    );
   const ids = ["AC-LOAN-1", "AC-LOAN-2", "BOOK-LOAN"];
-  const before = await Promise.all(ids.map(place));
+  const pair = ["ADR-CARD-2", "FR-07"];
+  const distance = async () => shift([await place("ADR-CARD-2")], [await place("FR-07")]);
+  // What opens pushes the rest to have its own space.
   await go(page, "#/n/ADR-CARD-2");
   await expect(symbol(page, "OBL-07")).toBeVisible();
-  await page.waitForTimeout(800);
-  expect(await Promise.all(ids.map(place))).toEqual(before);
+  await page.waitForTimeout(1500);
+  const before = await Promise.all(ids.map(place));
+  const linked = await distance();
+  await go(page, "#/n/FR-07");
+  await page.waitForTimeout(1500);
+  const after = await Promise.all(ids.map(place));
+  // Refocusing draws its relations closer without rearranging the rest.
+  expect(await distance()).toBeLessThan(linked - 5);
+  expect(shift(before, after)).toBeLessThan(30);
+  // Two linked nodes, taken apart by hand, stay there until it is asked for.
+  const take = async (id: string, dx: number, dy: number) => {
+    // What the last one pushed has to be still, or the pointer misses it.
+    await expect
+      .poll(async () => {
+        const before = await place(id);
+        await page.waitForTimeout(100);
+        return (await place(id)) === before;
+      })
+      .toBe(true);
+    const box = await symbol(page, id).boundingBox();
+    if (!box) throw new Error(`${id} is not visible`);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + dx, box.y + dy, { steps: 10 });
+    await page.mouse.up();
+  };
+  await take("ADR-CARD-2", 160, 120);
+  await take("FR-07", -160, -120);
+  const dropped = await Promise.all(pair.map(place));
+  const apart = await distance();
+  await page.waitForTimeout(3000);
+  expect(await Promise.all(pair.map(place))).toEqual(dropped);
   await page.locator(".map").getByRole("button", { name: "Rearrange" }).click();
+  await expect.poll(distance).toBeLessThan(apart - 60);
+});
+
+test("a dragged node takes its group along while the rest makes way", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  await expect(symbol(page, "FR-07")).toBeVisible();
   await page.waitForTimeout(800);
-  expect(await Promise.all(ids.map(place))).not.toEqual(before);
+  const places = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [...document.querySelectorAll<HTMLElement>(".graph .svelte-flow__node")].map((node) => {
+          const { x, y } = new DOMMatrix(getComputedStyle(node).transform).transformPoint();
+          return [node.dataset["id"] ?? "", { x, y }];
+        }),
+      ),
+    );
+  const before = await places();
+  const box = await symbol(page, "FR-07").boundingBox();
+  if (!box) throw new Error("FR-07 is not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 160, { steps: 20 });
+  await page.waitForTimeout(500);
+  // The button is still down: this is not what happens when dropping it.
+  const during = await places();
+  const way = (id: string) => {
+    const [a, b] = [before[id], during[id]];
+    if (!a || !b) throw new Error(`${id} is not in the graph`);
+    return { x: b.x - a.x, y: b.y - a.y };
+  };
+  const led = way("FR-07");
+  for (const id of ["AC-LOAN-1", "AC-LOAN-2"]) {
+    const { x, y } = way(id);
+    expect((x * led.x + y * led.y) / Math.hypot(led.x, led.y), id).toBeGreaterThan(0.5 * Math.hypot(led.x, led.y));
+  }
+  await page.mouse.up();
 });
 
 test("a node renamed on disk stays where it was in the graph", async ({ page, library }) => {
@@ -123,12 +319,11 @@ test("a node renamed on disk stays where it was in the graph", async ({ page, li
     await page.mouse.down();
     await page.mouse.move(box.x + 70, box.y + 90, { steps: 5 });
     await page.mouse.up();
-    const others = ["AC-LOAN-2", "BOOK-LOAN"];
-    const before = await Promise.all([from, ...others].map(place));
+    const before = await place(from);
     library.apply([{ op: "rename", id: from, new_id: to }]);
     await expect(symbol(page, to)).toBeVisible({ timeout: 4000 });
     await page.waitForTimeout(800);
-    expect(await Promise.all([to, ...others].map(place))).toEqual(before);
+    expect(await place(to)).toEqual(before);
   }
 });
 
@@ -152,8 +347,10 @@ test("visiting a node puts it in the middle, and only Explore zooms to its links
   await page.waitForTimeout(700);
   // All of them, but for the rounding of positions that are not whole pixels.
   for (const id of ["FR-07", "OBL-07"]) await expect(symbol(page, id)).toBeInViewport({ ratio: 0.999 });
-  // Also the names that are always there.
-  await expect(page.locator(".graph-label", { hasText: "Architecture decision" })).toBeInViewport({ ratio: 0.99 });
+  // Also the names of what was opened.
+  for (const id of ["FR-07", "ADR-CARD-2"]) {
+    await expect(symbol(page, id).locator(".graph-label")).toBeInViewport({ ratio: 0.99 });
+  }
   // Lost after zooming in, another click brings it all back.
   const near = await zoom();
   await page.locator(".map .svelte-flow__controls-zoomin").click();

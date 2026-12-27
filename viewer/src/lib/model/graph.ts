@@ -19,7 +19,7 @@ export function containsKey(parent: string, child: string): string {
 /** Every node, containment edge and typed reference of the export. */
 export function buildGraph(bundle: Bundle): SemanticGraph {
   const graph: SemanticGraph = new MultiDirectedGraph();
-  for (const node of bundle.nodes) graph.mergeNode(node.id, { kind: node.kind });
+  for (const node of bundle.nodes) graph.mergeNode(node.id, { kind: node.type });
   for (const node of bundle.nodes) {
     for (const child of node.children) {
       graph.mergeEdgeWithKey(containsKey(node.id, child), node.id, child, {

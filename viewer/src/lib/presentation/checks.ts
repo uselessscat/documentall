@@ -82,7 +82,7 @@ const ORDER: readonly CheckState[] = ["fails", "unchecked", "passes", "not_appli
 /** The checks of the export: first those that fail, last those that ask nobody. */
 export function checkResults({ checks, profile }: Pick<Bundle, "checks" | "profile">): CheckResult[] {
   return checks
-    .flatMap(({ kind, check: name, state, answers }): CheckResult[] => {
+    .flatMap(({ type: kind, check: name, state, answers }): CheckResult[] => {
       const check = profile.types[kind]?.checks?.[name];
       if (!check) return [];
       const rule = describeCheck(profile, { kind, name, check });
@@ -112,8 +112,8 @@ const URGENCY: readonly CheckAnswer["status"][] = ["failed", "missing", "uncheck
 /** The answers of the engine for one document, what needs work first. */
 export function nodeChecks({ checks, profile }: Pick<Bundle, "checks" | "profile">, node: ModelNode): NodeCheck[] {
   return checks
-    .filter(({ kind }) => kind === node.kind)
-    .flatMap(({ kind, check: name, answers }): NodeCheck[] => {
+    .filter(({ type }) => type === node.type)
+    .flatMap(({ type: kind, check: name, answers }): NodeCheck[] => {
       const check = profile.types[kind]?.checks?.[name];
       const answer = answers.find((item) => item.node === node.id);
       if (!check || !answer) return [];

@@ -37,7 +37,7 @@ export function typeLinks(world: World, id: string): Map<string, Set<string>> {
 export function kindCounts(bundle: Bundle, path: string): [string, number][] {
   const counts = new Map<string, number>();
   for (const node of bundle.nodes) {
-    if (node.file === path || node.file.startsWith(`${path}/`)) counts.set(node.kind, (counts.get(node.kind) ?? 0) + 1);
+    if (node.file === path || node.file.startsWith(`${path}/`)) counts.set(node.type, (counts.get(node.type) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1]);
 }

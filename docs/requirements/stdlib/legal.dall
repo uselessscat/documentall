@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-legal {
   _nid: n_58835e9b03cb65801d98eb7b58219d8f
   _hash: h1_534cd7928f6247da5eaa7b1f9856e715
-  _ack: h2_c4089bfc7591d969e328dcf85fd4aa1b
+  _ack: h2_60c09fc286a3388d866b5712e135b5f3
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,7 +15,7 @@ A titled container groups extracted obligations and can refer to its published s
 
   selfdoc::requirements::ac std-legal-structure {
     _nid: n_3ba3eb9ddc599bc1a1a34f5fb2d74398
-    _hash: h1_e41a66fefea3d3de5dcdd0e7d0a350c5
+    _hash: h1_91a8a39f63ce9a28e6030ecb97f610f5
     _test: "tests/std/templates.rs::legal"
     statement: ````
 The effective `_std::docs::legal` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/legal.dall`.
@@ -24,10 +24,10 @@ The effective `_std::docs::legal` schema exposes exactly the fields, child types
 children = ["_std::docs::obligation"]
 
 [fields]
-artifact = { type = "asset" }
-source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-status = { type = "enum", values = ["draft", "active", "deprecated"] }
-title = { required = true, type = "string" }
+artifact = { kind = "asset" }
+source = { many = true, targets = ["_std::docs::source"], kind = "ref" }
+status = { kind = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

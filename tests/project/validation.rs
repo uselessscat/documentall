@@ -16,7 +16,7 @@ use documentall::profile::{
 };
 use documentall::syntax::MAX_FILE_BYTES;
 use documentall::validate::{
-    load_project, validate_project, LoadedFile, LoadedProject,
+    load_project, find_problems, LoadedFile, LoadedProject,
 };
 
 fn span() -> Span {
@@ -79,6 +79,7 @@ fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
         tests: Default::default(),
         name: name.to_string(),
+        format: Default::default(),
         ack_limit: None,
         start: None,
     }
@@ -111,6 +112,7 @@ fn stamp_tree(node: &mut Node, counter: &mut usize) {
 
 fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -> LoadedProject {
     LoadedProject {
+        forest: None,
         tests: Default::default(),
         registry: Default::default(),
         file_digests: Default::default(),
@@ -458,14 +460,14 @@ fn schema_json_describes_profile_and_reserved_names() {
     assert_eq!(schema["name"], "my-project");
     assert_eq!(
         schema["reserved_fields"],
-        serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test"])
+        serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test", "_child"])
     );
     assert_eq!(
-        schema["reserved_kinds"],
+        schema["reserved_types"],
         serde_json::json!(["_type", "_field", "_check"])
     );
     assert_eq!(schema["reserved_namespaces"], serde_json::json!(["_std"]));
-    assert_eq!(schema["types"]["fr"]["fields"]["status"]["type"], "enum");
+    assert_eq!(schema["types"]["fr"]["fields"]["status"]["kind"], "enum");
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["required"], true);
     assert_eq!(schema["types"]["fr"]["fields"]["status"]["origin"], "fr");
     assert_eq!(
@@ -492,7 +494,7 @@ fn schema_json_describes_profile_and_reserved_names() {
     let std_profile = build_profile("std", true, &[]);
     let std_schema = profile_schema_json(&std_profile);
     assert_eq!(
-        std_schema["types"]["_std::docs::source"]["fields"]["url"]["type"],
+        std_schema["types"]["_std::docs::source"]["fields"]["url"]["kind"],
         "external"
     );
     assert!(std_schema["types"].get("_std::docs::diagram").is_some());
@@ -581,13 +583,13 @@ fn validates_ids_types_children_and_fields() {
     );
     let duplicated = project_with_roots(Path::new("."), profile.clone(), vec![a, b]);
     assert!(has_code(
-        &validate_project(&duplicated),
+        &find_problems(&duplicated),
         "E-ID-DUPLICATE"
     ));
 
     let unknown = node("mystery", "M-1", vec![], vec![]);
     assert!(has_code(
-        &validate_project(&project(profile.clone(), &unknown)),
+        &find_problems(&project(profile.clone(), &unknown)),
         "E-TYPE-UNKNOWN"
     ));
 
@@ -603,7 +605,7 @@ fn validates_ids_types_children_and_fields() {
         ],
         vec![child],
     );
-    let diags = validate_project(&project(profile.clone(), &doc));
+    let diags = find_problems(&project(profile.clone(), &doc));
     assert!(has_code(&diags, "E-FIELD-UNKNOWN"), "{diags:?}");
     assert!(has_code(&diags, "E-FIELD-DUPLICATE"), "{diags:?}");
     assert!(!has_code(&diags, "E-CHILD-TYPE"), "{diags:?}");
@@ -618,7 +620,7 @@ fn validates_ids_types_children_and_fields() {
         vec![node("doc", "D-3", vec![], vec![])],
     );
     assert!(has_code(
-        &validate_project(&project(profile.clone(), &doc2)),
+        &find_problems(&project(profile.clone(), &doc2)),
         "E-CHILD-TYPE"
     ));
 
@@ -638,13 +640,13 @@ fn validates_ids_types_children_and_fields() {
         vec![node("item", "I-3", vec![], vec![])],
     );
     assert!(has_code(
-        &validate_project(&project(item_profile, &item_with_child)),
+        &find_problems(&project(item_profile, &item_with_child)),
         "E-CHILD-TYPE"
     ));
 
     let minimal = node("doc", "D-4", vec![field("body", prose("text"))], vec![]);
     assert!(has_code(
-        &validate_project(&project(profile, &minimal)),
+        &find_problems(&project(profile, &minimal)),
         "E-FIELD-MISSING"
     ));
 }
@@ -666,7 +668,7 @@ fn validates_value_kinds_and_ranges() {
         ],
         vec![],
     );
-    let diags = validate_project(&project(profile.clone(), &n));
+    let diags = find_problems(&project(profile.clone(), &n));
     for code in [
         "E-FIELD-TYPE",
         "E-ENUM",
@@ -699,7 +701,7 @@ fn validates_value_kinds_and_ranges() {
         vec![],
     );
     let valid_project = project_with_roots(dir.path(), profile.clone(), vec![valid]);
-    let diags = validate_project(&valid_project);
+    let diags = find_problems(&valid_project);
     assert!(diags.is_empty(), "{diags:?}");
 
     for path in [
@@ -719,7 +721,7 @@ fn validates_value_kinds_and_ranges() {
         );
         let bad_project = project_with_roots(dir.path(), profile.clone(), vec![bad]);
         assert!(
-            has_code(&validate_project(&bad_project), "E-ASSET"),
+            has_code(&find_problems(&bad_project), "E-ASSET"),
             "{path}"
         );
     }
@@ -735,7 +737,7 @@ fn validates_value_kinds_and_ranges() {
             ],
             vec![],
         );
-        let diags = validate_project(&project(profile.clone(), &ext));
+        let diags = find_problems(&project(profile.clone(), &ext));
         assert!(!has_code(&diags, "E-EXTERNAL"), "{url}: {diags:?}");
     }
 }
@@ -817,7 +819,7 @@ fn validates_refs_targets_and_roles() {
             ),
         ],
     );
-    let diags = validate_project(&ref_project);
+    let diags = find_problems(&ref_project);
     for code in [
         "E-REF-NOT-FOUND",
         "E-REF-TYPE",
@@ -860,7 +862,7 @@ fn detects_supersedes_cycles() {
         vec![],
     );
     let loaded = project_with_roots(Path::new("."), profile, vec![a, b]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     let cycles: Vec<_> = diags.iter().filter(|d| d.code == "E-CYCLE").collect();
     assert_eq!(cycles.len(), 1, "{diags:?}");
     assert_eq!(cycles[0].field.as_deref(), Some("supersedes"));
@@ -891,7 +893,7 @@ fn custom_acyclic_field_detects_cycles() {
         vec![],
     );
     let loaded = project_with_roots(Path::new("."), profile, vec![a, b]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(diags
         .iter()
         .any(|d| d.code == "E-CYCLE" && d.field.as_deref() == Some("depends")));
@@ -924,7 +926,7 @@ fn long_supersedes_chain_validates_iteratively() {
         ));
     }
     let loaded = project_with_roots(Path::new("."), profile, roots);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     // Every node has a `supersedes` reference or is the target of one, so the
     // anti-rot rule reports one `W-ACK-MISSING` for each of them; the
     // chain must still validate iteratively with no structural error.
@@ -1058,7 +1060,7 @@ fn a_type_asks_its_documents_for_children_fields_and_references() {
         vec![],
     );
     let loaded = project_with_roots(Path::new("."), profile, vec![r1, r_draft, t1, r_ok, t_ok]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
 
     let r1_diags: Vec<_> = diags
         .iter()
@@ -1130,7 +1132,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
         vec![],
     );
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![raw]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-NID-MISSING"), "{diags:?}");
     assert!(has_code(&diags, "E-HASH-MISSING"), "{diags:?}");
 
@@ -1144,7 +1146,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
     set_nid(&mut bad_nid, "nid_falso");
     materialize_hash(&mut bad_nid);
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![bad_nid]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-NID-INVALID"), "{diags:?}");
 
     let mut n1 = node_in_file(
@@ -1167,7 +1169,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
     set_nid(&mut n2, same);
     materialize_hash(&mut n2);
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![n1, n2]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-NID-DUPLICATE"), "{diags:?}");
 
     let mut bad_hash = node_in_file(
@@ -1180,7 +1182,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
     set_nid(&mut bad_hash, "n_22222222222222222222222222222222");
     set_hash(&mut bad_hash, "h1_00000000000000000000000000000000");
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![bad_hash]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-HASH-MISMATCH"), "{diags:?}");
 
     let mut malformed_hash = node_in_file(
@@ -1193,7 +1195,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
     set_nid(&mut malformed_hash, "n_33333333333333333333333333333333");
     set_hash(&mut malformed_hash, "hash:v1");
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![malformed_hash]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-HASH-INVALID"), "{diags:?}");
 
     // A valid explicit identity passes with no identity diagnostics.
@@ -1209,7 +1211,7 @@ fn identity_missing_invalid_duplicate_and_hash_errors() {
     assert!(is_valid_nid(explicit_nid(&good).unwrap()));
     assert_eq!(explicit_hash(&good).unwrap(), node_hash(&good));
     let loaded = raw_project_with_roots(Path::new("."), profile, vec![good]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(diags.is_empty(), "{diags:?}");
 }
 
@@ -1234,7 +1236,7 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
     set_nid(&mut malformed, "n_55555555555555555555555555555555");
     materialize_hash(&mut malformed);
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![malformed]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-ACK-INVALID"), "{diags:?}");
 
     // A well-formed `_ack` that matches the derived subtree hash is accepted,
@@ -1261,7 +1263,7 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
         "_ack is excluded from h2"
     );
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![node]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(diags.is_empty(), "{diags:?}");
 
     // An `_ack` that no longer matches the subtree hash is `W-REF-STALE`.
@@ -1278,7 +1280,7 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
     set_nid(&mut stale, "n_55555555555555555555555555555555");
     materialize_hash(&mut stale);
     let loaded = raw_project_with_roots(Path::new("."), profile.clone(), vec![stale]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "W-REF-STALE"), "{diags:?}");
     assert!(!has_code(&diags, "E-ACK-INVALID"), "{diags:?}");
 
@@ -1303,7 +1305,7 @@ fn reserved_ack_field_is_validated_and_never_changes_a_hash() {
         ),
         vec![bad],
     );
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(has_code(&diags, "E-RESERVED-NAME"), "{diags:?}");
 }
 
@@ -1333,7 +1335,7 @@ fn load_project_roundtrip_with_parser() {
     assert_eq!(loaded.files[0].path, "sub/one.dall");
     assert_eq!(loaded.find_node("D-1").unwrap().kind, "doc");
     assert!(loaded.parent_of("D-1").is_none());
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     assert!(diags.is_empty(), "{diags:?}");
 }
 
@@ -1424,7 +1426,7 @@ fn unresolved_mentions_warn_and_resolved_mentions_do_not() {
         vec![],
     );
     let loaded = project_with_roots(Path::new("."), profile, vec![a, b, c]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     let warnings: Vec<_> = diags
         .iter()
         .filter(|d| d.code == "W-MENTION-UNRESOLVED")
@@ -1480,7 +1482,7 @@ fn snapshot_symlink_outside_root_is_not_read() {
         vec![],
     );
     let loaded = project_with_roots(root.path(), profile, vec![leak.clone(), bad.clone()]);
-    let diags = validate_project(&loaded);
+    let diags = find_problems(&loaded);
     for id in ["S-LEAK", "S-BAD"] {
         assert!(
             diags.iter().any(|d| d.code == "E-ASSET"
@@ -1718,7 +1720,7 @@ fn a_composed_type_is_valid_where_its_components_are() {
         // Its inherited check asks for a reference from a standard type.
         extended("my::duty", "DUTY", "active", vec![], vec![]),
     ];
-    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let diagnostics = find_problems(&project_with_roots(Path::new("."), profile, roots));
     let errors: Vec<_> = diagnostics.iter().filter(|d| d.severity == Severity::Error).collect();
     assert!(errors.is_empty(), "{errors:?}");
 }
@@ -1733,7 +1735,7 @@ fn a_type_is_not_valid_only_for_having_the_same_fields_or_being_a_component() {
         ]),
         node_in_file("only.dall", "my::only", "ONLY", vec![field("strict", reference("STD", None))], vec![]),
     ];
-    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let diagnostics = find_problems(&project_with_roots(Path::new("."), profile, roots));
     let failed = |code: &str, id: &str| diagnostics.iter().any(|d| d.code == code && d.node.as_deref() == Some(id));
     assert!(failed("E-REF-TYPE", "STD"), "{diagnostics:?}");
     assert!(failed("E-CHILD-TYPE", "CHILD"), "{diagnostics:?}");
@@ -1784,7 +1786,7 @@ _type my::nested + _std::docs::fr {
         extended("my::fr", "OWN", "approved", vec![], vec![extended("my::ac", "AC-OWN", "draft", vec![], vec![])]),
         extended("my::fr", "STD", "approved", vec![], vec![extended("_std::docs::ac", "AC-STD", "draft", vec![], vec![])]),
     ];
-    let diagnostics = validate_project(&project_with_roots(Path::new("."), profile, roots));
+    let diagnostics = find_problems(&project_with_roots(Path::new("."), profile, roots));
     let failed: Vec<_> = diagnostics
         .iter()
         .filter(|d| d.severity == Severity::Error)

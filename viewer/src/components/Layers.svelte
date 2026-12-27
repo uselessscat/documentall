@@ -13,8 +13,8 @@
   }
 </script>
 
-<div class="segmented" role="group" aria-label="Show">
+<div class="inline-flex" role="group" aria-label="Show">
   {#each LAYERS as layer (layer)}
-    <button aria-pressed={layers.has(layer)} onclick={() => toggle(layer)}>{LABELS[layer]}</button>
+    <button class="-ml-px rounded-none first:ml-0 first:rounded-l-md last:rounded-r-md aria-pressed:relative aria-pressed:bg-raised" aria-pressed={layers.has(layer)} onclick={() => toggle(layer)}>{LABELS[layer]}</button>
   {/each}
 </div>

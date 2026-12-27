@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-obligation {
   _nid: n_d9bfda1df4754a397ff3b8422b569101
   _hash: h1_ede6f9609a626b319362e6148cfffbde
-  _ack: h2_859f2c3cc061bb07ad4b71aa584bd6c8
+  _ack: h2_591c2e4bbc4ecbb426e9dac9b9df2d96
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,19 +15,19 @@ The embedded library exposes the `_std::docs::obligation` template from `src/dom
 
   selfdoc::requirements::ac std-obligation-structure {
     _nid: n_62100a4bd596186cd5ba01ff76e4b20b
-    _hash: h1_9ff74870da17c99c8ddea247accfd811
+    _hash: h1_ba5f81fa7235fc089e00debc8ac7c9c3
     _test: "tests/std/templates.rs::obligation"
     statement: ````
 The effective `_std::docs::obligation` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/obligation.dall`.
 
 ```toml
 [fields]
-source = { many = true, targets = ["_std::docs::source"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { required = true, type = "enum", values = ["draft", "active", "superseded", "deprecated"] }
-title = { required = true, type = "string" }
-valid_from = { type = "date" }
-valid_until = { type = "date" }
+source = { many = true, targets = ["_std::docs::source"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { required = true, kind = "enum", values = ["draft", "active", "superseded", "deprecated"] }
+title = { required = true, kind = "string" }
+valid_from = { kind = "date" }
+valid_until = { kind = "date" }
 
 [checks.active_is_covered]
 from = ["_std::docs::fr", "_std::docs::nfr", "_std::docs::adr"]

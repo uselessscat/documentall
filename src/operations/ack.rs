@@ -1,14 +1,15 @@
-//! The `ack` write operation: the only one that writes `_ack`. When a node needs
+//! The `ack` write operation: the only one that accepts what a node says. When a node needs
 //! one, and what state it is in, is in [`super::ack_index`].
 
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::Serialize;
 
 use crate::adapters::fs_store::{lock_project, FileChange};
-use crate::adapters::workspace::{load_project, project_revision, LoadedFile, LoadedProject};
+use crate::adapters::workspace::{load_project, project_revision, LoadedProject};
 use crate::domain::identity::{explicit_ack, set_ack};
-use crate::domain::model::{Diagnostic, Node, ParsedFile, Severity};
+use crate::domain::model::{Diagnostic, DiagnosticData, Node, ParsedFile, Severity};
 use crate::operations::ack_index::AckIndex;
 use crate::operations::change::{revision_conflict, PlannedChange};
 use crate::operations::validate::validate_project;
@@ -43,30 +44,6 @@ fn ack_error(code: &str, message: impl Into<String>, node: Option<&str>) -> Diag
         diagnostic = diagnostic.on_node(node.to_string());
     }
     diagnostic
-}
-
-fn find_node_mut<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
-    if node.id == id {
-        return Some(node);
-    }
-    for child in node.children.iter_mut() {
-        if let Some(found) = find_node_mut(child, id) {
-            return Some(found);
-        }
-    }
-    None
-}
-
-fn find_node_mut_in_file<'a>(file: &'a mut LoadedFile, id: &str) -> Option<&'a mut Node> {
-    if let Some(found) = find_node_mut(&mut file.root, id) {
-        return Some(found);
-    }
-    for root in file.extra_roots.iter_mut() {
-        if let Some(found) = find_node_mut(root, id) {
-            return Some(found);
-        }
-    }
-    None
 }
 
 fn profile_declares(project: &LoadedProject, id: &str) -> bool {
@@ -106,6 +83,42 @@ pub fn ack_nodes(
     Ok(result)
 }
 
+/// An acknowledgement that cannot be renewed by itself, because its text
+/// mentions something that is not a node.
+#[derive(Clone, Debug, Serialize)]
+pub struct SkippedAck {
+    pub id: String,
+    pub unresolved: Vec<String>,
+}
+
+/// Nodes whose `_ack` has the hash of an earlier version and with it still
+/// matches, and those of them that somebody has to read.
+pub fn outdated_acks(
+    root: &Path,
+    as_text: &[String],
+) -> Result<(Vec<(String, String)>, Vec<SkippedAck>), Vec<Diagnostic>> {
+    let index = AckIndex::build(&load_project(root)?);
+    let (mut targets, mut skipped) = (Vec::new(), Vec::new());
+    for entry in index.entries().iter().filter(|entry| entry.outdated) {
+        let unresolved = unnamed_under(&index, &entry.id, as_text);
+        if unresolved.is_empty() {
+            targets.push((entry.id.clone(), entry.subtree_hash.clone()));
+        } else {
+            let unresolved = unresolved.into_iter().map(str::to_string).collect();
+            skipped.push(SkippedAck { id: entry.id.clone(), unresolved });
+        }
+    }
+    Ok((targets, skipped))
+}
+
+/// Mentions without a node that acknowledging `id` would accept without the
+/// caller having named them as text.
+fn unnamed_under<'a>(index: &'a AckIndex, id: &str, as_text: &[String]) -> BTreeSet<&'a str> {
+    let mut unnamed = index.unresolved_under(id);
+    unnamed.retain(|mention| !as_text.iter().any(|named| named.trim_start_matches('@') == *mention));
+    unnamed
+}
+
 /// Verify the targets and compute the rewrite without writing: the exact files
 /// it will persist and its public result, as a dry run.
 pub fn prepare_ack(
@@ -129,7 +142,7 @@ pub fn prepare_ack(
                 targets.len()
             ),
             None,
-        )]);
+        ).with_details(DiagnosticData::AckLimit { requested: targets.len(), limit })]);
     }
 
     let base_diagnostics = validate_project(&project);
@@ -165,10 +178,9 @@ pub fn prepare_ack(
                     entry.subtree_hash
                 ),
                 Some(id),
-            )]);
+            ).with_details(DiagnosticData::Conflict { expected: at.clone(), actual: Some(entry.subtree_hash.clone()) })]);
         }
-        let mut unnamed = index.unresolved_under(id);
-        unnamed.retain(|mention| !as_text.iter().any(|named| named.trim_start_matches('@') == *mention));
+        let unnamed = unnamed_under(&index, id, as_text);
         if !unnamed.is_empty() {
             let list = |prefix: &str| {
                 unnamed.iter().map(|id| format!("{prefix}@{id}")).collect::<Vec<_>>()
@@ -181,7 +193,7 @@ pub fn prepare_ack(
                     list("--as-text ").join(" ")
                 ),
                 Some(id),
-            )]);
+            ).with_details(DiagnosticData::AckUnresolved { unresolved: unnamed.into_iter().map(str::to_owned).collect() })]);
         }
         acked.push(AckedNode {
             id: entry.id.clone(),
@@ -191,17 +203,21 @@ pub fn prepare_ack(
     }
 
     // Materialize `_ack` on a copy of each file, then serialize canonically.
+    let wanted: HashMap<&str, &str> = targets.iter().map(|(id, at)| (id.as_str(), at.as_str())).collect();
     let mut files: Vec<FileChange> = Vec::new();
     for original in &project.files {
         let mut file = original.clone();
         let mut touched = false;
-        for (id, at) in targets {
-            if let Some(node) = find_node_mut_in_file(&mut file, id) {
-                if explicit_ack(node) != Some(at.as_str()) {
-                    set_ack(node, at);
-                    touched = true;
-                }
+        let mut nodes: Vec<&mut Node> = file.roots_mut().collect();
+        while let Some(node) = nodes.pop() {
+            if node.is_child_link() {
+                continue;
             }
+            if let Some(at) = wanted.get(node.id.as_str()).filter(|at| explicit_ack(node) != Some(**at)) {
+                set_ack(node, at);
+                touched = true;
+            }
+            nodes.extend(&mut node.children);
         }
         if touched {
             let parsed = ParsedFile {

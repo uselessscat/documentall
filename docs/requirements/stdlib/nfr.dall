@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-nfr {
   _nid: n_08a9d5ca02cae58b0971464bbdb2440b
   _hash: h1_4c66ec9b297d7a30fcceabf33956f720
-  _ack: h2_5260c3833e66bba31447f15151029af9
+  _ack: h2_751366bea3ea70d8c7a5e1a50783e358
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,7 +15,7 @@ The embedded library exposes the `_std::docs::nfr` template from `src/domain/std
 
   selfdoc::requirements::ac std-nfr-structure {
     _nid: n_7fb018ac14b3723996fb8dcba0c1004a
-    _hash: h1_1dc50326ee54b13abe8e105a13b2a417
+    _hash: h1_c48917ae86f36d282d8d7582746dc0a3
     _test: "tests/std/templates.rs::nfr"
     statement: ````
 The effective `_std::docs::nfr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/nfr.dall`.
@@ -24,16 +24,16 @@ The effective `_std::docs::nfr` schema exposes exactly the fields, child types, 
 children = ["_std::docs::ac"]
 
 [fields]
-category = { type = "enum", values = ["performance", "security", "usability", "reliability", "maintainability", "other"] }
-derives_from = { many = true, targets = ["*"], type = "ref" }
-metric = { type = "string" }
-priority = { type = "enum", values = ["must", "should", "could"] }
-relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { required = true, type = "enum", values = ["draft", "approved", "implemented", "rejected", "deprecated"] }
-target = { type = "string" }
-title = { required = true, type = "string" }
-verification = { type = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
+category = { kind = "enum", values = ["performance", "security", "usability", "reliability", "maintainability", "other"] }
+derives_from = { many = true, targets = ["*"], kind = "ref" }
+metric = { kind = "string" }
+priority = { kind = "enum", values = ["must", "should", "could"] }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { required = true, kind = "enum", values = ["draft", "approved", "implemented", "rejected", "deprecated"] }
+target = { kind = "string" }
+title = { required = true, kind = "string" }
+verification = { kind = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
 ```
 ````
     status: implemented

@@ -1,10 +1,11 @@
 selfdoc::user::cli check {
   _nid: n_c297be10f12ea8c3b1e55a79936ad6ef
-  _hash: h1_3273f0cec98fbf51cbd58c3b5902ac19
+  _hash: h1_8514e577671265762760c041a316252c
+  _ack: h2_56d25caf54ad6ae0fd809a4826141d33
   arguments: "paths: files or directories relative to the root; does not accept `..`, absolute paths, or symlink escapes. If omitted, validates the whole project."
   command: "check"
   description: ```
-Validates the profile, syntax, schema, identity and hashes, typed references and roles, the checks of each type (`E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING` and `E-CHECK-TEST`, or `W-CHECK-*` when their severity is `warning`), acknowledgements, mentions (`W-MENTION-UNRESOLVED`; `code` and addresses such as `me@example.com` are not mentions, and neither is what an `_ack` accepted as text), and the evidence of `_test`: tests without a document (`W-TEST-UNLINKED`), missing tests or files (`W-TEST-NOT-FOUND`), failed results (`W-TEST-FAILED`), absent results (`W-TEST-NO-RESULT`) and low coverage (`W-TEST-COVERAGE`). With paths, validates only that scope and returns the summary `errors`, `warnings`, `files`, `nodes`, `typed_refs`, `pending_acks`, and `ok`. Exit codes: 0 success; 1 any domain error; 2 usage or I/O (for example a nonexistent path or one outside the root). A test without a document is a warning, or an error if its strategy says `unlinked = "error"`. With `--strict`, warnings are reported with error severity and the command exits with 1.
+Validates the profile, syntax, schema, identity and hashes, typed references and roles, the checks of each type (`E-CHECK-FIELD`, `E-CHECK-CHILD`, `E-CHECK-INCOMING` and `E-CHECK-TEST`, or `W-CHECK-*` when their severity is `warning`), acknowledgements (`W-ACK-MISSING`, `W-REF-STALE`, and one `W-ACK-VERSION` for all those of an earlier version of the hash), documents that no longer follow their type after a type or structure change (`W-TYPE-STALE`), mentions (`W-MENTION-UNRESOLVED`; `code` and addresses such as `me@example.com` are not mentions, and neither is what an `_ack` accepted as text), and the evidence of `_test`: tests without a document (`W-TEST-UNLINKED`), missing tests or files (`W-TEST-NOT-FOUND`), failed results (`W-TEST-FAILED`), absent results (`W-TEST-NO-RESULT`) and low coverage (`W-TEST-COVERAGE`). With paths, validates only that scope and returns the summary `errors`, `warnings`, `files`, `nodes`, `typed_refs`, `pending_acks`, `ok`, and `by_code`, how many diagnostics there are of each code (@val-gates). Exit codes: 0 success; 1 any domain error; 2 usage or I/O (for example a nonexistent path or one outside the root). A test without a document is a warning, or an error if its strategy says `unlinked = "error"`. With `--strict`, warnings are reported with error severity and the command exits with 1.
 ```
   examples: ````
 Strict full validation:
@@ -20,9 +21,17 @@ Validation scoped to one file:
 dall --root docs check --json user/config/project.dall
 ```
 ````
+  examples: ````
+State of a project with many pending reviews, without listing them:
+
+```bash
+dall --root docs check --summary
+```
+````
   options: "--json: emits the uniform JSON envelope."
   options: "--strict: promotes validation warnings to errors."
   options: "--run: executes the programs of the `command` strategies that the given paths use, which the project declares in `documentall.toml`; use it only in projects that you trust. Without it they are not checked."
+  options: "--summary: lists only the errors, and says how many warnings there are of each code."
   title: "check command"
-  usage: "dall check [paths...] [--run]"
+  usage: "dall check [paths...] [--summary] [--run]"
 }

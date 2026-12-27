@@ -1,5 +1,7 @@
 //! Machine-readable contract: uniform JSON envelope and serialization helpers.
 
+use std::collections::BTreeMap;
+
 use serde_json::{json, Value};
 
 use crate::domain::model::Diagnostic;
@@ -22,12 +24,20 @@ pub fn envelope(
     })
 }
 
+/// The envelope says how many findings it leaves out, by code, if it does.
+pub fn with_omitted(mut envelope: Value, omitted: &BTreeMap<String, usize>) -> Value {
+    if !omitted.is_empty() {
+        envelope["omitted_diagnostics"] = json!(omitted);
+    }
+    envelope
+}
+
+pub fn print_json(value: &Value) {
+    outln!("{}", serde_json::to_string(value).unwrap_or_else(|_| "{}".to_string()));
+}
+
 pub fn output_json(ok: bool, data: Value, diagnostics: &[Diagnostic], revision: Option<&str>) {
-    let value = envelope(ok, data, diagnostics, revision);
-    outln!(
-        "{}",
-        serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
-    );
+    print_json(&envelope(ok, data, diagnostics, revision));
 }
 
 pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
@@ -60,8 +70,8 @@ pub fn profile_schema_json(profile: &Profile) -> Value {
         "ack_limit": profile.ack_limit,
         "ack_limit_default": DEFAULT_ACK_LIMIT,
         "start": profile.start,
-        "reserved_fields": ["_nid", "_hash", "_ack", "_flag", "_test"],
-        "reserved_kinds": ["_type", "_field", "_check"],
+        "reserved_fields": crate::domain::identity::RESERVED_FIELDS,
+        "reserved_types": ["_type", "_field", "_check"],
         "reserved_namespaces": ["_std"],
         "types": &profile.types,
     })
@@ -71,7 +81,7 @@ pub fn pretty_json(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| "{}".to_string())
 }
 
-/// Write everything now. A closed pipe (`export --jsonl | head`) is not an
+/// Write everything now. A closed pipe (`export | head`) is not an
 /// error; any other failure, such as a full disk, is an I/O one.
 pub(crate) fn write_stdout(text: std::fmt::Arguments) {
     use std::io::{ErrorKind, Write};

@@ -38,7 +38,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
         json!({"ops": [{"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "bare", "value": "should"}}]}),
     );
     let set_arg = set_ops.to_string_lossy().into_owned();
-    let dry = run(root, &["apply", "--dry-run", "--ops", &set_arg, "--json"]);
+    let dry = run(root, &["apply", "--ops", &set_arg, "--json"]);
     assert_eq!(
         exit_code(&dry),
         0,
@@ -58,7 +58,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
 
     // Invalid ops (unknown field, reserved nid, many set) reject without writing.
     for bad in [
-        json!({"ops": [{"op": "set", "id": "FR-07", "field": "missing_field", "value": {"kind": "string", "text": "x"}}]}),
+        json!({"ops": [{"op": "set", "id": "FR-07", "field": "missing_field", "value": {"kind": "string", "value": "x"}}]}),
         json!({"ops": [{"op": "set", "id": "FR-07", "field": "_nid", "value": {"kind": "bare", "value": "n_00000000000000000000000000000000"}}]}),
         json!({"ops": [{"op": "set", "id": "FR-07", "field": "_hash", "value": {"kind": "bare", "value": "h1_00000000000000000000000000000000"}}]}),
         json!({"ops": [{"op": "set", "id": "FR-07", "field": "relates", "value": {"kind": "ref", "id": "ADR-CARD-2", "role": "constrained_by"}}]}),
@@ -103,7 +103,7 @@ fn apply_semantic_ops_set_add_remove_create_move_rename() {
     let set_prose = write_ops(
         root,
         "prose.json",
-        json!({"ops": [{"op": "set", "id": "FR-07", "field": "statement", "value": {"kind": "prose", "text": "Line one.\nLine two."}}]}),
+        json!({"ops": [{"op": "set", "id": "FR-07", "field": "statement", "value": {"kind": "prose", "value": "Line one.\nLine two."}}]}),
     );
     let out = run(
         root,
@@ -438,7 +438,7 @@ fn apply_create_root_creates_missing_file_and_directories_with_imports() {
             {"op": "create", "file": rel, "type": "_std::docs::fr", "id": "FR-20", "fields": {
                 "title": {"kind": "string", "value": "New requirement"},
                 "status": {"kind": "bare", "value": "draft"},
-                "statement": {"kind": "prose", "text": "A new requirement."}
+                "statement": {"kind": "prose", "value": "A new requirement."}
             }},
             {"op": "create", "parent": "FR-20", "type": "_std::docs::ac", "id": "AC-FR-20-1", "fields": {
                 "statement": {"kind": "string", "value": "Criterion."}
@@ -447,7 +447,7 @@ fn apply_create_root_creates_missing_file_and_directories_with_imports() {
     );
     let ops_arg = ops.to_string_lossy().into_owned();
 
-    let dry = run(root, &["apply", "--dry-run", "--ops", &ops_arg, "--json"]);
+    let dry = run(root, &["apply", "--ops", &ops_arg, "--json"]);
     assert_eq!(
         exit_code(&dry),
         0,
@@ -495,7 +495,7 @@ fn apply_create_root_creates_missing_file_and_directories_with_imports() {
     );
     let check_json = parse_json(&check);
     assert_eq!(check_json["data"]["errors"], 0);
-    let fmt = run(root, &["fmt", "--check", rel]);
+    let fmt = run(root, &["fmt", rel]);
     assert_eq!(
         exit_code(&fmt),
         0,
@@ -503,13 +503,13 @@ fn apply_create_root_creates_missing_file_and_directories_with_imports() {
         String::from_utf8_lossy(&fmt.stdout)
     );
 
-    // Root creation is rejected for existing paths, invalid paths, and conflicting fields.
+    // Root creation is rejected for a profile file, invalid paths, and conflicting fields.
     for bad in [
-        json!({"ops": [{"op": "create", "file": rel, "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
-        json!({"ops": [{"op": "create", "file": "../escape.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
-        json!({"ops": [{"op": "create", "file": "notes/FR-21.txt", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
-        json!({"ops": [{"op": "create", "file": "ok/FR-21.dall", "parent": "FR-20", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
-        json!({"ops": [{"op": "create", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "text": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "types/demo.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "../escape.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "notes/FR-21.dall.yml", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "ok/FR-21.dall", "parent": "FR-20", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
+        json!({"ops": [{"op": "create", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
     ] {
         let path = write_ops(root, "create-bad.json", bad);
         let out = run(
@@ -555,7 +555,7 @@ fn revision_and_expect_revision_guard_apply() {
     let matching_arg = matching.to_string_lossy().into_owned();
     let dry = run(
         root,
-        &["apply", "--dry-run", "--ops", &matching_arg, "--json"],
+        &["apply", "--ops", &matching_arg, "--json"],
     );
     assert_eq!(exit_code(&dry), 0);
 
@@ -633,14 +633,20 @@ fn notes() -> TempDir {
     project
 }
 
+fn apply_file(root: &Path, ops: &Path, write: bool) -> std::process::Output {
+    let mut args = vec!["apply", "--ops", ops.to_str().unwrap(), "--json"];
+    args.extend(write.then_some("--write"));
+    run(root, &args)
+}
+
 fn assert_rejected(root: &Path, ops: Value, code: &str) {
     let before = parse_json(&run(root, &["check", "--json"]));
     assert_eq!(before["ok"], true, "{before}");
     let path = write_ops(root, "ops.json", ops);
-    for mode in ["--dry-run", "--write"] {
-        let output = run(root, &["apply", mode, "--ops", path.to_str().unwrap(), "--json"]);
-        assert_eq!(exit_code(&output), 1, "{mode}");
-        assert_eq!(parse_json(&output)["diagnostics"][0]["code"], code, "{mode}");
+    for write in [false, true] {
+        let output = apply_file(root, &path, write);
+        assert_eq!(exit_code(&output), 1, "write={write}");
+        assert_eq!(parse_json(&output)["diagnostics"][0]["code"], code, "write={write}");
     }
     assert_eq!(parse_json(&run(root, &["check", "--json"]))["revision"], before["revision"]);
 }
@@ -738,7 +744,6 @@ fn apply_rejects_unknown_ops_invalid_batches_and_old_ops() {
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &old_ops.to_string_lossy(),
             "--json",
@@ -757,7 +762,6 @@ fn apply_rejects_unknown_ops_invalid_batches_and_old_ops() {
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &unknown_top.to_string_lossy(),
             "--json",
@@ -775,7 +779,7 @@ fn apply_rejects_unknown_ops_invalid_batches_and_old_ops() {
         "batch.json",
         json!({"ops": [
             {"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "bare", "value": "should"}},
-            {"op": "set", "id": "ADR-CARD-2", "field": "missing_field", "value": {"kind": "string", "text": "x"}}
+            {"op": "set", "id": "ADR-CARD-2", "field": "missing_field", "value": {"kind": "string", "value": "x"}}
         ]}),
     );
     let out = run(
@@ -796,13 +800,12 @@ fn apply_rejects_unknown_ops_invalid_batches_and_old_ops() {
     let bad_value = write_ops(
         root,
         "bad-value.json",
-        json!({"ops": [{"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "string", "text": "should", "value": "x"}}]}),
+        json!({"ops": [{"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "string", "value": "should", "text": "x"}}]}),
     );
     let out = run(
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &bad_value.to_string_lossy(),
             "--json",
@@ -823,7 +826,7 @@ fn apply_is_atomic_preserves_permissions_and_rewrites_canonically() {
         "multi.json",
         json!({"ops": [
             {"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "bare", "value": "should"}},
-            {"op": "set", "id": "ADR-CARD-2", "field": "title", "value": {"kind": "string", "text": "Changed title"}}
+            {"op": "set", "id": "ADR-CARD-2", "field": "title", "value": {"kind": "string", "value": "Changed title"}}
         ]}),
     );
     let out = run(
@@ -893,7 +896,7 @@ fn apply_is_atomic_preserves_permissions_and_rewrites_canonically() {
         "multi.json",
         json!({"ops": [
             {"op": "set", "id": "FR-07", "field": "priority", "value": {"kind": "bare", "value": "should"}},
-            {"op": "set", "id": "ADR-CARD-2", "field": "title", "value": {"kind": "string", "text": "Must not be written"}}
+            {"op": "set", "id": "ADR-CARD-2", "field": "title", "value": {"kind": "string", "value": "Must not be written"}}
         ]}),
     );
     let fr = fail_root.join("requirements/FR-07.dall");
@@ -957,7 +960,6 @@ fn apply_large_file_diff_is_fast() {
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &ops.to_string_lossy(),
             "--json",
@@ -982,7 +984,7 @@ fn apply_large_file_diff_is_fast() {
 }
 
 #[test]
-fn apply_ops_path_is_confined_to_root() {
+fn a_relative_ops_path_stays_in_the_root_and_an_absolute_one_is_any_file() {
     let project = TempDir::copy_of("demo");
     let root = project.path();
     let outside_name = format!(
@@ -1003,35 +1005,29 @@ fn apply_ops_path_is_confined_to_root() {
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &outside.to_string_lossy(),
             "--json",
         ],
     );
-    assert_eq!(exit_code(&absolute), 2);
-    assert!(parse_json(&absolute)["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["code"] == "E-USAGE" || d["code"] == "E-IO"));
+    assert_eq!(exit_code(&absolute), 0, "operations are written in a temporary folder");
     let relative = run(
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &format!("../{outside_name}"),
             "--json",
         ],
     );
     assert_eq!(exit_code(&relative), 2);
+    assert!(parse_json(&relative)["diagnostics"][0]["message"].as_str().unwrap().contains("< FILE"));
     #[cfg(unix)]
     {
         symlink(&outside, root.join("evil-ops.json")).unwrap();
         let link = run(
             root,
-            &["apply", "--dry-run", "--ops", "evil-ops.json", "--json"],
+            &["apply", "--ops", "evil-ops.json", "--json"],
         );
         assert_eq!(exit_code(&link), 2);
     }
@@ -1044,7 +1040,6 @@ fn apply_ops_path_is_confined_to_root() {
         root,
         &[
             "apply",
-            "--dry-run",
             "--ops",
             &inside.to_string_lossy(),
             "--json",
@@ -1116,10 +1111,6 @@ fn get_refs_impact_apply_hash_and_identity_change() {
     assert_ne!(
         after["data"]["node"]["hash"], hash_before,
         "hash changes with content"
-    );
-    assert_eq!(
-        after["data"]["node"]["hash"],
-        after["data"]["node"]["local_hash"]
     );
 }
 
@@ -1205,7 +1196,7 @@ fn apply_delete_removes_subtree_and_root_file_atomically() {
     let del_child_arg = del_child.to_string_lossy().into_owned();
     let dry = run(
         root,
-        &["apply", "--dry-run", "--ops", &del_child_arg, "--json"],
+        &["apply", "--ops", &del_child_arg, "--json"],
     );
     assert_eq!(
         exit_code(&dry),
@@ -1363,7 +1354,6 @@ fn apply_delete_removes_subtree_and_root_file_atomically() {
             root,
             &[
                 "apply",
-                "--dry-run",
                 "--ops",
                 &path.to_string_lossy(),
                 "--json",
@@ -1381,7 +1371,7 @@ fn apply_add_first_value_remove_field_and_remove_mismatch() {
     let add_owner = write_ops(
         root,
         "owner.json",
-        json!({"ops": [{"op": "add", "id": "FR-07", "field": "owner", "value": {"kind": "string", "text": "team"}}]}),
+        json!({"ops": [{"op": "add", "id": "FR-07", "field": "owner", "value": {"kind": "string", "value": "team"}}]}),
     );
     let out = run(
         root,
@@ -1419,7 +1409,7 @@ fn apply_add_first_value_remove_field_and_remove_mismatch() {
     let mismatch = write_ops(
         root,
         "mismatch.json",
-        json!({"ops": [{"op": "remove", "id": "FR-07", "field": "owner", "value": {"kind": "string", "text": "other"}}]}),
+        json!({"ops": [{"op": "remove", "id": "FR-07", "field": "owner", "value": {"kind": "string", "value": "other"}}]}),
     );
     let out = run(
         root,
@@ -1544,7 +1534,7 @@ fn simultaneous_writes_queue_instead_of_colliding() {
 fn hashes(root: &Path, id: &str) -> (Value, Value) {
     let state = crate::common::records(&crate::common::export(root));
     let node = crate::common::node(&state, id);
-    (node["local_hash"].clone(), node["subtree_hash"].clone())
+    (node["hash"].clone(), node["subtree_hash"].clone())
 }
 
 #[test]
@@ -1554,7 +1544,7 @@ fn only_one_of_those_that_read_the_same_node_writes_it() {
     let (hash, _) = hashes(root, "FR-07");
     let batches = (0..6)
         .map(|index| {
-            let value = json!({"kind": "string", "text": format!("Title {index}")});
+            let value = json!({"kind": "string", "value": format!("Title {index}")});
             json!({"ops": [{"op": "set", "id": "FR-07", "expect_hash": hash, "field": "title", "value": value}]})
         })
         .collect();
@@ -1566,7 +1556,7 @@ fn an_expected_hash_guards_only_its_node() {
     let project = TempDir::copy_of("library");
     let root = project.path();
     let title = |id: &str, hash: Option<&Value>| {
-        let mut op = json!({"op": "set", "id": id, "field": "title", "value": {"kind": "string", "text": "New"}});
+        let mut op = json!({"op": "set", "id": id, "field": "title", "value": {"kind": "string", "value": "New"}});
         if let Some(hash) = hash {
             op["expect_hash"] = hash.clone();
         }
@@ -1580,7 +1570,7 @@ fn an_expected_hash_guards_only_its_node() {
     let (own, subtree) = hashes(root, "FR-07");
 
     // A child changes: the texts of the node are still those that were read.
-    write(json!({"op": "set", "id": "AC-LOAN-1", "field": "statement", "value": {"kind": "prose", "text": "Other."}}));
+    write(json!({"op": "set", "id": "AC-LOAN-1", "field": "statement", "value": {"kind": "prose", "value": "Other."}}));
     assert_rejected(root, json!({"ops": [title("FR-07", Some(&subtree))]}), "E-HASH-CONFLICT");
     write(title("FR-07", Some(&own)));
 
@@ -1594,7 +1584,7 @@ fn an_expected_hash_guards_only_its_node() {
     // Both hashes work, also twice in a batch: they are of what was read.
     let (own, subtree) = hashes(root, "FR-07");
     let mut again = title("FR-07", Some(&subtree));
-    again["value"]["text"] = json!("Again");
+    again["value"]["value"] = json!("Again");
     let ops = write_ops(root, "ops.json", json!({"ops": [title("FR-07", Some(&own)), again]}));
     let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap()]);
     assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stderr));
@@ -1619,7 +1609,7 @@ fn an_expected_hash_that_cannot_match_is_explained() {
 fn a_writer_waits_a_few_seconds_for_its_turn() {
     let project = TempDir::copy_of("library");
     let root = project.path();
-    let title = |text: &str| json!({"ops": [{"op": "set", "id": "FR-07", "field": "title", "value": {"kind": "string", "text": text}}]});
+    let title = |text: &str| json!({"ops": [{"op": "set", "id": "FR-07", "field": "title", "value": {"kind": "string", "value": text}}]});
     let ops = write_ops(root, "ops.json", title("Mine"));
     let ops = ops.to_str().unwrap();
     let before = project.read("requirements/FR-07.dall");
@@ -1628,7 +1618,7 @@ fn a_writer_waits_a_few_seconds_for_its_turn() {
     writing.lock().unwrap();
     // Reading and previewing need no turn.
     assert_eq!(exit_code(&run(root, &["check"])), 0);
-    assert_eq!(exit_code(&run(root, &["apply", "--dry-run", "--ops", ops])), 0);
+    assert_eq!(exit_code(&run(root, &["apply", "--ops", ops])), 0);
     let start = Instant::now();
     let commands: [&[&str]; 2] = [&["apply", "--write", "--ops", ops, "--json"], &["fmt", "--write", "--json"]];
     std::thread::scope(|scope| {
@@ -1677,7 +1667,7 @@ fn write_without_turn(root: &Path, ops: &str) {
 /// What a dry run of one operation answers.
 fn preview(root: &Path, op: Value) -> Value {
     let ops = write_ops(root, "ops.json", json!({"ops": [op]}));
-    parse_json(&run(root, &["apply", "--dry-run", "--ops", ops.to_str().unwrap(), "--json"]))
+    parse_json(&run(root, &["apply", "--ops", ops.to_str().unwrap(), "--json"]))
 }
 
 fn ids(list: &Value) -> Vec<&str> {
@@ -1797,13 +1787,13 @@ fn swapped_names() -> TempDir {
 fn writing_a_document_keeps_the_type_of_its_nodes() {
     let project = swapped_names();
     let root = project.path();
-    let kind = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["kind"].clone();
+    let kind = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["type"].clone();
     let before = (kind("A"), kind("B"));
     assert_eq!(before, (json!("foo"), json!("bar")));
     assert_eq!(exit_code(&run(root, &["fmt", "--write"])), 0);
     assert!(project.read("A.dall").contains("\nx A {"), "{}", project.read("A.dall"));
     assert_eq!(exit_code(&run(root, &["check"])), 0);
-    assert_eq!(exit_code(&run(root, &["fmt", "--check"])), 0);
+    assert_eq!(exit_code(&run(root, &["fmt"])), 0);
     assert_eq!((kind("A"), kind("B")), before);
 
     // What arrives from elsewhere gets a name that no other type has.
@@ -1844,7 +1834,7 @@ fn a_change_is_validated_with_the_files_that_it_leaves() {
     // A file of the same batch is there, wherever it is created.
     let ops = json!({"ops": [
         {"op": "create", "file": "new/deep/C.dall", "type": "note", "id": "C"},
-        {"op": "set", "id": "A", "field": "file", "value": {"kind": "string", "text": "new/deep/C.dall"}},
+        {"op": "set", "id": "A", "field": "file", "value": {"kind": "string", "value": "new/deep/C.dall"}},
         {"op": "delete", "id": "B"},
     ]});
     let ops = write_ops(root, "ops.json", ops);
@@ -1859,9 +1849,9 @@ fn a_change_of_a_file_given_as_evidence_is_seen_before_writing() {
     let root = project.path();
     write_doc(root, "A.dall", "note A {\n  _test: \"B.dall\"\n}\n");
     let hash = parse_json(&run(root, &["get", "A", "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    assert_eq!(exit_code(&run(root, &["ack", "A", "--at", &hash])), 0);
+    assert_eq!(exit_code(&run(root, &["review", "ack", "--write", "A", "--at", &hash])), 0);
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
-    let op = json!({"op": "set", "id": "B", "field": "text", "value": {"kind": "string", "text": "new"}});
+    let op = json!({"op": "set", "id": "B", "field": "text", "value": {"kind": "string", "value": "new"}});
     let result = preview(root, op.clone());
     assert_eq!(ids(&result["data"]["stale_acks"]), ["A"], "{result}");
     let ops = write_ops(root, "ops.json", json!({"ops": [op]}));
@@ -1885,11 +1875,11 @@ fn an_ack_does_not_change_what_it_acknowledges() {
     write_doc(root, "A.dall", "note A {\n  _test: \"A.dall\"\n}\n");
     write_doc(root, "C.dall", "note C {\n  _test: \"A.dall\"\n}\n");
     let hash = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    let output = run(root, &["ack", &format!("A={}", hash("A")), &format!("C={}", hash("C"))]);
+    let output = run(root, &["review", "ack", "--write", &format!("A={}", hash("A")), &format!("C={}", hash("C"))]);
     assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
     // What it says still counts.
-    let op = json!({"op": "set", "id": "A", "field": "text", "value": {"kind": "string", "text": "new"}});
+    let op = json!({"op": "set", "id": "A", "field": "text", "value": {"kind": "string", "value": "new"}});
     assert_eq!(ids(&preview(root, op)["data"]["stale_acks"]), ["A", "C"]);
 }
 
@@ -1900,14 +1890,83 @@ fn evidence_is_found_in_a_folder_that_the_same_batch_creates() {
     project.write("documentall.toml", "name = \"p\"\n\n[tests.audit]\nkind = \"file\"\nroot = \"proof\"\n");
     let ops = json!({"ops": [
         {"op": "create", "file": "proof/D.dall", "type": "note", "id": "D"},
-        {"op": "create", "file": "A.dall", "type": "note", "id": "A", "fields": {"_test": {"kind": "string", "text": "D.dall"}}},
+        {"op": "create", "file": "A.dall", "type": "note", "id": "A", "fields": {"_test": {"kind": "string", "value": "D.dall"}}},
     ]});
     let ops = write_ops(root, "ops.json", ops);
-    let found = |mode: &str| {
-        let output = run(root, &["apply", mode, "--ops", ops.to_str().unwrap(), "--json"]);
+    let found = |write: bool| {
+        let output = apply_file(root, &ops, write);
         assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
         String::from_utf8(output.stdout).unwrap()
     };
-    assert!(!found("--dry-run").contains("W-TEST-NOT-FOUND"));
-    assert!(!found("--write").contains("W-TEST-NOT-FOUND"));
+    assert!(!found(false).contains("W-TEST-NOT-FOUND"));
+    assert!(!found(true).contains("W-TEST-NOT-FOUND"));
+}
+
+#[test]
+fn apply_says_only_what_the_change_brings() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write("types.dall", "_type note {\n  child: note\n\n  _field body {\n    kind: prose\n  }\n\n  _field see {\n    kind: ref\n  }\n}\n");
+    write_doc(root, "A.dall", "note A {\n  body: \"Thanks @someone.\"\n\n  note A1 {\n  }\n}\n");
+    write_doc(root, "B.dall", "note B {\n  see: @A\n}\n");
+    write_doc(root, "C.dall", "note C {\n  see: @B\n}\n");
+    write_doc(root, "D.dall", "note D {\n}\n");
+    let body = |text: &str| json!({"op": "set", "id": "D", "field": "body", "value": {"kind": "prose", "value": text}});
+
+    let result = preview(root, body("See @nobody and @A."));
+    let found = result["diagnostics"].as_array().unwrap();
+    assert_eq!(found.len(), 1, "{result}");
+    assert_eq!((&found[0]["code"], &found[0]["node"]), (&json!("W-MENTION-UNRESOLVED"), &json!("D")));
+    assert_eq!(result["omitted_diagnostics"], json!({"W-ACK-MISSING": 3, "W-MENTION-UNRESOLVED": 1}));
+    assert_eq!(ids(&result["data"]["ack_needed"]), ["D"], "the others already lacked it");
+    assert!(result["data"].get("diagnostics").is_none(), "they are in the envelope");
+
+    // A new name does not make an old warning new.
+    let renamed = preview(root, json!({"op": "rename", "id": "A", "new_id": "Z"}));
+    assert!(renamed["diagnostics"].as_array().unwrap().is_empty(), "{renamed}");
+    // Only what is one step away is listed.
+    let changed = preview(root, json!({"op": "delete", "id": "A1"}));
+    assert_eq!((ids(&changed["data"]["impact"]), &changed["data"]["impact_total"]), (vec!["B"], &json!(2)));
+
+    let ops = write_ops(root, "ops.json", json!({"ops": [body("See @nobody.")]}));
+    let text = run(root, &["apply", "--ops", ops.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&text.stdout).into_owned();
+    assert!(text.contains("not shown, already there: 3 W-ACK-MISSING, 1 W-MENTION-UNRESOLVED"), "{text}");
+}
+
+#[test]
+fn a_root_moves_under_another_node_and_back_to_a_file() {
+    let project = notes();
+    let root = project.path();
+    write_doc(root, "O.dall", "note O {\n  note P {\n  }\n}\n");
+    let nid = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["nid"].clone();
+    let file = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["file"].clone();
+    let write = |ops: Value| {
+        let ops = write_ops(root, "ops.json", json!({ "ops": ops }));
+        let output = run(root, &["apply", "--write", "--ops", ops.to_str().unwrap(), "--json"]);
+        assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stdout));
+        assert_eq!(exit_code(&run(root, &["check"])), 0);
+    };
+    let known = [nid("O"), nid("P")];
+
+    write(json!([{"op": "move", "id": "O", "parent": "N"}]));
+    assert!(!root.join("O.dall").exists(), "it had nothing else");
+    assert_eq!(file("P"), "N.dall");
+    write(json!([{"op": "move", "id": "P", "file": "deep/P"}]));
+    assert_eq!(file("P"), "deep/P.dall");
+    // A document changes its file in the same way.
+    write(json!([{"op": "move", "id": "P", "file": "P"}]));
+    assert!(!root.join("deep/P.dall").exists());
+    assert_eq!([nid("O"), nid("P")], known, "they are the same nodes");
+
+    for op in [
+        json!({"op": "move", "id": "P"}),
+        json!({"op": "move", "id": "P", "parent": "N", "file": "Q"}),
+        json!({"op": "move", "id": "P", "file": "Q", "after": "O"}),
+        json!({"op": "move", "id": "P", "file": "N", "external": true}),
+        json!({"op": "move", "id": "N", "parent": "O"}),
+    ] {
+        assert_rejected(root, json!({ "ops": [op] }), "E-APPLY");
+    }
 }

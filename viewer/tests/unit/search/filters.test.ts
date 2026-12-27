@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, facets, filterParams, filtersFromParams } from "../../../src/lib/search/filters";
+import { applyFilters, facets, filterParams, filtersFromParams, findOptions, matchingIds } from "../../../src/lib/search/filters";
 import { createSearch } from "../../../src/lib/search/search";
+import { LAYERS, type Layer } from "../../../src/lib/model/ids";
 import { library } from "../support/fixtures";
+import { world } from "../support/library";
 
 describe("filters", () => {
   it("matches any value of a facet and every facet", () => {
@@ -10,10 +12,44 @@ describe("filters", () => {
     const ids = (query: string) =>
       applyFilters(bundle, search, filtersFromParams(new URLSearchParams(query))).map((node) => node.id);
     expect(ids("kind=library::fr&kind=_std::docs::adr").sort()).toEqual(["ADR-CARD-1", "ADR-CARD-2", "FR-07"]);
-    expect(ids("kind=library::fr&folder=decisions")).toEqual([]);
+    expect(ids("kind=library::fr&attention=nothing")).toEqual([]);
     // `library::fr` is composed from the standard type.
     expect(ids("kind=_std::docs::fr")).toEqual(["FR-07"]);
-    expect(facets(bundle).map((facet) => facet.key)).toEqual(["kind", "folder"]);
+    expect(facets(bundle).map((facet) => facet.key)).toEqual(["kind", "field"]);
+  });
+
+  it("asks for a field by its name, whatever the type", () => {
+    const bundle = library();
+    const search = createSearch(bundle);
+    const asked = (query: string) => {
+      const filters = filtersFromParams(new URLSearchParams(query));
+      const matches = applyFilters(bundle, search, filters);
+      return { ids: matches.map(({ id }) => id).sort(), shown: matchingIds(world, filters, matches, new Set<Layer>(LAYERS)).sort() };
+    };
+    const owned = bundle.nodes.filter(({ fields }) => fields.some(({ field }) => field === "owner"));
+    expect(new Set(owned.map(({ type }) => type)).size).toBeGreaterThan(1);
+    expect(asked("field=owner").ids).toEqual(owned.map(({ id }) => id).sort());
+    // It is the documents that fill it in: neither types nor folders pass.
+    expect(asked("field=owner").shown).toEqual(asked("field=owner").ids);
+    // With a type, both are required.
+    const [first] = owned;
+    if (!first) throw new Error("no owner");
+    expect(asked(`field=owner&kind=${first.type}`).ids).toEqual(owned.filter(({ type }) => type === first.type).map(({ id }) => id).sort());
+    expect(asked("field=nope").ids).toEqual([]);
+  });
+
+  it("finds the options of a facet by what is read in them or by their name", () => {
+    const [kind, field] = facets(library());
+    if (!kind || !field) throw new Error("no facet");
+    const labels = (...asked: Parameters<typeof findOptions>) => findOptions(...asked).map(({ label }) => label);
+    expect(labels(kind, "architecture")).toEqual(["Architecture decision"]);
+    expect(labels(kind, "library::fr")).toEqual(["Functional requirement"]);
+    // One option for each name, with the documents of every type.
+    expect(field.options.filter(({ value }) => value === "title")).toEqual([{ value: "title", label: "title", hint: "", count: 14 }]);
+    expect(labels(field, "derives_from")).toEqual(["derives from"]);
+    expect(labels(field, "sta")).toEqual(["statement", "status"]);
+    expect(labels(field, "sta", ["status"])).toEqual(["status", "statement"]);
+    expect(labels(field, "nothing like this")).toEqual([]);
   });
 
   it("filters only by what every model has", () => {

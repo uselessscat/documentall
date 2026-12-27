@@ -1,9 +1,9 @@
 selfdoc::user::web::task filter-model {
   _nid: n_d17b25e8c5a60f3cf906c35541fb1920
-  _hash: h1_00c7f6e0b0ce2da4270b6748f83b3436
-  _ack: h2_f746a874030427ac9aadbdb3ca57da99
+  _hash: h1_667f4fbf98a50c07a772fa1b41a2f203
+  _ack: h2_e27fcf3edfb90ae35656daecd9f01b7f
   goal: ```
-Narrow what boxes, graph, or table show using text and type, folder, and attention facets, and return to the full state by clearing the filters.
+Narrow what boxes, graph, or table show using text and the type, field, and attention facets, and return to the full state by clearing the filters.
 ```
   prerequisites: ```
 Have `dall view` open with a loaded model and at least one node to filter.
@@ -11,7 +11,7 @@ Have `dall view` open with a loaded model and at least one node to filter.
   related: @inspect-table
   related: @follow-traceability
   result: ```
-Only items matching the filter remain visible; in Explore, previously open items wait aside and return when cleared, and the URL reflects the applied parameters.
+The URL reflects the active filters. Explore sets aside open items and restores them when the filters clear. Table keeps pinned rows visible.
 ```
   start: @explore
   title: "Filter the model"
@@ -32,12 +32,12 @@ The box list and graph narrow to matching nodes and the counter shows `N of M no
 
   selfdoc::user::web::step filter-check-facet {
     _nid: n_9a35612b082db8a71ae7bde3aa6bfe92
-    _hash: h1_6db23c8873aeb2b0ae064019a58bb1a9
+    _hash: h1_4a1b1e818c66acbc9edf483483fefeb1
     action: @filter
     expected: ```
-They apply together with the text and the state is stored in `kind`, `folder`, or `attention`; in Explore, previously open items are set aside.
+They apply together with the text and the state is stored in `kind`, `field`, or `attention`; in Explore, previously open items are set aside.
 ```
-    instruction: "Open a facet and check one or more options, for example Needs attention or a type."
+    instruction: "Open a facet, search in it and choose one or more options, for example a type, a field such as `title`, or a reason of Needs attention."
     screen: @explore
   }
 

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-composition {
   _nid: n_53a0d8535970ab9915f73d89d76503c3
   _hash: h1_df462c087a0f366def4a1fa5296a12c8
-  _ack: h2_336570123ad997a9efc54fffdd3970d5
+  _ack: h2_d47870a9f8b3b66bc608d29acfb9ca68
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -27,21 +27,22 @@ Type composition collides fields with E-TYPE-COMPOSE-COLLISION, repeated compone
 
   selfdoc::requirements::ac lang-composition-2 {
     _nid: n_e2c6af6d40ffb3abea9ad345fbed966c
-    _hash: h1_848b7424992247ff9a9d3c45d9be31b6
+    _hash: h1_f6dabf60373ca6927c26dde2618275e2
     _test: "tests/project/validation.rs::validates_ids_types_children_and_fields"
+    _test: "tests/cli/operations.rs::ownership_cascade_and_path_reuse_are_atomic"
     statement: ```
-A type with no `child:` or local types does not accept children; types that declare `child:` only accept those types, and `child:` cycles are allowed.
+A type with no `child:` or local types does not accept children; types that declare `child:` only accept those types, and `child:` cycles are allowed. Inline children and `_child: @ID` entries form one ordered sequence for type rules, checks and reads. An external child must exist as a physical root. Repeating a child, giving it a second parent or closing a containment cycle fails the load or the whole batch. The depth limit applies to the resolved tree.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac lang-composition-3 {
     _nid: n_2a9b2c99d7ce44e6001f2f6ffdea7806
-    _hash: h1_20b32a953cc8602f0a629bcc8eee8241
+    _hash: h1_e3667886fb8ecedfaaa4cf3982519015
     _test: "tests/language/types.rs::documents_use_canonical_names_and_local_types_stay_inside_their_owner"
     _test: "tests/language/types.rs::local_types_are_scoped_to_their_owner"
     statement: ```
-A local type `Parent::Child` is automatically added as an allowed child of `Parent` and cannot be used as a root or outside its owner, failing with E-LOCAL-TYPE-OUTSIDE.
+A local type `Parent::Child` is automatically added as an allowed child of `Parent` and cannot be used as a logical root or outside its owner, failing with E-LOCAL-TYPE-OUTSIDE. A physical root linked inside its owner is valid.
 ```
     status: implemented
   }

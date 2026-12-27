@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-fr {
   _nid: n_5223c42d45b14b7e130cb48eb62fad68
   _hash: h1_0bdb6105ec8906529154e51df9a9c2f1
-  _ack: h2_7c0ef9992ac827df1c675f353ef4fe48
+  _ack: h2_d2f99e47f39612e165363cfd2430ccfc
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,7 +15,7 @@ The node ID, `statement`, traceability links, and `verification` cover parts of 
 
   selfdoc::requirements::ac std-fr-structure {
     _nid: n_18d2f5693e216bae2ac99a87107b9a50
-    _hash: h1_c12de37da096eacfadd93f5841f2ec88
+    _hash: h1_953d18a772a1904cadf101d563938b1d
     _test: "tests/std/templates.rs::fr"
     statement: ````
 The effective `_std::docs::fr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/fr.dall`.
@@ -24,16 +24,16 @@ The effective `_std::docs::fr` schema exposes exactly the fields, child types, a
 children = ["_std::docs::ac"]
 
 [fields]
-bpmn = { type = "asset" }
-derives_from = { many = true, targets = ["*"], type = "ref" }
-owner = { type = "string" }
-priority = { type = "enum", values = ["must", "should", "could"] }
-relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { required = true, type = "enum", values = ["draft", "approved", "implemented", "rejected", "deprecated"] }
-title = { required = true, type = "string" }
-url = { type = "external" }
-verification = { type = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
+bpmn = { kind = "asset" }
+derives_from = { many = true, targets = ["*"], kind = "ref" }
+owner = { kind = "string" }
+priority = { kind = "enum", values = ["must", "should", "could"] }
+relates = { many = true, roles = ["constrained_by", "satisfies", "refines", "depends_on", "relates_to"], targets = ["_std::docs::adr", "_std::docs::obligation", "_std::docs::risk", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::process", "_std::docs::fr", "_std::docs::nfr"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { required = true, kind = "enum", values = ["draft", "approved", "implemented", "rejected", "deprecated"] }
+title = { required = true, kind = "string" }
+url = { kind = "external" }
+verification = { kind = "enum", values = ["test", "analysis", "inspection", "demo", "property", "formal"] }
 
 [checks.approved_has_ac]
 child = "_std::docs::ac"

@@ -1,12 +1,12 @@
 selfdoc::user::web::screen table {
   _nid: n_611b2a4995ad5f0d003273ee588f62ef
-  _hash: h1_bc60e3a9a3b480d325acffea383dc40c
-  _ack: h2_91f4f76a00128b9dbdc3968c07706ac4
+  _hash: h1_b10466e6245b1970839473160c15022a
+  _ack: h2_9375cd251cc05c2edad8fc3823f90347
   access: ```
 Available for reading in all modes; with `--edit` it offers New document to create a root node.
 ```
   accessibility: ```
-The table uses row and column headers with `aria-sort` on each column; sort buttons are focusable and ID links are keyboard-navigable and open the same card as a click on the row. The filter bar has accessible labels.
+The table uses row and column headers with `aria-sort` on each column; sort buttons are focusable and ID links are keyboard-navigable and open the same card as a click on the row. The buttons of a row name its node, and pinned rows are also moved with the up and down arrows. The filter bar has accessible labels.
 ```
   actions: @open
   actions: @filter
@@ -19,6 +19,7 @@ The table uses row and column headers with `aria-sort` on each column; sort butt
   actions: @copy
   actions: @confirm-change
   actions: @discard-change
+  actions: @arrange-table
   elements: @provenance-bar
   elements: @filter-bar
   elements: @table-grid
@@ -30,7 +31,7 @@ The table uses row and column headers with `aria-sort` on each column; sort butt
   elements: @node-card
   elements: @split-divider
   layout: ```
-Header with title Table and New document button in edit mode; filter bar; table with ID, type, file and ack columns, sortable from the headers; Show more button at the bottom when there are more than 120 rows. When a node is open, its card takes the side of the table, with a divider between both, an Open in Explore link and a × button.
+Header with title Table and New document button in edit mode; filter bar, with Start over when a row is pinned or visibly unfolded, a card is open, or a sort is active; table with ID, type, file, acknowledgement and test columns, sortable from the headers, and before them the buttons of each row, to show its links and to pin it; pinned rows at the top; Show more button at the bottom when there are more than 120 rows. When a node is open, its card takes the side of the table, with a divider between both, an Open in Explore link and a × button.
 ```
   primary_action: @open
   purpose: ```
@@ -39,7 +40,7 @@ Tabular view of all nodes in the export with shared filters, column sorting, and
   responsive: ```
 The table scrolls horizontally inside its container to keep columns readable on narrow screens; filters wrap in the bar. Below 760 px the card stacks under the table.
 ```
-  route: "#/view/table?q=...&kind=...&folder=...&attention=...&sort=...&dir=desc&open=<ID>"
+  route: "#/view/table?q=...&kind=...&field=...&attention=...&sort=...&dir=desc&open=<ID>"
   states: @needs-attention
   states: @empty-model
   states: @no-results

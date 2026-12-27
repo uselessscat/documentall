@@ -1,16 +1,17 @@
 selfdoc::user::web::element box-panel {
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
-  _hash: h1_dc7ae3d9ca3c160d5d0784392617d2ce
-  _ack: h2_cb178ad5ff262850c49ac4f759127d37
+  _hash: h1_dca43a0ed91c7dc00b0a061a56b391a8
+  _ack: h2_f0853e983e7cd79f12a894e1d394ed53
   _test: "viewer/tests/e2e/canvas.spec.ts::cards can be resized and dragging has momentum"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists more after the last one, in the same order"
   _test: "viewer/tests/unit/exploration/tree-layout.test.ts::tree layout > never overlaps boxes, whatever their size"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > puts folders first, then types, then instances"
+  _test: "viewer/tests/e2e/graph.spec.ts::lines go below the nodes of both sides, except those of the path over what is outside it"
   description: ```
 First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other. Folders come first, then types, and then the instances of a type, also within what an opened element holds; in Traceability the start stays first.
 ```
   interaction: ```
-Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. It contains its own Rearrange and zoom controls; if there are no elements it shows the empty state message.
+Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. Lines always go below the boxes, and are not seen through them however faint they are. It contains its own Rearrange and zoom controls; if there are no elements it shows the empty state message.
 ```
   kind: panel
   location: "Left or top side of the split space, depending on width."

@@ -20,10 +20,10 @@ describe("checks of the types", () => {
     if (!first || !type) throw new Error("no node");
     const check = (strategy: string): CheckDef => ({ kind: "test", strategy, severity: "error", origin: OBLIGATION });
     const evidence = (strategy: string) => ({ strategy, target: "a", kind: "junit", status: "failed", detail: "" });
-    const doc = { ...first, id: "O", kind: OBLIGATION, tests: [evidence("run"), evidence("other")] };
+    const doc = { ...first, id: "O", type: OBLIGATION, tests: [evidence("run"), evidence("other")] };
     const types = { [OBLIGATION]: { ...type, checks: { a: check("none"), b: { ...check("run"), message: "Because" } } } };
     const record = (name: string, status: CheckAnswer["status"]): CheckRecord => ({
-      kind: OBLIGATION, check: name, state: "fails", answers: [{ node: "O", status }, { node: "P", status: "met" }],
+      type: OBLIGATION, check: name, state: "fails", answers: [{ node: "O", status }, { node: "P", status: "met" }],
     });
     const found = nodeChecks({ profile: { ...profile, types }, checks: [record("a", "met"), record("b", "failed")] }, doc);
     expect(found).toMatchObject([
@@ -36,7 +36,7 @@ describe("checks of the types", () => {
     const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
     if (!first) throw new Error("no check");
     const record = (state: CheckRecord["state"], ...status: CheckAnswer["status"][]): CheckRecord => ({
-      kind: OBLIGATION, check: first.name, state, answers: status.map((status, index) => ({ node: `N${index}`, status })),
+      type: OBLIGATION, check: first.name, state, answers: status.map((status, index) => ({ node: `N${index}`, status })),
     });
     const checks = [record("passes", "met"), record("unchecked", "met", "unchecked"), record("fails", "missing")];
     const [failed, unchecked] = checkResults({ checks, profile });
@@ -70,11 +70,11 @@ describe("checks of the types", () => {
     const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
     if (!first) throw new Error("no check");
     const checks: CheckRecord[] = [
-      { kind: "library::fr", check: "approved_has_ac", state: "not_applicable", answers: [answer("A", "not_applicable")] },
-      { kind: OBLIGATION, check: first.name, state: "fails", answers: [
+      { type: "library::fr", check: "approved_has_ac", state: "not_applicable", answers: [answer("A", "not_applicable")] },
+      { type: OBLIGATION, check: first.name, state: "fails", answers: [
         answer("B", "met"), answer("C", "missing"), answer("D", "failed"), answer("E", "not_applicable"),
       ] },
-      { kind: "gone", check: "gone", state: "fails", answers: [] },
+      { type: "gone", check: "gone", state: "fails", answers: [] },
     ];
     const results = checkResults({ profile, checks });
     expect(results.map(({ state }) => state)).toEqual(["fails", "not_applicable"]);

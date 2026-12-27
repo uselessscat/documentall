@@ -8,11 +8,13 @@
 //! - `output.rs`: JSON envelope vs. human output selection and exit codes.
 
 use std::ffi::OsString;
+use std::io::IsTerminal;
+use std::path::Path;
 
 use clap::Parser;
 
 use crate::adapters::http::open_browser;
-use crate::app;
+use crate::app::{self, EditScope};
 use crate::contract;
 use crate::operations::search::Request;
 
@@ -21,7 +23,7 @@ mod errors;
 mod output;
 mod render;
 
-use args::{Cli, Command};
+use args::{ApplyArgs, Cli, Command, ReviewAction, SchemaAction};
 use errors::{handle_parse_error, io_error, usage_error};
 use output::{finish, View};
 
@@ -56,21 +58,19 @@ pub fn run() -> i32 {
     };
 
     match command {
-        Command::Check { paths, run } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, strict, run);
-            finish(json_mode, View::Check, outcome)
+        Command::Check { paths, run, summary } => {
+            let outcome = app::check(&base_root, root_explicit, &paths, strict, run, summary);
+            finish(json_mode, if summary { View::Summary } else { View::Check }, outcome)
         }
         Command::Get { id } => {
             let outcome = app::get(&base_root, &id);
             finish(json_mode, View::Get, outcome)
         }
-        Command::Search { query, level, id, field, kind, folder, limit } => {
+        Command::Search { query, level, field, filter, limit } => {
             let request = Request {
                 query: query.join(" "),
-                ids: id,
+                filter: filter.into(),
                 fields: field,
-                kinds: kind,
-                folders: folder,
                 upto: level.into(),
                 limit,
             };
@@ -92,81 +92,38 @@ pub fn run() -> i32 {
             let outcome = app::context(&base_root, &id, max_bytes);
             finish(json_mode, View::Context, outcome)
         }
-        Command::Trace { gaps } => {
-            if !gaps {
-                return usage_error(json_mode, "trace requires --gaps");
-            }
+        Command::Trace => {
             let outcome = app::trace(&base_root, strict);
             finish(json_mode, View::Trace, outcome)
         }
-        Command::Schema => {
-            let outcome = app::schema(&base_root);
-            finish(json_mode, View::Schema, outcome)
-        }
-        Command::Fmt {
-            check,
-            write,
-            paths,
-        } => {
-            if check == write {
-                return usage_error(json_mode, "fmt requires exactly one of --check or --write");
-            }
-            let outcome = app::fmt(&base_root, check, write, &paths, strict);
+        Command::Schema { action } => match action {
+            SchemaAction::Template { name } => finish(json_mode, View::Schema, app::template(&base_root, name)),
+            SchemaAction::List => finish(json_mode, View::Types, app::schema(&base_root, &[], true)),
+            SchemaAction::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Types, &args),
+            SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&base_root, &types, false)),
+        },
+        Command::Fmt { write, rehash, paths } => {
+            let outcome = app::fmt(&base_root, write, rehash, &paths, strict);
             finish(json_mode, View::Fmt, outcome)
         }
-        Command::Apply {
-            dry_run,
-            write,
-            ops,
-            expect_revision,
-        } => {
-            if dry_run == write {
-                return usage_error(
-                    json_mode,
-                    "apply requires exactly one of --dry-run or --write",
-                );
+        Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
+        Command::Review { action } => match action {
+            ReviewAction::List { stale, missing, suspicious, filter } => {
+                finish(json_mode, View::Reviews, app::reviews(&base_root, &filter.into(), stale, missing, suspicious))
             }
-            let outcome = app::apply(
-                &base_root,
-                write,
-                ops.as_deref(),
-                expect_revision.as_deref(),
-                strict,
-            );
-            finish(json_mode, View::Apply, outcome)
-        }
-        Command::Ack {
-            targets,
-            at,
-            as_text,
-            limit,
-            dry_run,
-        } => {
-            let request = app::AckRequest {
-                targets,
-                at,
-                as_text,
-                limit,
-                dry_run,
+            ReviewAction::Explain { id } => finish(json_mode, View::Explain, app::explain(&base_root, &id)),
+            ReviewAction::Ack { targets, at, as_text, limit, migrate, write } => {
+                let request = app::AckRequest { targets, at, as_text, limit, migrate, dry_run: !write };
+                finish(json_mode, View::Ack, app::ack(&base_root, &request))
+            }
+        },
+        Command::Export { html, out, filter, select } => {
+            let format = match (html, out) {
+                (Some(out), _) => app::ExportFormat::Html { out },
+                (None, None) if json_mode => app::ExportFormat::Records,
+                (None, out) => app::ExportFormat::Jsonl { out },
             };
-            let outcome = app::ack(&base_root, &request);
-            finish(json_mode, View::Ack, outcome)
-        }
-        Command::Export {
-            jsonl,
-            html,
-            out,
-        } => {
-            let format = match (jsonl, html) {
-                (_, Some(out)) => app::ExportFormat::Html { out },
-                (true, None) if json_mode && out.is_none() => app::ExportFormat::Records,
-                (true, None) => app::ExportFormat::Jsonl { out },
-                (false, None) if json_mode => app::ExportFormat::Records,
-                (false, None) => {
-                    return usage_error(json_mode, "export requires --jsonl, --html [DIR] or --json")
-                }
-            };
-            let outcome = app::export(&base_root, &format);
+            let outcome = app::export_selected(&base_root, &format, &filter.into(), &select);
             finish(json_mode, View::Export, outcome)
         }
         Command::View {
@@ -189,6 +146,15 @@ pub fn run() -> i32 {
 }
 
 /// Report the viewer address before serving, so callers can read it from a pipe.
+fn apply(base_root: &Path, json_mode: bool, strict: bool, scope: EditScope, args: &ApplyArgs) -> i32 {
+    if args.ops.is_none() && std::io::stdin().is_terminal() {
+        return usage_error(json_mode, "the operations go in --ops FILE or in the standard input");
+    }
+    let outcome =
+        app::apply_with_summary(base_root, scope, args.write, args.ops.as_deref(), args.expect_revision.as_deref(), strict, args.summary);
+    finish(json_mode, if args.summary { View::ApplySummary } else { View::Apply }, outcome)
+}
+
 fn announce_view(json: bool, started: &app::ViewStarted) {
     use std::io::Write;
     if json {

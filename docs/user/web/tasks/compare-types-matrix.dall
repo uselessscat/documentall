@@ -1,7 +1,7 @@
 selfdoc::user::web::task compare-types-matrix {
   _nid: n_d30478de5b94ca6eb30b4650d5e184a8
   _hash: h1_3573fc3938b2e7342358f76c1ef22f87
-  _ack: h2_9decfd312ab77a440f2b9c59cf385d38
+  _ack: h2_bb598b196d439b460998d997e4e567fb
   goal: ```
 See what proportion of nodes of one type link to another type and open the detail of a cell to distinguish linked nodes from unlinked ones.
 ```
@@ -53,13 +53,13 @@ Each node in the lists is a navigable link and the detail separates source witho
 
   selfdoc::user::web::step matrix-open-node {
     _nid: n_bb5358b147bf1ad0ead37715dbca9f96
-    _hash: h1_095c3315fe2075ac67921b11f129e34b
+    _hash: h1_0220c229cc7ebb82ef3c2a2cde3a2769
     action: @open
     expected: ```
-The hash changes to `#/n/<ID>` and the card opens in Explore with its relationships visible.
+The hash adds `open=<ID>` and the card opens below the links, which stay in sight to read another one; Open in Explore continues from it.
 ```
     instruction: "Click a node in the detail to inspect it."
-    screen: @explore
+    screen: @matrix
   }
 
   selfdoc::user::web::step matrix-close {

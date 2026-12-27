@@ -10,30 +10,31 @@
 //! `generator` says which `dall` wrote it. Consumers ignore what they do not
 //! know.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::Serialize;
 
 use crate::adapters::workspace::{asset_path, LoadedProject};
 use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
-    explicit_flag, explicit_hash, explicit_nid, is_reserved_field, node_hash, FLAG_VALUES,
+    explicit_flag, explicit_nid, is_reserved_field, node_hash, FLAG_VALUES,
     RESERVED_FIELDS,
 };
 use crate::domain::model::{Diagnostic, Field, Node, Severity, Span, Value};
+use crate::domain::source::DocumentFormat;
 use crate::domain::profile::{
     CheckKind, FieldDef, FieldType, TypeDef, DEFAULT_ACK_LIMIT,
 };
 use crate::operations::ack_index::AckIndex;
 use crate::operations::fmt::plan_format;
-use crate::operations::query::{
-    display_value, field_text, value_kind,
-};
+use crate::operations::filter::Filter;
+use crate::operations::query::{field_text, written_value};
 use crate::operations::validate::{check_answers, check_gaps, AnswerStatus, CheckAnswer};
 
 pub const EXPORT_FORMAT: &str = "documentall.export";
-/// Version of the profile language (`_type`/`_field`/`_check`).
-pub const PROFILE_VERSION: u32 = 3;
+/// Version of the profile language (`_type`/`_field`/`_check`) and of the names
+/// of the records.
+pub const PROFILE_VERSION: u32 = 4;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Generator {
@@ -59,8 +60,11 @@ pub struct ManifestRecord {
     pub revision: String,
     pub generator: Generator,
     pub counts: Counts,
-    /// Files `fmt --check` would report.
+    /// Files that `fmt` would rewrite.
     pub noncanonical_files: Vec<String>,
+    /// What the documents of the export answer to, if it does not have all.
+    #[serde(skip_serializing_if = "Filter::is_empty")]
+    pub filter: Filter,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -78,12 +82,9 @@ pub struct ProfileRecord {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct FieldRecord {
-    pub key: String,
-    pub value_kind: &'static str,
-    /// Editable value: raw text, or the target ID for references.
-    pub value: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub role: Option<String>,
+    pub field: String,
+    /// As `apply` takes it.
+    pub value: Value,
     pub span: Span,
 }
 
@@ -107,11 +108,11 @@ pub struct MentionRecord {
 #[derive(Clone, Debug, Serialize)]
 pub struct NodeRecord {
     pub id: String,
+    #[serde(rename = "type")]
     pub kind: String,
     pub title: Option<String>,
     pub nid: String,
     pub hash: String,
-    pub local_hash: String,
     pub subtree_hash: String,
     pub ack: Option<String>,
     pub ack_status: &'static str,
@@ -123,6 +124,9 @@ pub struct NodeRecord {
     pub file: String,
     pub span: Span,
     pub parent: Option<String>,
+    /// A child stored as a physical root, possibly in the same file.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub external: bool,
     pub children: Vec<String>,
     pub fields: Vec<FieldRecord>,
     pub assets: Vec<AssetRecord>,
@@ -141,7 +145,7 @@ pub struct RelationRecord {
     pub role: Option<String>,
     pub to: String,
     pub to_nid: String,
-    pub target_kind: String,
+    pub target_type: String,
     /// Zero-based position among the values of `field` in `from`.
     pub occurrence: usize,
 }
@@ -155,8 +159,8 @@ pub struct GapRecord {
     pub severity: Severity,
     /// Node that does not meet it.
     pub source: String,
-    pub source_kind: String,
-    /// Kinds that would meet it.
+    pub source_type: String,
+    /// Types that would meet it.
     pub missing: Vec<String>,
     pub field: Option<String>,
     /// Condition limiting the check, e.g. `status=approved`.
@@ -180,6 +184,7 @@ pub enum CheckState {
 /// A check of a type that has documents, answered for each of them.
 #[derive(Clone, Debug, Serialize)]
 pub struct CheckRecord {
+    #[serde(rename = "type")]
     pub kind: String,
     pub check: String,
     pub state: CheckState,
@@ -237,17 +242,7 @@ fn field_def<'p>(project: &'p LoadedProject, node: &Node, key: &str) -> Option<&
 }
 
 fn field_record(field: &Field) -> FieldRecord {
-    let (value, role) = match &field.value {
-        Value::Ref { id, role } => (id.clone(), role.clone()),
-        other => (display_value(other), None),
-    };
-    FieldRecord {
-        key: field.key.clone(),
-        value_kind: value_kind(&field.value),
-        value,
-        role,
-        span: field.span,
-    }
+    FieldRecord { field: field.key.clone(), value: written_value(&field.value), span: field.span }
 }
 
 fn is_markdown_prose(project: &LoadedProject, node: &Node, field: &Field) -> bool {
@@ -481,7 +476,7 @@ fn markdown_asset_path(node: &Node, target: &str) -> Option<String> {
     };
     let normalized = asset_path(&joined)?;
     let hidden = normalized.split('/').any(|part| part.starts_with('.'));
-    if hidden || normalized == "documentall.toml" || normalized.ends_with(".dall") {
+    if hidden || normalized == "documentall.toml" || DocumentFormat::from_path(&normalized).is_some() {
         return None;
     }
     Some(normalized)
@@ -564,14 +559,14 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
         .into_iter()
         .map(|gap| {
             let source = gap.diagnostic.node.clone().unwrap_or_default();
-            let source_kind = by_id.get(source.as_str()).map(|node| node.kind.clone()).unwrap_or_default();
+            let source_type = by_id.get(source.as_str()).map(|node| node.kind.clone()).unwrap_or_default();
             let missing = match gap.check.kind {
                 CheckKind::Child => gap.check.child.iter().cloned().collect(),
                 CheckKind::Incoming => gap.check.from.clone(),
                 CheckKind::Field => project
                     .profile
                     .types
-                    .get(&source_kind)
+                    .get(&source_type)
                     .zip(gap.check.field.as_ref())
                     .and_then(|(def, field)| def.fields.get(field))
                     .map(|def| def.targets.clone())
@@ -584,7 +579,7 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
                 kind: gap.check.kind,
                 severity: gap.diagnostic.severity,
                 source,
-                source_kind,
+                source_type,
                 missing,
                 field: gap.diagnostic.field,
                 scope: gap.check.scope(),
@@ -595,9 +590,14 @@ fn gap_records(project: &LoadedProject, by_id: &HashMap<&str, &Node>) -> Vec<Gap
         .collect()
 }
 
-fn check_records(project: &LoadedProject) -> Vec<CheckRecord> {
+fn check_records(project: &LoadedProject, is_asked: impl Fn(&str) -> bool) -> Vec<CheckRecord> {
     check_answers(project)
         .into_iter()
+        .map(|mut found| {
+            found.answers.retain(|answer| is_asked(&answer.node));
+            found
+        })
+        .filter(|found| !found.answers.is_empty())
         .map(|found| {
             let any = |wanted: &[AnswerStatus]| found.answers.iter().any(|answer| wanted.contains(&answer.status));
             let state = if any(&[AnswerStatus::Missing, AnswerStatus::Failed]) {
@@ -614,14 +614,135 @@ fn check_records(project: &LoadedProject) -> Vec<CheckRecord> {
         .collect()
 }
 
+/// Project the selected documents directly. A short inventory should not have
+/// to construct a viewer bundle, render every prose field or format every file.
+pub(crate) fn project_columns(
+    project: &LoadedProject,
+    filter: &Filter,
+    select: &[String],
+) -> Result<Vec<serde_json::Value>, Diagnostic> {
+    use serde_json::{json, Value as Json};
+
+    let properties = [
+        "id",
+        "type",
+        "title",
+        "nid",
+        "hash",
+        "subtree_hash",
+        "ack",
+        "ack_status",
+        "needs_ack",
+        "flag",
+        "tests",
+        "file",
+        "span",
+        "parent",
+        "external",
+        "children",
+        "fields",
+        "assets",
+        "mentions",
+        "unresolved",
+    ];
+    for key in select {
+        if !properties.contains(&key.as_str())
+            && !project.profile.types.values().any(|def| def.fields.contains_key(key))
+        {
+            return Err(Diagnostic::error("E-FIELD-UNKNOWN", format!("Unknown node property or field '{key}' in --select"), "")
+                .on_field(key));
+        }
+    }
+    let wants = |name: &str| select.iter().any(|key| key == name);
+    let acks = ["subtree_hash", "ack", "ack_status", "needs_ack", "unresolved"]
+        .into_iter()
+        .any(wants)
+        .then(|| AckIndex::build(project));
+    let mut by_id = HashMap::new();
+    let mut parents = HashMap::new();
+    let mut physical = HashSet::new();
+    if wants("external") {
+        physical.extend(project.files.iter().flat_map(|file| file.roots()).map(|node| node.id.as_str()));
+    }
+    if wants("parent") || wants("external") || wants("mentions") {
+        for node in project.all_nodes() {
+            by_id.insert(node.id.as_str(), node);
+            parents.extend(node.children.iter().map(|child| (child.id.as_str(), node.id.as_str())));
+        }
+    }
+    let mut rows = Vec::new();
+    for node in filter.select(&project.profile, project.roots()) {
+        let ack = || acks.as_ref().and_then(|index| index.entry(&node.id)).expect("indexed document");
+        let mut row = serde_json::Map::new();
+        for key in select {
+            let value = match key.as_str() {
+                "id" => json!(node.id),
+                "type" => json!(node.kind),
+                "title" => json!(field_text(node, "title")),
+                "nid" => json!(explicit_nid(node)),
+                "hash" => json!(node_hash(node)),
+                "subtree_hash" => json!(ack().subtree_hash),
+                "ack" => json!(ack().ack),
+                "ack_status" => json!(ack().status),
+                "needs_ack" => json!(ack().needs_ack),
+                "flag" => json!(explicit_flag(node)),
+                "tests" => json!(project.evidence(node)),
+                "file" => json!(node.file),
+                "span" => json!(node.span),
+                "parent" => json!(parents.get(node.id.as_str())),
+                "external" => json!(parents.contains_key(node.id.as_str()) && physical.contains(node.id.as_str())),
+                "children" => json!(node.children.iter().map(|child| &child.id).collect::<Vec<_>>()),
+                "fields" => json!(node
+                    .fields
+                    .iter()
+                    .filter(|f| !is_reserved_field(&f.key))
+                    .map(field_record)
+                    .collect::<Vec<_>>()),
+                "assets" => json!(asset_records(project, node)),
+                "mentions" => json!(mention_records(project, node, &by_id)),
+                "unresolved" => json!(ack().unresolved),
+                name => {
+                    let mut values: Vec<_> = node
+                        .fields
+                        .iter()
+                        .filter(|f| f.key == name)
+                        .map(|field| match &field.value {
+                            Value::Ref { .. } => json!(field.value),
+                            other => json!(crate::operations::query::display_value(other)),
+                        })
+                        .collect();
+                    if values.len() > 1 || field_def(project, node, name).is_some_and(|def| def.many) {
+                        Json::Array(values)
+                    } else {
+                        values.pop().unwrap_or(Json::Null)
+                    }
+                }
+            };
+            row.insert(key.clone(), value);
+        }
+        rows.push(Json::Object(row));
+    }
+    Ok(rows)
+}
+
 /// Build every export record in canonical order, with the revision and the
-/// diagnostics that were already computed for the project.
+/// diagnostics that were already computed for the project. With a filter, only
+/// those of the documents that it asks for.
 pub fn build_export(
     project: &LoadedProject,
     revision: &str,
     diagnostics: &[Diagnostic],
-) -> Vec<Record> {
+    filter: &Filter,
+) -> Result<Vec<Record>, Vec<Diagnostic>> {
     let nodes = project.all_nodes();
+    let written: Vec<&str> = nodes.iter().map(|node| node.kind.as_str()).collect();
+    filter.check(&project.profile, &written)?;
+    let roots = project.roots();
+    let physical: HashSet<_> =
+        project.files.iter().flat_map(|file| file.roots()).map(|root| root.id.as_str()).collect();
+    let asked: HashSet<&str> =
+        filter.select(&project.profile, roots).into_iter().map(|node| node.id.as_str()).collect();
+    let is_asked = |id: &str| filter.is_empty() || asked.contains(id);
     let mut by_id: HashMap<&str, &Node> = HashMap::with_capacity(nodes.len());
     let mut parents: HashMap<&str, &str> = HashMap::with_capacity(nodes.len());
     for node in &nodes {
@@ -635,9 +756,8 @@ pub fn build_export(
     let mut node_records = Vec::with_capacity(nodes.len());
     let mut relations = Vec::new();
     // `AckIndex::entries` follows the same pre-order as `all_nodes`.
-    for (node, ack) in nodes.iter().zip(acks.entries()) {
+    for (node, ack) in nodes.iter().zip(acks.entries()).filter(|(node, _)| is_asked(&node.id)) {
         let nid = explicit_nid(node).unwrap_or("").to_string();
-        let local_hash = node_hash(node);
         let mut occurrences: HashMap<&str, usize> = HashMap::new();
         for field in &node.fields {
             let Value::Ref { id: target, role } = &field.value else {
@@ -655,7 +775,7 @@ pub fn build_export(
                     .and_then(|node| explicit_nid(node))
                     .unwrap_or("")
                     .to_string(),
-                target_kind: target_node
+                target_type: target_node
                     .map(|node| node.kind.clone())
                     .unwrap_or_default(),
                 occurrence: *occurrence,
@@ -666,9 +786,8 @@ pub fn build_export(
             id: node.id.clone(),
             kind: node.kind.clone(),
             title: field_text(node, "title"),
-            hash: explicit_hash(node).unwrap_or(&local_hash).to_string(),
+            hash: node_hash(node),
             nid,
-            local_hash,
             subtree_hash: ack.subtree_hash.clone(),
             ack: ack.ack.clone(),
             ack_status: ack.status.label(),
@@ -678,6 +797,7 @@ pub fn build_export(
             file: node.file.clone(),
             span: node.span,
             parent: parents.get(node.id.as_str()).map(|id| id.to_string()),
+            external: parents.contains_key(node.id.as_str()) && physical.contains(node.id.as_str()),
             children: node.children.iter().map(|child| child.id.clone()).collect(),
             fields: node
                 .fields
@@ -691,8 +811,13 @@ pub fn build_export(
         });
     }
 
-    let gaps = gap_records(project, &by_id);
-    let checks = check_records(project);
+    let mut gaps = gap_records(project, &by_id);
+    gaps.retain(|gap| is_asked(&gap.source));
+    let checks = check_records(project, is_asked);
+    let diagnostics: Vec<&Diagnostic> = diagnostics
+        .iter()
+        .filter(|found| filter.is_empty() || found.node.as_deref().is_some_and(is_asked))
+        .collect();
     let noncanonical_files = plan_format(project, None)
         .map(|changes| changes.into_iter().map(|change| change.path).collect())
         .unwrap_or_else(|errors| errors.into_iter().map(|error| error.file).collect());
@@ -709,7 +834,7 @@ pub fn build_export(
             version: env!("CARGO_PKG_VERSION"),
         },
         counts: Counts {
-            files: project.files.len(),
+            files: node_records.iter().map(|node| node.file.as_str()).collect::<HashSet<_>>().len(),
             nodes: node_records.len(),
             relations: relations.len(),
             diagnostics: diagnostics.len(),
@@ -717,8 +842,12 @@ pub fn build_export(
             checks: checks.len(),
         },
         noncanonical_files,
+        filter: filter.clone(),
     }));
-    let profile = project.profile_in_use();
+    let mut profile = project.profile_in_use();
+    if !filter.is_empty() {
+        profile.types.retain(|name, _| node_records.iter().any(|node| node.kind == *name));
+    }
     records.push(Record::Profile(ProfileRecord {
         files: project
             .profile_files
@@ -733,10 +862,10 @@ pub fn build_export(
     }));
     records.extend(node_records.into_iter().map(Record::Node));
     records.extend(relations.into_iter().map(Record::Relation));
-    records.extend(diagnostics.iter().cloned().map(Record::Diagnostic));
+    records.extend(diagnostics.into_iter().cloned().map(Record::Diagnostic));
     records.extend(gaps.into_iter().map(Record::Gap));
     records.extend(checks.into_iter().map(Record::Check));
-    records
+    Ok(records)
 }
 
 /// Serialize records as JSONL: one compact object per line, LF terminated.

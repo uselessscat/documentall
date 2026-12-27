@@ -10,12 +10,13 @@ use documentall::profile::{
     build_profile_from_sources, parse_config, profile_schema_json, ProjectConfig,
 };
 use documentall::syntax::parse_str;
-use documentall::validate::{load_project, validate_project};
+use documentall::validate::{load_project, find_problems};
 
 fn config(name: &str) -> ProjectConfig {
     ProjectConfig {
         tests: Default::default(),
         name: name.to_string(),
+        format: Default::default(),
         ack_limit: None,
         start: None,
     }
@@ -387,7 +388,7 @@ fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
     let project = load_project(dir.path()).expect("valid local usage loads");
     let child = project.find_node("AC-1").expect("local child exists");
     assert_eq!(child.kind, "library::fr::local_ac");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         !has_code(&diagnostics, "E-LOCAL-TYPE-OUTSIDE") && !has_code(&diagnostics, "E-CHILD-TYPE"),
         "{diagnostics:?}"
@@ -404,8 +405,8 @@ fn documents_use_canonical_names_and_local_types_stay_inside_their_owner() {
         "requirements/AC.dall",
         "library::fr::local_ac AC-1 {\n  _nid: n_00000000000000000000000000000003\n  _hash: h1_00000000000000000000000000000000\n  statement: \"Outside.\"\n}\n",
     );
-    let errors = load_project(outside.path()).expect_err("local root must fail");
-    assert!(has_code(&errors, "E-LOCAL-TYPE-OUTSIDE"), "{errors:?}");
+    let problems = find_problems(&load_project(outside.path()).expect("it can be read"));
+    assert!(has_code(&problems, "E-LOCAL-TYPE-OUTSIDE"), "{problems:?}");
 }
 
 #[test]
@@ -443,7 +444,7 @@ fn canonical_kind_participates_in_the_hash() {
     let project = load_project(dir.path()).expect("loads");
     let loaded = project.find_node("FR-1").expect("node exists");
     assert_eq!(loaded.kind, "_std::docs::fr");
-    let diagnostics = validate_project(&project);
+    let diagnostics = find_problems(&project);
     assert!(
         !has_code(&diagnostics, "E-HASH-MISMATCH"),
         "{diagnostics:?}"

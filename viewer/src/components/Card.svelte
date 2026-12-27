@@ -45,14 +45,14 @@
 
 <article class="card full nowheel" data-testid="node-card" data-id={element.id}>
   <!-- The first line moves the canvas; everything below is for reading. -->
-  <header class="row spread bar">
+  <header class="bar">
     <div class="row">
       <KindTag kind={element.kind} />
-      <h2 class="id nopan">{name}</h2>
+      <h2 class="id nopan text-base">{name}</h2>
       <CopyButton text={copy} label={`Copy ID ${name}`} />
       {@render alerts()}
     </div>
-    <div class="row tools">
+    <div class="flex items-center">
       {#each targets as { view: destination, label, icon: Icon, href } (destination)}
         <a class="icon" {href} aria-label={`Open in ${label}`} title={`Open in ${label}`}>
           <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -62,8 +62,8 @@
       {@render controls()}
     </div>
   </header>
-  <div class="body nopan">
-    {#if via}<p class="muted small">{via}</p>{/if}
+  <div class="body flex flex-col gap-4 px-4 pt-3 pb-5 nopan">
+    {#if via}<p class="text-sm text-muted">{via}</p>{/if}
     {@render children()}
   </div>
 </article>

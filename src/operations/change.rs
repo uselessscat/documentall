@@ -11,7 +11,7 @@ use similar::TextDiff;
 
 use crate::adapters::fs_store::{apply_changes, FileChange, ProjectLock, E_REVISION_CONFLICT};
 use crate::adapters::workspace::load_project;
-use crate::domain::model::Diagnostic;
+use crate::domain::model::{Diagnostic, DiagnosticData};
 use crate::adapters::workspace::project_revision;
 
 #[derive(Clone, Debug)]
@@ -28,6 +28,7 @@ pub(crate) fn revision_conflict(expected: &str, current: &str) -> Diagnostic {
         format!("expect_revision '{expected}' does not match current revision '{current}'"),
         "",
     )
+    .with_details(DiagnosticData::Conflict { expected: expected.into(), actual: Some(current.into()) })
 }
 
 /// Revision of the project as it is on disk now, if it loads.

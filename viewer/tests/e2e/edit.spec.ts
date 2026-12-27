@@ -6,7 +6,7 @@ test("saves at once, without a dialog", async ({ page, library }) => {
   await edit(page, "Require a valid card");
   // Somebody else is editing another node meanwhile.
   const listen = await deafen(page);
-  library.apply([{ op: "set", id: "AC-LOAN-1", field: "statement", value: { kind: "prose", text: "Other." } }]);
+  library.apply([{ op: "set", id: "AC-LOAN-1", field: "statement", value: { kind: "prose", value: "Other." } }]);
   const request = page.waitForRequest("**/api/ops");
   await saveButton(page).click();
   const { ops, dry_run } = (await request).postDataJSON() as { ops: { expect_hash: string }[]; dry_run: boolean };
@@ -121,9 +121,11 @@ test("creates, moves, flags and unflags", async ({ page, library }) => {
   const child = card(page, "AC-LOAN-3");
   await child.getByRole("button", { name: "Move", exact: true }).click();
   await page.getByLabel("Position").selectOption("start");
+  await page.getByLabel("Keep as a separate root").check();
   await page.getByRole("button", { name: "Move here" }).click();
   await expect(page.getByLabel("Position")).toHaveCount(0);
   const text = library.read(FILE);
+  expect(text).toContain("_child: @AC-LOAN-3");
   expect(text.indexOf("AC-LOAN-3")).toBeLessThan(text.indexOf("AC-LOAN-1"));
 
   await child.getByRole("button", { name: "Mark suspicious" }).click();

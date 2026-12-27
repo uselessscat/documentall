@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-checks {
   _nid: n_6cc9c4278daf3addb1f610532a90952c
-  _hash: h1_dd785f900d8c4a10cbdd3d5b020ad43d
-  _ack: h2_596745dbd10dfaf98baf87b3480652c3
+  _hash: h1_68be13a7994bc3bd1f9587e45a88d590
+  _ack: h2_227be794791cfb9b74a99d1a60f2d7d9
   category: functional
   derives_from: @verifiable-gates
   derives_from: @typed-documentation
@@ -17,7 +17,7 @@ A `_type` says what its documents must have with `_check <name> { ... }`. A chec
 - `incoming`: other documents, with a reference to it. The types that it names include those composed from them (@lang-composition).
 - The name of a strategy of `documentall.toml`: evidence. Only here the document has to say what to look at, in `_test` (@val-tests).
 
-`when_field` and `when_value` limit a check to a stage, so a document can be written, approved and built before it meets everything. `required: true` in a field is another thing: without that field the document is malformed at any stage and cannot be read, while a document that does not meet a check can be read and is only unfinished.
+`when_field` and `when_value` limit a check to a stage, so a document can be written, approved and built before it meets everything. `required: true` in a field is another thing: without that field the document is malformed at any stage, and one edited by hand like that cannot be read, while a document that does not meet a check is only unfinished.
 
 The strategies of the engine are fixed and there are no expressions (@scope-nogo): what they cannot say is asked to a program with `command`.
 ```
@@ -50,11 +50,11 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
 
   selfdoc::requirements::ac val-checks-3 {
     _nid: n_de446e19cb1851abc63c6dec8e370e45
-    _hash: h1_f4116183235b9397a64e3efeeb30ea8d
+    _hash: h1_cdb406e60fa695f57adf1f0d79c25a43
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/test_links.rs::trace_and_export_tell_the_same_checks_that_fail"
     statement: ```
-`trace --gaps` lists why each check fails, because the document lacks what is asked or because its evidence does not support it, and the diagnostics of the profile. The export says the same. With `--strict`, warnings are errors in both lists and make the command fail.
+`trace` lists why each check fails, because the document lacks what is asked or because its evidence does not support it, and the diagnostics of the profile. The export says the same. With `--strict`, warnings are errors in both lists and make the command fail.
 ```
     status: implemented
   }

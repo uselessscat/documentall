@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-search {
   _nid: n_230140fc3cd49472e13b3e0acc5d214d
   _hash: h1_65e7e3f594b935cc33ad112c1ae6b28e
-  _ack: h2_309eb16280081c9d385514e499972f8a
+  _ack: h2_be72fc1fc0410fddf59cdd1429c46564
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -43,20 +43,22 @@ By default dall search accepts typos and lists at most 20 nodes, each with its l
 
   selfdoc::requirements::ac query-search-3 {
     _nid: n_0336d403736980d0b9ea864abab1d347
-    _hash: h1_4cc1dbb6a4106df8c7def5318dad6b13
+    _hash: h1_1242ea9fe095e223f5ebe2ab18019770
     _test: "tests/cli/search.rs::search_is_narrowed_by_id_field_type_and_folder"
+    _test: "src/operations/filter.rs::a_folder_has_what_is_inside_it_at_any_depth"
+    _test: "src/operations/filter.rs::a_pattern_can_have_text_anywhere"
     statement: ```
---id narrows by ID, where `*` is any text and case does not count; --field looks for the words only in some fields or in the ID; --kind accepts a type and those composed from it; --folder, the first folder of the path. Values of one option are alternatives and different options are required together.
+--id narrows by ID, where `*` is any text and case does not count; --field looks for the words only in some fields or in the ID; --type accepts a type and those composed from it; --folder, a folder at any level, with what is inside it; --parent, the ID of the document that holds it; and --without, a field that it does not have. Values of one option are alternatives and different options are required together. `export` and the `where` of `apply` (@edit-apply-7) ask with the same names and get the same documents.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac query-search-4 {
     _nid: n_cca02865b2efbd771bd20d2223b2942f
-    _hash: h1_6255e52f7e8fa9ef09df751efbedac3f
+    _hash: h1_2bb6150e6aada2f64ef4d6e4f24557bf
     _test: "tests/cli/search.rs::search_refuses_what_it_cannot_look_for"
     statement: ```
-Without a query, --id, --kind or --folder it is a usage error, and an unknown type or field is a domain rejection instead of an empty list.
+Without a query and without any filter it is a usage error, and an unknown type or field is a domain rejection instead of an empty list.
 ```
     status: implemented
   }

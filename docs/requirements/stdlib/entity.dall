@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-entity {
   _nid: n_d00da2e4f77c9bbdeb7c710eee33353a
   _hash: h1_9a6ad25f9c786913921b7c2dbff570f8
-  _ack: h2_4a7a0c1edcebe3c62fe09c47b1271c39
+  _ack: h2_a72e5a1b3c4ac8e45818ba115f577cb0
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,16 +15,16 @@ A name and attribute strings capture the core of an ER entity. Keys, attribute d
 
   selfdoc::requirements::ac std-entity-structure {
     _nid: n_f0cc46e3a22c449f420c91af90842c6a
-    _hash: h1_66e2d7f2eb120fa7567e8e897a53bd90
+    _hash: h1_15ba759b82b87cb1ac22634574d31b85
     _test: "tests/std/templates.rs::entity"
     statement: ````
 The effective `_std::docs::entity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/entity.dall`.
 
 ```toml
 [fields]
-attributes = { many = true, type = "string" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+attributes = { many = true, kind = "string" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

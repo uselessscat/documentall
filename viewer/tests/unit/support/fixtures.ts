@@ -15,7 +15,7 @@ export function nodeOf(bundle: Bundle, id: string): ModelNode {
 }
 
 export function typeOf(bundle: Bundle, id: string): TypeDef {
-  const type = bundle.profile.types[nodeOf(bundle, id).kind];
+  const type = bundle.profile.types[nodeOf(bundle, id).type];
   if (!type) throw new Error(`missing type of ${id}`);
   return type;
 }
@@ -31,13 +31,14 @@ export function largeExport(): string {
   const base = golden("library").split("\n");
   const template = JSON.parse(base.find((line) => line.includes('"id":"BOOK-LOAN.ACTIVITY-1"')) ?? "{}") as ModelNode;
   const relation = JSON.parse(base.find((line) => line.includes('"record":"relation"')) ?? "{}") as Relation;
-  const named = (value: string) => template.fields.map((field) => (field.key === "title" ? { ...field, value } : field));
+  const named = (value: string) =>
+    template.fields.map((field) => (field.field === "title" ? { ...field, value: { kind: "string", value } } : field));
   const lines = base.slice(0, 2);
   const activities: string[] = [];
   for (let p = 0; p < 400; p += 1) {
     const children = Array.from({ length: 10 }, (_, step) => `P-${p}.A-${step}`);
-    const kind = "_std::docs::process";
-    lines.push(JSON.stringify({ ...template, id: `P-${p}`, fields: named(`Process ${p}`), kind, parent: null, children }));
+    const type = "_std::docs::process";
+    lines.push(JSON.stringify({ ...template, id: `P-${p}`, fields: named(`Process ${p}`), type, parent: null, children }));
     for (const id of children) {
       lines.push(JSON.stringify({ ...template, id, fields: named(`Step ${id}`), parent: `P-${p}`, children: [] }));
       activities.push(id);

@@ -76,6 +76,12 @@ fn write_imports(out: &mut String, imports: &[Import]) -> Result<(), String> {
 fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String> {
     let indent = "  ".repeat(depth);
     out.push_str(&indent);
+    if node.is_child_link() {
+        out.push_str("_child: @");
+        out.push_str(&node.id);
+        out.push('\n');
+        return Ok(());
+    }
     out.push_str(&node.kind);
     out.push(' ');
     out.push_str(&node.id);
@@ -104,7 +110,7 @@ fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String>
         // Blank line between the header/fields block and the first child.
         out.push('\n');
         for (index, child) in node.children.iter().enumerate() {
-            if index > 0 {
+            if index > 0 && !(child.is_child_link() && node.children[index - 1].is_child_link()) {
                 out.push('\n');
             }
             write_node(out, child, depth + 1)?;
@@ -116,7 +122,7 @@ fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String>
     Ok(())
 }
 
-fn ordered_fields<'a>(node: &'a Node) -> Vec<&'a Field> {
+pub(super) fn ordered_fields(node: &Node) -> Vec<&Field> {
     let mut groups: BTreeMap<&str, Vec<&Field>> = BTreeMap::new();
     for field in &node.fields {
         groups.entry(field.key.as_str()).or_default().push(field);

@@ -1,16 +1,20 @@
 selfdoc::user::web::element filter-bar {
   _nid: n_ba2413ab1bd21734f093d59a98f118a2
-  _hash: h1_9b2710c1321eb5a5d05a9bcb5e97e593
-  _ack: h2_8cea1624359dfb3428ba56ca4912e9e4
+  _hash: h1_b9491b600a92a44341958d49394c5508
+  _ack: h2_c8e0a2694696cce8c6e9e3d320e3c003
   _test: "viewer/tests/unit/search/filters.test.ts::filters > filters only by what every model has"
   _test: "viewer/tests/unit/search/filters.test.ts::filters > matches any value of a facet and every facet"
   _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"
   _test: "viewer/tests/unit/search/filters.test.ts::filters > takes only the filters of an address to another"
+  _test: "viewer/tests/e2e/views.spec.ts::the options of a filter are searched, and a click outside closes them"
+  _test: "viewer/tests/unit/search/filters.test.ts::filters > asks for a field by its name, whatever the type"
+  _test: "viewer/tests/unit/search/filters.test.ts::filters > finds the options of a facet by what is read in them or by their name"
+  _test: "viewer/tests/unit/model/kinds.test.ts::kinds > names a type by the end that no other has"
   description: ```
-Shared search and facets control: text field by ID or text; collapsible facets for type, folder, and what requires attention with a count per option; Clear button when filters are active and counter `N of M nodes`.
+Shared search and facets control: text field by ID or text; one dropdown for type, one for field and one for what requires attention, each with a search over its options and a count per option; Clear button when filters are active and counter `N of M nodes`. Each type goes with the end of its name that tells it apart. The fields are those that some document fills in, by name: `title` is one option for all the types that have it.
 ```
   interaction: ```
-Typing or checking options updates the hash without reloading; values of one facet add up as alternatives and distinct facets are required together. What is chosen stays when going to another view. It is a `role=search` with accessible labels.
+Typing or choosing options updates the hash without reloading; values of one facet add up as alternatives and distinct facets are required together. A dropdown stays open to choose several options and closes with Escape or with a click anywhere else; when it opens again, what was chosen comes first. Of a very long list it shows the first 100 options, and the search reaches the others. What is chosen stays when going to another view. It is a `role=search` with accessible labels.
 ```
   kind: filter
   location: "Toolbar of Explore, Table, and Traceability."

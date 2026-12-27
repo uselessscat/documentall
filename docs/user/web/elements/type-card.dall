@@ -1,12 +1,16 @@
 selfdoc::user::web::element type-card {
   _nid: n_e9ac8a429a0a1d885d8f89cc651a70b1
-  _hash: h1_ece0d2bd2f4a77cc31e038f79be742ae
-  _ack: h2_22b1c84d7bfab076bdf8e5178d282ef0
+  _hash: h1_a16d122d66c2e36bba11240e7ffbb33a
+  _ack: h2_8196f789b47523856203a29f7cf96239
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens types and folders as it opens nodes"
   _test: "viewer/tests/unit/model/kinds.test.ts::kinds > knows composed types"
   _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > tells which types ask something of another"
   description: ```
-Card for a profile type. Its header says its label and its full name. It has the sections of the card of a node, but it defines what a node answers:
+Card for a profile type. The open card shows the full type name. In collapsed boxes, graph labels, and file links, the viewer uses the type's explicit label, if it has one. Otherwise it looks for an explicit label along a chain of single components. If none is found, it shows the last segment of the original type's name: for example, `app::activity + app::base` appears as `activity` when neither type declares a label.
+
+See @viewer-type-labels for the naming rule.
+
+The card has these sections:
 
 - Identity, folded: file, the type that it is local to, its components and how many nodes it holds.
 - Fields: what each one accepts, in the order in which they were declared.

@@ -1,0 +1,22 @@
+imports:
+  - _std::docs::activity
+  - _std::docs::process
+documents:
+  - type: _std::docs::process
+    id: BOOK-RETURN
+    fields:
+      _nid: n_21332beeb0754b8d9ce2d8456e958da0
+      _hash: h1_43b034ba5778d0fc917e47ce77dab58f
+      _ack: h2_ef6f7d55cce7a7f3c87b50604cc47f75
+      statement: "What happens until the book is back on its shelf."
+      status: active
+      title: "Returns"
+    children:
+      - type: _std::docs::activity
+        id: BOOK-RETURN.ACTIVITY-1
+        fields:
+          _nid: n_65e7a5e4a0d41b4f3ef944b00148fe86
+          _hash: h1_11f8f731b62988fb363bb3c581d62579
+          follows: {ref: BOOK-LOAN.ACTIVITY-2}
+          statement: "Remind the member before the due date."
+          title: "Remind the member"

@@ -58,7 +58,7 @@ test("the card of a check tells apart what is met, missing and not asked yet", a
   );
   const pledge = (id: string, status: string, owner?: string) => ({
     op: "create", type: "pledge", id, file: `${id}.dall`,
-    fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", text: owner } } : {}) },
+    fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", value: owner } } : {}) },
   });
   library.apply([pledge("P-DRAFT", "draft"), pledge("P-LATE", "active"), pledge("P-OWNED", "active", "Ana")]);
   await page.goto(await library.view());
@@ -129,4 +129,53 @@ test("the filters stay when going to another view, until they are cleared", asyn
   await view("Table");
   await expect(filter).toHaveValue("");
   await expect(page.getByRole("rowheader").filter({ hasText: "FR-07" })).toBeVisible();
+});
+
+test("the options of a filter are searched, and a click outside closes them", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const type = page.getByRole("button", { name: /^Type( \(\d+\))?$/ });
+  const panel = page.getByRole("dialog", { name: "Type" });
+  const option = (name: string | RegExp) => panel.getByRole("option", { name });
+  await expect(page.locator(".box").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Folder", exact: true })).toHaveCount(0);
+
+  // The canvases take the pointer for themselves.
+  for (const outside of [".boxes", ".map"]) {
+    await type.click();
+    await expect(panel).toBeVisible();
+    await page.locator(outside).click({ position: { x: 300, y: 500 } });
+    await expect(panel).toHaveCount(0);
+  }
+  await type.click();
+  // The search is ready to type.
+  await expect(panel.getByRole("combobox")).toBeFocused();
+  await page.keyboard.type("obligation");
+  await expect(option(/^Obligation/)).toBeVisible();
+  await expect(option(/^Architecture/)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(option(/^Obligation/)).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/kind=_std%3A%3Adocs%3A%3Aobligation/);
+  // The list stays open to choose more.
+  await panel.getByRole("combobox").fill("library::fr");
+  await option(/^Functional requirement/).click();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(type).toHaveText("Type (2)");
+  await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Table" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText(["OBL-07", "FR-07"]);
+  await type.click();
+  await option(/^Functional requirement/).click();
+  await page.getByRole("heading", { name: "Table" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("rowheader")).toHaveText(["OBL-07"]);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+
+  // A field is asked for by its name, in every type.
+  await page.getByRole("button", { name: "Field", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Field" }).getByRole("combobox")).toBeFocused();
+  await page.keyboard.type("priority");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/field=priority/);
+  await expect(page.getByRole("rowheader")).toHaveText(["FR-07"]);
 });

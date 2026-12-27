@@ -26,20 +26,20 @@
 </script>
 
 {#snippet mouse(button: "left" | "right", text: string)}
-  <li>
-    <span class="mouse" aria-hidden="true">
+  <li class="inline-flex items-center gap-1.5">
+    <span class="relative inline-flex" aria-hidden="true">
       <Mouse size={15} strokeWidth={1.5} />
-      <Circle class={`pressed ${button}`} size={4} fill="currentColor" strokeWidth={0} />
+      <Circle class={["absolute top-px", button === "left" ? "left-[3px]" : "left-2"]} size={4} fill="currentColor" strokeWidth={0} />
     </span>
     {text}
   </li>
 {/snippet}
 
-<ul class="legend" aria-label="Legend">
-  {#each kinds as kind (kind)}<li><KindTag {kind} /></li>{/each}
+<ul class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted" aria-label="Legend">
+  {#each kinds as kind (kind)}<li class="inline-flex items-center gap-1.5"><KindTag {kind} /></li>{/each}
   {#each lines as [name, { color, dashed }] (name)}
-    <li>
-      <ArrowRight class={`line ${dashed ? "dashed" : ""}`} size={16} color={color} aria-hidden="true" />
+    <li class="inline-flex items-center gap-1.5">
+      <ArrowRight strokeDasharray={dashed ? "5 3" : undefined} size={16} color={color} aria-hidden="true" />
       {name}
     </li>
   {/each}

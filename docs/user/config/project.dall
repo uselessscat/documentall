@@ -1,15 +1,16 @@
 selfdoc::user::config project {
   _nid: n_46e0d0e8f0db7e4c77d6ed0e300922c3
-  _hash: h1_f8281151447949c380d2fec97016b766
-  _ack: h2_0757d402a3218987c61764549ee166fe
+  _hash: h1_f472d8a32571181b2e6081fd44271189
+  _ack: h2_82529dfe3a59ba672854594734546a05
   description: ```
-`documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the limit of nodes that a `dall ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `ack_limit` or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
+`documentall.toml` is the project's only configuration and is located at the root. It defines the project name and, optionally, the format for new documents, the limit of nodes that a `dall review ack` invocation can accept, the document where reading begins and the strategies of `_test`. It does not declare types, fields, checks, or imports: the entire profile lives in `.dall` files with profile kinds. A missing file produces `E-PROFILE-MISSING`; an unknown key, a missing `name`, a `start` that does not exist, or an invalid `format`, `ack_limit`, or `[tests.<name>]` produces `E-PROFILE-INVALID`, and a path of code that does not exist produces `E-IO`.
 ```
   example: ````
 Minimal example at the project root:
 
 ```toml
 name = "mi-proyecto"
+format = "yaml"
 ack_limit = 30
 start = "objective"
 
@@ -24,7 +25,9 @@ kind = "command"
 command = ["./lint.sh", "{target}"]
 ```
 
-`name` is mandatory and non-empty. `ack_limit` is optional: if omitted, the effective value is 30; it must be a positive integer and is exposed in `dall schema --json` as `ack_limit`, along with `ack_limit_default`.
+`name` is mandatory and non-empty. `ack_limit` is optional: if omitted, the effective value is 30; it must be a positive integer and is exposed in `dall schema get --json` as `ack_limit`, along with `ack_limit_default`.
+
+`format` is the format of the documents that `dall apply` creates. Their path goes without an extension: the default `"dall"` adds `.dall` and `"yaml"` adds `.dall.yml`. A dot in the name is part of it, so `docs/REQ-1.2` is a valid path. The project loads both formats according to their suffixes.
 
 `start` is optional: the ID of the document that the viewer opens first. It must exist, and `rename` updates it.
 
@@ -33,7 +36,7 @@ command = ["./lint.sh", "{target}"]
 | `kind` | Keys | Target of `_test` | What is checked |
 |---|---|---|---|
 | `code` | `paths`, `unlinked` | `path::name` | The test exists; its code is part of `h2_` |
-| `file` | | `path` | The file exists; its bytes are part of `h2_`, or what it says if it is a `.dall` of the project |
+| `file` | | `path` | The file exists; its bytes are part of `h2_`, or what it says if it is a Documentall source file of the project |
 | `url` | | `https://...` | Only its form |
 | `command` | `command`, `timeout` | Any text | The program exits with 0, with `dall check --run` |
 | `junit` | `paths` | `classname::name` or `*` | The last run passed; with `*`, all that the reports count |
@@ -54,5 +57,6 @@ command = ["./lint.sh", "{target}"]
   keys: "tests.<name>.timeout"
   keys: "tests.<name>.min"
   keys: "tests.<name>.unlinked"
+  keys: "format"
   title: "Project configuration"
 }

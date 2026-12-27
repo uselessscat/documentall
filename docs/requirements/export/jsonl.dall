@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
-  _hash: h1_42c54d57bd723ea8bb0355f94636c2ac
-  _ack: h2_4529d77a26faa0c3ce7e10905d8f29b6
+  _hash: h1_2e3e2694a4f3f6012013c433901807a0
+  _ack: h2_081470f9b4364f47e2f5ac97eaf33f02
   category: functional
   derives_from: @derived-viewer
   priority: must
   relates: @query-read as depends_on
   statement: ```
-dall export --jsonl produces the read model documentall.export as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, gap, and check. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields with key, value_kind, and editable value, and assets; relation carries from, from_nid, field, role, to, to_nid, target_kind, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap has the same findings as trace --gaps. check says, for each check of a type that has documents, whether it fails and the answer of each document: met, missing, failed when its evidence does not support it, unchecked when nobody looked at its evidence, as with a program or a URL, or not_applicable; consumers show it and decide nothing. The export has no version of its own: the viewer travels in the same binary, and generator says which dall wrote it. --out writes to a file, whole or not at all, and --json returns the records in the envelope.
+dall export produces the read model documentall.export as JSON Lines, one JSON line per record and in deterministic order. The same project produces the same stream byte for byte, with no variable generated_at; manifest declares profile_version, project, revision, generator, and counts. Records are manifest, profile, node, relation, diagnostic, gap, and check. node separates identity and hashes, ack, flag, file, span, parent, ordered children, ordered fields, each value as apply takes it, and assets; relation carries from, from_nid, field, role, to, to_nid, target_type, and occurrence. Containment lives in parent and children and references in relation; each relation is written once, from the node that declares it. diagnostic includes check warnings and gap has the same findings as trace. check says, for each check of a type that has documents, whether it fails and the answer of each document: met, missing, failed when its evidence does not support it, unchecked when nobody looked at its evidence, as with a program or a URL, or not_applicable; consumers show it and decide nothing. The export has no version of its own: the viewer travels in the same binary, and generator says which dall wrote it. --out writes to a file, whole or not at all, and --json returns the records in the envelope.
 ```
   status: approved
   title: "JSONL export of the read model"
@@ -15,19 +15,19 @@ dall export --jsonl produces the read model documentall.export as JSON Lines, on
 
   selfdoc::requirements::ac export-jsonl-1 {
     _nid: n_a11f114ba453200bd28401434885762c
-    _hash: h1_147570db945ad05a88e62303a4f1f6f7
+    _hash: h1_1e6892584b72ebca7a6951e64d063542
     _test: "tests/cli/export.rs::demo_export_matches_golden"
     _test: "tests/cli/export.rs::export_does_not_depend_on_location_and_never_mentions_it"
     _test: "tests/cli/export.rs::library_export_matches_golden"
     statement: ```
-Two runs of dall export --jsonl on the same project produce the same file byte for byte, with deterministic order, mandatory revision, and no variable timestamps.
+Two runs of dall export on the same project produce the same file byte for byte, with deterministic order, mandatory revision, and no variable timestamps.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac export-jsonl-2 {
     _nid: n_33b037050930dba793295c2b7bcb2e89
-    _hash: h1_5dd53c3179e92ea50c4d3eac6bf1afae
+    _hash: h1_3dc6904382a4614ce3a77b18bb035a8b
     _test: "tests/cli/export.rs::export_starts_with_manifest_and_profile_and_counts_agree"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > reads every record of %s"
@@ -38,32 +38,33 @@ Two runs of dall export --jsonl on the same project produce the same file byte f
     _test: "tests/cli/export.rs::markdown_assets_are_collected_relative_to_the_node_file"
     _test: "tests/cli/export.rs::markdown_assets_are_found_around_code_and_by_reference"
     statement: ```
-The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, editable fields with value_kind, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_kind, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes kind, check, state, and the answers with node, status, and the detail of their evidence.
+The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, fields with their editable values, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_type, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes type, check, state, and the answers with node, status, and the detail of their evidence.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac export-jsonl-3 {
     _nid: n_9d0138b9afc8486da147def34b33498b
-    _hash: h1_3008e8dd4a976903c3104ead9adf0262
+    _hash: h1_b8fb89a4e3dae22ac0ed7368e9e5e607
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > indexes incoming and outgoing relations"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > ignores records that it does not know"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > rejects other formats and broken lines"
+    _test: "tests/cli/operations.rs::reviews_summary_template_and_projection_are_bounded_reads"
     statement: ```
-Containment and references travel separately, and diagnostics include warnings and gaps. A consumer ignores the records that it does not know, and rejects with a clear message what is not an export.
+Containment and references travel separately, and diagnostics include warnings and gaps. A consumer ignores the records that it does not know, and rejects with a clear message what is not an export. Nodes appear once. `parent` and ordered `children` include external children; those records have `external: true` and their own source locations. `--select` projects only node properties or fields into JSON rows, with the usual filters and output destinations except HTML. Diagnostics go to stderr as counts for plain rows and into the envelope for `--json`. An unknown column is reported as `E-FIELD-UNKNOWN`.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac export-jsonl-4 {
     _nid: n_1a4579379b1168a0af22614983a399b5
-    _hash: h1_0a1584cf1242f5e8779c173f0f9c63d9
+    _hash: h1_f15a345d19c912bd13dbcc5d44921f69
     _test: "tests/cli/export.rs::broken_models_are_not_exported"
     _test: "tests/cli/export.rs::json_envelope_carries_the_same_records"
     _test: "tests/cli/export.rs::out_writes_the_same_bytes_and_refuses_model_files"
     _test: "tests/cli/export.rs::an_output_that_cannot_be_completed_leaves_the_previous_one"
     statement: ```
-dall export --jsonl --out replaces the requested file only when the new one is complete, so an error leaves the previous one, and --json exposes the records in the envelope; if the project fails to load due to blocking errors, the command fails like other reads instead of exporting a partial model.
+dall export --out replaces the requested file only when the new one is complete, so an error leaves the previous one, and --json exposes the records in the envelope; if the project fails to load due to blocking errors, the command fails like other reads instead of exporting a partial model.
 ```
     status: implemented
   }
@@ -74,6 +75,16 @@ dall export --jsonl --out replaces the requested file only when the new one is c
     _test: "tests/cli/export.rs::large_model_exports_within_budget"
     statement: ```
 A model of 4,400 nodes and 3,999 relations is exported in less than 20 seconds with an unoptimized build, a limit that catches quadratic work.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac export-jsonl-6 {
+    _nid: n_bb56d3bc3ad192abf9927e97175c04c0
+    _hash: h1_f2039ea624053504b0ab5b885d546d23
+    _test: "tests/cli/export.rs::filters_leave_only_some_documents_and_what_is_said_of_them"
+    statement: ```
+With the filters of @query-search-3, the export only has the documents that they ask for, with the relations that they declare, the diagnostics, gaps and answers to checks that are about them, and their types in the profile. The manifest says the filter, so that a part is not taken for the whole. They do not apply to --html.
 ```
     status: implemented
   }

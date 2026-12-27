@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-runbook {
   _nid: n_d1ea4e2efd2d253622308bb5379ee1f0
   _hash: h1_09d18c62c094b7e706b9a3d5e75d04f3
-  _ack: h2_57f0ac4f6f21c321cd9ec9d38208ee86
+  _ack: h2_b6cdfd88e8748775bc0a227138cd3217
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,18 +15,18 @@ The embedded library exposes the `_std::docs::runbook` template from `src/domain
 
   selfdoc::requirements::ac std-runbook-structure {
     _nid: n_9c4d9c98279a4d52d05e179f03f07c5f
-    _hash: h1_a3164eba9a32ebafe42338ac14ae39f0
+    _hash: h1_c5e2efd124a7ece41b23d71ec1041ae3
     _test: "tests/std/templates.rs::runbook"
     statement: ````
 The effective `_std::docs::runbook` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/runbook.dall`.
 
 ```toml
 [fields]
-owner = { type = "string" }
-relates = { many = true, targets = ["_std::docs::process", "_std::docs::activity", "_std::docs::rule", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::source"], type = "ref" }
-statement = { format = "markdown", required = true, type = "prose" }
-status = { type = "enum", values = ["draft", "active", "deprecated"] }
-title = { required = true, type = "string" }
+owner = { kind = "string" }
+relates = { many = true, targets = ["_std::docs::process", "_std::docs::activity", "_std::docs::rule", "_std::docs::contract", "_std::docs::event_contract", "_std::docs::source"], kind = "ref" }
+statement = { format = "markdown", required = true, kind = "prose" }
+status = { kind = "enum", values = ["draft", "active", "deprecated"] }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

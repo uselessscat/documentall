@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-component {
   _nid: n_d17b1dd4748c30befa2c50ce49f431a3
   _hash: h1_a359f2629bb04bfb518d3cd99b8962e7
-  _ack: h2_4957182fecfae824909bd66d4a01192c
+  _ack: h2_dc3bc753aa52808d7a60d5d5ea36365b
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -15,17 +15,17 @@ Provided and required interface references map directly to UML concepts. Ports a
 
   selfdoc::requirements::ac std-component-structure {
     _nid: n_2e05e164a278ffa40815e3f82cf1e8f4
-    _hash: h1_e1f3cfce7233d95475f6bb5c2c0018cb
+    _hash: h1_d7a12b51ec1882900231ae3bc883ceaa
     _test: "tests/std/templates.rs::component"
     statement: ````
 The effective `_std::docs::component` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/component.dall`.
 
 ```toml
 [fields]
-provided_interfaces = { many = true, targets = ["_std::docs::interface"], type = "ref" }
-required_interfaces = { many = true, targets = ["_std::docs::interface"], type = "ref" }
-statement = { format = "markdown", type = "prose" }
-title = { required = true, type = "string" }
+provided_interfaces = { many = true, targets = ["_std::docs::interface"], kind = "ref" }
+required_interfaces = { many = true, targets = ["_std::docs::interface"], kind = "ref" }
+statement = { format = "markdown", kind = "prose" }
+title = { required = true, kind = "string" }
 ```
 ````
     status: implemented

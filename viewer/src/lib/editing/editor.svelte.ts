@@ -38,6 +38,7 @@ export class NodeForm {
   id = $state<string | null>(null);
   parent = $state<string | null>(null);
   place = $state("end");
+  external = $state<boolean | null>(null);
 
   constructor(
     model: Model,
@@ -45,7 +46,7 @@ export class NodeForm {
     readonly panel: Panel,
   ) {
     this.node = node;
-    const type = model.profile.types[node.kind];
+    const type = model.profile.types[node.type];
     if (type) {
       this.base = draftOf(node, type);
       this.draft = structuredClone(this.base);
@@ -60,7 +61,7 @@ export class NodeForm {
     if (this.panel === "edit") {
       return Object.keys(this.draft).some((field) => !sameValues(this.draft[field], this.base[field]));
     }
-    return this.creation.touched || this.id !== null || this.parent !== null;
+    return this.creation.touched || this.id !== null || this.parent !== null || this.external !== null;
   }
 
   /** Follow the node to another version of the model. */
@@ -68,7 +69,7 @@ export class NodeForm {
     this.lost = node === undefined;
     if (!node) return;
     this.node = node;
-    const type = model.profile.types[node.kind];
+    const type = model.profile.types[node.type];
     if (this.panel !== "edit" || !type) return;
     const merged = reconcile(this.base, $state.snapshot(this.draft), draftOf(node, type));
     this.base = merged.base;

@@ -1,7 +1,7 @@
 selfdoc::user::web::action move {
   _nid: n_e134601f158919350e19795715f4d60c
-  _hash: h1_321dd2d6603e67e25289eaed5695d7a9
-  _ack: h2_166c3fce8cb9a82d942eb2bd727f25aa
+  _hash: h1_3867364b66efec3277834b1b2edfb9e9
+  _ack: h2_ea5b940c57b3cf6aa88a92ae6c5d5ca8
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > moves only where the type is accepted"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > never moves a node inside itself"
@@ -16,7 +16,7 @@ Move here sends the `move` operation to the engine, which applies it atomically.
 Parents that do not accept the type, moves into a descendant, or destinations that would form cycles are rejected; the buttons remain disabled while the destination is not valid.
 ```
   input: ```
-New parent that accepts the node's type and position First, Last, or after a specific sibling.
+New parent that accepts the node's type and position First, Last, or after a specific sibling. Select Keep as a separate root to keep the node in its current file.
 ```
   title: "Move child node"
   trigger: "Click Move in the card action bar."
