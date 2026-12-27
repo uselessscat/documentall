@@ -215,6 +215,27 @@ test("types, nodes and folders can be shown apart, and all open alike", async ({
   await expect(card(page, "f:processes%2Flending")).toBeVisible();
 });
 
+test("shows composed types by their own names in file links, boxes, and the graph", async ({ page, library }) => {
+  library.write("types/process.dall", `
+_type library::process::base {}
+_type library::process::commented + library::process::base {}
+_type library::activity + library::process::commented {}
+_type library::boundary + library::process::commented {}
+`);
+  const file = "f:types%2Fprocess.dall";
+  await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
+  const links = card(page, file).getByRole("group", { name: "Links" });
+  await expect(links.getByRole("heading", { name: "Types defined here" })).toBeVisible();
+
+  for (const kind of ["process::base", "process::commented", "activity", "boundary"]) {
+    const id = `t:library::${kind}`;
+    const name = kind.split("::").at(-1) ?? kind;
+    await expect(links.getByRole("link", { name, exact: true })).toHaveCount(1);
+    await expect(at(page, `f:types/${file}/${id}`).locator(".face strong")).toHaveText(name);
+    await expect(symbol(page, id).locator(".graph-label")).toHaveText(`${name} (0)`);
+  }
+});
+
 test("a filter leaves what it asks for in the first column", async ({ page, library }) => {
   library.apply([{ op: "flag", id: "AC-LOAN-2", flag: "suspicious" }]);
   await page.goto(await library.view());
