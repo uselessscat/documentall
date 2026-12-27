@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value as Json};
 
 use crate::domain::format::{canonical_prose_content, is_bare_token, is_id_token};
-use crate::domain::model::Value;
+use crate::domain::model::{Diagnostic, OperationRef, Value};
 use crate::operations::filter::Filter;
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -57,15 +57,20 @@ pub(super) enum Op {
         id: String,
         #[serde(default, deserialize_with = "fields")]
         fields: BTreeMap<String, Vec<RawValue>>,
+        #[serde(default)]
+        children: Vec<String>,
         after: Option<String>,
+        position: Option<MovePosition>,
         file: Option<String>,
     },
     Move {
         id: String,
         expect_hash: Option<String>,
         parent: Option<String>,
-        /// New document that will hold it as its root.
+        /// Physical file that will hold it as a root.
         file: Option<String>,
+        #[serde(default)]
+        external: bool,
         after: Option<String>,
         position: Option<MovePosition>,
     },
@@ -92,8 +97,7 @@ pub(super) enum Op {
         #[serde(deserialize_with = "required_nullable")]
         flag: Option<String>,
     },
-    /// Delete a node and any descendants. Deleting a root document node removes
-    /// its `.dall` file.
+    /// Delete the logical subtree and any files left without roots.
     Delete {
         id: String,
         expect_hash: Option<String>,
@@ -232,7 +236,7 @@ impl Request {
                 return Err("'expect_hash' is of one document: with 'where', use 'expect_revision'".to_string())
             }
             Some(_) if name == "move" && json.contains_key("file") => {
-                return Err("each document has its own 'file': move them one by one".to_string())
+                return Err("a move to 'file' takes an explicit 'id'".to_string())
             }
             Some(filter) => {
                 let filter: Filter = serde_json::from_value(filter).map_err(|err| format!("'where': {err}"))?;
@@ -266,21 +270,31 @@ pub(super) struct Batch {
 }
 
 impl Batch {
-    pub fn read(json: &str) -> Result<Self, String> {
+    pub fn read(json: &str) -> Result<Self, Diagnostic> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct OpsFile {
             ops: Vec<Map<String, Json>>,
             expect_revision: Option<String>,
         }
-        let file: OpsFile = serde_json::from_str(json).map_err(|err| format!("Invalid JSON operations: {err}"))?;
+        let file: OpsFile = serde_json::from_str(json)
+            .map_err(|err| Diagnostic::error("E-APPLY", format!("Invalid JSON operations: {err}"), ""))?;
         let requests = file
             .ops
             .into_iter()
             .enumerate()
             .map(|(index, op)| {
                 let name = op.get("op").and_then(Json::as_str).unwrap_or("?").to_string();
-                Request::read(op).map_err(|message| format!("Invalid operation {} ({name}): {message}", index + 1))
+                let id = op.get("id").and_then(Json::as_str).map(str::to_owned);
+                Request::read(op).map_err(|message| {
+                    let mut error = Diagnostic::error(
+                        "E-APPLY",
+                        format!("Invalid operation {} ({name}): {message}", index + 1),
+                        "",
+                    );
+                    error.operation = Some(OperationRef::for_id(index + 1, &name, id.as_deref()));
+                    error
+                })
             })
             .collect::<Result<_, _>>()?;
         Ok(Self { requests, expect_revision: file.expect_revision })
@@ -323,7 +337,7 @@ mod tests {
     use super::{Batch, Op};
 
     fn error(op: &str) -> String {
-        Batch::read(&format!(r#"{{"ops":[{{"op":"delete","id":"A"}},{op}]}}"#)).unwrap_err()
+        Batch::read(&format!(r#"{{"ops":[{{"op":"delete","id":"A"}},{op}]}}"#)).unwrap_err().message
     }
 
     #[test]
@@ -338,7 +352,7 @@ mod tests {
             (r#"{"op":"delete","where":{"kind":"t"}}"#, "'where': unknown field `kind`"),
             (r#"{"op":"delete","where":{"id":"B"},"expect_hash":"h1_"}"#, "use 'expect_revision'"),
             (r#"{"op":"rename","where":{"id":"B"},"new_id":"C"}"#, "it is about one document"),
-            (r#"{"op":"move","where":{"id":"B"},"file":"C"}"#, "each document has its own 'file'"),
+            (r#"{"op":"move","where":{"id":"B"},"file":"C"}"#, "takes an explicit 'id'"),
             (r#"{"op":"create","type":"t","id":"B","file":"B","fields":{"a":[{"kind":"x"}]}}"#, "field 'a': unknown variant `x`"),
             (r#"{"op":"flag","id":"A"}"#, "missing field `flag`"),
             (r#"{"op":"nope","id":"A"}"#, "unknown variant `nope`"),

@@ -1,15 +1,15 @@
 selfdoc::user::web::action delete {
   _nid: n_e8cb843683585a6b6361841916f719df
-  _hash: h1_0dd8b21195e45b8ac6cf98a1200b7bd8
-  _ack: h2_2708c843fdf6a2f35619a668e6fc2f5f
+  _hash: h1_bc034346bf9763f67718e68dd18114e9
+  _ack: h2_ca83df35167fbbf22d1e3378b68a971f
   _test: "viewer/tests/e2e/edit.spec.ts::deletes a node after previewing its subtree and returns to the parent"
   _test: "viewer/tests/e2e/edit.spec.ts::rejects deleting a node that is still referenced"
   _test: "viewer/tests/unit/model/nodes.test.ts::nodes > lists what a deletion takes along"
   description: ```
-Deletes a node and all its descendants in cascade; if it is a root node, it also deletes its `.dall` file.
+Deletes a node and all its descendants in cascade; files that lose their last root are removed.
 ```
   effect: ```
-The preview lists the subtree and the file that would be removed; on confirmation the `delete` operation is applied atomically and the view returns to the parent or to Explore. The draft of a deleted node remains visible until discarded.
+The preview lists the subtree and any files that would be removed; on confirmation the `delete` operation is applied atomically and the view returns to the parent or to Explore. The draft of a deleted node remains visible until discarded.
 ```
   failure: ```
 The engine rejects deletion if broken incoming references would remain; referrers must be removed or deleted in the same change. Deleting profiles is also rejected.

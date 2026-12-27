@@ -34,11 +34,15 @@ describe("placement", () => {
     expect(canHold(bundle, node("FR-07"), node("FR-07"))).toBe(false);
     expect(moveOp("A", "B", "start")).toEqual({ op: "move", id: "A", parent: "B", position: "start" });
     expect(moveOp("A", "B", "after:C")).toEqual({ op: "move", id: "A", parent: "B", after: "C" });
+    expect(moveOp("A", "B", "after:C", true)).toEqual({
+      op: "move", id: "A", parent: "B", after: "C", external: true,
+    });
   });
 
   it("never moves a node inside itself", () => {
     const open = structuredClone(bundle);
     for (const type of Object.values(open.profile.types)) type.children = ["*"];
+    nodeOf(open, "AC-LOAN-1").file = "separate.dall";
     expect(canHold(open, nodeOf(open, "AC-LOAN-1"), nodeOf(open, "FR-07"))).toBe(false);
     expect(canHold(open, nodeOf(open, "FR-07"), nodeOf(open, "BOOK-LOAN"))).toBe(true);
   });

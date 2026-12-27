@@ -138,6 +138,7 @@
         opacity: opacity(id),
         focus: id === view.focus,
         first: first(id),
+        lit: view.highlight?.nodes.has(id) ?? false,
       },
     }));
   });

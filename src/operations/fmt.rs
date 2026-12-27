@@ -46,6 +46,15 @@ pub fn rehash(project: &mut LoadedProject, scopes: Option<&[String]>) -> BTreeSe
             pending.extend(&mut node.children);
         }
     }
+    if let Some(forest) = &mut project.forest {
+        let mut pending: Vec<_> = forest.iter_mut().collect();
+        while let Some(node) = pending.pop() {
+            if edited.contains(&node.id) {
+                materialize_hash(node);
+            }
+            pending.extend(&mut node.children);
+        }
+    }
     edited
 }
 

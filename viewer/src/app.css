@@ -384,8 +384,6 @@ a.icon svg {
   top: 100%;
   left: 50%;
   translate: -50% 1px;
-  /* The same size from any near zoom; from afar, names get small with the drawing. */
-  font-size: calc(10.5px / max(var(--zoom), 0.9));
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -395,6 +393,11 @@ a.icon svg {
   paint-order: stroke;
   transition: color 0.4s;
 }
+/* Nodes and lines alike: the same size from any near zoom; from afar, names get small with the drawing. */
+.graph-label,
+.graph-edge text {
+  font-size: calc(10.5px / max(var(--zoom), 0.9));
+}
 .graph-node:is(.first, :hover) .graph-label {
   font-size: calc(10.5px / var(--zoom));
 }
@@ -402,13 +405,20 @@ a.icon svg {
 .graph-node:is(.focus, :hover) .graph-label {
   max-width: none !important;
 }
-/* The selected node stays above the rest; the one under the pointer, above it.
+/* From below: lines, nodes, lines of the highlighted path, its nodes, the
+   selected one, and the one under the pointer.
    xyflow sets z-index inline on the wrapper, so this has to override it. */
-.graph .svelte-flow__node:has(.graph-node.focus) {
+.graph .svelte-flow__edge-wrapper:has(.graph-edge.lit) {
   z-index: 1 !important;
 }
-.graph .svelte-flow__node:hover {
+.graph .svelte-flow__node:has(.graph-node.lit) {
   z-index: 2 !important;
+}
+.graph .svelte-flow__node:has(.graph-node.focus) {
+  z-index: 3 !important;
+}
+.graph .svelte-flow__node:hover {
+  z-index: 4 !important;
 }
 .graph-node.focus .graph-label {
   font-weight: 650;

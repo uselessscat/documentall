@@ -6,6 +6,9 @@ use serde_json::{json, Value};
 
 use crate::adapters::workspace::{load_project, LoadedProject};
 use crate::domain::model::Diagnostic;
+use crate::domain::identity::explicit_flag;
+use crate::operations::ack_index::{AckIndex, AckStatus};
+use crate::operations::filter::Filter;
 use crate::operations::{query, search as finder, validate};
 
 use super::{not_found_diagnostic, prepare_root, ExitPolicy, Outcome};
@@ -61,6 +64,87 @@ pub fn get(base_root: &Path, id: &str) -> Outcome {
         Ok(data) => answer(data, context.diagnostics, context.revision, &[id]),
         Err(diagnostics) => Outcome::domain_failure(diagnostics, Some(context.revision)),
     }
+}
+
+pub fn reviews(base_root: &Path, filter: &Filter, stale: bool, missing: bool, suspicious: bool) -> Outcome {
+    let ctx = match prepare_root(base_root).and_then(|root| load_nodes(&root)) {
+        Ok(ctx) => ctx,
+        Err(outcome) => return outcome,
+    };
+    let project = &ctx.project;
+    let written: Vec<_> = project.all_nodes().into_iter().map(|node| node.kind.as_str()).collect();
+    if let Err(errors) = filter.check(&project.profile, &written) {
+        return Outcome::domain_failure(errors, Some(ctx.revision));
+    }
+    let index = AckIndex::build(project);
+    let all = !(stale || missing || suspicious);
+    let mut entries = Vec::new();
+    let mut counts = [0usize; 3];
+    for node in filter.select(&project.profile, project.roots()) {
+        let entry = index.entry(&node.id).expect("indexed node");
+        let flag = explicit_flag(node);
+        let states = [entry.status == AckStatus::Stale, entry.status == AckStatus::Missing, flag.is_some()];
+        if !states.iter().zip([stale, missing, suspicious]).any(|(&has, asked)| has && (all || asked)) {
+            continue;
+        }
+        for (count, has) in counts.iter_mut().zip(states) {
+            *count += usize::from(has);
+        }
+        entries.push(json!({
+            "id":entry.id, "type":entry.kind, "file":entry.file, "nid":entry.nid, "flag":flag,
+            "status":if entry.outdated { "outdated" } else { entry.status.label() },
+            "subtree_hash":entry.subtree_hash, "ack":entry.ack, "needs_ack":entry.needs_ack,
+        }));
+    }
+    let [stale, missing, suspicious] = counts;
+    Outcome::success(
+        json!({ "stale":stale,"missing":missing,"suspicious":suspicious,"entries":entries }),
+        ctx.diagnostics,
+        Some(ctx.revision),
+    )
+    .showing(ExitPolicy::is_edited_by_hand)
+}
+
+pub fn explain(base_root: &Path, id: &str) -> Outcome {
+    let ctx = match prepare_root(base_root).and_then(|root| load_nodes(&root)) {
+        Ok(ctx) => ctx,
+        Err(outcome) => return outcome,
+    };
+    let index = AckIndex::build(&ctx.project);
+    let Some(entry) = index.entry(id) else {
+        return Outcome::domain_failure(vec![not_found_diagnostic(id)], Some(ctx.revision));
+    };
+    let node = ctx.project.find_node(id).expect("indexed node");
+    let flag = explicit_flag(node);
+    let mut reasons = Vec::new();
+    if entry.children > 0 {
+        reasons.push("children");
+    }
+    if !entry.incoming.is_empty() {
+        reasons.push("incoming_references");
+    }
+    if ctx.project.parent_of(id).is_none() && (!entry.points_to.is_empty() || !ctx.project.evidence(node).is_empty()) {
+        reasons.push("root_dependencies");
+    }
+    if flag.is_some() {
+        reasons.push("suspicious");
+    }
+    let dependencies: Vec<_> = entry.points_to.keys().filter_map(|target| index.entry(target)).collect();
+    let pending: Vec<_> = dependencies
+        .iter()
+        .filter(|target| target.status != AckStatus::Ok)
+        .map(|target| json!({"id":target.id,"status":if target.outdated { "outdated" } else { target.status.label() }}))
+        .collect();
+    let mut data = json!(entry);
+    if entry.outdated {
+        data["status"] = json!("outdated");
+    }
+    data["flag"] = json!(flag);
+    data["reasons"] = json!(reasons);
+    data["dependencies"] = json!(dependencies.iter().map(|target| &target.id).collect::<Vec<_>>());
+    data["pending_dependencies"] = json!(pending);
+    data["unresolved"] = json!(index.unresolved_under(id));
+    answer(data, ctx.diagnostics, ctx.revision, &[id])
 }
 
 pub fn search(base_root: &Path, request: &finder::Request) -> Outcome {

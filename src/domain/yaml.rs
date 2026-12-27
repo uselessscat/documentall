@@ -353,6 +353,12 @@ fn parse_node(path: &str, item: Item<'_>, depth: usize) -> Result<Node, Error> {
         ));
     }
     let mut map = item.mapping("document node")?;
+    if depth > 0 {
+        if let Some((_, child)) = map.remove("_child") {
+            reject_unknown(map)?;
+            return Ok(Node::child_link(checked_id(child, "child ID")?, path.to_owned(), span));
+        }
+    }
     let kind = required(&mut map, "type", span)?;
     let kind_span = kind.span;
     let kind = kind.scalar("type")?;
@@ -515,6 +521,10 @@ pub(super) fn serialize(file: &ParsedFile) -> Result<String, String> {
 
 fn write_node(out: &mut String, node: &Node, depth: usize) -> Result<(), String> {
     let indent = " ".repeat(depth);
+    if node.is_child_link() {
+        writeln!(out, "{indent}- _child: {}", plain_id(&node.id)).unwrap();
+        return Ok(());
+    }
     writeln!(
         out,
         "{indent}- type: {}\n{indent}  id: {}",

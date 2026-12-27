@@ -503,9 +503,9 @@ fn apply_create_root_creates_missing_file_and_directories_with_imports() {
         String::from_utf8_lossy(&fmt.stdout)
     );
 
-    // Root creation is rejected for existing paths, invalid paths, and conflicting fields.
+    // Root creation is rejected for a profile file, invalid paths, and conflicting fields.
     for bad in [
-        json!({"ops": [{"op": "create", "file": rel, "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
+        json!({"ops": [{"op": "create", "file": "types/demo.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
         json!({"ops": [{"op": "create", "file": "../escape.dall", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
         json!({"ops": [{"op": "create", "file": "notes/FR-21.dall.yml", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
         json!({"ops": [{"op": "create", "file": "ok/FR-21.dall", "parent": "FR-20", "type": "_std::docs::fr", "id": "FR-21", "fields": {"title": {"kind": "string", "value": "x"}, "status": {"kind": "bare", "value": "draft"}, "statement": {"kind": "prose", "value": "x"}}}]}),
@@ -1849,7 +1849,7 @@ fn a_change_of_a_file_given_as_evidence_is_seen_before_writing() {
     let root = project.path();
     write_doc(root, "A.dall", "note A {\n  _test: \"B.dall\"\n}\n");
     let hash = parse_json(&run(root, &["get", "A", "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    assert_eq!(exit_code(&run(root, &["ack", "--write", "A", "--at", &hash])), 0);
+    assert_eq!(exit_code(&run(root, &["review", "ack", "--write", "A", "--at", &hash])), 0);
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
     let op = json!({"op": "set", "id": "B", "field": "text", "value": {"kind": "string", "value": "new"}});
     let result = preview(root, op.clone());
@@ -1875,7 +1875,7 @@ fn an_ack_does_not_change_what_it_acknowledges() {
     write_doc(root, "A.dall", "note A {\n  _test: \"A.dall\"\n}\n");
     write_doc(root, "C.dall", "note C {\n  _test: \"A.dall\"\n}\n");
     let hash = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    let output = run(root, &["ack", "--write", &format!("A={}", hash("A")), &format!("C={}", hash("C"))]);
+    let output = run(root, &["review", "ack", "--write", &format!("A={}", hash("A")), &format!("C={}", hash("C"))]);
     assert_eq!(exit_code(&output), 0, "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);
     // What it says still counts.
@@ -1964,7 +1964,7 @@ fn a_root_moves_under_another_node_and_back_to_a_file() {
         json!({"op": "move", "id": "P"}),
         json!({"op": "move", "id": "P", "parent": "N", "file": "Q"}),
         json!({"op": "move", "id": "P", "file": "Q", "after": "O"}),
-        json!({"op": "move", "id": "P", "file": "N"}),
+        json!({"op": "move", "id": "P", "file": "N", "external": true}),
         json!({"op": "move", "id": "N", "parent": "O"}),
     ] {
         assert_rejected(root, json!({ "ops": [op] }), "E-APPLY");

@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation filter-explore {
   _nid: n_7c401cbd3ddbbc7a21009d265b6d3dff
-  _hash: h1_2770b4b8a83d8a49d0cb7d6cbf178156
-  _ack: h2_86cbed1d1465ce8a2ea15466dfafe71c
+  _hash: h1_947edf60fadeac1fa91dd3d470bd971d
+  _ack: h2_d118d5c5e9fab5fb0c076c317649e50b
   _test: "viewer/tests/e2e/explore.spec.ts::a filter leaves what it asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > leaves what a filter asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > sets aside what was open before filtering"
@@ -15,12 +15,12 @@ If the filter matches nothing, the no-results state is shown; the graph and boxe
   from: @explore
   path: "Explore"
   path: "Filter bar"
-  path: "Type text or check a facet"
+  path: "Type text or choose an option"
   title: "Filter the exploration"
   to: @explore
-  trigger: "Text input or toggling a facet checkbox."
+  trigger: "Text input or choosing an option of a facet."
   url_behavior: ```
-Adds `q`, `kind`, `folder`, or `attention` to the view hash; the Back button or Clear reverts the filter.
+Adds `q`, `kind`, `field`, or `attention` to the view hash; the Back button or Clear reverts the filter.
 ```
   via: @filter
 }

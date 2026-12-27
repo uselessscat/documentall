@@ -12,12 +12,21 @@
 
   let { id, data }: NodeProps = $props();
   const widths = readWidths();
-  const { kind, label, radius, opacity, focus, first } = $derived(
-    data as { kind: string; label: string; radius: number; opacity: number; focus: boolean; first: boolean },
+  const { kind, label, radius, opacity, focus, first, lit } = $derived(
+    data as {
+      kind: string;
+      label: string;
+      radius: number;
+      opacity: number;
+      focus: boolean;
+      first: boolean;
+      /** Part of the highlighted path. */
+      lit: boolean;
+    },
   );
 </script>
 
-<div class={["graph-node", { focus, first }]} title={label} style:--shown={opacity} in:fade|global={{ duration: 250 }}>
+<div class={["graph-node", { focus, first, lit }]} title={label} style:--shown={opacity} in:fade|global={{ duration: 250 }}>
   <Handle type="target" position={Position.Left} />
   <KindTag {kind} plain size={2 * radius} />
   <span class="graph-label" style:max-width={`${widths().get(id) ?? 0}px`}>{label}</span>

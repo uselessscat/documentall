@@ -69,6 +69,9 @@ pub struct LoadedProject {
     pub config_bytes: String,
     pub profile_files: Vec<LoadedFile>,
     pub files: Vec<LoadedFile>,
+    /// Logical trees only when the physical roots differ from them.
+    #[serde(skip)]
+    pub forest: Option<Vec<Node>>,
     /// What `_test` can point to, by strategy.
     pub tests: Strategies,
     /// Names that documents can use, to read edited documents by the same rules.
@@ -280,36 +283,29 @@ impl LoadedProject {
         }
     }
 
+    pub fn roots(&self) -> impl Iterator<Item = &Node> {
+        self.forest.iter().flatten().chain(
+            self.files
+                .iter()
+                .take(if self.forest.is_none() { self.files.len() } else { 0 })
+                .flat_map(LoadedFile::roots),
+        )
+    }
+
     pub fn all_nodes(&self) -> Vec<&Node> {
         let mut out = Vec::new();
-        for file in &self.files {
-            for root in file.roots() {
-                root.walk(&mut out);
-            }
+        for root in self.roots() {
+            root.walk(&mut out);
         }
         out
     }
 
     pub fn find_node(&self, id: &str) -> Option<&Node> {
-        for file in &self.files {
-            for root in file.roots() {
-                if let Some(node) = root.find(id) {
-                    return Some(node);
-                }
-            }
-        }
-        None
+        self.roots().find_map(|root| root.find(id))
     }
 
     pub fn parent_of(&self, id: &str) -> Option<&Node> {
-        for file in &self.files {
-            for root in file.roots() {
-                if let Some(parent) = root.parent_of(id) {
-                    return Some(parent);
-                }
-            }
-        }
-        None
+        self.roots().find_map(|root| root.parent_of(id))
     }
 }
 
@@ -325,6 +321,7 @@ fn with_written_types(registry: &Registry, path: &str, mut file: ParsedFile) -> 
     })?;
     let mut pending: Vec<&mut Node> = std::iter::once(&mut file.root).chain(&mut file.extra_roots).collect();
     while let Some(node) = pending.pop() {
+        if node.is_child_link() { continue; }
         node.kind = names
             .written_name(&node.kind)
             .ok_or_else(|| format!("in this file '{}' is the name of another type; import it with an alias", node.kind))?
@@ -769,7 +766,19 @@ fn build_project(
     profile_files.sort_by(|a, b| a.path.cmp(&b.path));
     files.sort_by(|a, b| a.path.cmp(&b.path));
 
+    let forest =
+        crate::domain::containment::resolve(files.iter().flat_map(LoadedFile::roots)).map_err(|mut errors| {
+            for error in &mut errors {
+                if let (Some(file), Some(span)) = (files.iter().find(|file| file.path == error.file), error.span) {
+                    let (line, column) = crate::domain::model::line_col(&file.bytes, span.start);
+                    error.line = Some(line);
+                    error.column = Some(column);
+                }
+            }
+            errors
+        })?;
     let mut project = LoadedProject {
+        forest,
         root_dir: root.to_path_buf(),
         profile,
         config,
@@ -889,6 +898,7 @@ fn resolve_document_node(
     lines: &LineIndex<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
+    if node.is_child_link() { return; }
     let span = node.header_span;
     if matches!(
         node.kind.as_str(),

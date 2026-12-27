@@ -299,7 +299,7 @@ fn schema_json_is_pure_json_with_types_roles_checks_and_reserved() {
     assert_eq!(data["name"], "documentall-demo");
     assert_eq!(
         data["reserved_fields"],
-        json!(["_nid", "_hash", "_ack", "_flag", "_test"])
+        json!(["_nid", "_hash", "_ack", "_flag", "_test", "_child"])
     );
     assert_eq!(
         data["reserved_types"],

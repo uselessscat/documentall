@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax-yaml {
   _nid: n_872a09e46e64c69ff97632e485bcde00
   _hash: h1_32c53a9f6c42afc49cdecebf02d88ebd
-  _ack: h2_b2d36edcc13aa2da5d6ef8919c884556
+  _ack: h2_062c2a79ee0b82a4a683073bcc4608bb
   category: functional
   derives_from: @typed-documentation
   relates: @lang-syntax as relates_to
@@ -52,10 +52,12 @@ Project loading rejects malformed YAML, duplicate mapping keys, unknown document
 
   selfdoc::requirements::ac lang-syntax-yaml-4 {
     _nid: n_4fbdb5e80701ed5589d2070b30b65312
-    _hash: h1_7506063c209d055d5758ebe3d04294d9
+    _hash: h1_508df86503cdebea4b8b4cfc456414ff
     _test: "tests/cli/yaml.rs::yaml_formatting_and_edits_preserve_document_identity_and_values"
+    _test: "tests/cli/yaml.rs::yaml_external_slots_resolve_across_formats_and_round_trip"
+    _test: "tests/cli/yaml.rs::relative_paths_reuse_existing_yaml_documents_in_a_mixed_project"
     statement: ```
-`dall apply` creates documents in the format that `format` in `documentall.toml` chooses, and edits YAML documents by ID. The creation path goes without an extension, and `.dall` (the default) or `.dall.yml` is added to it; a path that ends in another `.dall`, `.yml` or `.yaml` is rejected, and any other dot is part of the name. `dall apply`, `dall ack`, and `dall fmt --write` keep the format of each file they rewrite. Rewriting a YAML file does not keep its comments. Formatting YAML is idempotent. A document serialized in either syntax with the same semantic content and metadata keeps its `_nid`, `_hash`, subtree hash, and acknowledgement state.
+`dall apply` creates documents in the format that `format` in `documentall.toml` chooses, and edits YAML documents by ID. The creation path goes without an extension, and `.dall` (the default) or `.dall.yml` is added to it; a path that ends in another `.dall`, `.yml` or `.yaml` is rejected for a new file, and any other dot is part of the name. `dall apply`, `dall review ack`, and `dall fmt --write` keep the format of each file they rewrite. Rewriting a YAML file does not keep its comments. Formatting YAML is idempotent. A document serialized in either syntax with the same semantic content and metadata keeps its `_nid`, `_hash`, subtree hash, and acknowledgement state. `- _child: ID` in `children` links a physical root in either syntax. An existing document file keeps its own format when receiving additional roots, even when its path starts with `./` or omits the extension.
 ```
     status: implemented
     title: "Editing and formatting"

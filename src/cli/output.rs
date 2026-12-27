@@ -27,6 +27,9 @@ pub(super) enum View {
     Types,
     Fmt,
     Apply,
+    ApplySummary,
+    Reviews,
+    Explain,
     Ack,
     Export,
     View,
@@ -188,6 +191,99 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 (false, false) => outln!("written: {}", changed.join(", ")),
             }
         }
+        View::Reviews if ok => {
+            outln!(
+                "Pending reviews: {} stale, {} missing, {} suspicious",
+                data["stale"],
+                data["missing"],
+                data["suspicious"]
+            );
+            for entry in data["entries"].as_array().into_iter().flatten() {
+                let flag = if entry["flag"] == "suspicious" { " suspicious" } else { "" };
+                outln!(
+                    "{}{}  {}  {}  {}  {}",
+                    entry["status"].as_str().unwrap_or_default(),
+                    flag,
+                    entry["id"].as_str().unwrap_or_default(),
+                    entry["type"].as_str().unwrap_or_default(),
+                    entry["file"].as_str().unwrap_or_default(),
+                    entry["subtree_hash"].as_str().unwrap_or_default()
+                );
+            }
+        }
+        View::Explain if ok => {
+            let id = data["id"].as_str().unwrap_or_default();
+            outln!("{id}\nStatus: {}", data["status"].as_str().unwrap_or_default());
+            outln!(
+                "Children: {}   Incoming references: {}",
+                data["children"],
+                data["incoming"].as_array().map_or(0, Vec::len)
+            );
+            for reason in data["reasons"].as_array().into_iter().flatten() {
+                outln!("  {}", reason.as_str().unwrap_or_default().replace('_', " "));
+            }
+            outln!("Current review hash: {}", data["subtree_hash"].as_str().unwrap_or_default());
+            outln!("Previous acknowledgement: {}", data["ack"].as_str().unwrap_or("none"));
+            if let Some(ids) = data["dependencies"].as_array().filter(|ids| !ids.is_empty()) {
+                outln!("Dependencies: {}", some_ids(ids.iter().filter_map(Value::as_str)));
+            }
+            for name in data["unresolved"].as_array().into_iter().flatten() {
+                outln!("Unresolved mention: @{}", name.as_str().unwrap_or_default());
+            }
+            for dep in data["pending_dependencies"].as_array().into_iter().flatten() {
+                outln!(
+                    "Also pending: @{} ({})",
+                    dep["id"].as_str().unwrap_or_default(),
+                    dep["status"].as_str().unwrap_or_default()
+                );
+            }
+            if data["status"] == "stale" {
+                outln!("The saved hash does not identify which content changed.");
+            }
+            outln!("Read `dall context {id}` before acknowledging.");
+        }
+        View::ApplySummary if ok => {
+            outln!(
+                "Operations: {}   Changed documents: {} ({} deleted)   Changed files: {} ({} deleted)",
+                data["operations"],
+                data["changed_nodes"],
+                data["deleted_nodes"],
+                data["changed_files"],
+                data["deleted_files"]
+            );
+            let counts = |key: &str| {
+                data[key]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(name, count)| format!("{name}: {count}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            if data["operations"] != 0 {
+                outln!("{} ({} after expanding filters)", counts("by_op"), data["expanded_operations"]);
+            }
+            outln!("Reviews     Before   After   New");
+            for key in ["stale", "missing"] {
+                outln!(
+                    "{key:<10}  {:>6}  {:>6}  {:>4}",
+                    data[format!("previous_{key}")].to_string(),
+                    data[key].to_string(),
+                    data[format!("new_{key}")].to_string()
+                );
+            }
+            outln!(
+                "Preserved acknowledgements: {}   Pending migrations: {}",
+                data["preserved_acks"],
+                data["to_migrate"]
+            );
+            outln!("{} errors, {} new warnings", data["errors"], data["warnings"]);
+            if data["warnings"] != 0 || data["errors"] != 0 {
+                outln!("{}", counts("by_code"));
+            }
+            outln!("{}", if data["dry_run"] == true { NOT_WRITTEN } else { "written" });
+        }
+        View::ApplySummary | View::Reviews | View::Explain => contract::print_diagnostics(&diagnostics),
         View::Apply => {
             if ok {
                 if let Some(diff) = data.get("diff").and_then(Value::as_str) {
@@ -232,11 +328,16 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 for asset in data["copied_assets"].as_array().into_iter().flatten() {
                     outln!("copied asset: {}", asset.as_str().unwrap_or(""));
                 }
-            } else {
-                // stdout is reserved for records, so a pipe never reads prose.
+            }
+            // stdout is reserved for records, so a pipe never reads diagnostics.
+            if !ok {
                 for diagnostic in &diagnostics {
                     eprintln!("{}", contract::format_diagnostic(diagnostic));
                 }
+            } else if !diagnostics.is_empty() {
+                let counts = crate::operations::findings::count(&diagnostics);
+                let summary: Vec<_> = counts.iter().map(|(code, times)| format!("{times} {code}")).collect();
+                eprintln!("Diagnostics: {} (`dall check` lists them)", summary.join(", "));
             }
         }
         View::View => contract::print_diagnostics(&diagnostics),
@@ -288,12 +389,19 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
             }
         }
     }
-    let reads = matches!(view, View::Get | View::Search | View::Refs | View::Impact | View::Context);
+    let reads = matches!(
+        view,
+        View::Get | View::Search | View::Refs | View::Impact | View::Context | View::Reviews | View::Explain
+    );
     if reads && ok {
         print_edited_by_hand(&diagnostics, &omitted);
     } else if !matches!(view, View::Check | View::Summary | View::Export) && !omitted.is_empty() {
         let counts: Vec<String> = omitted.iter().map(|(code, times)| format!("{times} {code}")).collect();
-        outln!("not shown, already there: {} (`dall check` lists them)", counts.join(", "));
+        if matches!(view, View::ApplySummary) {
+            outln!("Diagnostics omitted: {}", counts.join(", "));
+        } else {
+            outln!("not shown, already there: {} (`dall check` lists them)", counts.join(", "));
+        }
     }
     code
 }

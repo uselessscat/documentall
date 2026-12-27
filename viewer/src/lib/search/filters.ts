@@ -1,7 +1,7 @@
 import { attention } from "../model/attention";
 import type { Bundle } from "../model/bundle";
-import { cardRank, FILE, kindOf, layerOf, pathId, pathOf, typeId, type Layer } from "../model/ids";
-import { basesOf, kindLabel, presentKinds, shortKind } from "../model/kinds";
+import { cardRank, FILE, kindOf, layerOf, pathId, typeId, type Layer } from "../model/ids";
+import { basesOf, kindLabel, presentKinds, uniqueKind } from "../model/kinds";
 import type { ModelNode } from "../model/types";
 import { findStructures, type World } from "../model/world";
 import type { Search } from "./search";
@@ -9,6 +9,8 @@ import type { Search } from "./search";
 export interface FacetOption {
   value: string;
   label: string;
+  /** Its name in the profile, when the label is another. */
+  hint: string;
   count: number;
 }
 
@@ -24,34 +26,34 @@ export interface Filters {
   values: Record<string, string[]>;
 }
 
-const MAX_OPTIONS = 40;
-
 function facetValues(bundle: Bundle, node: ModelNode, key: string): string[] {
   switch (key) {
     case "kind":
       // Also those it is composed from, as `dall search --type`.
       return basesOf(bundle.profile, node.type);
+    case "field":
+      // By its name, whatever the type that declares it.
+      return node.fields.map(({ field }) => field);
     case "attention":
       return attention(bundle).byNode.get(node.id) ?? [];
-    case "folder":
-      return [node.file.includes("/") ? (node.file.split("/")[0] ?? "") : "(root)"];
     default:
       return [];
   }
 }
 
 /**
- * Facets of the language and of navigation, the same for every model. What a
- * profile declares for its types is searched as text and seen in the cards.
+ * Facets of the language, the same for every model. Of what a profile declares,
+ * they ask which fields a document has; what they say is searched as text.
  */
 const FACETS = [
   { key: "kind", label: "Type" },
+  { key: "field", label: "Field" },
   { key: "attention", label: "Needs attention" },
-  { key: "folder", label: "Folder" },
 ];
 
 export function facets(bundle: Bundle): Facet[] {
-  const present = new Set(presentKinds(bundle));
+  const kinds = presentKinds(bundle);
+  const present = new Set(kinds);
   return FACETS.flatMap(({ key, label }) => {
     const counts = new Map<string, number>();
     for (const node of bundle.nodes) {
@@ -59,22 +61,28 @@ export function facets(bundle: Bundle): Facet[] {
         if (key !== "kind" || present.has(value)) counts.set(value, (counts.get(value) ?? 0) + 1);
       }
     }
-    if (counts.size === 0 || counts.size > MAX_OPTIONS) return [];
-    const labels = new Map([...counts.keys()].map((value) => [value, optionLabel(bundle, key, value)]));
-    const options = [...counts]
-      .map(([value, count]) => ({ value, count, label: labels.get(value) ?? value }))
-      .sort((a, b) => a.label.localeCompare(b.label));
+    if (counts.size === 0) return [];
+    const options = [...counts].map(([value, count]) => ({ value, count, ...optionName(bundle, kinds, key, value) }));
+    options.sort((a, b) => a.label.localeCompare(b.label) || a.hint.localeCompare(b.hint));
     return [{ key, label, options }];
   });
 }
 
-function optionLabel(bundle: Bundle, key: string, value: string): string {
-  if (key !== "kind") return value;
-  const label = kindLabel(bundle.profile, value);
-  const repeated = presentKinds(bundle).some(
-    (kind) => kind !== value && kindLabel(bundle.profile, kind) === label,
-  );
-  return repeated ? `${label} (${shortKind(value)})` : label;
+function optionName(bundle: Bundle, kinds: readonly string[], key: string, value: string): { label: string; hint: string } {
+  if (key === "kind") return { label: kindLabel(bundle.profile, value), hint: uniqueKind(kinds, value) };
+  return { label: value.replaceAll("_", " "), hint: "" };
+}
+
+/** Options with every word of `query`, those in `first` before the rest. */
+export function findOptions(facet: Facet, query: string, first: readonly string[] = []): FacetOption[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const rank = ({ value }: FacetOption) => (first.includes(value) ? 0 : 1);
+  return facet.options
+    .filter(({ label, value }) => {
+      const text = `${label} ${value}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    })
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 export function filtersFromParams(params: URLSearchParams): Filters {
@@ -122,7 +130,7 @@ export function matchingIds(
   layers: ReadonlySet<Layer>,
 ): string[] {
   const { q, values } = filters;
-  const { kind = [], folder = [], attention: reasons = [] } = values;
+  const { kind = [], field = [], attention: reasons = [] } = values;
   const named = new Set(q.trim() ? findStructures(world, q).map(({ id }) => id) : world.elements.keys());
   const standing = new Set<string>();
   if (!layers.has("nodes")) {
@@ -135,9 +143,9 @@ export function matchingIds(
     const layer = layerOf(id);
     if (layer === "nodes" || !layers.has(layer)) return false;
     if (standing.has(id)) return true;
-    if (reasons.length > 0 || !named.has(id)) return false;
-    if (layer === "types") return folder.length === 0 && (kind.length === 0 || kind.includes(kindOf(id)));
-    return kind.length === 0 && (folder.length === 0 || folder.includes(pathOf(id)));
+    // Only nodes have fields and reasons.
+    if (field.length > 0 || reasons.length > 0 || !named.has(id)) return false;
+    return kind.length === 0 || (layer === "types" && kind.includes(kindOf(id)));
   });
   // Files often have the name of their node, which comes first.
   const isFile = (id: string) => world.elements.get(id)?.kind === FILE;

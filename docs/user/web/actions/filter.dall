@@ -1,20 +1,20 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
-  _hash: h1_a640f4f154ad6a234470d4ab056d42ed
-  _ack: h2_f9b20bd670a754c6edacf332bae2cf17
+  _hash: h1_d55e31cd9c29bf15583b266c4f309ec1
+  _ack: h2_411e1fc75a1bfdc2b22e1dd3abada114
   description: ```
-Filters by text and by the language's and navigation's facets—type, folder, and what requires attention—which are the same for every model and do not depend on the fields of a specific profile.
+Filters by text and by the facets of the language, which are the same for every model: the type, the fields that a document fills in, whatever its type, and what requires attention. What a field says is searched as text. Folders are not a filter: the Folders layer shows them.
 ```
   effect: ```
-Updates the `q`, `kind`, `folder`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table lists only what passes them. Matrix and Checks do not use them, but keep them for the next view.
+Updates the `q`, `kind`, `field`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table filters the main list and keeps pinned rows and the links shown under visible rows. Matrix and Checks do not use them, but keep them for the next view.
 ```
   failure: ```
-If no node matches, the no-results state is shown with the counter `0 of N nodes`; clearing the text or clearing filters restores the view without reloading.
+The counter shows `0 of N nodes` when no node matches. Table keeps pinned rows visible. Clear the filters to restore the matching list without reloading.
 ```
   input: ```
-Free text by ID or text, which needs every word, with or without typos; repeated values of type (`kind`, which includes those composed from it), folder (`folder`), or attention reason (`attention`). Values of the same facet combine as alternatives and different facets are all required at once.
+Free text by ID or text, which needs every word, with or without typos; repeated values of type (`kind`, which includes those composed from it), name of a field (`field`), or attention reason (`attention`). Values of the same facet combine as alternatives and different facets are all required at once.
 ```
   title: "Filter model"
-  trigger: "Type in the filter field or check options of a facet."
+  trigger: "Type in the filter field or choose options in the dropdown of a facet."
   where: "Filter bar of Explore, Table, and Traceability."
 }

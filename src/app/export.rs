@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::adapters::{fs_store, viewer_assets};
-use crate::operations::export::{asset_url, build_export, declared_assets, to_jsonl, Record};
+use crate::operations::export::{asset_url, build_export, declared_assets, project_columns, to_jsonl, Record};
 use crate::operations::filter::Filter;
 
 use super::read::{load_for_read, ReadContext};
@@ -43,6 +43,10 @@ pub(super) fn load_bundle(root: &Path, filter: &Filter) -> Result<ExportBundle, 
 }
 
 pub fn export(base_root: &Path, format: &ExportFormat, filter: &Filter) -> Outcome {
+    export_selected(base_root, format, filter, &[])
+}
+
+pub fn export_selected(base_root: &Path, format: &ExportFormat, filter: &Filter, select: &[String]) -> Outcome {
     if matches!(format, ExportFormat::Html { .. }) && !filter.is_empty() {
         return Outcome::usage("--html writes the whole project: the filters are for the records");
     }
@@ -50,6 +54,9 @@ pub fn export(base_root: &Path, format: &ExportFormat, filter: &Filter) -> Outco
         Ok(root) => root,
         Err(outcome) => return outcome,
     };
+    if !select.is_empty() {
+        return project_nodes(&root, format, filter, select);
+    }
     let bundle = match load_bundle(&root, filter) {
         Ok(bundle) => bundle,
         Err(outcome) => return outcome,
@@ -74,6 +81,44 @@ pub fn export(base_root: &Path, format: &ExportFormat, filter: &Filter) -> Outco
         Ok(data) => Outcome::success(data, Vec::new(), Some(bundle.context.revision)),
         Err(message) => Outcome::io(message),
     }
+}
+
+/// A projection is a stream of plain rows. Never advertise it as a complete
+/// export to consumers such as the viewer.
+fn project_nodes(root: &Path, format: &ExportFormat, filter: &Filter, select: &[String]) -> Outcome {
+    let context = match load_for_read(root) {
+        Ok(context) => context,
+        Err(outcome) => return outcome,
+    };
+    let project = &context.project;
+    let kinds: Vec<_> = project.all_nodes().into_iter().map(|node| node.kind.as_str()).collect();
+    if let Err(errors) = filter.check(&project.profile, &kinds) {
+        return Outcome::domain_failure(errors, Some(context.revision));
+    }
+    let rows = match project_columns(project, filter, select) {
+        Ok(rows) => rows,
+        Err(diagnostic) => return Outcome::domain_failure(vec![diagnostic], Some(context.revision)),
+    };
+    let data = match format {
+        ExportFormat::Records => json!({"records":rows}),
+        ExportFormat::Jsonl { out } => {
+            let mut text = String::new();
+            for row in rows {
+                text.push_str(&row.to_string());
+                text.push('\n');
+            }
+            if let Some(out) = out {
+                if let Err(message) = fs_store::write_output(out, text.as_bytes()) {
+                    return Outcome::io(message);
+                }
+                written("jsonl", out, text.len(), Vec::new())
+            } else {
+                json!({"content":text})
+            }
+        }
+        ExportFormat::Html { .. } => return Outcome::usage("--select cannot be used with --html"),
+    };
+    Outcome::success(data, context.diagnostics, Some(context.revision))
 }
 
 fn written(format: &str, out: &Path, bytes: usize, copied: Vec<String>) -> Value {

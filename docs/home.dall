@@ -1,7 +1,7 @@
 selfdoc::home::home home {
   _nid: n_598deb8ed1c98e15d7758b322d0efbcd
-  _hash: h1_a699c29dc77230cf1a9cc92363abb0b8
-  _ack: h2_269d7e736a5aa286d417c78c3100a2c2
+  _hash: h1_279a6381050d3f9b5f2b9f6d22195987
+  _ack: h2_64b4a6f60adaf1d6fae9e6c2f0f5cf61
   description: ```
 documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` or `.dall.yml` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
 
@@ -11,7 +11,7 @@ Documents are typed nodes with declarative fields, children, validated reference
 
 - Language and format: @language covers `.dall` syntax, @lang-syntax-yaml covers YAML documents, @profile the declarative profile, @canonical-format the canonical writer and `dall fmt`, and @identity-anti-rot identity, hashes, and acknowledgements.
 - Configuration: @project documents `documentall.toml`, including the default format and test strategies.
-- CLI reference: @check, @search-command, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @ack, @view, and @export describe each command.
+- CLI reference: @check, @search-command, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @review, @view, and @export describe each command.
 - Web viewer: @manual is the user manual for exploring the model, filtering, reviewing checks, and editing locally.
 
 ## Requirements and acceptance criteria

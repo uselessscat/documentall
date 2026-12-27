@@ -16,6 +16,8 @@ export type Op =
       fields: Record<string, Value[]>;
       parent?: string;
       after?: string;
+      position?: "start" | "end";
+      children?: string[];
       file?: string;
     };
 
@@ -23,7 +25,8 @@ type ChangeOp = Expecting &
   (
     | { op: "set" | "add"; id: string; field: string; value: Value }
     | { op: "remove"; id: string; field: string; value?: Value }
-    | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end" }
+    | { op: "move"; id: string; parent: string; after?: string; position?: "start" | "end"; external?: boolean }
+    | { op: "move"; id: string; file: string; external?: boolean }
     | { op: "rename"; id: string; new_id: string }
     | { op: "flag"; id: string; flag: string | null }
     | { op: "delete"; id: string }

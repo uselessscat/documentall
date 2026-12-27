@@ -372,7 +372,7 @@ pub fn search(project: &LoadedProject, request: &Request) -> Result<Found, Vec<D
     }
 
     let mut found = ranked(project, &nodes, &request.query, &request.fields);
-    let roots = project.files.iter().flat_map(|file| file.roots());
+    let roots = project.roots();
     let asked: BTreeSet<&str> =
         request.filter.select(&project.profile, roots).into_iter().map(|node| node.id.as_str()).collect();
     found.retain(|(node, _)| asked.contains(node.id.as_str()));

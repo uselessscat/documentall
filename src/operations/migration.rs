@@ -105,7 +105,7 @@ fn bare(value: &Value) -> Option<&str> {
 
 /// `filter`, if what it asks for and `changes` is only `nodes`; if not, their IDs.
 fn only(project: &LoadedProject, filter: Filter, nodes: &[&Node], changes: &dyn Fn(&Node) -> bool) -> Filter {
-    let roots = project.files.iter().flat_map(|file| file.roots());
+    let roots = project.roots();
     let mut found: Vec<&str> = Vec::new();
     for node in filter.select(&project.profile, roots) {
         if changes(node) {
@@ -122,7 +122,7 @@ fn only(project: &LoadedProject, filter: Filter, nodes: &[&Node], changes: &dyn 
 }
 
 /// A value of the class of the field, without what somebody has to write.
-fn to_fill(def: &FieldDef) -> Json {
+pub(crate) fn to_fill(def: &FieldDef) -> Json {
     match def.field_type {
         FieldType::Ref if def.roles.is_empty() => json!({"kind": "ref", "id": null}),
         FieldType::Ref => json!({"kind": "ref", "id": null, "role": null}),

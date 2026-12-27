@@ -17,10 +17,9 @@ Commands:\n\
 Options:\n\
 {options}\n\
 \n\
-apply, schema apply, fmt and ack only show what they would write: --write writes it.\n\
+apply, schema apply, fmt and review ack only show what they would write: --write writes it.\n\
 --ops takes a path relative to the root, or any absolute one.\n\
-`ack <ID> --at <h2_...> --write` records that the node was read at that subtree hash;\n\
-`ack <ID>=<h2_...> ... --write` acknowledges a batch (at most ack_limit nodes).\n\
+`review list` finds pending reviews. Read the content before using `review ack`.\n\
 `view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
 --strict promotes validation warnings (including pending _ack) to errors.\n\
 Exit codes: 0 success, 1 domain rejection, 2 usage/IO error.";
@@ -72,14 +71,21 @@ impl From<MatchLevel> for Match {
 const APPLY_HELP: &str = r#"Operations, in {"ops":[...]}:
   set, add, remove   id, field, value
   replace            id, field, old, new; all, if a text has it several times
-  create             type, id, fields (a list for several values); parent or file; after
-  move               id; parent or file; after or position
+  create             type, id, fields (a list for several values), children (root IDs); parent or file; after or position
+  move               id; parent or file; after or position; external
   rename             id, new_id
   retype             id, type; fields: {"old_name":"new_name","unwanted":null}
   flag               id, flag
   delete             id
-In place of id, all but create and rename take "where":{...}, for every document
-that has all it asks: id ('FR-*'), type, folder, parent, without (a field).
+Only with parent: after a sibling ID or position "start"/"end".
+With external:true, move to a parent keeps the file, move to a file keeps
+the parent and order. In .dall the external child slot is `_child: @ID`.
+File paths are relative to the project, without extension. Existing document
+files accept additional roots. Delete cascades across files.
+Except for create, rename and move to a file, use "where":{...} in place of id
+to match documents by id ('FR-*'), type, folder, parent or without (a field).
+Only structural changes (move, retype, delete) can leave new type migrations
+on existing documents. Check to_migrate before writing.
 With id, all but create take expect_hash. A value is
 {"kind":"string"|"prose"|"bare","value":...} or {"kind":"ref","id":...,"role":...},
 as `dall get` and `dall export` give it. To change types: dall schema apply."#;
@@ -88,7 +94,7 @@ const SCHEMA_APPLY_HELP: &str = r#"Operations, in {"ops":[...]}, as in `dall app
   rename             id, new_id
   move               id; parent (inside that type) or file (out of it); after or position
   delete             id
-  create             type (_type, _field or _check), id, fields; parent or file; after
+  create             type (_type, _field or _check), id, fields; parent (with after or position) or file
   set, add, remove   id, field, value
   replace            id, field, old, new: another name for a value of an enum or a role
 An id is a type, app::req; its field, app::req.owner; or its check, app::req._check.name.
@@ -125,6 +131,9 @@ impl From<FilterArgs> for Filter {
 
 #[derive(Debug, Args)]
 pub(super) struct ApplyArgs {
+    /// Counts of changes and pending reviews, without diff or lists of nodes
+    #[arg(long)]
+    pub(super) summary: bool,
     /// Write the changes; without it, they are only shown
     #[arg(long)]
     pub(super) write: bool,
@@ -138,6 +147,11 @@ pub(super) struct ApplyArgs {
 
 #[derive(Debug, Subcommand)]
 pub(super) enum SchemaAction {
+    /// A create operation with all effective fields. Fill in nulls or omit optional fields
+    Template {
+        #[arg(value_name = "TYPE")]
+        name: String,
+    },
     /// Names and labels of the types
     List,
     /// Show the types in full: all that the project uses, or only some
@@ -226,7 +240,61 @@ pub(super) enum Command {
     /// Change documents by ID, with JSON operations
     #[command(after_help = APPLY_HELP)]
     Apply(ApplyArgs),
-    /// Record that a node was read at its current subtree hash (writes `_ack`)
+    /// Inspect pending reviews and record explicit acknowledgements
+    Review {
+        #[command(subcommand)]
+        action: ReviewAction,
+    },
+    /// Write the documents and all that is known of them as JSON Lines
+    Export {
+        /// Write a read-only viewer folder instead (defaults to the project name)
+        #[arg(long, value_name = "DIR", num_args = 0..=1)]
+        html: Option<Option<PathBuf>>,
+        /// File for the records (defaults to stdout)
+        #[arg(long, value_name = "FILE", conflicts_with = "html")]
+        out: Option<PathBuf>,
+        /// Only the named node properties or fields, e.g. id,hash,title,file
+        #[arg(long, value_delimiter = ',', value_name = "COLUMNS", conflicts_with = "html")]
+        select: Vec<String>,
+        #[command(flatten)]
+        filter: FilterArgs,
+    },
+    /// Browse the model in a local viewer on 127.0.0.1
+    View {
+        /// Allow edits through semantic operations and explicit reviews
+        #[arg(long)]
+        edit: bool,
+        /// Local port (defaults to an ephemeral one)
+        #[arg(long, value_name = "N", default_value_t = 0)]
+        port: u16,
+        /// Print the URL without opening a browser
+        #[arg(long)]
+        no_open: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub(super) enum ReviewAction {
+    /// Pending or flagged documents, with counts and current hashes
+    List {
+        /// Include stale acknowledgements, including those from an older hash version
+        #[arg(long)]
+        stale: bool,
+        /// Include documents that require an acknowledgement but lack one
+        #[arg(long)]
+        missing: bool,
+        /// Include documents flagged as suspicious
+        #[arg(long)]
+        suspicious: bool,
+        #[command(flatten)]
+        filter: FilterArgs,
+    },
+    /// Current review obligations, dependencies and saved hash
+    Explain {
+        /// ID of the document to explain
+        id: String,
+    },
+    /// Record a completed review at the exact subtree hash read (writes `_ack`)
     Ack {
         /// `<ID>` (with --at) or `<ID>=<h2_...>` pairs
         #[arg(value_name = "TARGETS")]
@@ -246,28 +314,5 @@ pub(super) enum Command {
         /// Write the acknowledgements; without it, they are only shown
         #[arg(long)]
         write: bool,
-    },
-    /// Write the documents and all that is known of them as JSON Lines
-    Export {
-        /// Write a read-only viewer folder instead (defaults to the project name)
-        #[arg(long, value_name = "DIR", num_args = 0..=1)]
-        html: Option<Option<PathBuf>>,
-        /// File for the records (defaults to stdout)
-        #[arg(long, value_name = "FILE", conflicts_with = "html")]
-        out: Option<PathBuf>,
-        #[command(flatten)]
-        filter: FilterArgs,
-    },
-    /// Browse the model in a local viewer on 127.0.0.1
-    View {
-        /// Allow edits through semantic operations and ack
-        #[arg(long)]
-        edit: bool,
-        /// Local port (defaults to an ephemeral one)
-        #[arg(long, value_name = "N", default_value_t = 0)]
-        port: u16,
-        /// Print the URL without opening a browser
-        #[arg(long)]
-        no_open: bool,
     },
 }

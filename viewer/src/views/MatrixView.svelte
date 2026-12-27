@@ -5,6 +5,7 @@
   import { connections, type Connection } from "../lib/model/connections";
   import KindTag from "../components/KindTag.svelte";
   import RefLink from "../components/RefLink.svelte";
+  import SideCard from "../components/SideCard.svelte";
   import Split from "../components/Split.svelte";
 
   let { model }: { model: Model } = $props();
@@ -26,14 +27,16 @@
 
   const chosen = $derived(cells.get(`${app.navigator.route.params.get("from")} ${app.navigator.route.params.get("to")}`));
   const choose = (item: Connection) =>
-    app.navigator.setParams(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to });
+    app.navigator.setParams({ ...(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to }), open: null });
+  /** Followed from the detail, and read below it. */
+  const opened = $derived(model.world.elements.get(app.navigator.route.params.get("open") ?? ""));
 </script>
 
 {#snippet loners(ids: string[], kind: string)}
   {#if ids.length > 0}
     <h3>{ids.length} {name(kind)} without this link</h3>
     <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">
-      {#each ids.slice(0, MAX) as id (id)}<RefLink {id} />{/each}
+      {#each ids.slice(0, MAX) as id (id)}<RefLink {id} current={id === opened?.id} />{/each}
       {#if ids.length > MAX}<span class="text-muted">and {ids.length - MAX} more</span>{/if}
     </p>
   {/if}
@@ -78,36 +81,54 @@
   </div>
 {/snippet}
 
+{#snippet links(chosen: Connection)}
+  <section class="card overflow-auto" data-testid="links">
+    <div class="row justify-between">
+      <h2 class="row"><KindTag kind={chosen.from} /> <ArrowRight size={14} aria-hidden="true" /> <KindTag kind={chosen.to} /></h2>
+      <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}><X size={14} aria-hidden="true" /></button>
+    </div>
+    <p class="text-muted">{chosen.names.join(", ").replaceAll("_", " ")}</p>
+    <p>
+      {linked(chosen)} of {chosen.fromTotal} {name(chosen.from)}, {chosen.toTotal - chosen.toMissing.length} of
+      {chosen.toTotal} {name(chosen.to)}
+    </p>
+    {@render loners(chosen.fromMissing, chosen.from)}
+    {#if chosen.to !== chosen.from}{@render loners(chosen.toMissing, chosen.to)}{/if}
+    <h3>{chosen.links.size} linked</h3>
+    <ul>
+      {#each [...chosen.links].slice(0, MAX) as [from, targets] (from)}
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere"><RefLink id={from} current={from === opened?.id} /> <ArrowRight size={12} aria-hidden="true" /> {#each targets as to (to)}<RefLink id={to} current={to === opened?.id} />{/each}</li>
+      {/each}
+    </ul>
+    {#if chosen.links.size > MAX}<span class="text-muted">and {chosen.links.size - MAX} more</span>{/if}
+  </section>
+{/snippet}
+
+{#snippet controls()}
+  <button class="icon" aria-label={`Close ${opened?.name}`} title="Close" onclick={() => app.navigator.setParams({ open: null })}>
+    <X size={14} aria-hidden="true" />
+  </button>
+{/snippet}
+
+{#snippet side()}
+  <section class="side relative min-h-0" aria-label="Card">
+    {#if opened}<SideCard {model} element={opened} {controls} />{/if}
+  </section>
+{/snippet}
+
 <h1>Matrix</h1>
 <p class="text-muted">
   Each cell is the share of nodes of the row type that link to the column type. Empty means no link at all. Select a
-  cell to see which nodes are linked and which are not.
+  cell to see which nodes are linked and which are not, and a node to read its card.
 </p>
 {#if chosen}
   <div class="flex min-h-96 flex-1 flex-col gap-2">
     <Split name="Resize matrix and detail">
       {#snippet first()}{@render grid()}{/snippet}
       {#snippet second()}
-        <section class="card overflow-auto" data-testid="links">
-          <div class="row justify-between">
-            <h2 class="row"><KindTag kind={chosen.from} /> <ArrowRight size={14} aria-hidden="true" /> <KindTag kind={chosen.to} /></h2>
-            <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}><X size={14} aria-hidden="true" /></button>
-          </div>
-          <p class="text-muted">{chosen.names.join(", ").replaceAll("_", " ")}</p>
-          <p>
-            {linked(chosen)} of {chosen.fromTotal} {name(chosen.from)}, {chosen.toTotal - chosen.toMissing.length} of
-            {chosen.toTotal} {name(chosen.to)}
-          </p>
-          {@render loners(chosen.fromMissing, chosen.from)}
-          {#if chosen.to !== chosen.from}{@render loners(chosen.toMissing, chosen.to)}{/if}
-          <h3>{chosen.links.size} linked</h3>
-          <ul>
-            {#each [...chosen.links].slice(0, MAX) as [from, targets] (from)}
-              <li class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere"><RefLink id={from} /> <ArrowRight size={12} aria-hidden="true" /> {#each targets as to (to)}<RefLink id={to} />{/each}</li>
-            {/each}
-          </ul>
-          {#if chosen.links.size > MAX}<span class="text-muted">and {chosen.links.size - MAX} more</span>{/if}
-        </section>
+        <Split name="Resize detail and card" rows second={opened ? side : undefined}>
+          {#snippet first()}{@render links(chosen)}{/snippet}
+        </Split>
       {/snippet}
     </Split>
   </div>

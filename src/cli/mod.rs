@@ -23,7 +23,7 @@ mod errors;
 mod output;
 mod render;
 
-use args::{ApplyArgs, Cli, Command, SchemaAction};
+use args::{ApplyArgs, Cli, Command, ReviewAction, SchemaAction};
 use errors::{handle_parse_error, io_error, usage_error};
 use output::{finish, View};
 
@@ -97,6 +97,7 @@ pub fn run() -> i32 {
             finish(json_mode, View::Trace, outcome)
         }
         Command::Schema { action } => match action {
+            SchemaAction::Template { name } => finish(json_mode, View::Schema, app::template(&base_root, name)),
             SchemaAction::List => finish(json_mode, View::Types, app::schema(&base_root, &[], true)),
             SchemaAction::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Types, &args),
             SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&base_root, &types, false)),
@@ -106,32 +107,23 @@ pub fn run() -> i32 {
             finish(json_mode, View::Fmt, outcome)
         }
         Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
-        Command::Ack {
-            targets,
-            at,
-            as_text,
-            limit,
-            migrate,
-            write,
-        } => {
-            let request = app::AckRequest {
-                targets,
-                at,
-                as_text,
-                limit,
-                migrate,
-                dry_run: !write,
-            };
-            let outcome = app::ack(&base_root, &request);
-            finish(json_mode, View::Ack, outcome)
-        }
-        Command::Export { html, out, filter } => {
+        Command::Review { action } => match action {
+            ReviewAction::List { stale, missing, suspicious, filter } => {
+                finish(json_mode, View::Reviews, app::reviews(&base_root, &filter.into(), stale, missing, suspicious))
+            }
+            ReviewAction::Explain { id } => finish(json_mode, View::Explain, app::explain(&base_root, &id)),
+            ReviewAction::Ack { targets, at, as_text, limit, migrate, write } => {
+                let request = app::AckRequest { targets, at, as_text, limit, migrate, dry_run: !write };
+                finish(json_mode, View::Ack, app::ack(&base_root, &request))
+            }
+        },
+        Command::Export { html, out, filter, select } => {
             let format = match (html, out) {
                 (Some(out), _) => app::ExportFormat::Html { out },
                 (None, None) if json_mode => app::ExportFormat::Records,
                 (None, out) => app::ExportFormat::Jsonl { out },
             };
-            let outcome = app::export(&base_root, &format, &filter.into());
+            let outcome = app::export_selected(&base_root, &format, &filter.into(), &select);
             finish(json_mode, View::Export, outcome)
         }
         Command::View {
@@ -159,8 +151,8 @@ fn apply(base_root: &Path, json_mode: bool, strict: bool, scope: EditScope, args
         return usage_error(json_mode, "the operations go in --ops FILE or in the standard input");
     }
     let outcome =
-        app::apply(base_root, scope, args.write, args.ops.as_deref(), args.expect_revision.as_deref(), strict);
-    finish(json_mode, View::Apply, outcome)
+        app::apply_with_summary(base_root, scope, args.write, args.ops.as_deref(), args.expect_revision.as_deref(), strict, args.summary);
+    finish(json_mode, if args.summary { View::ApplySummary } else { View::Apply }, outcome)
 }
 
 fn announce_view(json: bool, started: &app::ViewStarted) {

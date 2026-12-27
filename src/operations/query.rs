@@ -48,6 +48,7 @@ fn field_json(field: &Field) -> JsonValue {
 
 pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
     let parent = project.parent_of(&node.id).map(|p| p.id.clone());
+    let external = parent.is_some() && project.files.iter().flat_map(|file| file.roots()).any(|root| root.id == node.id);
     let children: Vec<&str> = node.children.iter().map(|c| c.id.as_str()).collect();
     let fields: Vec<JsonValue> = node
         .fields
@@ -73,6 +74,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
             "file": node.file,
             "span": { "start": node.span.start, "end": node.span.end },
             "parent": parent,
+            "external": external,
             "children": children,
             "fields": fields,
         }

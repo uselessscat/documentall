@@ -1,7 +1,7 @@
 selfdoc::user::web::screen matrix {
   _nid: n_ec9ba9629a8f511974445ee2f284a51b
-  _hash: h1_22e149483819b69646bec5816def3052
-  _ack: h2_8e893684bab0ef94376f48846e4532cb
+  _hash: h1_e7d130c0c94b4d6e375934b38ebc4f16
+  _ack: h2_219a1eb7ad72e73026601a4a8ef298b5
   access: ```
 Available for reading in all modes; it has no editing controls of its own.
 ```
@@ -20,8 +20,10 @@ Each cell is a button with the label `origin to destination: linked out of total
   elements: @split-divider
   elements: @search-palette
   elements: @hover-card
+  elements: @node-card
+  elements: @reader
   layout: ```
-Title Matrix, brief explanation of the metric, and type grid. Without a selected cell it takes the full width; with the detail open it uses a split space with the grid on the left and the links panel on the right, with clickable links to nodes.
+Title Matrix, brief explanation of the metric, and type grid. Without a selected cell it takes the full width; with the detail open it uses a split space with the grid on the left and the links panel on the right, with clickable links to nodes. The card of the node chosen there takes the lower part of that panel.
 ```
   primary_action: @select-matrix-cell
   purpose: ```
@@ -30,7 +32,7 @@ Crosses types against types: each cell indicates what proportion of nodes of the
   responsive: ```
 The grid scrolls horizontally if there are many types and the split space stacks the matrix and the detail below 760 px.
 ```
-  route: "#/view/matrix?from=<type>&to=<type>"
+  route: "#/view/matrix?from=<type>&to=<type>&open=<ID>"
   states: @empty-model
   states: @invalid-model
   states: @loading-model

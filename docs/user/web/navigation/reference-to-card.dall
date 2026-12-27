@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation reference-to-card {
   _nid: n_b26b57d214bc575794b0abb5b4d59fe6
   _hash: h1_37860e98b1dd5e20bc421b4bd2759507
-  _ack: h2_edb75cfa5b8487a0d9835f8572d1a4ff
+  _ack: h2_56a151982da866d5ce46fedb0ee9170f
   description: ```
 From a card open in Explore, clicking an outgoing reference, a backlink, or a breadcrumb opens the destination node in its single card; if it is already open, it simply goes to it without creating another copy.
 ```

@@ -1,6 +1,6 @@
 //! Shared semantic model and diagnostics for documentall.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Byte range, half-open, inside a single source file.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -22,6 +22,112 @@ pub enum Severity {
     Warning,
 }
 
+/// The document selectors shared by reads and batch operations.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct DocumentFilter {
+    /// IDs, where `*` is any text; case does not count.
+    #[serde(rename = "id", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
+    /// Types, also those composed from them.
+    #[serde(rename = "type", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    pub types: Vec<String>,
+    /// Folders of the project, including their subfolders.
+    #[serde(rename = "folder", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    pub folders: Vec<String>,
+    /// IDs of the document that holds it, with the same patterns as `ids`.
+    #[serde(rename = "parent", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    pub parents: Vec<String>,
+    /// Fields that it lacks, all of them.
+    #[serde(deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
+    pub without: Vec<String>,
+}
+
+fn one_or_many<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged, expecting = "expected a text or a list of texts")]
+    enum Values {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Values::deserialize(deserializer)? {
+        Values::One(value) => vec![value],
+        Values::Many(values) => values,
+    })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OperationRef {
+    pub index: usize,
+    pub name: String,
+    #[serde(flatten)]
+    pub target: OperationTarget,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum OperationTarget {
+    Filter { r#where: DocumentFilter },
+    Id {
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        id: Option<String>,
+    },
+}
+
+impl OperationRef {
+    pub fn for_id(index: usize, name: &str, id: Option<&str>) -> Self {
+        Self { index, name: name.into(), target: OperationTarget::Id { id: id.map(str::to_owned) } }
+    }
+
+    pub fn for_filter(index: usize, name: &str, filter: &DocumentFilter) -> Self {
+        Self { index, name: name.into(), target: OperationTarget::Filter { r#where: filter.clone() } }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiagnosticDetails {
+    /// Original error code when the finding has been deferred as a migration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(flatten)]
+    pub data: Option<DiagnosticData>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum DiagnosticData {
+    Conflict { expected: String, actual: Option<String> },
+    HashMismatch { declared: String, actual: String, file: String, recovery: [String; 2] },
+    Placement {
+        // Both keys are present even when null. An empty object is not a placement.
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        parent: Option<String>,
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        file: Option<String>,
+    },
+    ChildPlacements { child: String, parents: [String; 2] },
+    MissingChild { parent: String, target: String },
+    ContainmentCycle { cycle: Vec<String> },
+    ChildType {
+        parent: String,
+        allowed_children: Vec<String>,
+        #[serde(rename = "type")]
+        kind: String,
+    },
+    Reference { target: String },
+    Check {
+        check: String,
+        when_field: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        field: Option<String>,
+        strategy: String,
+    },
+    AckLimit { requested: usize, limit: u64 },
+    AckUnresolved { unresolved: Vec<String> },
+    AckMissing { children: usize, incoming: usize, reason: String },
+    AckStale { pending_dependencies: Vec<String>, ack: Option<String>, subtree_hash: String },
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diagnostic {
     pub code: String,
@@ -38,6 +144,10 @@ pub struct Diagnostic {
     pub node: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub field: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<OperationRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<DiagnosticDetails>,
 }
 
 impl Diagnostic {
@@ -56,6 +166,8 @@ impl Diagnostic {
             column: None,
             node: None,
             field: None,
+            operation: None,
+            details: None,
         }
     }
 
@@ -89,6 +201,15 @@ impl Diagnostic {
     pub fn on_field(mut self, field: impl Into<String>) -> Self {
         self.field = Some(field.into());
         self
+    }
+
+    pub fn with_details(mut self, data: DiagnosticData) -> Self {
+        self.details = Some(DiagnosticDetails { code: None, data: Some(data) });
+        self
+    }
+
+    pub fn detail_data(&self) -> Option<&DiagnosticData> {
+        self.details.as_ref()?.data.as_ref()
     }
 }
 
@@ -265,10 +386,32 @@ impl ParsedFile {
 }
 
 impl Node {
+    /// A slot in a physical file. The project resolves it to the actual node
+    /// before validation, queries, and hashing. `_child` cannot be a user kind.
+    pub fn child_link(id: String, file: String, span: Span) -> Self {
+        Self {
+            kind: "_child".into(),
+            id,
+            file,
+            span,
+            header_span: span,
+            components: Vec::new(),
+            fields: Vec::new(),
+            children: Vec::new(),
+        }
+    }
+
+    pub fn is_child_link(&self) -> bool {
+        self.kind == "_child"
+    }
+
     /// All nodes in pre-order (root first, then children).
     pub fn walk<'a>(&'a self, out: &mut Vec<&'a Node>) {
         let mut stack = vec![self];
         while let Some(node) = stack.pop() {
+            if node.is_child_link() {
+                continue;
+            }
             out.push(node);
             for child in node.children.iter().rev() {
                 stack.push(child);
@@ -279,6 +422,9 @@ impl Node {
     pub fn find(&self, id: &str) -> Option<&Node> {
         let mut stack = vec![self];
         while let Some(node) = stack.pop() {
+            if node.is_child_link() {
+                continue;
+            }
             if node.id == id {
                 return Some(node);
             }

@@ -1,7 +1,7 @@
 selfdoc::user::web::element node-card {
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
-  _hash: h1_63d956474da8e24e54d51f84d68cf3ac
-  _ack: h2_420b87ccfff7b4ae55447c2538f4a5f8
+  _hash: h1_4b47130a35380f69920074782b4befd0
+  _ack: h2_98f71a8c9229a2cc9d6f6d89f4d4c141
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
   _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
   _test: "viewer/tests/e2e/explore.spec.ts::a card opens its element in Traceability and in Table"
@@ -22,6 +22,6 @@ The viewer knows no field by its name: a title is one more field, which may not 
 It is resized from the edges, moved from the header, and text can be selected. The links of Links and of the location open their destination, and the name of a check opens its type. In edit mode it shows the node's action bar.
 ```
   kind: card
-  location: "Boxes and graph of Explore and Traceability; side of Table and Checks; card opened by link or palette."
+  location: "Boxes and graph of Explore and Traceability; side of Table and Checks; below the detail of Matrix; card opened by link or palette."
   title: "Node card"
 }

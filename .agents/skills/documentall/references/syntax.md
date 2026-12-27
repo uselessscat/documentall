@@ -23,6 +23,7 @@ field := key ":" value
 ```
 
 - A file holds either type definitions (roots `_type`) or documents, never both. It can have several roots.
+- A document may mix nested children and `_child: @ID` in one ordered sequence. In YAML, use `- _child: ID` in `children`. The child is stored as a physical root. It has exactly one logical parent, even across files. Missing IDs, repeated placements and containment cycles are errors. `_child` accepts no role and is managed through `create` and `move`.
 - Every `.dall` and `.dall.yml` file under the root is loaded, in any folder, except in `target`, `node_modules`, and those starting with `.`.
 - `.dall.yml` files hold the same documents in YAML, but not types. Edit them with `dall apply` too; rewriting one drops its YAML comments.
 - In `.dall` there are no comments, lists, or commas. To give several values, repeat the field line. Order is kept.
@@ -128,7 +129,7 @@ Only `name` is mandatory. A new project needs nothing else.
 name = "my-docs"
 format = "dall"            # of new documents: "dall" (default) or "yaml"
 start = "home"             # ID of the document where reading begins
-ack_limit = 30             # most nodes that one `dall ack` accepts
+ack_limit = 30             # most nodes that one `dall review ack` accepts
 
 [tests.unit]
 kind = "code"

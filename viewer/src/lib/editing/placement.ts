@@ -37,7 +37,8 @@ export function canHold(bundle: Bundle, parent: ModelNode, node: ModelNode): boo
 }
 
 /** `place` is `start`, `end` or `after:<ID>`. */
-export function moveOp(id: string, parent: string, place: string): Op {
-  if (place === "start" || place === "end") return { op: "move", id, parent, position: place };
-  return { op: "move", id, parent, after: place.slice("after:".length) };
+export function moveOp(id: string, parent: string, place: string, external = false): Op {
+  const move = { op: "move" as const, id, parent, ...(external && { external }) };
+  if (place === "start" || place === "end") return { ...move, position: place };
+  return { ...move, after: place.slice("after:".length) };
 }

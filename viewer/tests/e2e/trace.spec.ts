@@ -86,6 +86,11 @@ test("selects a trace start by keyboard and previews references", async ({ page,
   await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("FR-07");
   await start.press("Enter");
   await expect(start).toHaveValue("FR-07");
+  // Its type is read inside the same box.
+  const box = page.locator("div").filter({ has: start }).last();
+  await expect(box).toContainText("Functional requirement");
+  await expect(box).toHaveCSS("border-top-width", "1px");
+  await expect(start).toHaveCSS("border-top-width", "0px");
   await expect(page).toHaveURL(/from=FR-07/);
   await at(page, "n:FR-07").locator(".face").click();
   const link = card(page, "FR-07").getByTestId("outgoing").getByRole("link", { name: "BOOK-LOAN" });

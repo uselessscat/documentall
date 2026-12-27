@@ -102,7 +102,7 @@ describe("explorer", () => {
     expect(asked).toEqual([AC, "AC-LOAN-1", "AC-LOAN-2"]);
     expect(keys(start, asked).slice(0, 3)).toEqual([AC, "n:AC-LOAN-1", "n:AC-LOAN-2"]);
     expect(shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100).nodes.sort()).toEqual(asked.toSorted());
-    expect(roots("folder=processes")[0]).toBe(pathId("processes"));
+    expect(roots("q=processes")).toContain(pathId("processes"));
     // What a filter leaves in the first column also puts folders before types.
     const filtered = roots("q=e");
     const folder = filtered.findIndex((id) => id.startsWith("f:") && !id.endsWith(".dall"));

@@ -38,6 +38,7 @@ export class NodeForm {
   id = $state<string | null>(null);
   parent = $state<string | null>(null);
   place = $state("end");
+  external = $state<boolean | null>(null);
 
   constructor(
     model: Model,
@@ -60,7 +61,7 @@ export class NodeForm {
     if (this.panel === "edit") {
       return Object.keys(this.draft).some((field) => !sameValues(this.draft[field], this.base[field]));
     }
-    return this.creation.touched || this.id !== null || this.parent !== null;
+    return this.creation.touched || this.id !== null || this.parent !== null || this.external !== null;
   }
 
   /** Follow the node to another version of the model. */

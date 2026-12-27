@@ -70,7 +70,7 @@ pub fn profile_schema_json(profile: &Profile) -> Value {
         "ack_limit": profile.ack_limit,
         "ack_limit_default": DEFAULT_ACK_LIMIT,
         "start": profile.start,
-        "reserved_fields": ["_nid", "_hash", "_ack", "_flag", "_test"],
+        "reserved_fields": crate::domain::identity::RESERVED_FIELDS,
         "reserved_types": ["_type", "_field", "_check"],
         "reserved_namespaces": ["_std"],
         "types": &profile.types,

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-read {
   _nid: n_e77bb0cac3829785edda405bdc0e834a
   _hash: h1_4556b70b4e37cedceb8ba9c2247c4f7c
-  _ack: h2_25f08063400b1434f1d31d986fd97ecb
+  _ack: h2_bd295a644734cea3b90b344c760b250b
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -16,39 +16,40 @@ The queries get, search, refs, impact, context, trace, and schema operate direct
 
   selfdoc::requirements::ac query-read-1 {
     _nid: n_282db98f687c4ac42a54ae49e8a9b1df
-    _hash: h1_2a4bb2407d74b495e6c9342978936c6c
+    _hash: h1_b804ca9f3fea5eb58c67d1656b4b4882
     _test: "tests/cli/commands.rs::check_and_get_json_demo_deterministic"
     _test: "tests/cli/commands.rs::commands_are_byte_deterministic"
     _test: "tests/project/validation.rs::snapshot_symlink_outside_root_is_not_read"
     _test: "tests/project/example.rs::library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage"
     statement: ```
-get returns identity and hashes, fields without reserved ones, children, parent, file, and span; the same input produces the same output and no command reads files outside the root, except the ones that the strategies of `_test` name in `documentall.toml` (@val-tests).
+get returns identity and hashes, fields without reserved ones, children, parent, file, and span; the same input produces the same output and no command reads files outside the root, except the ones that the strategies of `_test` name in `documentall.toml` (@val-tests). Parent and children follow logical containment, file and span locate the physical source, and `external` identifies a child stored as a separate root.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac query-read-2 {
     _nid: n_7c7a9f142a931169388d1ae1c33ba647
-    _hash: h1_268f1516961358b175bce94571f170b2
+    _hash: h1_3f6abf3418a35c8ad725d51531c93f47
     _test: "tests/cli/commands.rs::impact_json_includes_association_and_diagram_ordered"
     _test: "tests/cli/commands.rs::refs_json_outgoing_incoming_and_mentions"
     _test: "tests/cli/commands.rs::impact_follows_references_and_mentions_by_the_shortest_way"
     statement: ```
-refs distinguishes incoming and outgoing typed references, inverses, and prose mentions; impact follows references and mentions alike and returns each dependent once, at its shortest distance, with via_field, via_role and whether the last step is a mention; any broken internal reference or invalid role blocks reading. Every read gives the diagnostics of the nodes that it returns and counts the others.
+refs distinguishes incoming and outgoing typed references, inverses, and prose mentions; impact follows references and mentions alike and returns each dependent once, at its shortest distance, with via_field, via_role and whether the last step is a mention; references to missing targets block reading. Recoverable type and role mismatches appear as `W-TYPE-STALE`. Every read gives the diagnostics of the nodes that it returns and counts the others.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac query-read-3 {
     _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
-    _hash: h1_bdd83053956d28503313c2252da4a55a
+    _hash: h1_ecbaf5a3b982e9180ff76f01379e5c47
     _test: "tests/language/types.rs::schema_json_exposes_components_origins_children_and_local_types"
     _test: "tests/project/validation.rs::profile_types_map_is_deterministic_and_sorted"
     _test: "tests/project/validation.rs::schema_json_describes_profile_and_reserved_names"
     _test: "tests/cli/commands.rs::schema_json_is_pure_json_with_types_roles_checks_and_reserved"
     _test: "tests/cli/commands.rs::schema_shows_only_the_types_asked_for"
+    _test: "tests/cli/operations.rs::reviews_summary_template_and_projection_are_bounded_reads"
     statement: ```
-`schema get` shows all of it, or only the types that are named, by their whole name or by a last segment that only one has, and `schema list` their names and labels. schema get --json exposes the effective profile with components, fields and their origin, children, local types, checks, owner, ack_limit, reserved_fields with _nid, _hash, _ack, _flag, and _test, reserved_types, and reserved_namespaces; _std is always available but only what the project uses of it is shown, unless it is asked for by name, is reserved, and each file imports manually what it uses.
+`schema get` shows all of it, or only the types that are named, by their whole name or by a last segment that only one has, and `schema list` their names and labels. schema get --json exposes the effective profile with components, fields and their origin, children, local types, checks, owner, ack_limit, reserved_fields with _nid, _hash, _ack, _flag, _test, and _child, reserved_types, and reserved_namespaces; _std is always available but only what the project uses of it is shown, unless it is asked for by name, is reserved, and each file imports manually what it uses. `schema template TYPE` uses the same name lookup and returns an editable create batch for all effective fields, with typed null placeholders, arrays for repeatable fields, and `parent` for a local type or `file` otherwise.
 ```
     status: implemented
   }

@@ -220,13 +220,12 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   await page.goto(await library.view());
   await at(page, FR).locator(".face").click();
   await expect(card(page, FR)).toBeVisible();
-  const facet = page.locator(".facet").filter({ hasText: "Needs attention" });
-  await facet.locator("summary").click();
-  await facet.getByRole("checkbox", { name: /flagged/ }).check();
+  await page.getByRole("button", { name: "Needs attention" }).click();
+  await page.getByRole("option", { name: /flagged/ }).click();
   await expect(page.locator(".boxes .box")).toHaveCount(1);
   await expect(at(page, "n:AC-LOAN-2")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".graph .svelte-flow__node")).toHaveCount(1);
-  await facet.locator("summary").click();
+  await page.keyboard.press("Escape");
   await at(page, "n:AC-LOAN-2").locator(".face").click();
   await expect(card(page, "AC-LOAN-2")).toBeVisible();
   // Without the filter, what was open is back.

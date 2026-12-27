@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement edit-schema {
   _nid: n_f79b9bb25a1fecd9742edccafabe48fa
   _hash: h1_9431ffba1f5541247108e17fd3af4ea8
-  _ack: h2_7c2defbe83f558d0e3f0a9d97704fa93
+  _ack: h2_fe6e0881a62895ee657876ad6d7d1c87
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -39,14 +39,15 @@ A new name of a type or a field reaches the types that name it, their checks, al
 
   selfdoc::requirements::ac edit-schema-3 {
     _nid: n_4ab310fa081cbea0fd8ebfb54ec20ba4
-    _hash: h1_c3521df0157d16054cea053e175d0617
+    _hash: h1_bdfece8c9f3d215dcaef79b658f0842f
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::a_document_left_outside_the_owner_of_its_type_waits_to_be_moved"
     _test: "tests/cli/schema.rs::the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them"
     _test: "tests/cli/schema.rs::a_new_check_does_not_block_the_other_documents"
     _test: "tests/cli/schema.rs::what_is_left_as_stale_comes_with_its_operations"
+    _test: "tests/cli/operations.rs::schema_summary_reports_new_and_earlier_type_migrations_separately"
     statement: ```
-`delete` of a field takes it out of the documents that have it by that type, whose acknowledgements become stale because they say less. What the documents cannot follow, such as a new required field, an enum value that no longer exists, or a type deleted or put inside another one that does not hold them, is written anyway and left as W-TYPE-STALE (@val-gates-6). `to_migrate` groups it by type, field and problem, with the IDs of the documents, and also has the checks that they no longer meet. For a missing field, one that the type does not have, a value that is not in the enum and a type that does not exist, `ops` has the operations of `apply` that put it right, with `where`, or with the IDs if it would reach other documents. What somebody has to decide is `null` in them, and `apply` rejects it until it is written. A batch without operations lists what earlier changes left, also those made by hand. With `--strict` nothing is written while something is left.
+`delete` of a field takes it out of the documents that have it by that type, whose acknowledgements become stale because they say less. What the documents cannot follow, such as a new required field, an enum value that no longer exists, or a type deleted or put inside another one that does not hold them, is written anyway and left as W-TYPE-STALE (@val-gates-6). `to_migrate` groups it by type, field and problem, with the IDs of the documents, and also has the checks that they no longer meet. For a missing field, one that the type does not have, a value that is not in the enum and a type that does not exist, `ops` has the operations of `apply` that put it right, with `where`, or with the IDs if it would reach other documents. What somebody has to decide is `null` in them, and `apply` rejects it until it is written. A batch without operations lists what earlier changes left, also those made by hand. With `--strict` nothing is written while something is left. The same migration report groups recoverable mismatches from structural document edits (@edit-apply-6).
 ```
     status: implemented
   }

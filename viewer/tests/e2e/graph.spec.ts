@@ -46,16 +46,16 @@ test("the selected and hovered nodes stay above the rest with a readable label",
     await go(page, hash);
     const selected = symbol(page, selectedId);
     await expect(selected.locator(".graph-node")).toHaveClass(/focus/);
-    await expect(selected).toHaveCSS("z-index", "1");
+    await expect(selected).toHaveCSS("z-index", "3");
     await opaque(selected);
     const hovered = symbol(page, hoveredId);
     await hovered.hover();
-    await expect(hovered).toHaveCSS("z-index", "2");
+    await expect(hovered).toHaveCSS("z-index", "4");
     await opaque(hovered);
   }
 });
 
-test("lines go below the nodes of both sides, and are not seen through the faintest", async ({ page, library }) => {
+test("lines go below the nodes of both sides, except those of the path over what is outside it", async ({ page, library }) => {
   await page.goto(await library.view());
   await go(page, "#/view/trace?from=OBL-07&depth=2&to=ADR-CARD-2");
   await expect(symbol(page, "ADR-CARD-1").locator(".graph-node")).toHaveCSS("--shown", "0.15");
@@ -84,19 +84,56 @@ test("lines go below the nodes of both sides, and are not seen through the faint
     for (const { clip } of middles) shots.push((await page.screenshot({ clip })).toString("base64"));
     return shots;
   };
-  const before = await look();
-  // One line of each side as thick as to be behind everything.
-  await page.evaluate(() => {
-    for (const side of [".graph", ".boxes"]) {
+  // One line as thick as to be behind everything.
+  const thicken = (line: string) =>
+    page.locator(`${line} >> nth=0`).evaluate((wrapper) => {
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", "M-5000 0H5000");
       path.setAttribute("stroke", "red");
       path.setAttribute("stroke-width", "10000");
-      document.querySelector(`${side} .svelte-flow__edge-wrapper`)?.append(path);
-    }
-  });
+      wrapper.append(path);
+    });
+  const before = await look();
+  await thicken(".graph .svelte-flow__edge-wrapper:not(:has(.lit))");
+  await thicken(".boxes .svelte-flow__edge-wrapper");
   const after = await look();
   for (const [index, { name }] of middles.entries()) expect(after[index] === before[index], name).toBe(true);
+  await thicken(".graph .svelte-flow__edge-wrapper:has(.lit)");
+  const over = await look();
+  const inside = /^boxes|^graph (OBL-07|ADR-CARD-2)$/;
+  for (const [index, { name }] of middles.entries()) expect(over[index] === before[index], name).toBe(inside.test(name));
+});
+
+test("the names of the lines are as big as those of the nodes, from near and from afar", async ({ page, library }) => {
+  await page.goto(await library.view());
+  const map = page.locator(".map");
+  // On screen, whatever the zoom is.
+  const sizes = (selector: string) =>
+    map.locator(selector).evaluateAll((names) => [
+      ...new Set(
+        names.map((name) => {
+          const zoom = Number(getComputedStyle(name).getPropertyValue("--zoom"));
+          return Math.round(100 * zoom * Number.parseFloat(getComputedStyle(name).fontSize)) / 100;
+        }),
+      ),
+    ]);
+  for (const address of ["#/n/FR-07", "#/view/trace?from=FR-07&depth=2"]) {
+    await go(page, address);
+    await expect(map.locator(".graph-edge text").first()).toBeVisible();
+    await page.waitForTimeout(1300);
+    for (const [button, times] of [["Zoom In", 5], ["Zoom Out", 9]] as const) {
+      for (let press = 0; press < times; press += 1) {
+        const control = map.getByRole("button", { name: button });
+        if (await control.isEnabled()) await control.click();
+      }
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(400);
+      const [lines, nodes] = [await sizes(".graph-edge text"), await sizes(".graph-node:not(.first) .graph-label")];
+      expect(lines).toEqual(nodes);
+      if (button === "Zoom In") expect(lines).toEqual([10.5]);
+      else expect(lines[0]).toBeLessThan(10);
+    }
+  }
 });
 
 test("names are cut to the room they have, and read whole under the pointer, over everything", async ({ page, library }) => {
@@ -196,6 +233,14 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
   expect(shift(before, after)).toBeLessThan(30);
   // Two linked nodes, taken apart by hand, stay there until it is asked for.
   const take = async (id: string, dx: number, dy: number) => {
+    // What the last one pushed has to be still, or the pointer misses it.
+    await expect
+      .poll(async () => {
+        const before = await place(id);
+        await page.waitForTimeout(100);
+        return (await place(id)) === before;
+      })
+      .toBe(true);
     const box = await symbol(page, id).boundingBox();
     if (!box) throw new Error(`${id} is not visible`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

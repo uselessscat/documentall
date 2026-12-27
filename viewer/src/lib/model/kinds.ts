@@ -5,12 +5,25 @@ export function shortKind(kind: string): string {
   return kind.split("::").at(-1) ?? kind;
 }
 
-/** Own label, else the one of the type it is composed from, else its short name. */
+/** The end of `kind` that tells it apart from the rest of `kinds`: `fr`, or `user::cli` when there is another `cli`. */
+export function uniqueKind(kinds: readonly string[], kind: string): string {
+  const parts = kind.split("::");
+  for (let from = parts.length - 1; from > 0; from -= 1) {
+    const name = parts.slice(from).join("::");
+    if (!kinds.some((other) => other !== kind && `::${other}`.endsWith(`::${name}`))) return name;
+  }
+  return kind;
+}
+
+/** Look for an explicit label along a single-component chain; otherwise use the original type's short name. */
 export function kindLabel(profile: Profile, kind: string): string {
-  const type = profile.types[kind];
-  if (type?.label) return type.label;
-  const [only, ...others] = type?.components ?? [];
-  return only && others.length === 0 ? kindLabel(profile, only) : shortKind(kind);
+  let type = profile.types[kind];
+  while (type) {
+    if (type.label) return type.label;
+    const [only] = type.components;
+    type = only && type.components.length === 1 ? profile.types[only] : undefined;
+  }
+  return shortKind(kind);
 }
 
 /** `kind` and every type it is composed from, at any depth. */

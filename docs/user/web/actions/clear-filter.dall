@@ -1,12 +1,12 @@
 selfdoc::user::web::action clear-filter {
   _nid: n_079a8ddd5e62179c78449e84b58c66c0
-  _hash: h1_435a43eb0a56010705c9dfd7b0ad2cb2
-  _ack: h2_d4428049fb7fee1992e9a24d8f2a13a9
+  _hash: h1_346f0567858a7563afd659d97a33c111
+  _ack: h2_e18de14438222d0580ade94a793a9bf0
   description: ```
 Clears the text and all active facets from the filter bar to return to the full model set.
 ```
   effect: ```
-Removes `q`, `kind`, `folder`, and `attention` from the hash. In Explore, what the filter had hidden reappears and the graph lays itself out again around what is visible.
+Removes `q`, `kind`, `field`, and `attention` from the hash. In Explore, what the filter had hidden reappears and the graph lays itself out again around what is visible.
 ```
   failure: ```
 Does not fail by itself; if the model has no nodes, the empty state remains.

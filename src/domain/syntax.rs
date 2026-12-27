@@ -24,8 +24,8 @@
 //! Reserved names: a name that starts with `_` in a name position belongs to
 //! the engine. The only accepted reserved kinds are `_type`, `_field` and
 //! `_check`; the only accepted reserved namespace segment is `_std`; the
-//! only accepted reserved document field keys are `_nid`, `_hash`, `_ack` and
-//! `_flag`.
+//! reserved document fields are `_nid`, `_hash`, `_ack`, `_flag` and `_test`.
+//! `_child: @ID` occupies a child position in a document.
 //! Every other `_`-prefixed name (kind, namespace segment, type name, field
 //! key, instance ID, reference role) is rejected with `E-RESERVED-NAME`.
 
@@ -1113,7 +1113,25 @@ impl<'a> Parser<'a> {
                     self.bump();
                 }
                 let field = self.parse_field()?;
-                fields.push(field);
+                if field.key == "_child" {
+                    let Value::Ref { id, role: None } = field.value else {
+                        return Err(self.diagnostic(
+                            "expected `_child: @ID` without a role",
+                            field.span.start,
+                            field.span.end,
+                        ));
+                    };
+                    if PROFILE_KINDS.contains(&kind.as_str()) {
+                        return Err(self.diagnostic(
+                            "_child is only allowed in documents",
+                            field.span.start,
+                            field.span.end,
+                        ));
+                    }
+                    children.push(Node::child_link(id, self.path.to_string(), field.span));
+                } else {
+                    fields.push(field);
+                }
             } else {
                 // parse_node consumes the indentation itself under this node.
                 let child = self.parse_node()?;
@@ -1132,7 +1150,9 @@ impl<'a> Parser<'a> {
                 return Err(self.diagnostic("expected a field key", self.len(), self.len()));
             }
         };
-        self.check_field_key(key_token)?;
+        if self.tok_text(key_token) != "_child" {
+            self.check_field_key(key_token)?;
+        }
         let key = self.tok_text(key_token).to_string();
         let key_span = Span::new(key_token.start, key_token.end);
 

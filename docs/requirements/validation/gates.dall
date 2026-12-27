@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-gates {
   _nid: n_f036ebea0b679f1e0719e11203c54148
   _hash: h1_98d69f6007a336a17cd5bd1f2e11674f
-  _ack: h2_6459874b208fac80324566f238926c95
+  _ack: h2_b1305b4c2d78ab90b228f603cf36852c
   category: nonfunctional
   derives_from: @verifiable-gates
   derives_from: @local-binary
@@ -40,10 +40,11 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
 
   selfdoc::requirements::ac val-gates-3 {
     _nid: n_6761fbff94678fd9d285e5aab642bb42
-    _hash: h1_1f548177eee20af5b5c63dc82a8c78f5
+    _hash: h1_99fa6405fd32c3d0544fb3aaf2fcf096
     _test: "tests/cli/commands.rs::json_commands_always_emit_parseable_envelope_on_errors"
+    _test: "tests/cli/operations.rs::only_structural_incompatibilities_can_wait_for_migration"
     statement: ```
-With `--json`, stdout contains only the documented envelope and diagnostics include code, severity, file, span, line, column, node, field, and message.
+With `--json`, stdout contains only the documented envelope and diagnostics include code, severity, file, span, line, column, node, field, and message. Where known, `operation` identifies the one-based operation index, name and target; `details` carries structured context such as expected and actual hashes, allowed children, a missing target or the original code of a migration warning.
 ```
     status: implemented
   }
@@ -71,11 +72,11 @@ The `revision` field is the deterministic hash of the files read and allows conf
 
   selfdoc::requirements::ac val-gates-6 {
     _nid: n_1567f1ca1b8d3b67e427005a19a22a2c
-    _hash: h1_a9b8f1eb15a9aabfa78fe899b63256e5
+    _hash: h1_f82030e57e953463335da940259bc6f4
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::the_documents_follow_a_type_that_was_renamed_by_hand"
     statement: ```
-A document that does not follow its type, and that nobody edited by hand, was valid when it was written: it is the type that changed. It is reported as W-TYPE-STALE, with what is wrong, and not as an error: it can be read, exported and edited in several steps, and only `--strict` fails. In a document whose `_hash` or `_nid` is not valid the same problem keeps its own code, E-FIELD-MISSING for example, and is an error; `fmt --write --rehash` does not hide it. References and children are not in `_hash`, so those edited by hand are also W-TYPE-STALE.
+A type change or structural migration can leave an existing document incompatible with its type. W-TYPE-STALE reports recoverable mismatches with the underlying code in `details.code`. The document remains readable, exportable and editable in stages. `--strict` rejects warnings. A node with invalid `_hash` or `_nid` keeps the original error; `fmt --write --rehash` checks it before writing. Missing targets, duplicate identities, multiple parents and cycles remain errors. Unmet checks retain their own codes in `check`.
 ```
     status: implemented
   }

@@ -1,6 +1,7 @@
 //! Pure domain: semantic model, identity, syntax parser, declarative profile
 //! and the embedded standard library.
 
+pub mod containment;
 pub mod evidence;
 pub mod format;
 pub mod identity;

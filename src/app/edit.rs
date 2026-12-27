@@ -23,6 +23,18 @@ pub fn apply(
     expect_revision: Option<&str>,
     strict: bool,
 ) -> Outcome {
+    apply_with_summary(base_root, scope, write, ops_path, expect_revision, strict, false)
+}
+
+pub fn apply_with_summary(
+    base_root: &Path,
+    scope: Scope,
+    write: bool,
+    ops_path: Option<&str>,
+    expect_revision: Option<&str>,
+    strict: bool,
+    summary: bool,
+) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
@@ -39,7 +51,7 @@ pub fn apply(
         }
     };
 
-    run(&root, write, || prepare_text(&root, scope, &ops_text, expect_revision, strict))
+    run(&root, write, || prepare(&root, scope, &ops_text, expect_revision, strict, summary))
         .map_or_else(|outcome| outcome, |prepared| prepared.outcome)
 }
 
@@ -51,9 +63,20 @@ pub(super) fn prepare_text(
     expect_revision: Option<&str>,
     strict: bool,
 ) -> Result<Prepared, Outcome> {
-    let (change, result) = edit::prepare_ops(root, scope, ops_text, expect_revision, strict)
+    prepare(root, scope, ops_text, expect_revision, strict, false)
+}
+
+fn prepare(
+    root: &Path,
+    scope: Scope,
+    ops_text: &str,
+    expect_revision: Option<&str>,
+    strict: bool,
+    summary: bool,
+) -> Result<Prepared, Outcome> {
+    let (change, result) = edit::prepare_batch(root, scope, ops_text, expect_revision, strict, summary)
         .map_err(|diagnostics| Outcome::load_failure(diagnostics, current_revision(root)))?;
-    let data = serde_json::to_value(&result).unwrap_or(serde_json::Value::Null);
+    let data = if summary { result.summary } else { serde_json::to_value(&result).unwrap_or(serde_json::Value::Null) };
     let revision = Some(change.base_revision.clone());
     Ok(Prepared {
         change,

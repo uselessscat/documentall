@@ -48,7 +48,7 @@ fn acknowledge(project: &TempDir, ids: &[&str]) {
         .iter()
         .map(|id| format!("{id}={}", dall(project, &["get", id])["data"]["node"]["subtree_hash"].as_str().unwrap()))
         .collect();
-    let mut args = vec!["ack", "--write"];
+    let mut args = vec!["review", "ack", "--write"];
     args.extend(pairs.iter().map(String::as_str));
     assert_eq!(exit_code(&run(project.path(), &args)), 0);
 }
@@ -140,11 +140,18 @@ fn a_document_left_outside_the_owner_of_its_type_waits_to_be_moved() {
     assert!(text.contains("  app::law::duty (1): R-1 (E-LOCAL-TYPE-OUTSIDE, "), "{text}");
     assert_eq!(codes(&dall(&project, &["get", "R-1"])).iter().filter(|code| **code == "W-TYPE-STALE").count(), 2);
 
-    let result = write(&project, &["apply"], json!([{"op": "move", "id": "R-1", "parent": "L"}]));
+    let template = dall(&project, &["schema", "template", "app::law::duty"]);
+    let create = &template["data"]["ops"][0];
+    assert_eq!(create.get("parent"), Some(&Value::Null));
+    assert!(create.get("file").is_none());
+    let result = write(&project, &["apply"], json!([{"op": "move", "id": "R-1", "parent": "L", "external":true}]));
     assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(dall(&project, &["get", "R-1"])["data"]["node"]["file"], "R.dall");
     assert_eq!(dall(&project, &["check"])["data"]["by_code"].get("W-TYPE-STALE"), None);
     let back = write(&project, &["apply"], json!([{"op": "move", "id": "R-1", "parent": "R"}]));
-    assert_eq!(codes(&back), ["E-CHILD-TYPE", "E-LOCAL-TYPE-OUTSIDE"], "{back}");
+    assert_eq!(back["ok"], true, "{back}");
+    assert_eq!(codes(&back), ["W-TYPE-STALE", "W-TYPE-STALE"], "{back}");
+    assert_eq!(back["data"]["to_migrate"][0]["code"], "E-CHILD-TYPE");
 }
 
 #[test]
@@ -280,9 +287,10 @@ fn the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them() {
     assert_eq!(result["ok"], true, "{result}");
     assert_eq!(nid(&project, "B"), known);
     assert_eq!(dall(&project, &["check"])["data"]["by_code"].get("W-TYPE-STALE"), None);
-    // What the new type asks for goes in the same batch.
+    // An existing value that the new type cannot accept can be migrated later.
     let result = write(&project, &["apply"], json!([{"op": "retype", "id": "B", "type": "other"}]));
-    assert_eq!(codes(&result), ["E-FIELD-TYPE"], "{result}");
+    assert_eq!(codes(&result), ["W-TYPE-STALE"], "{result}");
+    assert_eq!(result["data"]["to_migrate"][0]["code"], "E-FIELD-TYPE");
     let owner = json!({"kind": "string", "value": "Ana"});
     let ops = json!([{"op": "retype", "id": "B", "type": "other"}, {"op": "set", "id": "B", "field": "owner", "value": owner}]);
     assert_eq!(write(&project, &["apply"], ops)["ok"], true);
@@ -312,6 +320,14 @@ fn a_schema_is_edited_with_the_operations_of_apply() {
         "_type app::note {\n  label: \"A note\"\n\n  _field first {\n    kind: ref\n    target: person\n  }\n\n  _field last {\n    kind: string\n  }\n\n  _check has_first {\n    field: first\n    strategy: field\n  }\n\n  _type line {\n  }\n}\n"
     );
     assert_eq!(project.read("types.dall"), before);
+
+    for (key, value) in [("after", "app::note"), ("position", "start")] {
+        let mut op = json!({"op": "create", "type": "_type", "id": "extra", "file": "types/extra"});
+        op[key] = json!(value);
+        let message = rejected(project.path(), json!({"ops": [op]}));
+        assert!(message.contains("create with 'file' cannot use 'after' or 'position'"), "{message}");
+    }
+    assert!(!project.path().join("types/extra.dall").exists());
 
     for op in [
         json!({"op": "create", "type": "_field", "parent": "task", "id": "owner", "fields": {"kind": bare("string")}}),
@@ -357,7 +373,7 @@ fn renaming_a_field_reaches_its_type_the_checks_and_the_documents() {
     let root = project.path();
     let hash = |id: &str| parse_json(&run(root, &["get", id, "--json"]))["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
     let pairs: Vec<String> = ["T", "B", "ANA"].iter().map(|id| format!("{id}={}", hash(id))).collect();
-    let mut args = vec!["ack", "--write"];
+    let mut args = vec!["review", "ack", "--write"];
     args.extend(pairs.iter().map(String::as_str));
     assert_eq!(exit_code(&run(root, &args)), 0);
     assert_eq!(exit_code(&run(root, &["check", "--strict"])), 0);

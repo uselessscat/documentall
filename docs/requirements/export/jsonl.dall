@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement export-jsonl {
   _nid: n_13385312a4ef47ed079be1bbefb43e93
   _hash: h1_2e3e2694a4f3f6012013c433901807a0
-  _ack: h2_90ef017e7b6d667279aeb8688b08ffbd
+  _ack: h2_081470f9b4364f47e2f5ac97eaf33f02
   category: functional
   derives_from: @derived-viewer
   priority: must
@@ -45,12 +45,13 @@ The export emits the manifest, profile, node, relation, diagnostic, gap, and che
 
   selfdoc::requirements::ac export-jsonl-3 {
     _nid: n_9d0138b9afc8486da147def34b33498b
-    _hash: h1_3008e8dd4a976903c3104ead9adf0262
+    _hash: h1_b8fb89a4e3dae22ac0ed7368e9e5e607
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > indexes incoming and outgoing relations"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > ignores records that it does not know"
     _test: "viewer/tests/unit/model/bundle.test.ts::parseExport > rejects other formats and broken lines"
+    _test: "tests/cli/operations.rs::reviews_summary_template_and_projection_are_bounded_reads"
     statement: ```
-Containment and references travel separately, and diagnostics include warnings and gaps. A consumer ignores the records that it does not know, and rejects with a clear message what is not an export.
+Containment and references travel separately, and diagnostics include warnings and gaps. A consumer ignores the records that it does not know, and rejects with a clear message what is not an export. Nodes appear once. `parent` and ordered `children` include external children; those records have `external: true` and their own source locations. `--select` projects only node properties or fields into JSON rows, with the usual filters and output destinations except HTML. Diagnostics go to stderr as counts for plain rows and into the envelope for `--json`. An unknown column is reported as `E-FIELD-UNKNOWN`.
 ```
     status: implemented
   }

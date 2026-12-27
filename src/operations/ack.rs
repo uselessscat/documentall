@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::adapters::fs_store::{lock_project, FileChange};
 use crate::adapters::workspace::{load_project, project_revision, LoadedProject};
 use crate::domain::identity::{explicit_ack, set_ack};
-use crate::domain::model::{Diagnostic, Node, ParsedFile, Severity};
+use crate::domain::model::{Diagnostic, DiagnosticData, Node, ParsedFile, Severity};
 use crate::operations::ack_index::AckIndex;
 use crate::operations::change::{revision_conflict, PlannedChange};
 use crate::operations::validate::validate_project;
@@ -142,7 +142,7 @@ pub fn prepare_ack(
                 targets.len()
             ),
             None,
-        )]);
+        ).with_details(DiagnosticData::AckLimit { requested: targets.len(), limit })]);
     }
 
     let base_diagnostics = validate_project(&project);
@@ -178,7 +178,7 @@ pub fn prepare_ack(
                     entry.subtree_hash
                 ),
                 Some(id),
-            )]);
+            ).with_details(DiagnosticData::Conflict { expected: at.clone(), actual: Some(entry.subtree_hash.clone()) })]);
         }
         let unnamed = unnamed_under(&index, id, as_text);
         if !unnamed.is_empty() {
@@ -193,7 +193,7 @@ pub fn prepare_ack(
                     list("--as-text ").join(" ")
                 ),
                 Some(id),
-            )]);
+            ).with_details(DiagnosticData::AckUnresolved { unresolved: unnamed.into_iter().map(str::to_owned).collect() })]);
         }
         acked.push(AckedNode {
             id: entry.id.clone(),
@@ -210,6 +210,9 @@ pub fn prepare_ack(
         let mut touched = false;
         let mut nodes: Vec<&mut Node> = file.roots_mut().collect();
         while let Some(node) = nodes.pop() {
+            if node.is_child_link() {
+                continue;
+            }
             if let Some(at) = wanted.get(node.id.as_str()).filter(|at| explicit_ack(node) != Some(**at)) {
                 set_ack(node, at);
                 touched = true;

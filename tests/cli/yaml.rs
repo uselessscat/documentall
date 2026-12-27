@@ -32,6 +32,50 @@ fn node(project: &TempDir, id: &str) -> Value {
 }
 
 #[test]
+fn yaml_external_slots_resolve_across_formats_and_round_trip() {
+    let p = TempDir::empty();
+    p.write("documentall.toml", "name = \"p\"\nformat = \"yaml\"\n");
+    p.write("types.dall", "_type note {\n  child: note\n}\n");
+    write_doc(&p, "B.dall", "note B {}\n");
+    apply(
+        &p,
+        json!([
+            {"op":"create","type":"note","id":"A","file":"A","children":["B"]},
+            {"op":"create","type":"note","id":"C","parent":"A"},
+            {"op":"move","id":"C","file":"B.dall","external":true}
+        ]),
+    );
+    assert_eq!(node(&p, "A")["children"], json!(["B", "C"]));
+    assert_eq!(node(&p, "C")["parent"], "A");
+    let original = p.read("A.dall.yml");
+    assert!(original.contains("- _child: B"), "{original}");
+    dall_ok(p.path(), &["fmt", "--write"]);
+    assert_eq!(p.read("A.dall.yml"), original);
+    p.write("A.dall.yml", &original.replace("_child: B", "_child: NO"));
+    let answer = parse_json(&dall(p.path(), &["check", "--json"]));
+    assert_eq!(answer["diagnostics"][0]["code"], "E-CHILD-NOT-FOUND");
+}
+
+#[test]
+fn relative_paths_reuse_existing_yaml_documents_in_a_mixed_project() {
+    let p = TempDir::empty();
+    p.write("documentall.toml", "name = \"p\"\nformat = \"yaml\"\n");
+    p.write("types.dall", "_type note {\n  child: note\n}\n");
+    apply(&p, json!([{"op":"create","type":"note","id":"Y","file":"sub/Y"}]));
+    p.write("documentall.toml", "name = \"p\"\n");
+    write_doc(&p, "P.dall", "note P {\n  note C {}\n}\n");
+    apply(&p, json!([
+        {"op":"move","id":"C","file":"./sub/Y.dall.yml","external":true},
+        {"op":"create","type":"note","id":"Z","file":"./sub/Y"},
+    ]));
+    assert_eq!(node(&p, "C")["parent"], "P");
+    for id in ["C", "Y", "Z"] {
+        assert_eq!(node(&p, id)["file"], "sub/Y.dall.yml");
+    }
+    assert!(!p.path().join("sub/Y.dall").exists());
+}
+
+#[test]
 fn project_format_selects_the_suffix_of_new_documents() {
     let project = TempDir::empty();
     project.write("types.dall", "_type note {}\n");
@@ -215,7 +259,7 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
     let hash = node(&project, "A")["subtree_hash"].clone();
     dall_ok(
         project.path(),
-        &["ack", "--write", "A", "--at", hash.as_str().unwrap()],
+        &["review", "ack", "--write", "A", "--at", hash.as_str().unwrap()],
     );
     let original = node(&project, "A");
     let source = project.read("A.dall");
@@ -261,7 +305,7 @@ fn yaml_formatting_and_edits_preserve_document_identity_and_values() {
     assert_eq!(node(&project, "A")["nid"], original["nid"]);
     let after_edit = node(&project, "A");
     let hash = after_edit["subtree_hash"].as_str().unwrap();
-    dall_ok(project.path(), &["ack", "--write", "A", "--at", hash]);
+    dall_ok(project.path(), &["review", "ack", "--write", "A", "--at", hash]);
     assert!(project.read("A.dall.yml").contains("_ack: h2_"));
     dall_ok(project.path(), &["check", "--strict"]);
     assert!(!project.path().join("A.dall").exists());

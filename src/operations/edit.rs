@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::Serialize;
+use serde_json::{json, Value as Json};
 
 use crate::adapters::fs_store::{lock_project, safe_relative, FileChange};
 use crate::adapters::workspace::{document_text, load_project, unreachable_document, LoadedProject};
@@ -14,7 +15,9 @@ use crate::domain::identity::{
     FLAG_VALUES, HASH_PREFIX, RESERVED_FLAG, RESERVED_NID, RESERVED_TEST, SUBTREE_PREFIX,
 };
 use crate::domain::mentions::rename_mentions;
-use crate::domain::model::{Diagnostic, Field, Node, ParsedFile, Severity, Span, Value};
+use crate::domain::model::{
+    Diagnostic, DiagnosticData, DiagnosticDetails, Field, Node, OperationRef, ParsedFile, Severity, Span, Value,
+};
 use crate::domain::profile::{rename_start, FieldDef, FieldType, Profile, Registry};
 use crate::domain::source::DocumentFormat;
 use crate::operations::ack_index::{AckIndex, AckPreview, AckStatus, W_ACK_MISSING, W_REF_STALE};
@@ -33,6 +36,8 @@ pub const E_HASH_CONFLICT: &str = "E-HASH-CONFLICT";
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ApplyResult {
+    #[serde(skip)]
+    pub summary: Json,
     pub dry_run: bool,
     pub changed_files: Vec<String>,
     pub diff: String,
@@ -48,7 +53,7 @@ pub struct ApplyResult {
     /// Everything that depends on them, at any distance.
     pub impact_total: usize,
     /// Nodes whose `_ack` the batch leaves behind their current subtree hash.
-    /// Accepting a change is always an explicit `ack` operation.
+    /// Accepting a change is always an explicit `review ack` operation.
     pub stale_acks: Vec<AckPreview>,
     /// Nodes that require an `_ack` since this batch and do not declare one.
     pub ack_needed: Vec<AckPreview>,
@@ -156,6 +161,9 @@ fn find_node<'a>(files: &'a [WorkFile], id: &str) -> Option<&'a Node> {
 }
 
 fn find_node_in<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
+    if node.is_child_link() {
+        return None;
+    }
     if node.id == id {
         return Some(node);
     }
@@ -168,6 +176,9 @@ fn find_node_in<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
 }
 
 fn find_node_mut_in<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
+    if node.is_child_link() {
+        return None;
+    }
     if node.id == id {
         return Some(node);
     }
@@ -245,7 +256,7 @@ fn field_def<'a>(profile: &'a Profile, kind: &str, field: &str) -> Option<&'a Fi
 
 fn apply_set(
     profile: &Profile,
-    work: &mut Vec<WorkFile>,
+    work: &mut [WorkFile],
     id: &str,
     field: &str,
     raw: RawValue,
@@ -331,7 +342,7 @@ fn apply_set(
 
 fn apply_add(
     profile: &Profile,
-    work: &mut Vec<WorkFile>,
+    work: &mut [WorkFile],
     id: &str,
     field: &str,
     raw: RawValue,
@@ -403,7 +414,7 @@ fn apply_add(
 
 fn apply_remove(
     profile: &Profile,
-    work: &mut Vec<WorkFile>,
+    work: &mut [WorkFile],
     id: &str,
     field: &str,
     raw: Option<RawValue>,
@@ -506,7 +517,7 @@ fn apply_remove(
 
 fn normalize_new_document_path(
     root: &Path,
-    work: &[WorkFile],
+    existing: impl Fn(&str) -> bool,
     raw: &str,
     format: DocumentFormat,
 ) -> Result<String, Diagnostic> {
@@ -551,7 +562,7 @@ fn normalize_new_document_path(
         .map(|part| part.to_string_lossy())
         .collect::<Vec<_>>()
         .join("/");
-    if work.iter().any(|file| file.path == path) || root.join(&path).symlink_metadata().is_ok() {
+    if existing(&path) {
         return Err(apply_error(
             format!("Document file '{path}' already exists"),
             &path,
@@ -562,19 +573,41 @@ fn normalize_new_document_path(
     Ok(path)
 }
 
+/// Only a document loaded by this project (also one vacated by this batch)
+/// may be reused. Everything else on disk is protected.
+fn document_path(root: &Path, project: &LoadedProject, raw: &str) -> Result<String, Diagnostic> {
+    let default = project.config.format;
+    let existing_format = safe_relative(raw).filter(|_| !raw.ends_with('/')).and_then(|relative| {
+        project
+            .files
+            .iter()
+            .filter_map(|file| {
+                let format = DocumentFormat::from_path(&file.path)?;
+                let stem = file.path.strip_suffix(format.suffix())?;
+                (Path::new(&file.path) == relative
+                    || DocumentFormat::from_path(raw).is_none() && Path::new(stem) == relative)
+                    .then_some(format)
+            })
+            .max_by_key(|&format| format == default)
+    });
+    normalize_new_document_path(root, |path| {
+        !project.files.iter().any(|file| file.path == path) && root.join(path).symlink_metadata().is_ok()
+    }, raw, existing_format.unwrap_or(default))
+}
+
 fn apply_create(
     root: &Path,
     project: &LoadedProject,
-    profile: &Profile,
     work: &mut Vec<WorkFile>,
-    parent: Option<&str>,
-    kind: &str,
-    id: &str,
-    fields: &BTreeMap<String, Vec<RawValue>>,
-    after: Option<&str>,
-    file: Option<&str>,
+    op: &Op,
 ) -> Result<(), Diagnostic> {
+    let Op::Create { kind, id, fields, children, parent, file, after, position } = op else {
+        unreachable!("apply_create only handles create operations")
+    };
+    let (kind, id) = (kind.as_str(), id.as_str());
+    let (parent, file, after) = (parent.as_deref(), file.as_deref(), after.as_deref());
     let registry = &project.registry;
+    let profile = &project.profile;
     if parent.is_some() && file.is_some() {
         return Err(apply_error(
             "create cannot combine 'parent' with 'file'",
@@ -585,7 +618,7 @@ fn apply_create(
     }
     if parent.is_none() && file.is_none() {
         return Err(apply_error(
-            "create requires 'parent' (child node) or 'file' (new document file)",
+            "create requires 'parent' (child node) or 'file' (document root)",
             "",
             Some(id),
             None,
@@ -606,7 +639,7 @@ fn apply_create(
         })?;
         work[file_idx].path.clone()
     } else {
-        normalize_new_document_path(root, work, file.expect("file present"), project.config.format)?
+        document_path(root, project, file.expect("file present"))?
     };
 
     if crate::domain::syntax::PROFILE_KINDS.contains(&kind) {
@@ -661,9 +694,12 @@ fn apply_create(
             None,
         ));
     }
-    if file.is_some() && after.is_some() {
+    if after.is_some() && position.is_some() {
+        return Err(apply_error("create cannot combine 'after' with 'position'", &target_path, Some(id), None));
+    }
+    if file.is_some() && (after.is_some() || position.is_some()) {
         return Err(apply_error(
-            "create with 'file' cannot use 'after' (the new file has no siblings)",
+            "create with 'file' cannot use 'after' or 'position'",
             &target_path,
             Some(id),
             None,
@@ -699,6 +735,21 @@ fn apply_create(
         key_span: Span::default(),
         value_span: Span::default(),
     });
+    let mut slots = Vec::new();
+    if !children.is_empty() {
+        let available: BTreeSet<_> = work.iter().flat_map(WorkFile::roots).map(|node| node.id.as_str()).collect();
+        for child in children {
+            if !available.contains(child.as_str()) {
+                return Err(apply_error(
+                    format!("Child '{child}' must be an existing root; use move for a node with a parent"),
+                    &target_path,
+                    Some(id),
+                    None,
+                ));
+            }
+            slots.push(Node::child_link(child.clone(), target_path.clone(), Span::default()));
+        }
+    }
     let mut new_node = Node {
         kind: kind.to_string(),
         id: id.to_string(),
@@ -706,7 +757,7 @@ fn apply_create(
         span: Span::default(),
         header_span: Span::default(),
         fields: node_fields,
-        children: Vec::new(),
+        children: slots,
         file: target_path.clone(),
     };
     // A created node never receives an `_ack`: acknowledging is an explicit
@@ -735,6 +786,8 @@ fn apply_create(
                     )
                 })?;
             parent_node.children.insert(position + 1, new_node);
+        } else if matches!(position, Some(MovePosition::Start)) {
+            parent_node.children.insert(0, new_node);
         } else {
             parent_node.children.push(new_node);
         }
@@ -746,12 +799,20 @@ fn apply_create(
     Ok(())
 }
 
-/// Add a document with `node` as its only root and the imports that it needs.
+/// Append a physical root, importing the types that it needs.
 fn add_file(registry: &Registry, work: &mut Vec<WorkFile>, path: String, mut node: Node) -> Result<(), Diagnostic> {
     set_file_recursive(&mut node, &path);
     let mut kinds = Vec::new();
     node.walk(&mut kinds);
     let kinds: Vec<String> = kinds.into_iter().map(|node| node.kind.clone()).collect();
+    if let Some(file) = work.iter_mut().find(|file| file.path == path) {
+        for kind in &kinds {
+            file.ensure_import(registry, kind)?;
+        }
+        file.extra_roots.push(node);
+        file.touched = true;
+        return Ok(());
+    }
     let position = work.iter().position(|file| file.path > path).unwrap_or(work.len());
     let mut file = WorkFile::new(path, node);
     for kind in &kinds {
@@ -773,14 +834,14 @@ fn take_node(work: &mut Vec<WorkFile>, removed: &mut Vec<(String, String)>, file
 
 /// Whether `id` or some ancestor of it has kind `kind`.
 fn is_inside_kind(files: &[WorkFile], id: &str, kind: &str) -> bool {
-    fn walk(node: &Node, id: &str, kind: &str, inside: bool) -> Option<bool> {
-        let inside = inside || node.kind == kind;
-        if node.id == id {
-            return Some(inside);
+    let mut next = Some(id.to_string());
+    while let Some(at) = next {
+        if find_node(files, &at).is_some_and(|node| node.kind == kind) {
+            return true;
         }
-        node.children.iter().find_map(|child| walk(child, id, kind, inside))
+        next = parent_id(files, &at);
     }
-    files.iter().flat_map(WorkFile::roots).find_map(|root| walk(root, id, kind, false)).unwrap_or(false)
+    false
 }
 
 fn parent_id(files: &[WorkFile], id: &str) -> Option<String> {
@@ -793,6 +854,15 @@ struct Destination<'a> {
     file: Option<&'a str>,
     after: Option<&'a str>,
     position: Option<MovePosition>,
+    external: bool,
+}
+
+/// Remove the slot of a child stored as a separate file root.
+fn detach_slot(work: &mut [WorkFile], parent: &str, id: &str) {
+    let file = find_file_index(work, parent).expect("parent exists");
+    let node = find_node_mut_in_file(&mut work[file], parent).expect("parent exists");
+    node.children.retain(|child| child.id != id);
+    work[file].touched = true;
 }
 
 fn apply_move(
@@ -809,16 +879,35 @@ fn apply_move(
     let old_path = work[old_file_idx].path.clone();
     let reject = |message: String| Err(apply_error(message, &old_path, Some(id), None));
     let old_parent = parent_id(work, id);
+    let is_root = work[old_file_idx].roots().any(|root| root.id == id);
     let parent = match (to.parent, to.file) {
         (Some(_), Some(_)) => return reject("move cannot combine 'parent' with 'file'".to_string()),
         (None, None) => {
             return reject("move requires 'parent' (child node) or 'file' (document of its own)".to_string())
         }
         (None, Some(_)) if to.after.is_some() || to.position.is_some() => {
-            return reject("move with 'file' cannot use 'after' or 'position' (the new file has no siblings)".to_string())
+            return reject("move with 'file' cannot use 'after' or 'position'".to_string())
         }
         (None, Some(file)) => {
-            let path = normalize_new_document_path(root, work, file, project.config.format)?;
+            let path = document_path(root, project, file)?;
+            if to.external {
+                let Some(parent) = &old_parent else {
+                    return reject("move with 'external' and 'file' requires an existing parent".into());
+                };
+                if !is_root {
+                    // Replace exactly this slot: the order covered by h2 stays unchanged.
+                    let owner = find_node_mut_in_file(&mut work[old_file_idx], parent).expect("inline parent");
+                    let slot = owner.children.iter_mut().find(|child| child.id == id).expect("inline child");
+                    let moved = std::mem::replace(slot, Node::child_link(id.into(), old_path.clone(), Span::default()));
+                    work[old_file_idx].touched = true;
+                    return add_file(registry, work, path, moved);
+                }
+            } else if let Some(parent) = old_parent.as_ref().filter(|_| is_root) {
+                detach_slot(work, parent, id);
+            }
+            if is_root && path == old_path {
+                return Ok(());
+            }
             if let Some(moved) = take_node(work, removed, old_file_idx, id) {
                 add_file(registry, work, path, moved)?;
             }
@@ -835,8 +924,12 @@ fn apply_move(
     let Some(new_parent) = find_node(work, parent) else {
         return Err(apply_error(format!("Parent node '{parent}' does not exist"), "", Some(parent), None));
     };
-    if find_node(work, id).is_some_and(|moving| find_node_in(moving, parent).is_some()) {
-        return reject(format!("Cannot move '{id}' into itself or its descendant '{parent}'"));
+    let mut ancestor = Some(parent.to_string());
+    while let Some(at) = ancestor {
+        if at == id {
+            return reject(format!("Cannot move '{id}' into itself or its descendant '{parent}'"));
+        }
+        ancestor = parent_id(work, &at);
     }
     if to.after == Some(id) {
         return reject("move cannot position a node after itself".to_string());
@@ -849,8 +942,17 @@ fn apply_move(
             None,
         ));
     }
-    let Some(mut moved) = take_node(work, removed, old_file_idx, id) else {
-        return reject(format!("Node '{id}' does not exist"));
+    if let Some(old) = old_parent.as_ref().filter(|_| is_root) {
+        detach_slot(work, old, id);
+    }
+    let mut moved = if to.external {
+        if !is_root {
+            let node = take_node(work, removed, old_file_idx, id).expect("inline child");
+            add_file(registry, work, old_path.clone(), node)?;
+        }
+        Node::child_link(id.to_string(), old_path.clone(), Span::default())
+    } else {
+        take_node(work, removed, old_file_idx, id).expect("existing node")
     };
     // Its old file may be gone, so the destination is looked for only now.
     let dest_file_idx = find_file_index(work, parent).expect("parent exists");
@@ -885,6 +987,7 @@ fn rename_in_tree(
     let mut changed = false;
     if node.id == old {
         node.id = new.to_string();
+        if node.is_child_link() { return true; }
         *renamed = true;
         changed = true;
     }
@@ -918,7 +1021,7 @@ fn rename_in_tree(
 
 fn apply_rename(
     profile: &Profile,
-    work: &mut Vec<WorkFile>,
+    work: &mut [WorkFile],
     id: &str,
     new_id: &str,
 ) -> Result<(), Diagnostic> {
@@ -1134,6 +1237,7 @@ fn apply_delete(
     project: &LoadedProject,
     work: &mut Vec<WorkFile>,
     removed: &mut Vec<(String, String)>,
+    deleted: &mut BTreeMap<String, String>,
     id: &str,
 ) -> Result<(), Diagnostic> {
     let Some(file_idx) = find_file_index(work, id) else {
@@ -1157,7 +1261,19 @@ fn apply_delete(
             None,
         ));
     };
-    take_node(work, removed, file_idx, id);
+    if let Some(parent) = parent_id(work, id).filter(|_| work[file_idx].roots().any(|node| node.id == id)) {
+        detach_slot(work, &parent, id);
+    }
+    let mut pending = vec![take_node(work, removed, file_idx, id).expect("existing node")];
+    while let Some(node) = pending.pop() {
+        if node.is_child_link() {
+            let index = find_file_index(work, &node.id).expect("resolved child");
+            pending.push(take_root(work, removed, index, &node.id).expect("external root"));
+        } else {
+            deleted.insert(node.id, id.to_string());
+            pending.extend(node.children);
+        }
+    }
     Ok(())
 }
 
@@ -1175,8 +1291,8 @@ struct Draft {
     definitions: Definitions,
     /// Path and content of the files that will no longer exist.
     removed: Vec<(String, String)>,
-    /// IDs of the nodes that the batch deletes.
-    deleted: BTreeSet<String>,
+    /// Each deleted ID and the root of the deletion that removed it.
+    deleted: BTreeMap<String, String>,
     config: String,
 }
 
@@ -1186,7 +1302,7 @@ impl Draft {
             files: project.files.iter().map(WorkFile::of).collect(),
             definitions: Definitions::of(project),
             removed: Vec::new(),
-            deleted: BTreeSet::new(),
+            deleted: BTreeMap::new(),
             config: project.config_bytes.clone(),
         }
     }
@@ -1231,11 +1347,15 @@ impl Draft {
             files.push(FileChange {
                 path: file.path.clone(),
                 // Files created by this batch start without content.
-                before: (!file.original.is_empty()).then(|| file.original.clone()),
+                before: if file.original.is_empty() {
+                    self.removed.iter().find(|(path, _)| path == &file.path).map(|(_, text)| text.clone())
+                } else {
+                    Some(file.original.clone())
+                },
                 after: Some(text),
             });
         }
-        files.extend(self.removed.iter().map(|(path, original)| FileChange {
+        files.extend(self.removed.iter().filter(|(path, _)| !self.files.iter().any(|file| &file.path == path)).map(|(path, original)| FileChange {
             path: path.clone(),
             before: Some(original.clone()),
             after: None,
@@ -1375,7 +1495,13 @@ fn apply_to_types(root: &Path, draft: &mut Draft, op: &Op) -> Result<(), Vec<Dia
         resolve_value(raw.clone(), "", id, field).map_err(|diagnostic| vec![diagnostic])
     };
     let new_path = |files: &[WorkFile], file: &str| {
-        normalize_new_document_path(root, files, file, DocumentFormat::Dall).map_err(|diagnostic| vec![diagnostic])
+        normalize_new_document_path(
+            root,
+            |path| files.iter().any(|file| file.path == path) || root.join(path).symlink_metadata().is_ok(),
+            file,
+            DocumentFormat::Dall,
+        )
+        .map_err(|diagnostic| vec![diagnostic])
     };
     if let Some((id, _)) = op.expectation() {
         return reject("Types have no hash: to change what was read, and nothing else, use 'expect_revision'", id);
@@ -1387,9 +1513,15 @@ fn apply_to_types(root: &Path, draft: &mut Draft, op: &Op) -> Result<(), Vec<Dia
             let value = value.as_ref().map(|value| read(value, id, field)).transpose()?;
             definitions.remove(id, field, value)
         }
-        Op::Create { parent, kind, id, fields, after, file } => {
+        Op::Create { parent, kind, id, fields, after, position, children, file } => {
+            if !children.is_empty() {
+                return reject("'children' is for documents", id);
+            }
             if parent.is_some() == file.is_some() {
                 return reject("create requires 'parent' or, for a type, 'file' (a new file), and not both", id);
+            }
+            if file.is_some() && (after.is_some() || position.is_some()) {
+                return reject("create with 'file' cannot use 'after' or 'position'", id);
             }
             let path = file.as_deref().map(|file| new_path(definitions.files(), file)).transpose()?;
             let fields = fields
@@ -1397,10 +1529,18 @@ fn apply_to_types(root: &Path, draft: &mut Draft, op: &Op) -> Result<(), Vec<Dia
                 .flat_map(|(key, values)| values.iter().map(move |raw| (key, raw)))
                 .map(|(key, raw)| Ok((key.clone(), read(raw, id, key)?)))
                 .collect::<Result<Vec<_>, Vec<Diagnostic>>>()?;
-            let place = after.as_deref().map_or(Among::End, Among::After);
+            let place = match (after.as_deref(), position) {
+                (Some(_), Some(_)) => return reject("create cannot combine 'after' with 'position'", id),
+                (Some(after), None) => Among::After(after),
+                (None, Some(MovePosition::Start)) => Among::Start,
+                (None, _) => Among::End,
+            };
             definitions.create(kind, id, parent.as_deref(), path, place, fields)
         }
-        Op::Move { id, parent, file, after, position, .. } => {
+        Op::Move { id, parent, file, after, position, external, .. } => {
+            if *external {
+                return reject("'external' is for documents", id);
+            }
             let path = file.as_deref().map(|file| new_path(definitions.files(), file)).transpose()?;
             let place = match (after.as_deref(), position) {
                 (Some(_), Some(_)) => return reject("move cannot combine 'after' with 'position'", id),
@@ -1429,35 +1569,22 @@ fn apply_to_documents(root: &Path, project: &LoadedProject, draft: &mut Draft, o
             work,
             id,
             field,
-            value.as_ref().map(RawValue::clone),
+            value.clone(),
         ),
-        Op::Create {
-            parent,
-            kind,
-            id,
-            fields,
-            after,
-            file,
-        } => {
-            if deleted.contains(id) {
+        Op::Create { id, children, .. } => {
+            if deleted.contains_key(id) {
                 let message = format!(
                     "'{id}' is deleted in this batch, and a new document would not have its `_nid` nor its `_ack`: \
                      `retype` gives it another type, and `move` another place"
                 );
                 return Err(apply_error(message, "", Some(id), None));
             }
-            apply_create(
-                root,
-                project,
-                profile,
-                work,
-                parent.as_deref(),
-                kind,
-                id,
-                fields,
-                after.as_deref(),
-                file.as_deref(),
-            )
+            apply_create(root, project, work, op)?;
+            if !children.is_empty() {
+                crate::domain::containment::resolve(work.iter().flat_map(WorkFile::roots))
+                    .map_err(|mut errors| errors.remove(0))?;
+            }
+            Ok(())
         }
         Op::Move {
             id,
@@ -1465,9 +1592,11 @@ fn apply_to_documents(root: &Path, project: &LoadedProject, draft: &mut Draft, o
             file,
             after,
             position,
+            external,
             ..
         } => {
             let to = Destination {
+                external: *external,
                 parent: parent.as_deref(),
                 file: file.as_deref(),
                 after: after.as_deref(),
@@ -1485,12 +1614,7 @@ fn apply_to_documents(root: &Path, project: &LoadedProject, draft: &mut Draft, o
         Op::Retype { id, kind, fields, .. } => apply_retype(project, work, id, kind, fields),
         Op::Replace { id, field, old, new, all, .. } => apply_replace(profile, work, id, field, (old, new), *all),
         Op::Flag { id, flag, .. } => apply_flag(project, work, id, flag.as_deref()),
-        Op::Delete { id, .. } => {
-            let mut nodes = Vec::new();
-            find_node(work, id).into_iter().for_each(|node| node.walk(&mut nodes));
-            deleted.extend(nodes.into_iter().map(|node| node.id.clone()));
-            apply_delete(project, work, removed, id)
-        }
+        Op::Delete { id, .. } => apply_delete(project, work, removed, deleted, id),
     }
 }
 
@@ -1517,7 +1641,11 @@ fn operations_on(
     files.iter().flat_map(WorkFile::roots).for_each(|root| root.walk(&mut nodes));
     let written: Vec<&str> = nodes.iter().map(|node| node.kind.as_str()).collect();
     filter.check(profile, &written)?;
-    let found = filter.select(profile, files.iter().flat_map(WorkFile::roots));
+    let resolved = crate::domain::containment::resolve(files.iter().flat_map(WorkFile::roots))?;
+    let found = match &resolved {
+        Some(roots) => filter.select(profile, roots.iter()),
+        None => filter.select(profile, files.iter().flat_map(WorkFile::roots)),
+    };
     let has_field = |node: &Node, field: &str| node.fields.iter().any(|found| found.key == field);
     if let Op::Set { field, .. } | Op::Add { field, .. } | Op::Remove { field, .. } | Op::Replace { field, .. } = op {
         let is_known = field == RESERVED_TEST
@@ -1564,7 +1692,8 @@ fn operations_on(
 fn changed_nodes(project: &LoadedProject, requests: &[Request]) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
     let mut index: Option<AckIndex> = None;
     let mut conflicts = Vec::new();
-    for (id, expected) in requests.iter().filter_map(|request| request.op.expectation()) {
+    for (position, request) in requests.iter().enumerate() {
+        let Some((id, expected)) = request.op.expectation() else { continue };
         let node = project.find_node(id);
         let current = if expected.starts_with(HASH_PREFIX) {
             node.map(node_hash)
@@ -1572,14 +1701,16 @@ fn changed_nodes(project: &LoadedProject, requests: &[Request]) -> Result<Vec<Di
             let index = index.get_or_insert_with(|| AckIndex::build(project));
             index.entry(id).map(|entry| entry.subtree_hash.clone())
         } else {
-            return Err(vec![apply_error(
+            let mut error = apply_error(
                 format!("Invalid expect_hash '{expected}' for '{id}': expected the hash (h1_) or the subtree_hash (h2_) of the node"),
                 node.map_or("", |node| node.file.as_str()),
                 Some(id),
                 None,
-            )]);
+            );
+            error.operation = Some(OperationRef::for_id(position + 1, &request.name, Some(id)));
+            return Err(vec![error]);
         };
-        let message = match current {
+        let message = match &current {
             Some(current) if current == expected => continue,
             Some(current) => format!(
                 "Node '{id}' changed since it was read: its hash is '{current}', not '{expected}'; read it again (`dall get {id}`)"
@@ -1587,8 +1718,11 @@ fn changed_nodes(project: &LoadedProject, requests: &[Request]) -> Result<Vec<Di
             None => format!("Node '{id}' no longer exists: it was deleted or renamed since it was read"),
         };
         let file = node.map_or("", |node| node.file.as_str());
-        let conflict = apply_code(E_HASH_CONFLICT, message, file, Some(id), None);
-        if !conflicts.contains(&conflict) {
+        let mut conflict = apply_code(E_HASH_CONFLICT, message, file, Some(id), None)
+            .with_details(DiagnosticData::Conflict { expected: expected.into(), actual: current });
+        if !conflicts.iter().any(|other: &Diagnostic| other.node == conflict.node && other.details == conflict.details)
+        {
+            conflict.operation = Some(OperationRef::for_id(position + 1, &request.name, Some(id)));
             conflicts.push(conflict);
         }
     }
@@ -1642,7 +1776,236 @@ pub fn prepare_ops(
     expected_revision: Option<&str>,
     strict: bool,
 ) -> Result<(PlannedChange, ApplyResult), Vec<Diagnostic>> {
-    let batch = Batch::read(ops_json).map_err(|message| vec![Diagnostic::error("E-APPLY", message, "")])?;
+    prepare_batch(root, scope, ops_json, expected_revision, strict, false)
+}
+
+/// Compare each identity once. A descendant's edit does not count as an
+/// edit of every ancestor; those are counted separately as reviews.
+fn document_counts(before: &LoadedProject, after: &LoadedProject) -> (usize, usize) {
+    fn snapshot(project: &LoadedProject) -> BTreeMap<&str, (&Node, Option<&str>, bool)> {
+        let nodes = project.all_nodes();
+        let roots: BTreeSet<_> = project.files.iter().flat_map(|file| file.roots()).map(|node| &node.id).collect();
+        let parents: BTreeMap<_, _> = nodes
+            .iter()
+            .flat_map(|node| node.children.iter().map(|child| (child.id.as_str(), node.id.as_str())))
+            .collect();
+        nodes
+            .into_iter()
+            .filter_map(|node| {
+                let parent = parents.get(node.id.as_str()).copied();
+                Some((explicit_nid(node)?, (node, parent, roots.contains(&node.id))))
+            })
+            .collect()
+    }
+    let mut old = snapshot(before);
+    let mut changed = 0;
+    for (nid, (node, parent, root)) in snapshot(after) {
+        let same = old.remove(nid).is_some_and(|(previous, owner, was_root)| {
+            previous.id == node.id
+                && owner == parent
+                && root == was_root
+                && previous.file == node.file
+                && says_the_same(previous, node)
+                && previous.children.iter().map(|c| &c.id).eq(node.children.iter().map(|c| &c.id))
+        });
+        changed += usize::from(!same);
+    }
+    (changed + old.len(), old.len())
+}
+
+/// A migration can leave work on existing nodes. A bad value explicitly
+/// written by another operation must still reject the entire batch.
+#[derive(Default)]
+struct StructuralChanges {
+    moved: BTreeSet<String>,
+    attached_by_create: BTreeSet<String>,
+    lost_children: BTreeSet<String>,
+    retyped: BTreeSet<String>,
+    fields: BTreeMap<String, BTreeMap<String, Option<OperationRef>>>,
+    deletes: BTreeMap<String, OperationRef>,
+}
+
+impl StructuralChanges {
+    fn record(&mut self, files: &[WorkFile], op: &Op, origin: &OperationRef) {
+        if let Op::Delete { id, .. } = op {
+            self.deletes.insert(id.clone(), origin.clone());
+        }
+        // Attaching a root with `create` is a new placement, even when a
+        // previous operation moved that root out of another parent.
+        if let Op::Create { children, .. } = op {
+            for child in children {
+                if let Some(nid) = find_node(files, child).and_then(explicit_nid) {
+                    self.attached_by_create.insert(nid.to_string());
+                }
+            }
+            return;
+        }
+        let Some(node) = find_node(files, op.id()) else { return };
+        let Some(nid) = explicit_nid(node) else { return };
+        match op {
+            Op::Set { field, .. } | Op::Add { field, .. } | Op::Replace { field, .. } | Op::Remove { field, .. } => {
+                let edited = self.fields.entry(nid.to_string()).or_default();
+                let replaces_field = matches!(op, Op::Set { .. } | Op::Remove { value: None, .. });
+                // A partial edit cannot be singled out if other operations edited the same field.
+                let unambiguous = replaces_field || !edited.contains_key(field);
+                edited.insert(field.clone(), unambiguous.then(|| origin.clone()));
+            }
+            Op::Move { external: true, file: Some(_), .. } => {}
+            Op::Move { .. } | Op::Delete { .. } | Op::Retype { .. } => {
+                self.attached_by_create.remove(nid);
+                if let Op::Retype { fields, .. } = op {
+                    self.retyped.insert(nid.to_string());
+                    // An ordinary edit stays an ordinary edit across a field rename.
+                    if let Some(edited) = self.fields.get_mut(nid) {
+                        let old = std::mem::take(edited);
+                        for (key, edit) in old {
+                            match fields.get(&key) {
+                                Some(None) => continue,
+                                Some(Some(name)) => edited.insert(name.clone(), edit),
+                                None => edited.insert(key, edit),
+                            };
+                        }
+                    }
+                }
+                if matches!(op, Op::Move { .. }) {
+                    self.moved.insert(nid.to_string());
+                }
+                if let Some(id) = parent_id(files, &node.id) {
+                    if let Some(owner) = find_node(files, &id).and_then(explicit_nid) {
+                        self.lost_children.insert(owner.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn allows(&self, problem: &Diagnostic, profile: &Profile, before: &AckIndex, after: &AckIndex) -> bool {
+        let Some(id) = problem.node.as_deref() else { return false };
+        let Some(entry) = after.entry(id) else { return false };
+        let nid = &entry.nid;
+        let Some(previous) = before.entry_by_nid(nid) else { return false };
+        let changed = |field: &str| self.fields.get(nid).is_some_and(|fields| fields.contains_key(field));
+        let trigger = match problem.detail_data() {
+            Some(DiagnosticData::Check { when_field, .. }) => when_field.as_deref(),
+            _ => None,
+        };
+        if problem.field.as_deref().is_some_and(changed) || trigger.is_some_and(changed) {
+            return false;
+        }
+        match problem.code.as_str() {
+            "E-CHILD-TYPE" => {
+                !self.attached_by_create.contains(nid)
+                    && (self.moved.contains(nid)
+                        || self.retyped.contains(nid)
+                        || after.above(nid).first().is_some_and(|parent| self.retyped.contains(*parent)))
+            }
+            "E-LOCAL-TYPE-OUTSIDE" => std::iter::once(nid.as_str())
+                .chain(after.above(nid))
+                .any(|key| self.moved.contains(key) || self.retyped.contains(key)),
+            "E-CHECK-CHILD" => self.lost_children.contains(nid) || self.retyped.contains(nid),
+            "E-CHECK-INCOMING" => {
+                let Some(DiagnosticData::Check { check, .. }) = problem.detail_data() else {
+                    return false;
+                };
+                let Some(check) = profile.types.get(&entry.kind).and_then(|def| def.checks.get(check)) else {
+                    return false;
+                };
+                let mut structural = self.retyped.contains(nid);
+                for link in &previous.incoming {
+                    let Some(source) = before.entry(&link.from) else { continue };
+                    if check.field.as_ref().is_some_and(|field| field != &link.field)
+                        || !check.from.is_empty() && !check.from.iter().any(|from| profile.accepts(from, &source.kind))
+                    {
+                        continue;
+                    }
+                    if after.entry_by_nid(&source.nid).is_some() {
+                        if self.fields.get(&source.nid).is_some_and(|fields| fields.contains_key(&link.field)) {
+                            return false;
+                        }
+                        structural |= self.retyped.contains(&source.nid);
+                    } else {
+                        structural = true;
+                    }
+                }
+                structural
+            }
+            "E-REF-TYPE" => {
+                self.retyped.contains(nid)
+                    || matches!(problem.detail_data(), Some(DiagnosticData::Reference { target })
+                        if after.entry(target).is_some_and(|entry| self.retyped.contains(&entry.nid)))
+            }
+            // Only called for findings already classified as against the type.
+            _ => self.retyped.contains(nid),
+        }
+    }
+
+    fn origin(&self, problem: &Diagnostic, draft: &Draft, index: &AckIndex) -> Option<OperationRef> {
+        if let Some(DiagnosticData::Reference { target }) = problem.detail_data() {
+            match problem.code.as_str() {
+                "E-REF-NOT-FOUND" => {
+                    if let Some(origin) = draft.deleted.get(target).and_then(|id| self.deletes.get(id)) {
+                        return Some(origin.clone());
+                    }
+                }
+                "E-REF-TYPE" if index.entry(target).is_some_and(|entry| self.retyped.contains(&entry.nid)) => {
+                    return None;
+                }
+                _ => {}
+            }
+        }
+        if matches!(problem.code.as_str(), "E-CHECK-INCOMING" | "W-CHECK-INCOMING" | "E-CHECK-CHILD" | "W-CHECK-CHILD") {
+            return None;
+        }
+        let entry = index.entry(problem.node.as_deref()?)?;
+        let edited = self.fields.get(&entry.nid)?;
+        let field = problem.field.as_ref().and_then(|key| edited.get(key));
+        let trigger = match problem.detail_data() {
+            Some(DiagnosticData::Check { when_field: Some(key), .. }) => edited.get(key),
+            _ => None,
+        };
+        match (field, trigger) {
+            (Some(field), Some(trigger)) if field != trigger => None,
+            _ => field.or(trigger).cloned().flatten(),
+        }
+    }
+}
+
+fn check_batch(
+    new: &[Diagnostic],
+    known: &[Diagnostic],
+    strict: bool,
+    allows_migration: impl Fn(&Diagnostic) -> bool,
+) -> Result<(), Vec<Diagnostic>> {
+    let is_blocking = |found: &Diagnostic| found.severity == Severity::Error;
+    let mut blocking: Vec<_> = if strict {
+        new.iter().chain(known).map(|found| Diagnostic { severity: Severity::Error, ..found.clone() }).collect()
+    } else {
+        new.iter()
+            .filter(|found| is_blocking(found) && !(is_against_type(found) && allows_migration(found)))
+            .chain(known.iter().filter(|found| is_blocking(found) && !is_against_type(found)))
+            .cloned()
+            .collect()
+    };
+    if blocking.is_empty() {
+        return Ok(());
+    }
+    sort_diagnostics(&mut blocking);
+    if !strict {
+        blocking.extend(new.iter().chain(known).filter(|found| found.severity == Severity::Warning).cloned());
+    }
+    Err(blocking)
+}
+
+fn summary_diagnostics(diagnostics: &[Diagnostic]) -> (usize, usize, Counts) {
+    let errors = diagnostics.iter().filter(|found| found.severity == Severity::Error).count();
+    (errors, diagnostics.len() - errors, count(diagnostics))
+}
+
+pub fn prepare_batch(
+    root: &Path, scope: Scope, ops_json: &str, expected_revision: Option<&str>, strict: bool, summary: bool,
+) -> Result<(PlannedChange, ApplyResult), Vec<Diagnostic>> {
+    let batch = Batch::read(ops_json).map_err(|error| vec![error])?;
     let project = load_project(root)?;
     let revision = project_revision(&project);
     let expectations: Vec<&str> = [expected_revision, batch.expect_revision.as_deref()]
@@ -1660,22 +2023,47 @@ pub fn prepare_ops(
         }
     }
 
+    let existing = find_problems(&project);
+    // Parent lookup and identity comparisons require an unambiguous input.
+    let invalid: Vec<_> = existing
+        .iter()
+        .filter(|d| d.code == "E-ID-DUPLICATE" || d.code.starts_with("E-NID-") || d.code.starts_with("E-HASH-"))
+        .cloned()
+        .collect();
+    if !invalid.is_empty() {
+        return Err(invalid);
+    }
     let mut draft = Draft::of(&project);
     let mut impact_ids: BTreeSet<String> = BTreeSet::new();
     let mut ops: Vec<Op> = Vec::new();
     let mut selected = Vec::new();
+    let operations = batch.requests.len();
+    let mut by_op = BTreeMap::<String, usize>::new();
+    let mut structural = StructuralChanges::default();
     for (index, request) in batch.requests.into_iter().enumerate() {
+        *by_op.entry(request.name.clone()).or_default() += 1;
         let (matched, each) = match &request.filter {
             None => (0, vec![request.op]),
-            Some(_) if scope == Scope::Types => {
+            Some(filter) if scope == Scope::Types => {
                 let message = "'where' is for documents: a type, field or check is named by its 'id'";
-                return Err(vec![apply_error(message, "", None, None)]);
+                let mut error = apply_error(message, "", None, None);
+                error.operation = Some(OperationRef::for_filter(index + 1, &request.name, filter));
+                return Err(vec![error]);
             }
-            Some(filter) => operations_on(&project.profile, &draft.files, filter, &request.op)?,
+            Some(filter) => {
+                operations_on(&project.profile, &draft.files, filter, &request.op).map_err(|mut errors| {
+                    for error in &mut errors {
+                        error.operation = Some(OperationRef::for_filter(index + 1, &request.name, filter));
+                    }
+                    errors
+                })?
+            }
         };
         let mut changed = 0;
         for op in each {
+            let origin = OperationRef::for_id(index + 1, &request.name, Some(op.id()));
             if scope == Scope::Documents {
+                structural.record(&draft.files, &op, &origin);
                 impact_ids.extend(op.impact_ids());
                 // What it leaves behind changes too.
                 if let Op::Move { id, .. } | Op::Delete { id, .. } = &op {
@@ -1683,7 +2071,18 @@ pub fn prepare_ops(
                 }
             }
             let before = request.filter.as_ref().and_then(|_| find_node(&draft.files, op.id()).cloned());
-            apply_one(root, &project, scope, &mut draft, &op)?;
+            apply_one(root, &project, scope, &mut draft, &op).map_err(|mut errors| {
+                for error in &mut errors {
+                    error.operation = Some(origin.clone());
+                    if let Op::Move { parent, file, .. } | Op::Create { parent, file, .. } = &op {
+                        error.details.get_or_insert_with(|| DiagnosticDetails {
+                            code: None,
+                            data: Some(DiagnosticData::Placement { parent: parent.clone(), file: file.clone() }),
+                        });
+                    }
+                }
+                errors
+            })?;
             let is_same = |old: Node| find_node(&draft.files, op.id()).is_some_and(|new| says_the_same(&old, new));
             changed += usize::from(matches!(op, Op::Move { .. }) || !before.is_some_and(is_same));
             ops.push(op);
@@ -1715,8 +2114,8 @@ pub fn prepare_ops(
         ack_index = AckIndex::build(&candidate);
     }
 
-    // A document can be as wrong as it was, because its type changed, but no
-    // operation writes another one like that. A schema can leave them so.
+    // Ordinary edits cannot introduce type errors. Only structural changes
+    // may defer a migration, on the existing nodes that they affect.
     let renamed: Vec<(&str, &str)> = ops
         .iter()
         .filter_map(|op| match op {
@@ -1724,48 +2123,73 @@ pub fn prepare_ops(
             _ => None,
         })
         .collect();
-    let (new, known) =
-        introduced((&project, &find_problems(&project)), (&candidate, find_problems(&candidate)), &renamed);
-    let (against_type, new): (Vec<_>, Vec<_>) = new.into_iter().partition(is_against_type);
-    let is_error = |diagnostic: &&Diagnostic| diagnostic.severity == Severity::Error;
-    let mut blocking: Vec<Diagnostic> = new.iter().filter(is_error).cloned().collect();
-    blocking.extend(known.iter().filter(is_error).filter(|found| !is_against_type(found)).cloned());
-    if scope == Scope::Documents {
-        blocking.extend(against_type.iter().filter(is_error).cloned());
+    let (mut new, known) =
+        introduced((&project, &existing), (&candidate, find_problems(&candidate)), &renamed);
+    for diagnostic in &mut new {
+        diagnostic.operation = structural.origin(diagnostic, &draft, &ack_index);
     }
-    if strict {
-        let everything = new.iter().chain(&known).chain(&against_type);
-        blocking = everything.cloned().map(|found| Diagnostic { severity: Severity::Error, ..found }).collect();
-    }
-    if !blocking.is_empty() {
-        sort_diagnostics(&mut blocking);
-        let everything = new.into_iter().chain(known).chain(against_type);
-        blocking.extend(everything.filter(|found| !strict && found.severity == Severity::Warning));
-        return Err(blocking);
-    }
-    let pending = match scope {
-        Scope::Documents => Vec::new(),
-        // Also what an earlier change of a type left, but not the checks: only
-        // those that are not met since this batch are its news.
-        Scope::Types => {
-            let earlier = known.iter().filter(|found| is_against_type(found) && !is_unmet_check(found));
-            to_migrate(&candidate, against_type.iter().chain(earlier))
-        }
-    };
+    check_batch(&new, &known, strict, |found| {
+        scope == Scope::Types || structural.allows(found, &candidate.profile, &before, &ack_index)
+    })?;
+    // Include earlier type migrations, and only the checks this batch leaves unmet.
+    let earlier = known.iter().filter(|found| is_against_type(found) && !is_unmet_check(found));
+    let introduced = new.iter().filter(|found| {
+        is_against_type(found) && (scope == Scope::Types || found.severity == Severity::Error)
+    });
+    let pending = to_migrate(&candidate, introduced.chain(earlier));
     let omitted = count(&settle(known, &BTreeSet::new()));
-    let mut diagnostics = match scope {
-        Scope::Documents => new.into_iter().chain(against_type).collect::<Vec<_>>(),
-        Scope::Types => new,
-    };
+    let mut diagnostics = settle(new, &BTreeSet::new());
     sort_diagnostics(&mut diagnostics);
 
     // Acknowledgement preview: `apply` accepts no change, so every node that it
-    // leaves without a valid `_ack` is reported for an explicit `ack`.
+    // leaves without a valid `_ack` is reported for an explicit review.
     diagnostics.retain(|diagnostic| ![W_ACK_MISSING, W_REF_STALE].contains(&diagnostic.code.as_str()));
     let mut stale_acks = ack_index.stale_since(&before);
     let ack_needed = ack_index.missing_since(&before);
+    let counts = if summary {
+        let (errors, warnings, by_code) = summary_diagnostics(&diagnostics);
+        let totals = |index: &AckIndex, status| {
+            index.entries().iter().filter(|entry| entry.status == status).count()
+        };
+        let (changed_nodes, deleted_nodes) = document_counts(&project, &candidate);
+        let preserved = ack_index
+            .entries()
+            .iter()
+            .filter(|entry| {
+                entry.status == AckStatus::Ok
+                    && entry.ack.is_some()
+                    && before
+                        .entry_by_nid(&entry.nid)
+                        .is_some_and(|old| old.ack.is_some() && old.status == AckStatus::Ok)
+            })
+            .count();
+        json!({
+            "dry_run": true,
+            "operations": operations,
+            "by_op": by_op,
+            "expanded_operations": ops.len(),
+            "changed_nodes": changed_nodes,
+            "deleted_nodes": deleted_nodes,
+            "changed_files": change.files.len(),
+            "deleted_files": change.files.iter().filter(|file| file.after.is_none()).count(),
+            "previous_stale": totals(&before, AckStatus::Stale),
+            "previous_missing": totals(&before, AckStatus::Missing),
+            "stale": totals(&ack_index, AckStatus::Stale),
+            "missing": totals(&ack_index, AckStatus::Missing),
+            "new_stale": stale_acks.len(),
+            "new_missing": ack_needed.len(),
+            "kept_acks": kept.len(),
+            "preserved_acks": preserved,
+            "to_migrate": pending.iter().map(|group| group.nodes.len()).sum::<usize>(),
+              "errors": errors,
+              "warnings": warnings,
+              "by_code": by_code,
+        })
+    } else {
+        Json::Null
+    };
     let has_moves = scope == Scope::Documents && ops.iter().any(|op| matches!(op, Op::Move { .. }));
-    if !stale_acks.is_empty() && has_moves {
+    if !summary && !stale_acks.is_empty() && has_moves {
         let is_rename_or_move = |op: &Op| is_rename(scope, op) || matches!(op, Op::Move { .. });
         let only_moved = if ops.iter().all(is_rename_or_move) {
             Some(ack_index)
@@ -1783,7 +2207,7 @@ pub fn prepare_ops(
         (found.distance, &found.via_field, found.via_role.as_deref())
     }
     let mut nearest: BTreeMap<String, Dependent> = BTreeMap::new();
-    for touched_id in &impact_ids {
+    for touched_id in impact_ids.iter().filter(|_| !summary) {
         // What this batch creates has no dependents yet.
         for found in impact_of(&project, touched_id).unwrap_or_default() {
             let shorter = nearest
@@ -1800,9 +2224,10 @@ pub fn prepare_ops(
     impact.retain(|found| found.distance <= 1);
 
     let result = ApplyResult {
+        summary: counts,
         dry_run: true,
         changed_files: change.changed_files(),
-        diff: change.diff(),
+        diff: if summary { String::new() } else { change.diff() },
         diagnostics,
         omitted,
         impact,

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-canonical {
   _nid: n_f351b65c855c56e03b0badfc71d233ca
   _hash: h1_4af1b8a05898f4549b1a3aac579f25d4
-  _ack: h2_1ee1cfd408e1466174378063c843c738
+  _ack: h2_f8237900185f9633674fa4c60911f841
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
@@ -16,7 +16,7 @@ A single serializer produces the canonical form of each `.dall`: UTF-8 without B
 
   selfdoc::requirements::ac lang-canonical-1 {
     _nid: n_357cb89f03543cc8f5c7c9f15fd7c0ad
-    _hash: h1_fcb2e1822b5d91594d1caadef80325a7
+    _hash: h1_af0b26db0ce2b44cf4df36fdac2fb918
     _test: "src/domain/format.rs::canonical_imports_are_sorted_and_idempotent"
     _test: "src/domain/format.rs::empty_node_and_fields_only_are_canonical_and_idempotent"
     _test: "tests/language/format.rs::canonical_serialization_handles_multiple_top_level_nodes"
@@ -29,7 +29,7 @@ A single serializer produces the canonical form of each `.dall`: UTF-8 without B
     _test: "tests/project/invalid.rs::canonical_use_block_is_preserved_by_serialization"
     _test: "tests/cli/apply.rs::writing_a_document_keeps_the_type_of_its_nodes"
     statement: ```
-Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`. A type is written with its canonical name, unless an import of the file gives that name to another one: then it is written with its alias, so its nodes keep their type.
+Serialization is idempotent and preserves the semantic order of children and repeated values, without moving any node's `h2_`. A type is written with its canonical name, unless an import of the file gives that name to another one: then it is written with its alias, so its nodes keep their type. A physical writer preserves `_child` entries at their positions among nested children. It serializes each linked subtree only at its own location.
 ```
     status: implemented
   }

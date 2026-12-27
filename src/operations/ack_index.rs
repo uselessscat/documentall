@@ -26,7 +26,7 @@
 //!
 //! A `stale` one can be `outdated`: it equals the `h2_` that the previous
 //! version of the hash gives today, so nothing that it covered has changed.
-//! `ack --migrate` renews those.
+//! `review ack --migrate` renews those.
 //!
 //! ## Mentions without a node
 //!
@@ -39,7 +39,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Serialize;
 
-use crate::adapters::workspace::{LoadedFile, LoadedProject};
+use crate::adapters::workspace::LoadedProject;
 use crate::domain::evidence::Evidence;
 use crate::domain::identity::{
     content_hashes, explicit_ack, explicit_nid, subtree_hashes_in, subtree_hashes_v1, Surroundings,
@@ -188,7 +188,7 @@ struct Links<'a> {
 impl<'a> Links<'a> {
     fn new(project: &'a LoadedProject) -> Self {
         let mut known = HashMap::new();
-        for root in project.files.iter().flat_map(LoadedFile::roots) {
+        for root in project.roots() {
             let mut nodes = Vec::new();
             root.walk(&mut nodes);
             let mut parents: HashMap<*const Node, &str> = HashMap::new();
@@ -257,7 +257,7 @@ impl Surroundings for Links<'_> {
 
 impl AckIndex {
     /// Build the index over an already loaded project. Derived hashes are
-    /// computed in one bottom-up pass per file, so the cost is linear in the
+    /// computed in one bottom-up pass per logical tree, so the cost is linear in the
     /// number of nodes.
     pub fn build(project: &LoadedProject) -> Self {
         let nodes = project.all_nodes();
@@ -267,7 +267,7 @@ impl AckIndex {
         let mut hashes: Vec<String> = Vec::with_capacity(nodes.len());
         // Position of the parent of each node, which comes before it.
         let mut parents: Vec<Option<usize>> = Vec::with_capacity(nodes.len());
-        for root in project.files.iter().flat_map(LoadedFile::roots) {
+        for root in project.roots() {
             hashes.extend(subtree_hashes_in(root, &links));
             let mut pending = vec![(root, None)];
             while let Some((node, parent)) = pending.pop() {
@@ -339,7 +339,7 @@ impl AckIndex {
 
         // The previous version is only computed where it can explain something.
         let mut start = 0;
-        for root in project.files.iter().flat_map(LoadedFile::roots) {
+        for root in project.roots() {
             let mut size = 0;
             let mut pending = vec![root];
             while let Some(node) = pending.pop() {
@@ -482,6 +482,6 @@ impl AckIndex {
 }
 
 /// Human-readable suggestion appended to acknowledgement diagnostics.
-pub fn ack_hint(id: &str, subtree_hash: &str) -> String {
-    format!("run `dall context {id}` and then `dall ack {id} --at {subtree_hash} --write`")
+pub fn ack_hint(id: &str) -> String {
+    format!("review required; inspect with `dall review explain {id}` and read `dall context {id}`")
 }

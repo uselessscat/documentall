@@ -3,7 +3,16 @@
   import { ArrowDown, ArrowUp } from "@lucide/svelte";
   import { app } from "../lib/app.svelte";
 
-  let { columns }: { columns: readonly string[] } = $props();
+  let {
+    columns,
+    tools = false,
+    height = $bindable(0),
+  }: {
+    columns: readonly string[];
+    /** Whether each row starts with its buttons. */
+    tools?: boolean;
+    height?: number;
+  } = $props();
 
   const sort = $derived(app.navigator.sort);
 
@@ -14,8 +23,9 @@
   }
 </script>
 
-<thead>
+<thead class="sticky top-0 bg-raised" bind:offsetHeight={height}>
   <tr>
+    {#if tools}<th class="w-0 px-0"><span class="sr-only">Row tools</span></th>{/if}
     {#each columns as column (column)}
       <th aria-sort={sort.key !== column ? "none" : sort.descending ? "descending" : "ascending"}>
         <button class="inline-flex items-center gap-1 border-transparent bg-transparent p-0 text-inherit" onclick={() => sortBy(column)}>

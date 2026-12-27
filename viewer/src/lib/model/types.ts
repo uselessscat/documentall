@@ -130,6 +130,7 @@ export interface ModelNode {
   file: string;
   span: Span;
   parent: string | null;
+  external?: boolean;
   children: string[];
   fields: FieldValue[];
   assets: Asset[];
@@ -160,6 +161,11 @@ export interface Diagnostic {
   column?: number;
   node?: string;
   field?: string;
+  operation?: { index: number; name: string } & (
+    | { id: string | null }
+    | { where: Partial<Record<"id" | "type" | "folder" | "parent" | "without", string[]>> }
+  );
+  details?: Record<string, unknown>;
 }
 
 export interface Gap {

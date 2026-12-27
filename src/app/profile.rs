@@ -39,6 +39,14 @@ fn select(profile: &Profile, wanted: &[String]) -> Result<Profile, Diagnostic> {
 
 /// `wanted` limits it to those types and `list` to the name and label of each.
 pub fn schema(base_root: &Path, wanted: &[String], list: bool) -> Outcome {
+    inspect(base_root, wanted, list, false)
+}
+
+pub fn template(base_root: &Path, name: String) -> Outcome {
+    inspect(base_root, &[name], false, true)
+}
+
+fn inspect(base_root: &Path, wanted: &[String], list: bool, template: bool) -> Outcome {
     let root = match prepare_root(base_root) {
         Ok(root) => root,
         Err(outcome) => return outcome,
@@ -59,6 +67,20 @@ pub fn schema(base_root: &Path, wanted: &[String], list: bool) -> Outcome {
     }
     let profile = if wanted.is_empty() { Ok(project.profile_in_use()) } else { select(&project.profile, wanted) };
     match profile {
+        Ok(profile) if template => {
+            let (name, def) = profile.types.first_key_value().expect("one requested type");
+            let fields: BTreeMap<_, _> = def
+                .fields
+                .iter()
+                .map(|(key, field)| {
+                    let value = crate::operations::migration::to_fill(field);
+                    (key, if field.many { json!([value]) } else { value })
+                })
+                .collect();
+            let mut op = json!({"op":"create","type":name,"id":null,"fields":fields});
+            op[if def.owner.is_some() { "parent" } else { "file" }] = json!(null);
+            Outcome::success(json!({"ops":[op]}), Vec::new(), revision)
+        }
         Ok(profile) => Outcome::success(profile_schema_json(&profile), Vec::new(), revision),
         Err(unknown) => Outcome::domain_failure(vec![unknown], revision),
     }

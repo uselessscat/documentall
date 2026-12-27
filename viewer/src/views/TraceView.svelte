@@ -109,7 +109,7 @@
   onrestart={restart}
 >
   {#snippet tools()}
-    <div class="flex items-center gap-1.5">From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} /></div>
+    <div class="flex w-88 max-w-full items-center gap-1.5">From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} /></div>
     <label>
       Direction
       <select value={direction} onchange={(event) => app.navigator.setParams({ direction: event.currentTarget.value })}>

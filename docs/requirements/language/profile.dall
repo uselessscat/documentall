@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-profile {
   _nid: n_773c9af696a13a7d21ee3c2f1372a61a
   _hash: h1_2781657749d33baa02d87811d1106b7e
-  _ack: h2_16bd54eb5cea4ad8a83f7ae4d6ceae46
+  _ack: h2_3fb01ca605d06139c9337ce34ceefa67
   category: functional
   derives_from: @typed-documentation
   priority: must

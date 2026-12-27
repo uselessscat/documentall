@@ -1,10 +1,10 @@
-//! Acknowledgement scope: the `ack` command that writes `_ack`.
+//! Acknowledgement scope: the `review ack` command that writes `_ack`.
 //!
 //! Syntax accepted by the CLI:
 //!
 //! ```text
-//! documentall ack <ID> --at <h2_...> [--as-text @NAME] [--limit N] [--write]
-//! documentall ack <ID1>=<h2_...> <ID2>=<h2_...> ... [--limit N] [--write]
+//! dall review ack <ID> --at <h2_...> [--as-text @NAME] [--limit N] [--write]
+//! dall review ack <ID1>=<h2_...> <ID2>=<h2_...> ... [--limit N] [--write]
 //! ```
 //!
 //! `--at` is mandatory for the single-ID form (it is the proof that the agent
@@ -12,7 +12,7 @@
 //! against the node's current derived subtree hash is `E-ACK-HASH-MISMATCH`
 //! (exit 1) and nothing is written.
 //!
-//! `ack --migrate` names no node: it renews every acknowledgement whose text did
+//! `review ack --migrate` names no node: it renews every acknowledgement whose text did
 //! not change and only has the hash of an earlier version, whatever the limit.
 //!
 //! Exceeding the effective limit is `E-ACK-LIMIT` (exit 1,
@@ -28,7 +28,7 @@ use crate::operations::ack::{outdated_acks, prepare_ack};
 use super::proposals::{run, Prepared};
 use super::{prepare_root, Outcome};
 
-/// Parsed `ack` invocation.
+/// Parsed `review ack` invocation.
 #[derive(Clone, Debug, Default)]
 pub struct AckRequest {
     /// Raw positional targets: `ID` (single form) or `ID=h2_...` (batch form).
@@ -48,7 +48,7 @@ pub struct AckRequest {
 fn parse_targets(request: &AckRequest) -> Result<Vec<(String, String)>, String> {
     if request.targets.is_empty() {
         return Err(
-            "ack requires at least one target: `ack <ID> --at <h2_...>` or `ack <ID>=<h2_...> ...`"
+            "review ack requires at least one target: `review ack <ID> --at <h2_...>` or `review ack <ID>=<h2_...> ...`"
                 .to_string(),
         );
     }
@@ -87,7 +87,7 @@ fn parse_targets(request: &AckRequest) -> Result<Vec<(String, String)>, String> 
     }
     if saw_pair && saw_plain {
         return Err(
-            "ack targets must all use the <ID>=<h2_...> form or a single <ID> with --at"
+            "review ack targets must all use the <ID>=<h2_...> form or a single <ID> with --at"
                 .to_string(),
         );
     }
@@ -108,7 +108,7 @@ fn parse_targets(request: &AckRequest) -> Result<Vec<(String, String)>, String> 
         }
         (None, true) => Ok(pairs),
         (None, false) => {
-            Err("ack requires --at <h2_...> (proof of reading) or <ID>=<h2_...> pairs".to_string())
+            Err("review ack requires --at <h2_...> (proof of reading) or <ID>=<h2_...> pairs".to_string())
         }
     }
 }

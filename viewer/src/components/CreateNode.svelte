@@ -7,7 +7,7 @@
   import type { ModelNode } from "../lib/model/types";
   import NodeForm from "./NodeForm.svelte";
 
-  /** With `parent` it creates a child; without it, a new document file. */
+  /** With `parent` it creates a child; without it, a physical root. */
   let {
     model,
     creation = new Creation(),
@@ -45,7 +45,9 @@
   const build = () => {
     if (!type || !ready) return null;
     const { kind, after, file, draft } = creation;
-    const placement = parent ? { parent: parent.id, ...(after ? { after } : {}) } : { file };
+    const placement = parent
+      ? { parent: parent.id, ...(after === ":start" ? { position: "start" as const } : after ? { after } : {}) }
+      : { file };
     const ops = [createOp(kind, id, type, $state.snapshot(draft), placement)];
     return {
       title: `Create ${id}`,
@@ -78,6 +80,7 @@
         Position
         <select bind:value={creation.after}>
           <option value="">At the end</option>
+          <option value=":start">First</option>
           {#each parent.children as child (child)}<option value={child}>After {child}</option>{/each}
         </select>
       </label>

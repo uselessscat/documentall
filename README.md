@@ -17,12 +17,12 @@ dall --version
 
 ## Why documentall
 
-- **Structured documents:** every document is a typed node with fields, children, and validated references.
+- **Structured documents:** every document is a typed node with fields, ordered children, and validated references. A child may be nested or stored as a separate root linked by `_child: @ID`.
 - **Declarative profiles in `.dall`:** define types, fields, namespaces, composition, local types, and the checks of each type without a separate schema language; several definitions may share one `.dall` file.
 - **Explicit identity and hashes:** every document node carries `_nid` (128-bit random identity) and `_hash` (128-bit local semantic hash).
 - **Anti-rot acknowledgements:** a derived subtree hash `h2_` covers content, children, and what the node refers to or mentions, one hop away; `_ack` records the hash a reader accepted, with no lockfile.
 - **Tests tied to documents:** the reserved word `_test` points to the tests, results, coverage, linters or files that support a document. A test without a document is a finding, and changing a test makes its document stale. No markers in the code.
-- **Typed internal references:** `@ID` links are validated on every load, query, and edit, and renaming a node updates its mentions in prose. An `@` that is not a node is reported until someone accepts it as text (`ack --as-text`); in `code`, `@` means nothing.
+- **Typed internal references:** `@ID` links are validated on every load, query, and edit, and renaming a node updates its mentions in prose. An `@` that is not a node is reported until someone accepts it as text (`review ack --as-text`); in `code`, `@` means nothing.
 - **Canonical format and semantic edits:** a single canonical serializer (`fmt`) and ID-based operations (`apply`).
 - **Agent-friendly CLI:** deterministic output and a uniform `--json` envelope.
 
@@ -124,14 +124,21 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | `dall trace` | List the checks that documents do not meet. |
 | `dall schema list` | Names and labels of the types that the project uses. |
 | `dall schema get [TYPE...]` | Fields, children, roles, and checks of some types, or of all of them. |
+| `dall schema template TYPE` | Start an editable `create` batch with typed placeholders for all effective fields. |
 | `dall schema apply [--write]` | Rename, move, delete or edit types, fields and their values, and change their documents with them. What somebody has to decide stays as `W-TYPE-STALE`, with its operation for `dall apply`. |
 | `dall fmt [--write]` | Check or rewrite canonical `.dall` and `.dall.yml` files; `--rehash` accepts those edited by hand. |
 | `dall apply [--write]` | Apply semantic operations by ID, or on all the documents of a `where` (`set`, `add`, `remove`, `replace`, `create`, `move`, `rename`, `retype`, `flag`, `delete`). |
-| `dall ack <ID> --at <h2_...> [--write]` | Record acknowledgement of a node at its current subtree hash; `dall ack --migrate` renews those of an earlier version of the hash. |
+| `dall apply --summary` | Count changes and reviews before and after a batch, without printing the diff. |
+| `dall review list` | Find pending reviews by status, flag or document filters. |
+| `dall review explain ID` | See the current obligation, saved hash and pending dependencies. |
+| `dall review ack <ID> --at <h2_...> [--write]` | Record a completed review. `dall review ack --migrate` previews renewal of earlier hash versions. |
+| `dall export --select id,title,file,hash` | Project filtered nodes into one JSON row per node. |
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
 | `dall export [--html [DIR]]` | Export the read model as JSON Lines, whole or with the filters of `search`, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 
-`apply`, `schema apply`, `fmt` and `ack` only show what they would write; `--write` writes it.
+`apply`, `schema apply`, `fmt` and `review ack` only show what they would write; `--write` writes it.
+
+Use `move` with `parent` to embed a document, or with `file` to make it independent. With `external: true`, `parent` keeps its physical file and `file` keeps its logical parent and order. A file can hold several roots. Deleting a node removes its entire subtree across files; only empty files disappear.
 
 Global flags: `--root DIR`, `--json`, and `--strict`.
 

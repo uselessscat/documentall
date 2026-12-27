@@ -124,6 +124,9 @@ pub struct NodeRecord {
     pub file: String,
     pub span: Span,
     pub parent: Option<String>,
+    /// A child stored as a physical root, possibly in the same file.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub external: bool,
     pub children: Vec<String>,
     pub fields: Vec<FieldRecord>,
     pub assets: Vec<AssetRecord>,
@@ -611,6 +614,117 @@ fn check_records(project: &LoadedProject, is_asked: impl Fn(&str) -> bool) -> Ve
         .collect()
 }
 
+/// Project the selected documents directly. A short inventory should not have
+/// to construct a viewer bundle, render every prose field or format every file.
+pub(crate) fn project_columns(
+    project: &LoadedProject,
+    filter: &Filter,
+    select: &[String],
+) -> Result<Vec<serde_json::Value>, Diagnostic> {
+    use serde_json::{json, Value as Json};
+
+    let properties = [
+        "id",
+        "type",
+        "title",
+        "nid",
+        "hash",
+        "subtree_hash",
+        "ack",
+        "ack_status",
+        "needs_ack",
+        "flag",
+        "tests",
+        "file",
+        "span",
+        "parent",
+        "external",
+        "children",
+        "fields",
+        "assets",
+        "mentions",
+        "unresolved",
+    ];
+    for key in select {
+        if !properties.contains(&key.as_str())
+            && !project.profile.types.values().any(|def| def.fields.contains_key(key))
+        {
+            return Err(Diagnostic::error("E-FIELD-UNKNOWN", format!("Unknown node property or field '{key}' in --select"), "")
+                .on_field(key));
+        }
+    }
+    let wants = |name: &str| select.iter().any(|key| key == name);
+    let acks = ["subtree_hash", "ack", "ack_status", "needs_ack", "unresolved"]
+        .into_iter()
+        .any(wants)
+        .then(|| AckIndex::build(project));
+    let mut by_id = HashMap::new();
+    let mut parents = HashMap::new();
+    let mut physical = HashSet::new();
+    if wants("external") {
+        physical.extend(project.files.iter().flat_map(|file| file.roots()).map(|node| node.id.as_str()));
+    }
+    if wants("parent") || wants("external") || wants("mentions") {
+        for node in project.all_nodes() {
+            by_id.insert(node.id.as_str(), node);
+            parents.extend(node.children.iter().map(|child| (child.id.as_str(), node.id.as_str())));
+        }
+    }
+    let mut rows = Vec::new();
+    for node in filter.select(&project.profile, project.roots()) {
+        let ack = || acks.as_ref().and_then(|index| index.entry(&node.id)).expect("indexed document");
+        let mut row = serde_json::Map::new();
+        for key in select {
+            let value = match key.as_str() {
+                "id" => json!(node.id),
+                "type" => json!(node.kind),
+                "title" => json!(field_text(node, "title")),
+                "nid" => json!(explicit_nid(node)),
+                "hash" => json!(node_hash(node)),
+                "subtree_hash" => json!(ack().subtree_hash),
+                "ack" => json!(ack().ack),
+                "ack_status" => json!(ack().status),
+                "needs_ack" => json!(ack().needs_ack),
+                "flag" => json!(explicit_flag(node)),
+                "tests" => json!(project.evidence(node)),
+                "file" => json!(node.file),
+                "span" => json!(node.span),
+                "parent" => json!(parents.get(node.id.as_str())),
+                "external" => json!(parents.contains_key(node.id.as_str()) && physical.contains(node.id.as_str())),
+                "children" => json!(node.children.iter().map(|child| &child.id).collect::<Vec<_>>()),
+                "fields" => json!(node
+                    .fields
+                    .iter()
+                    .filter(|f| !is_reserved_field(&f.key))
+                    .map(field_record)
+                    .collect::<Vec<_>>()),
+                "assets" => json!(asset_records(project, node)),
+                "mentions" => json!(mention_records(project, node, &by_id)),
+                "unresolved" => json!(ack().unresolved),
+                name => {
+                    let mut values: Vec<_> = node
+                        .fields
+                        .iter()
+                        .filter(|f| f.key == name)
+                        .map(|field| match &field.value {
+                            Value::Ref { .. } => json!(field.value),
+                            other => json!(crate::operations::query::display_value(other)),
+                        })
+                        .collect();
+                    if values.len() > 1 || field_def(project, node, name).is_some_and(|def| def.many) {
+                        Json::Array(values)
+                    } else {
+                        values.pop().unwrap_or(Json::Null)
+                    }
+                }
+            };
+            row.insert(key.clone(), value);
+        }
+        rows.push(Json::Object(row));
+    }
+    Ok(rows)
+}
+
 /// Build every export record in canonical order, with the revision and the
 /// diagnostics that were already computed for the project. With a filter, only
 /// those of the documents that it asks for.
@@ -623,7 +737,9 @@ pub fn build_export(
     let nodes = project.all_nodes();
     let written: Vec<&str> = nodes.iter().map(|node| node.kind.as_str()).collect();
     filter.check(&project.profile, &written)?;
-    let roots = project.files.iter().flat_map(|file| file.roots());
+    let roots = project.roots();
+    let physical: HashSet<_> =
+        project.files.iter().flat_map(|file| file.roots()).map(|root| root.id.as_str()).collect();
     let asked: HashSet<&str> =
         filter.select(&project.profile, roots).into_iter().map(|node| node.id.as_str()).collect();
     let is_asked = |id: &str| filter.is_empty() || asked.contains(id);
@@ -681,6 +797,7 @@ pub fn build_export(
             file: node.file.clone(),
             span: node.span,
             parent: parents.get(node.id.as_str()).map(|id| id.to_string()),
+            external: parents.contains_key(node.id.as_str()) && physical.contains(node.id.as_str()),
             children: node.children.iter().map(|child| child.id.clone()).collect(),
             fields: node
                 .fields

@@ -1,49 +1,13 @@
 //! Which documents something is about: the same questions, with the same
 //! names, in `search`, in `export` and in the `where` of `apply`.
 
-use serde::{Deserialize, Deserializer, Serialize};
-
 use crate::domain::model::{Diagnostic, Node};
 use crate::domain::profile::Profile;
 
+pub use crate::domain::model::DocumentFilter as Filter;
+
 /// Folder of the files that are in none.
 const ROOT_FOLDER: &str = "(root)";
-
-/// A document has to answer to every question, with any of its values. Without
-/// questions, every document does.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Filter {
-    /// IDs, where `*` is any text; case does not count.
-    #[serde(rename = "id", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
-    pub ids: Vec<String>,
-    /// Types, also those composed from them.
-    #[serde(rename = "type", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
-    pub types: Vec<String>,
-    /// Folders of the project, with what is inside them.
-    #[serde(rename = "folder", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
-    pub folders: Vec<String>,
-    /// IDs of the document that holds it, as in `ids`.
-    #[serde(rename = "parent", deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
-    pub parents: Vec<String>,
-    /// Fields that it lacks, all of them.
-    #[serde(deserialize_with = "one_or_many", skip_serializing_if = "Vec::is_empty")]
-    pub without: Vec<String>,
-}
-
-/// `"a"` is the same as `["a"]`.
-fn one_or_many<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged, expecting = "expected a text or a list of texts")]
-    enum Values {
-        One(String),
-        Many(Vec<String>),
-    }
-    Ok(match Values::deserialize(deserializer)? {
-        Values::One(value) => vec![value],
-        Values::Many(values) => values,
-    })
-}
 
 impl Filter {
     /// Whether it asks nothing.

@@ -1,0 +1,23 @@
+selfdoc::user::web::action arrange-table {
+  _nid: n_0e62b2bc74ee2244b463a163477f2907
+  _hash: h1_443431d4a50e79edb7c07dc171813c79
+  _ack: h2_1de86afe1212b0d445c5705ff44fdbd9
+  _test: "viewer/tests/e2e/table.spec.ts::pinned rows stay at the top, in the order given by hand, until starting over"
+  _test: "viewer/tests/unit/exploration/arrangement.test.ts::arrangement of the table > pins in order, moves what is pinned and starts over"
+  _test: "viewer/tests/unit/exploration/arrangement.test.ts::arrangement of the table > follows other names and forgets what is gone"
+  description: ```
+Pins rows at the top of Table to have them together, puts them in order, and shows the links of any row below it.
+```
+  effect: ```
+A pinned row goes after those already pinned and leaves its place in the list. It stays whatever the filters and the order are, and dragging its handle, or the up and down arrows on it, change its place. Escape ends an active drag. What is pinned and unfolded is kept while other views are on screen, until the page is reloaded, and follows the nodes when they are renamed. Start over appears when there are pinned or visibly unfolded rows, an open card, or a sort order. It unpins and folds every row, closes the card and clears the order; the filters stay.
+```
+  failure: ```
+No domain error; a node that is no longer in the model is no longer pinned.
+```
+  shortcuts: "ArrowUp"
+  shortcuts: "ArrowDown"
+  shortcuts: "Escape"
+  title: "Arrange the rows of the table"
+  trigger: "Click the arrow or the pin of a row, drag a pinned row by its handle, or click Start over."
+  where: "Buttons at the start of each row of Table, and its toolbar."
+}

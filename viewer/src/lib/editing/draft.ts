@@ -147,7 +147,7 @@ function sameValue(written: Value, draft: DraftValue): boolean {
 }
 
 /** Where a node is created: inside a parent or as the root of a new file. */
-export type Placement = { parent: string; after?: string } | { file: string };
+export type Placement = { parent: string; after?: string; position?: "start" | "end" } | { file: string };
 
 export function createOp(
   kind: string,

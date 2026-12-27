@@ -47,7 +47,7 @@ fn acknowledge(dir: &TempDir, id: &str) {
     let root = dir.path().join("docs");
     let node: Value = serde_json::from_str(&dall_ok(&root, &["get", id, "--json"])).unwrap();
     let hash = node["data"]["node"]["subtree_hash"].as_str().unwrap().to_string();
-    dall_ok(&root, &["ack", "--write", id, "--at", &hash]);
+    dall_ok(&root, &["review", "ack", "--write", id, "--at", &hash]);
 }
 
 #[test]

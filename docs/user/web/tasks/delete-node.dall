@@ -1,9 +1,9 @@
 selfdoc::user::web::task delete-node {
   _nid: n_410f2507b486e10fa5d3a93e8ec2f089
-  _hash: h1_e89560d57932be11c289fed28c385eae
-  _ack: h2_b046227e886f41a95fc4adc7133588aa
+  _hash: h1_39e68796d27fcff25f212ac26e85352d
+  _ack: h2_104b3348ac1c858de2f38d12d3444677
   goal: ```
-Delete a node and its subtree in cascade, or its file if it is a root, after reviewing what would be removed and without leaving broken incoming references.
+Delete a node and its subtree across files, after reviewing what would be removed and without leaving broken incoming references.
 ```
   prerequisites: ```
 Be in `dall view --edit` with a token and have reviewed whether other nodes reference the node to be deleted.
@@ -11,7 +11,7 @@ Be in `dall view --edit` with a token and have reviewed whether other nodes refe
   related: @rename-node
   related: @move-node
   result: ```
-The node and its descendants cease to exist in the model and, if it was a root, its `.dall` file is deleted atomically. The view returns to the parent or to Explore.
+The node and its descendants cease to exist in the model and any files left without roots are deleted atomically. The view returns to the parent or to Explore.
 ```
   start: @explore
   title: "Delete a node"
@@ -21,10 +21,10 @@ If the engine rejects the deletion because incoming references would remain, rem
 
   selfdoc::user::web::step delete-open-panel {
     _nid: n_1ffadb5d004bb0c61904baa86c0b8ce9
-    _hash: h1_efcaec71eeac2ab08991c53652c92691
+    _hash: h1_95d2ee6047f94f2a7ffcbbdb9f62531c
     action: @delete
     expected: ```
-The deletion panel announces the node, how many descendants will be removed, and, if it is a root, the file that will be deleted.
+The deletion panel announces the node, how many descendants will be removed, and any files that will be deleted.
 ```
     instruction: "Open the node's card and press Delete."
     screen: @explore

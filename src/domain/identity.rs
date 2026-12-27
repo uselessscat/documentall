@@ -131,8 +131,10 @@ pub const RESERVED_FLAG: &str = "_flag";
 /// Reserved, repeatable link to the evidence of a node: see [`super::evidence`].
 /// Unlike the others it is content, written by whoever writes the document.
 pub const RESERVED_TEST: &str = "_test";
+/// Ordered containment slot in a physical document, resolved before hashing.
+pub const RESERVED_CHILD: &str = "_child";
 pub const RESERVED_FIELDS: &[&str] =
-    &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK, RESERVED_FLAG, RESERVED_TEST];
+    &[RESERVED_NID, RESERVED_HASH, RESERVED_ACK, RESERVED_FLAG, RESERVED_TEST, RESERVED_CHILD];
 
 /// Closed set of accepted `_flag` values.
 pub const FLAG_VALUES: &[&str] = &["suspicious"];
@@ -525,7 +527,7 @@ pub fn subtree_hashes_in(root: &Node, around: &dyn Surroundings) -> Vec<String> 
 
 /// Derived subtree hash (`h2_`) of a single node, including its whole subtree.
 ///
-/// This is the value an `_ack` acknowledges and the value `ack --at` must
+/// This is the value an `_ack` acknowledges and the value `review ack --at` must
 /// match. See the module documentation for the exact preimage.
 pub fn compute_h2<'a, F>(node: &Node, nid_of: &F) -> String
 where

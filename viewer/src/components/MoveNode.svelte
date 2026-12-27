@@ -8,6 +8,7 @@
   let { model, form, onclose }: { model: Model; form: NodeForm; onclose: () => void } = $props();
 
   const node = $derived(form.node);
+  const external = $derived(form.external ?? node.external ?? false);
   const parent = $derived(form.parent ?? node.parent ?? "");
   const siblings = $derived(
     (model.byId.get(parent)?.children ?? []).filter((child) => child !== node.id),
@@ -18,7 +19,7 @@
 
   const build = () => {
     if (!valid) return null;
-    const op = moveOp(node.id, parent, form.place);
+    const op = moveOp(node.id, parent, form.place, external);
     return { title: `Move ${node.id}`, change: { type: "ops" as const, ops: [op] }, onwritten: onclose };
   };
 </script>
@@ -41,6 +42,10 @@
       </select>
     </label>
   </div>
+  <label class="row">
+    <input type="checkbox" checked={external} onchange={(event) => (form.external = event.currentTarget.checked)} />
+    Keep as a separate root in {node.file}
+  </label>
   <footer class="row">
     <button class="primary" disabled={!valid}>Move here</button>
     <button type="button" disabled={!valid} onclick={() => app.editor.propose(build)}>Preview move</button>

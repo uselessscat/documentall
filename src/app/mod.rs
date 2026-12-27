@@ -31,12 +31,12 @@ mod view;
 
 pub use ack::{ack, AckRequest};
 pub use crate::operations::edit::Scope as EditScope;
-pub use edit::apply;
-pub use export::{export, ExportFormat};
+pub use edit::{apply, apply_with_summary};
+pub use export::{export, export_selected, ExportFormat};
 pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};
-pub use profile::schema;
-pub use read::{context, get, impact, refs, search};
+pub use profile::{schema, template};
+pub use read::{context, explain, get, impact, refs, reviews, search};
 pub use validation::{check, trace};
 pub use view::{view, ViewRequest, ViewStarted};
 

@@ -112,6 +112,7 @@ fn stamp_tree(node: &mut Node, counter: &mut usize) {
 
 fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -> LoadedProject {
     LoadedProject {
+        forest: None,
         tests: Default::default(),
         registry: Default::default(),
         file_digests: Default::default(),
@@ -459,7 +460,7 @@ fn schema_json_describes_profile_and_reserved_names() {
     assert_eq!(schema["name"], "my-project");
     assert_eq!(
         schema["reserved_fields"],
-        serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test"])
+        serde_json::json!(["_nid", "_hash", "_ack", "_flag", "_test", "_child"])
     );
     assert_eq!(
         schema["reserved_types"],

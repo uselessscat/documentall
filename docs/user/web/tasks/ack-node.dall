@@ -1,7 +1,7 @@
 selfdoc::user::web::task ack-node {
   _nid: n_1f927a45e576966b31a672d9432b53c7
-  _hash: h1_8f1ba85553b73197df2753884a0d1cef
-  _ack: h2_35b1b38d8b5e6496bc440dbc26b081aa
+  _hash: h1_6c8059c98a894c004062a5b5c8ae0b51
+  _ack: h2_10296c79648addb017c4d3a7fca8141a
   goal: ```
 Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.
 ```
@@ -11,7 +11,7 @@ Be in `dall view --edit` with a token, have opened the node and reviewed its con
   related: @flag-node
   related: @edit-node-fields
   result: ```
-The node stops appearing as pending ack and its `_ack` matches the read subtree hash; no other content was modified and no commit was made.
+The node leaves the pending acknowledgement list. The viewer writes `_ack` with the reviewed subtree hash and leaves the content and Git history unchanged.
 ```
   start: @explore
   title: "Acknowledge a read node"
