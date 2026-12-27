@@ -103,7 +103,6 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
   }
   for (const node of bundle.nodes) {
     hold(typeId(node.type), node.id, "instance");
-    if (tops.nodes.has(node.id)) hold(pathId(node.file), node.id, "defines");
     const inside = [typeId(node.type)];
     for (let at = node.file; at; at = folderOf(at)) inside.push(pathId(at));
     const degree = (bundle.outgoing.get(node.id)?.length ?? 0) + (bundle.incoming.get(node.id)?.length ?? 0);
@@ -113,6 +112,12 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
       if (reasons.has(node.id)) pending.set(id, [...(pending.get(id) ?? []), node.id]);
     }
   }
+  // The export follows the logical tree; list roots in the order they are stored in each file.
+  const fileRoots = bundle.nodes
+    .filter((node) => tops.nodes.has(node.id) || node.external)
+    .sort((left, right) => left.span.start - right.span.start);
+  for (const node of fileRoots) hold(pathId(node.file), node.id, "defines");
+
   // Types are linked as their nodes are, once per pair and kind of link.
   semantic.forEachEdge((_key, attributes, _source, _target, source, target) => {
     if (attributes.type === "contains" || source.kind === target.kind) return;

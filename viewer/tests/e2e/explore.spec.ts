@@ -215,6 +215,37 @@ test("types, nodes and folders can be shown apart, and all open alike", async ({
   await expect(card(page, "f:processes%2Flending")).toBeVisible();
 });
 
+test("opens file roots in source order even when they have logical parents", async ({ page, library }) => {
+  const type = "library::entry";
+  const path = "processes/entries.dall";
+  library.write("types/entries.dall", `_type ${type} {\n  child: ${type}\n}\n`);
+  library.apply([
+    { op: "create", type, id: "INDEX", file: "processes/index.dall" },
+    { op: "create", type, id: "DETAIL", file: path },
+    { op: "create", type, id: "PAGE", file: path },
+    { op: "create", type, id: "EMBEDDED", parent: "PAGE" },
+    { op: "create", type, id: "REMOTE", file: "processes/remote.dall" },
+    { op: "move", id: "PAGE", parent: "INDEX", external: true },
+    { op: "move", id: "REMOTE", parent: "PAGE", external: true },
+    { op: "move", id: "DETAIL", parent: "PAGE", external: true },
+  ]);
+
+  const file = `f:${encodeURIComponent(path)}`;
+  await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
+  const fileEntries = card(page, file).locator(".relation-group").filter({
+    has: page.getByRole("heading", { name: "Nodes defined here" }),
+  }).getByRole("link");
+  await expect(fileEntries).toHaveText(["DETAIL", "PAGE"]);
+  await expect(at(page, `f:processes/${file}/n:DETAIL`)).toBeVisible();
+  await expect(at(page, `f:processes/${file}/n:PAGE`)).toBeVisible();
+
+  await fileEntries.filter({ hasText: "PAGE" }).click();
+  const children = card(page, "PAGE").locator(".relation-group").filter({
+    has: page.getByRole("heading", { name: "contains", exact: true }),
+  }).getByRole("link");
+  await expect(children).toHaveText(["EMBEDDED", "REMOTE", "DETAIL"]);
+});
+
 test("shows composed types by their own names in file links, boxes, and the graph", async ({ page, library }) => {
   library.write("types/process.dall", `
 _type library::process::base {}
