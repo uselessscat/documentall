@@ -36,16 +36,24 @@
 
   const graph = $derived(model.world.graph);
   const selection = $derived(view.selection);
+  const focus = $derived(view.focus ?? null);
+  /** Types and folders grow with what they hold. */
+  function radius(id: string): number {
+    const own = 8 + 3 * Math.log10(Math.max(1, model.world.elements.get(id)?.count ?? 1));
+    return id === view.focus ? Math.max(13, own) : own;
+  }
+  const radii = $derived(new Map(selection.nodes.map((id) => [id, radius(id)])));
 
   // What is on screen is where the next drawing starts, unless it is another one.
   let known = new Map<string, Point>();
   let fixed = new Set<string>();
-  /** Ends of the lines on screen: without new ones, nothing moves. */
+  /** Ends of the lines on screen, to distinguish growth from a visit. */
   let lines: [string, string][] = [];
   /** Model whose IDs those places use. */
   let placed = untrack(() => model);
   const subject = $derived(drawing);
   let drawn = "";
+  let previousFocus: string | null = null;
   /** A node with another name is still in its place. */
   function followNames() {
     if (placed === model) return;
@@ -56,6 +64,7 @@
     known = new Map([...known].map(([id, point]) => [now(id), point]));
     fixed = new Set([...fixed].map(now));
     lines = lines.map(([a, b]) => [now(a), now(b)]);
+    if (previousFocus !== null) previousFocus = now(previousFocus);
   }
   const layout = $derived.by(() => {
     followNames();
@@ -63,9 +72,14 @@
     const edges = selection.edges.map((key) => graph.extremities(key));
     const again = subject !== drawn;
     if (again) fixed.clear();
-    known = forceLayout(selection.nodes, edges, again ? {} : { known: before, fixed, drawn: lines });
+    known = forceLayout(
+      selection.nodes,
+      edges,
+      again ? { focus, radii } : { known: before, fixed, drawn: lines, focus, previousFocus, radii },
+    );
     lines = edges;
     drawn = subject;
+    previousFocus = focus;
     return { places: known, before, edges };
   });
 
@@ -73,11 +87,6 @@
     if (view.highlight && !view.highlight.nodes.has(id)) return DIMMED;
     return FADE[view.fade?.get(id) ?? 0] ?? 1;
   };
-  /** Types and folders grow with what they hold. */
-  function radius(id: string): number {
-    const own = 8 + 3 * Math.log10(Math.max(1, model.world.elements.get(id)?.count ?? 1));
-    return id === view.focus ? Math.max(13, own) : own;
-  }
   function label(id: string): string {
     const element = model.world.elements.get(id);
     return element?.count === undefined ? id : `${element.name} (${element.count})`;
@@ -196,7 +205,7 @@
     {edgeTypes}
     label={view.label}
     draggable
-    forces={(places, heat) => liveForces(places, layout.edges, { fixed, heat })}
+    forces={(places, heat) => liveForces(places, layout.edges, { fixed, heat, focus, radii })}
     onopen={view.onopen}
     onremove={view.onremove}
     {onedge}

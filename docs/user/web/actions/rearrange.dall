@@ -1,17 +1,18 @@
 selfdoc::user::web::action rearrange {
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
-  _hash: h1_76a0f837f4d88d038d1154d8d91840a8
-  _ack: h2_ec262fafd8638b28a495ff74d000d862
+  _hash: h1_14aaed702700f997f2c0292a5d48c160
+  _ack: h2_9604051a669e00d0c04f4e90e57d6117
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > draws the same thing the same way"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > while a node is dragged > comes to rest with groups as round as they were while moving"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > puts everything near, without covering any node"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > is rearranged without piling up nor trembling"
   description: ```
 Lays out the visible boxes again, and lets the nodes of the graph find their place by themselves, as if they had weight.
 ```
   effect: ```
-Recalculates positions of what is visible; boxes are resized and the graph moves in sight, from where it was, until it comes to rest: nodes repel each other, links pull like springs and each group falls to the middle as one body, so that it has its own space. Every node takes the same small circle, whatever it holds and whatever its name is, so that everything is near. Without asking for it, the graph moves what is already placed only when changing the start, filters, or visible layers, or when a node that is opened brings something new. Then everything starts from where it was and the new group pushes the others away instead of being drawn over them. The same forces act while a node is dragged, as its canvas says. Visiting something again or closing it moves nothing. What was placed by hand stays until the graph is rearranged.
+Recalculates positions of what is visible; boxes are resized and the graph moves in sight, from where it was, until it comes to rest. Only forces act, as its canvas describes: links pull, nodes and groups repel each other, and everything falls to the common origin (0,0) until nothing else yields. Symbols do not cover each other. What was already in its place barely moves: nodes neither pile up nor tremble on the way. The graph lays out the drawing again when the start, filters, or visible layers change, or when a node that is opened brings something new. When the drawing grows, everything starts from where it was and the new group pushes the others away instead of being drawn over them. Changing the selection in the same drawing pulls its direct neighbors closer within the existing layout. The same forces act while a node is dragged, as its canvas says. What was placed by hand stays until the graph is rearranged.
 ```
   failure: ```
 No domain error; if there are no visible elements, there is nothing to rearrange.

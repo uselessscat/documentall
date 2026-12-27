@@ -221,15 +221,19 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
       }),
     );
   const ids = ["AC-LOAN-1", "AC-LOAN-2", "BOOK-LOAN"];
+  const pair = ["ADR-CARD-2", "FR-07"];
+  const distance = async () => shift([await place("ADR-CARD-2")], [await place("FR-07")]);
   // What opens pushes the rest to have its own space.
   await go(page, "#/n/ADR-CARD-2");
   await expect(symbol(page, "OBL-07")).toBeVisible();
   await page.waitForTimeout(1500);
   const before = await Promise.all(ids.map(place));
+  const linked = await distance();
   await go(page, "#/n/FR-07");
   await page.waitForTimeout(1500);
   const after = await Promise.all(ids.map(place));
-  // Going back brings nothing new: at most, it makes room for a name.
+  // Refocusing draws its relations closer without rearranging the rest.
+  expect(await distance()).toBeLessThan(linked - 5);
   expect(shift(before, after)).toBeLessThan(30);
   // Two linked nodes, taken apart by hand, stay there until it is asked for.
   const take = async (id: string, dx: number, dy: number) => {
@@ -248,8 +252,6 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
     await page.mouse.move(box.x + dx, box.y + dy, { steps: 10 });
     await page.mouse.up();
   };
-  const pair = ["ADR-CARD-2", "FR-07"];
-  const distance = async () => shift([await place("ADR-CARD-2")], [await place("FR-07")]);
   await take("ADR-CARD-2", 160, 120);
   await take("FR-07", -160, -120);
   const dropped = await Promise.all(pair.map(place));

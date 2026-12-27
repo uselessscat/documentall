@@ -166,7 +166,8 @@
   function rearrange() {
     onrearrange();
     if (!forces) return;
-    live = forces(shown(), 1);
+    // With more, everything would shrink before finding its place.
+    live = forces(shown(), 0.5);
     frameAll(duration());
     react(() => moved || frameAll(duration()));
   }
@@ -273,8 +274,8 @@
     camera.home(MARGIN, duration());
   }
 
-  /** What is linked to what: while it is the same, the forces go on. */
-  const drawing = $derived(JSON.stringify([items.map(({ id }) => id), edges.map(({ id }) => id)]));
+  /** The forces go on while the graph and the focus they pull toward stay the same. */
+  const drawing = $derived(JSON.stringify([items.map(({ id }) => id), edges.map(({ id }) => id), forces ? follow?.id : null]));
   let reacting = "";
   $effect(() => {
     const [targets, next, now] = [items, edges, drawing];
