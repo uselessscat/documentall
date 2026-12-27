@@ -6,7 +6,7 @@
   import { FILE, layerOf } from "../lib/model/ids";
   import { edgeLabel } from "../lib/model/graph";
   import type { Follow } from "../lib/canvas/geometry";
-  import { forceLayout, liveForces } from "../lib/canvas/force-layout";
+  import { circleOf, forceLayout, liveForces } from "../lib/canvas/force-layout";
   import { widthsOfNames } from "../lib/canvas/names";
   import { renames } from "../lib/session/model";
   import type { GraphView } from "../lib/exploration/workspace";
@@ -187,8 +187,7 @@
   const follow = $derived.by((): Follow | null => {
     const { focus, following: mode } = view;
     if (!focus) return null;
-    const linked = selection.edges.map((key) => graph.extremities(key)).filter((ends) => ends.includes(focus));
-    return { id: focus, mode, visit: visits, around: [...new Set(linked.flat())] };
+    return { id: focus, mode, visit: visits, reach: circleOf(focus, layout.edges, radii) };
   });
 
   function place(places: ReadonlyMap<string, Point>) {

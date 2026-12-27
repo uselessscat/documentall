@@ -78,6 +78,12 @@ function spiral(middle: number, nodes: readonly { room: number; share: number }[
   });
 }
 
+/** Radius of the spiral of a node and its relations, those with the largest share first. */
+function spiralRadius(middle: number, nodes: readonly { room: number; share: number }[]): number {
+  const distances = spiral(middle, nodes);
+  return Math.max(middle, ...nodes.map(({ room, share }, index) => (distances[index] ?? 0) + share * room));
+}
+
 interface Balls {
   /** Radius of the ball of each owner. */
   radius: ReadonlyMap<string, number>;
@@ -113,7 +119,7 @@ function ballsOf(ids: readonly string[], near: Neighbors, radii: ReadonlyMap<str
     const nodes = [...hanging, ...others].map((other) => ({ room: room(other), share: 1 / Math.max(1, degree(other)) }));
     const distances = spiral(room(id), nodes);
     hanging.forEach((other, index) => slots.set(other, distances[index] ?? 0));
-    radius.set(id, Math.max(room(id), ...nodes.map((node, index) => (distances[index] ?? 0) + node.share * node.room)));
+    radius.set(id, spiralRadius(room(id), nodes));
   }
   const distance = (a: string, b: string) => {
     if (owner.get(a) === b) return slots.get(a) ?? 0;
@@ -305,6 +311,17 @@ function simulate(
     },
     places: () => new Map(particles.map(({ id, x, y }) => [id, { x, y }])),
   };
+}
+
+/**
+ * Radius of the circle that a node takes with its relations: what has others of
+ * its own only counts for its share, as when groups repel each other.
+ */
+export function circleOf(id: string, links: readonly Link[], radii: ReadonlyMap<string, number>): number {
+  const { near } = neighborsOf([...radii.keys()], links);
+  const room = (other: string) => (radii.get(other) ?? NODE) + GAP;
+  const nodes = [...(near.get(id) ?? [])].map((other) => ({ room: room(other), share: 1 / (near.get(other)?.size ?? 1) }));
+  return spiralRadius(room(id), nodes.sort((a, b) => b.share - a.share));
 }
 
 /** The drawing as it is, to be moved: `heat` 1 shakes it all, 0 only wakes it up. */

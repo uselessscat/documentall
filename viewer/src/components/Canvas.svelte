@@ -19,7 +19,7 @@
   import { untrack } from "svelte";
   import { app } from "../lib/app.svelte";
   import type { Forces } from "../lib/canvas/force-layout";
-  import { centered, type Follow, type Rect } from "../lib/canvas/geometry";
+  import { around, type Follow, type Rect } from "../lib/canvas/geometry";
   import Camera from "./Camera.svelte";
 
   let {
@@ -83,6 +83,8 @@
   /** In a graph, what goes far takes longer: it has to be followed with the eye. */
   const LONGEST = 1200;
   const MARGIN = 12;
+  /** Most that the camera zooms by itself to see a node and its relations. */
+  const NEAREST = 1.5;
   const duration = () => (prefersReducedMotion.current ? 0 : DURATION);
 
   let pane: HTMLElement;
@@ -232,9 +234,7 @@
     refit = (later) => void (frameFollowed(later) || frameAll(later));
     const rect = rectOf(item);
     if (follow.mode === "fit") {
-      const around = new Set(follow.around);
-      const seen = [item, ...items.filter((other) => around.has(other.id))];
-      camera.fit(centered(rect, seen.map((other) => labelled(rectOf(other)))), area(), overhang(seen), time);
+      camera.fit(around(rect, follow.reach ?? 0), area(), overhang([item]), time, NEAREST);
     } else {
       camera.center(rect, area(), time);
     }

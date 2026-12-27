@@ -11,7 +11,7 @@ export interface Rect extends Point, Size {}
 /**
  * What the camera does when a node is visited: `show` moves only as far as
  * needed to see it, `center` puts it in the middle, and `fit` also zooms, to
- * see everything in `around`.
+ * see the circle of radius `reach` around it.
  */
 export type Following = "show" | "center" | "fit";
 
@@ -20,18 +20,13 @@ export interface Follow {
   mode: Following;
   /** Grows with every visit, also when it is to the same node. */
   visit: number;
-  around?: readonly string[];
+  reach?: number;
   /** Room to show next to it, when both fit. */
   beside?: number;
 }
 
-/** The smallest area with `rect` in its middle and all of `others` inside. */
-export function centered(rect: Rect, others: readonly Rect[]): Rect {
-  const middle = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  const reach = [rect, ...others].map(({ x, y, width, height }) => ({
-    x: Math.max(middle.x - x, x + width - middle.x),
-    y: Math.max(middle.y - y, y + height - middle.y),
-  }));
-  const [x, y] = [Math.max(...reach.map((far) => far.x)), Math.max(...reach.map((far) => far.y))];
-  return { x: middle.x - x, y: middle.y - y, width: 2 * x, height: 2 * y };
+/** The square with `rect` in its middle that holds a circle of radius `reach`. */
+export function around(rect: Rect, reach: number): Rect {
+  const half = Math.max(reach, rect.width / 2, rect.height / 2);
+  return { x: rect.x + rect.width / 2 - half, y: rect.y + rect.height / 2 - half, width: 2 * half, height: 2 * half };
 }

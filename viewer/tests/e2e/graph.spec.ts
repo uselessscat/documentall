@@ -141,6 +141,9 @@ test("names are cut to the room they have, and read whole under the pointer, ove
   await go(page, "#/n/FR-07");
   await expect(symbol(page, "FR-07")).toBeVisible();
   await page.waitForTimeout(1300);
+  // From as near as a visit goes, all of them may fit.
+  for (let press = 0; press < 3; press += 1) await page.locator(".map").getByRole("button", { name: "Zoom Out" }).click();
+  await page.waitForTimeout(400);
   const names = await page.locator(".graph .graph-label").evaluateAll((labels) =>
     labels.map((label) => {
       const { left, right, top, bottom } = label.getBoundingClientRect();

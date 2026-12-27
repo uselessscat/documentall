@@ -25,11 +25,11 @@
   let aim = { zoom: 1, until: 0 };
   const options = (duration: number) => ({ duration, ease: cubicInOut, interpolate: "linear" as const });
 
-  /** See all of `rect`, with `margin` pixels at its sides whatever the zoom. */
-  export function fit(rect: Rect, area: Size, margin: number, duration: number) {
+  /** See all of `rect`, with `margin` pixels at its sides whatever the zoom, which is at most `nearest`. */
+  export function fit(rect: Rect, area: Size, margin: number, duration: number, nearest = 1) {
     if (area.width === 0 || area.height === 0) return;
     const side = Math.min(margin, area.width / 4);
-    const inner = getViewportForBounds(rect, area.width - 2 * side, area.height, 0.15, 1, 0.04);
+    const inner = getViewportForBounds(rect, area.width - 2 * side, area.height, 0.15, nearest, 0.04);
     const next = { ...inner, x: inner.x + side };
     aim = { zoom: next.zoom, until: performance.now() + duration };
     void flow.setViewport(next, options(duration));
