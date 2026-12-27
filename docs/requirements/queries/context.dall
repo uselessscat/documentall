@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-context {
   _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
   _hash: h1_d35edf91443479946f34c26786be9dae
-  _ack: h2_cc7b26c6fd09cff19153a6e53458accc
+  _ack: h2_dda3918e4c3230cd0739399f1d8e29ea
   category: functional
   derives_from: @bounded-context
   priority: must

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement id-anti-rot {
   _nid: n_030c6e3f01f398a93802f6a58b68b20d
   _hash: h1_a5c74ca4a41f22271d2f0a33684ad003
-  _ack: h2_fc3b69e038dc2f5f0b51b587d9b5be0d
+  _ack: h2_7b06009dde68194a09c57877bf3e8188
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
@@ -160,6 +160,16 @@ A new name is not something to read again: after `rename`, also of a type or a f
     _test: "tests/cli/ack.rs::acks_of_an_earlier_version_are_said_once_and_migrated"
     statement: ```
 An `_ack` that equals what the previous version of the preimage gives today is not reported as W-REF-STALE: nothing that it covered has changed. W-ACK-VERSION says once how many there are, and `review ack --migrate` renews them all, whatever the limit, without a diff. It skips and names those with a mention without a node, unless `--as-text` names it, and does not touch any other `_ack`. That version did not cover the content of what a node points to, so migrating takes it as it is now.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac id-anti-rot-14 {
+    _nid: n_d7c4853d4703dbfe5bb99c36d03ef041
+    _hash: h1_e957cbc089c21130ad0ccfae3399ab04
+    _test: "tests/cli/ack.rs::review_list_warns_about_unused_types_but_not_composed_components"
+    statement: ```
+`review list` warns with W-TYPE-UNUSED about every project type that no document uses, listing them in `unused_types` and counting them in `unused`, without failing. A type that another type uses as a component of its composition is in use, even when no document names it directly. Standard-library types are not reported.
 ```
     status: implemented
   }

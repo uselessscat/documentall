@@ -1,12 +1,12 @@
 selfdoc::user::cli review {
   _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
-  _hash: h1_e187d40645e6e483ebc7dccc6c5465a3
-  _ack: h2_3eaece52df57132ceff6a26af6411657
+  _hash: h1_e08f01f7cfc1f91fc919a9788150286e
+  _ack: h2_0068ab9bddd940d19430b426c115a5e2
   arguments: "ID: identifier of the node to acknowledge individually with `--at`."
   arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "review"
   description: ```
-`review list` finds documents with stale or missing acknowledgements or a suspicious flag. Combine `--stale`, `--missing` and `--suspicious` to include any of the selected states. Narrow the results with `--id`, `--type`, `--folder`, `--parent` and `--without`. Each document appears once and can count in several categories. Acknowledgements from an older hash version that still match appear as `outdated` and count as stale.
+`review list` finds documents with stale or missing acknowledgements or a suspicious flag. Combine `--stale`, `--missing` and `--suspicious` to include any of the selected states. Narrow the results with `--id`, `--type`, `--folder`, `--parent` and `--without`. Each document appears once and can count in several categories. Acknowledgements from an older hash version that still match appear as `outdated` and count as stale. It also warns with `W-TYPE-UNUSED` about project types that no document uses, which are listed in `unused_types` and counted in `unused`; a type used as a component of another type's composition is in use, even without documents that name it directly, and standard-library types are not reported.
 
 `review explain ID` shows the current review obligation, dependencies, pending targets, unresolved mentions and saved and current hashes. The hash cannot identify a past edit. Read the document and its dependencies before recording a review.
 

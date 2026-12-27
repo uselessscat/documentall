@@ -97,12 +97,21 @@ pub fn reviews(base_root: &Path, filter: &Filter, stale: bool, missing: bool, su
         }));
     }
     let [stale, missing, suspicious] = counts;
+    let unused = validate::unused_type_diagnostics(project);
+    let unused_names: Vec<String> = unused.iter().filter_map(|diagnostic| diagnostic.node.clone()).collect();
+    let mut diagnostics = ctx.diagnostics;
+    diagnostics.extend(unused);
     Outcome::success(
-        json!({ "stale":stale,"missing":missing,"suspicious":suspicious,"entries":entries }),
-        ctx.diagnostics,
+        json!({
+            "stale":stale,"missing":missing,"suspicious":suspicious,
+            "unused":unused_names.len(),"unused_types":unused_names,"entries":entries
+        }),
+        diagnostics,
         Some(ctx.revision),
     )
-    .showing(ExitPolicy::is_edited_by_hand)
+    .showing(|diagnostic| {
+        ExitPolicy::is_edited_by_hand(diagnostic) || diagnostic.code == validate::W_TYPE_UNUSED
+    })
 }
 
 pub fn explain(base_root: &Path, id: &str) -> Outcome {

@@ -972,6 +972,45 @@ pub const E_HASH_MISMATCH: &str = "E-HASH-MISMATCH";
 /// A recoverable mismatch after a type or containment migration.
 pub const W_TYPE_STALE: &str = "W-TYPE-STALE";
 
+/// A project type that no document uses and no type composes from.
+pub const W_TYPE_UNUSED: &str = "W-TYPE-UNUSED";
+
+/// Warnings for project types that no document instantiates, directly or as a
+/// component of another type. Standard-library types are not reported.
+pub fn unused_type_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
+    let kinds = project.all_nodes().into_iter().map(|node| node.kind.as_str());
+    let mut diagnostics: Vec<Diagnostic> = project
+        .profile
+        .unused_types(kinds)
+        .into_iter()
+        .filter_map(|name| {
+            let def = project.profile.types.get(name)?;
+            let file = def.file.as_deref()?;
+            let source = project
+                .profile_files
+                .iter()
+                .find(|profile_file| profile_file.path == file)
+                .map(|profile_file| profile_file.bytes.as_str())
+                .unwrap_or("");
+            let (line, column) = crate::domain::model::line_col(source, def.span.start);
+            Some(
+                Diagnostic::warning(
+                    W_TYPE_UNUSED,
+                    format!(
+                        "Unused type '{name}': no document uses it and no type is composed from it; use it or remove it with `dall schema apply`"
+                    ),
+                    file,
+                )
+                .at_span(def.span)
+                .at_line_col(line, column)
+                .on_node(name),
+            )
+        })
+        .collect();
+    sort_diagnostics(&mut diagnostics);
+    diagnostics
+}
+
 /// What a change of a type can make wrong in documents that were right.
 const AGAINST_TYPE: &[&str] = &[
     E_TYPE_UNKNOWN,

@@ -1234,6 +1234,41 @@ impl Surroundings for Nids {
 }
 
 #[test]
+fn review_list_warns_about_unused_types_but_not_composed_components() {
+    let project = TempDir::empty();
+    let root = project.path();
+    project.write("documentall.toml", "name = \"p\"\n");
+    project.write(
+        "types.dall",
+        "_type base {\n}\n\n_type compound + base {\n  _field own {\n    kind: string\n  }\n}\n\n_type unused {\n}\n",
+    );
+    write_doc(root, "C.dall", "compound C {\n  own: \"x\"\n}\n");
+
+    let review = parse_json(&run(root, &["review", "list", "--json"]));
+    assert_eq!(review["ok"], true, "{review}");
+    assert_eq!(review["data"]["unused"], 1, "{review}");
+    assert_eq!(review["data"]["unused_types"], json!(["unused"]), "{review}");
+    assert_eq!(codes(&review), ["W-TYPE-UNUSED"], "{review}");
+    let found = diagnostic(&review, "W-TYPE-UNUSED").unwrap();
+    assert_eq!(found["severity"], "warning", "{found}");
+    assert_eq!(found["node"], "unused", "{found}");
+    assert_eq!(found["file"], "types.dall", "{found}");
+    assert!(found["line"].as_u64().is_some(), "{found}");
+    assert!(found["message"].as_str().unwrap().contains("unused"), "{found}");
+
+    let human = String::from_utf8_lossy(&run(root, &["review", "list"]).stdout).into_owned();
+    assert!(human.contains("W-TYPE-UNUSED") && human.contains("unused"), "{human}");
+    assert!(!human.contains("'base'") && !human.contains("'compound'"), "{human}");
+
+    // A document of the type is enough to stop reporting it.
+    write_doc(root, "U.dall", "unused U {\n}\n");
+    let review = parse_json(&run(root, &["review", "list", "--json"]));
+    assert_eq!(review["data"]["unused"], 0, "{review}");
+    assert_eq!(review["data"]["unused_types"], json!([]), "{review}");
+    assert!(diagnostic(&review, "W-TYPE-UNUSED").is_none(), "{review}");
+}
+
+#[test]
 fn acks_of_an_earlier_version_are_said_once_and_migrated() {
     let project = notes(&[
         ("A", "  body: \"one\"\n\n  note A1 {\n  }"),

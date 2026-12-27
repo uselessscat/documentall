@@ -6,7 +6,7 @@ use crate::app::{ExitPolicy, Outcome};
 use crate::contract;
 use crate::domain::model::Diagnostic;
 use crate::operations::findings::Counts;
-use crate::operations::validate::E_HASH_MISMATCH;
+use crate::operations::validate::{E_HASH_MISMATCH, W_TYPE_UNUSED};
 
 use super::render::{human_print_node, human_print_refs, human_print_search};
 
@@ -209,6 +209,9 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                     entry["file"].as_str().unwrap_or_default(),
                     entry["subtree_hash"].as_str().unwrap_or_default()
                 );
+            }
+            for diagnostic in diagnostics.iter().filter(|diagnostic| diagnostic.code == W_TYPE_UNUSED) {
+                outln!("{}", contract::format_diagnostic(diagnostic));
             }
         }
         View::Explain if ok => {
