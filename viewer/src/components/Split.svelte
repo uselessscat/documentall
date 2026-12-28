@@ -16,7 +16,7 @@
   } = $props();
 
   // svelte-ignore state_referenced_locally
-  const [KEY, DEFAULT] = rows ? ["dall-split-rows", 45] : ["dall-split", 58];
+  const [KEY, DEFAULT] = rows ? ["dall-split-rows", 45] : ["dall-split", 62];
   const clamp = (value: number) => Math.min(88, Math.max(12, value));
 
   let container: HTMLElement;
@@ -38,11 +38,7 @@
   function drag(event: PointerEvent) {
     if (!dragging) return;
     const area = container.getBoundingClientRect();
-    set(
-      stacked
-        ? ((event.clientY - area.top) / area.height) * 100
-        : ((event.clientX - area.left) / area.width) * 100,
-    );
+    set(stacked ? ((event.clientY - area.top) / area.height) * 100 : ((event.clientX - area.left) / area.width) * 100);
   }
   function onkeydown(event: KeyboardEvent) {
     const steps: Record<string, number> = { ArrowLeft: -4, ArrowUp: -4, ArrowRight: 4, ArrowDown: 4 };
@@ -62,33 +58,33 @@
 >
   {@render first()}
   {#if second}
-  <!-- A focusable separator is the ARIA pattern for a window splitter. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div
-    class={[
-      "grid touch-none place-items-center before:rounded-xs before:content-[''] hover:before:bg-action",
-      stacked ? "cursor-row-resize before:h-1 before:w-10" : "cursor-col-resize before:h-10 before:w-1",
-      dragging ? "before:bg-action" : "before:bg-line",
-    ]}
-    role="separator"
-    tabindex="0"
-    aria-label={name}
-    aria-orientation={stacked ? "horizontal" : "vertical"}
-    aria-valuenow={Math.round(share)}
-    aria-valuemin="12"
-    aria-valuemax="88"
-    title="Drag to resize, double click to reset"
-    onpointerdown={(event) => {
-      event.preventDefault();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      dragging = true;
-    }}
-    onpointermove={drag}
-    onpointerup={() => (dragging = false)}
-    onpointercancel={() => (dragging = false)}
-    ondblclick={() => set(DEFAULT)}
-    {onkeydown}
-  ></div>
-  {@render second()}
+    <!-- A focusable separator is the ARIA pattern for a window splitter. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div
+      class={[
+        "grid touch-none place-items-center before:rounded-xs before:content-[''] hover:before:bg-action",
+        stacked ? "cursor-row-resize before:h-1 before:w-10" : "cursor-col-resize before:h-10 before:w-1",
+        dragging ? "before:bg-action" : "before:bg-line",
+      ]}
+      role="separator"
+      tabindex="0"
+      aria-label={name}
+      aria-orientation={stacked ? "horizontal" : "vertical"}
+      aria-valuenow={Math.round(share)}
+      aria-valuemin="12"
+      aria-valuemax="88"
+      title="Drag to resize, double click to reset"
+      onpointerdown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragging = true;
+      }}
+      onpointermove={drag}
+      onpointerup={() => (dragging = false)}
+      onpointercancel={() => (dragging = false)}
+      ondblclick={() => set(DEFAULT)}
+      {onkeydown}
+    ></div>
+    {@render second()}
   {/if}
 </div>

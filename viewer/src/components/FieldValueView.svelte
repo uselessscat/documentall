@@ -12,13 +12,9 @@
   const def = $derived(app.model?.profile.types[node.type]?.fields[field.field]);
   const value = $derived(field.value);
   const text = $derived(textOf(value));
-  const asset = $derived(
-    node.assets.find((item) => item.field === field.field && item.path === text),
-  );
+  const asset = $derived(node.assets.find((item) => item.field === field.field && item.path === text));
   // Static exports carry their own asset locations; the server serves the rest.
-  const url = $derived(
-    asset && (app.source.kind === "file" ? app.source.assetUrls[asset.path] : asset.url),
-  );
+  const url = $derived(asset && (app.source.kind === "file" ? app.source.assetUrls[asset.path] : asset.url));
   const external = $derived(def?.kind === "external" && /^https?:\/\//i.test(text));
 
   function size(bytes: number | null): string {

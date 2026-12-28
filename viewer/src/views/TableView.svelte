@@ -66,9 +66,7 @@
     if (column === "type") return kindLabel(model.profile, node.type);
     if (column === "ack") return node.ack_status;
     if (column === "test") {
-      return (node.tests ?? [])
-        .map((test) => `${test.target} (${test.strategy}: ${test.status})`)
-        .join(", ");
+      return (node.tests ?? []).map((test) => `${test.target} (${test.strategy}: ${test.status})`).join(", ");
     }
     if (column === "needs attention") return (model.attention.byNode.get(node.id) ?? []).join(", ");
     if (column === "file") return node.file;
@@ -145,7 +143,13 @@
   }
 </script>
 
-<svelte:window onpointermove={drag} onpointerup={endPointer} onpointercancel={endPointer} onblur={drop} onkeydown={cancelDrag} />
+<svelte:window
+  onpointermove={drag}
+  onpointerup={endPointer}
+  onpointercancel={endPointer}
+  onblur={drop}
+  onkeydown={cancelDrag}
+/>
 
 <div class="row justify-between">
   <h1>Table</h1>
@@ -156,12 +160,16 @@
 {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
 <div class="row">
   <FilterBar {model} count={matches.length} />
-  {#if arranged}<button title="Unpin and fold every row, close the card and clear the order" onclick={restart}>Start over</button>{/if}
+  {#if arranged}<button title="Unpin and fold every row, close the card and clear the order" onclick={restart}>
+      Start over
+    </button>{/if}
 </div>
 
 {#snippet controls()}
   {#if opened}
-    <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}><X size={14} aria-hidden="true" /></button>
+    <button class="icon" aria-label={`Close ${opened.name}`} title="Close" onclick={close}>
+      <X size={14} aria-hidden="true" />
+    </button>
   {/if}
 {/snippet}
 
@@ -211,7 +219,11 @@
         <th scope="row" class="relative pl-1" aria-label={`${row.relation} ${node.id}`.trim()}>
           <!-- One line for each row that it hangs from, below the arrow of that row. -->
           {#each { length: depth }, level}
-            <span class="absolute inset-y-0 border-l border-muted/50" style:left={`${STEP * level + 1.1}rem`} aria-hidden="true"></span>
+            <span
+              class="absolute inset-y-0 border-l border-muted/50"
+              style:left={`${STEP * level + 1.1}rem`}
+              aria-hidden="true"
+            ></span>
           {/each}
           <span class="flex items-center" style:padding-left={`${STEP * depth}rem`}>
             <button
@@ -221,7 +233,10 @@
               title={unfolded ? "Hide its links" : "Show its links below"}
               onclick={() => table.fold(path)}
             >
-              {#if unfolded}<ChevronDown size={14} aria-hidden="true" />{:else}<ChevronRight size={14} aria-hidden="true" />{/if}
+              {#if unfolded}<ChevronDown size={14} aria-hidden="true" />{:else}<ChevronRight
+                  size={14}
+                  aria-hidden="true"
+                />{/if}
             </button>
             <span>
               {#if row.relation}<span class="text-muted">{row.relation}</span>{/if}
@@ -281,6 +296,6 @@
   </section>
 {/snippet}
 
-<div class="flex min-h-96 flex-1 flex-col gap-2 listing">
+<div class="listing flex min-h-96 flex-1 flex-col gap-2">
   <Split name="Resize table and card" first={list} second={opened ? side : undefined} />
 </div>

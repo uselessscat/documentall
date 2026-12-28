@@ -130,7 +130,10 @@
     // A new node grows out of the one that brought it.
     const origins = new Map<string, Point>();
     for (const [a, b] of edges) {
-      for (const [id, other] of [[a, b], [b, a]] as const) {
+      for (const [id, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
         const place = before.get(other);
         if (place && !before.has(id) && !origins.has(id)) origins.set(id, place);
       }

@@ -17,8 +17,12 @@
   import Part from "./Part.svelte";
   import TypeLink from "./TypeLink.svelte";
 
-  let { model, element, via, controls }: { model: Model; element: Element; via?: string | undefined; controls: Snippet } =
-    $props();
+  let {
+    model,
+    element,
+    via,
+    controls,
+  }: { model: Model; element: Element; via?: string | undefined; controls: Snippet } = $props();
 
   const world = $derived(model.world);
   const isType = $derived(element.layer === "types");
@@ -54,26 +58,39 @@
 
 <Card {element} name={isType ? name : element.name} copy={name} {markdown} {via} {controls}>
   {#snippet alerts()}
-    {#if model.manifest.noncanonical_files.includes(name)}<span class="badge bg-warning-soft text-warning">not in canonical format</span>{/if}
-    {#if element.pending.length > 0}<span class="badge bg-warning-soft text-warning">{element.pending.length} {element.pending.length === 1 ? "needs" : "need"} attention</span>{/if}
+    {#if model.manifest.noncanonical_files.includes(name)}<span class="badge bg-warning-soft text-warning">
+        not in canonical format
+      </span>{/if}
+    {#if element.pending.length > 0}<span class="badge bg-warning-soft text-warning">
+        {element.pending.length}
+        {element.pending.length === 1 ? "needs" : "need"} attention
+      </span>{/if}
   {/snippet}
 
   <Part title="Identity">
     <dl class="fields">
       {#if type}
         <dt>location</dt>
-        <dd>{#if type.file}<Location path={holders} file={type.file} />{:else}standard library{/if}</dd>
-        {#if type.owner}<dt>local to</dt><dd><TypeLink {model} kind={type.owner} /></dd>{/if}
+        <dd>
+          {#if type.file}<Location path={holders} file={type.file} />{:else}standard library{/if}
+        </dd>
+        {#if type.owner}<dt>local to</dt>
+          <dd><TypeLink {model} kind={type.owner} /></dd>{/if}
         {#if type.components.length > 0}
           <dt>composed from</dt>
-          <dd class="flex flex-wrap gap-x-3 gap-y-1">{#each type.components as component (component)}<span><TypeLink {model} kind={component} /></span>{/each}</dd>
+          <dd class="flex flex-wrap gap-x-3 gap-y-1">
+            {#each type.components as component (component)}<span><TypeLink {model} kind={component} /></span>{/each}
+          </dd>
         {/if}
       {:else}
         <dt>location</dt>
         <dd><Location path={[...holders, element.id]} /></dd>
       {/if}
       <dt>holds</dt>
-      <dd>{nodes} {nodes === 1 ? "node" : "nodes"}{#if types > 0}, {types} {types === 1 ? "type" : "types"}{/if}</dd>
+      <dd>
+        {nodes}
+        {nodes === 1 ? "node" : "nodes"}{#if types > 0}, {types} {types === 1 ? "type" : "types"}{/if}
+      </dd>
     </dl>
   </Part>
 
@@ -85,10 +102,14 @@
           <dd>
             <div class="text-muted">{traits(field)}</div>
             {#if field.values.length > 0}
-              <div class="row">{#each field.values as value (value)}<span class="badge">{value}</span>{/each}</div>
+              <div class="row">
+                {#each field.values as value (value)}<span class="badge">{value}</span>{/each}
+              </div>
             {/if}
             {#if field.targets.length > 0}
-              <div class="flex flex-wrap gap-x-3 gap-y-1">{#each field.targets as target (target)}<span><TypeLink {model} kind={target} /></span>{/each}</div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1">
+                {#each field.targets as target (target)}<span><TypeLink {model} kind={target} /></span>{/each}
+              </div>
             {/if}
             {#if field.roles.length > 0}<div class="text-sm">as {field.roles.join(", ").replaceAll("_", " ")}</div>{/if}
           </dd>
@@ -123,7 +144,11 @@
       {#if byKind.length > 0}
         <div class="relation-group">
           <h4>Nodes by type</h4>
-          <ul class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">{#each byKind as [value, count] (value)}<li><TypeLink {model} kind={value} /> <span class="text-muted">{count}</span></li>{/each}</ul>
+          <ul class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">
+            {#each byKind as [value, count] (value)}<li>
+                <TypeLink {model} kind={value} /> <span class="text-muted">{count}</span>
+              </li>{/each}
+          </ul>
         </div>
       {/if}
     </Part>

@@ -25,9 +25,14 @@
     return `${share > 99 && share < 100 ? 99 : share < 1 ? "<1" : Math.round(share)}%`;
   }
 
-  const chosen = $derived(cells.get(`${app.navigator.route.params.get("from")} ${app.navigator.route.params.get("to")}`));
+  const chosen = $derived(
+    cells.get(`${app.navigator.route.params.get("from")} ${app.navigator.route.params.get("to")}`),
+  );
   const choose = (item: Connection) =>
-    app.navigator.setParams({ ...(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to }), open: null });
+    app.navigator.setParams({
+      ...(item === chosen ? { from: null, to: null } : { from: item.from, to: item.to }),
+      open: null,
+    });
   /** Followed from the detail, and read below it. */
   const opened = $derived(model.world.elements.get(app.navigator.route.params.get("open") ?? ""));
 </script>
@@ -47,10 +52,20 @@
     <table class="w-auto">
       <thead>
         <tr>
-          <th class="border-0 bg-surface px-2.5 py-1.5 align-bottom text-muted [&_svg]:align-middle">from <ArrowDown size={12} aria-hidden="true" /> to <ArrowRight size={12} aria-hidden="true" /></th>
+          <th class="border-0 bg-surface px-2.5 py-1.5 align-bottom text-muted [&_svg]:align-middle">
+            from <ArrowDown size={12} aria-hidden="true" /> to <ArrowRight size={12} aria-hidden="true" />
+          </th>
           {#each columns as kind (kind)}
-            <th scope="col" class={["border-0 bg-surface p-0.5 align-bottom", chosen?.to === kind && "[&_.kind]:font-semibold [&_.kind]:text-ink"]}>
-              <span class="inline-block rotate-180 py-1 [writing-mode:vertical-rl] [&_svg]:rotate-180"><KindTag {kind} /></span>
+            <th
+              scope="col"
+              class={[
+                "border-0 bg-surface p-0.5 align-bottom",
+                chosen?.to === kind && "[&_.kind]:font-semibold [&_.kind]:text-ink",
+              ]}
+            >
+              <span class="inline-block rotate-180 py-1 [writing-mode:vertical-rl] [&_svg]:rotate-180">
+                <KindTag {kind} />
+              </span>
             </th>
           {/each}
         </tr>
@@ -58,7 +73,15 @@
       <tbody>
         {#each rows as from (from)}
           <tr>
-            <th scope="row" class={["sticky left-0 border-0 bg-surface px-2.5 py-0", chosen?.from === from && "[&_.kind]:font-semibold [&_.kind]:text-ink"]}><KindTag kind={from} /></th>
+            <th
+              scope="row"
+              class={[
+                "sticky left-0 border-0 bg-surface px-2.5 py-0",
+                chosen?.from === from && "[&_.kind]:font-semibold [&_.kind]:text-ink",
+              ]}
+            >
+              <KindTag kind={from} />
+            </th>
             {#each columns as to (to)}
               {const item = $derived(cells.get(`${from} ${to}`))}
               <td class="border-0 p-0.5">
@@ -69,8 +92,10 @@
                     aria-label={`${name(from)} to ${name(to)}: ${linked(item)} of ${item.fromTotal}`}
                     title={`${linked(item)} of ${item.fromTotal} ${name(from)} → ${name(to)} (${item.names.join(", ").replaceAll("_", " ")})`}
                     style:--share={`${Math.round((60 * linked(item)) / item.fromTotal)}%`}
-                    onclick={() => choose(item)}>{percent(item)}</button
+                    onclick={() => choose(item)}
                   >
+                    {percent(item)}
+                  </button>
                 {/if}
               </td>
             {/each}
@@ -84,20 +109,32 @@
 {#snippet links(chosen: Connection)}
   <section class="card overflow-auto" data-testid="links">
     <div class="row justify-between">
-      <h2 class="row"><KindTag kind={chosen.from} /> <ArrowRight size={14} aria-hidden="true" /> <KindTag kind={chosen.to} /></h2>
-      <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}><X size={14} aria-hidden="true" /></button>
+      <h2 class="row">
+        <KindTag kind={chosen.from} />
+        <ArrowRight size={14} aria-hidden="true" />
+        <KindTag kind={chosen.to} />
+      </h2>
+      <button class="icon" aria-label="Close detail" onclick={() => choose(chosen)}>
+        <X size={14} aria-hidden="true" />
+      </button>
     </div>
     <p class="text-muted">{chosen.names.join(", ").replaceAll("_", " ")}</p>
     <p>
-      {linked(chosen)} of {chosen.fromTotal} {name(chosen.from)}, {chosen.toTotal - chosen.toMissing.length} of
-      {chosen.toTotal} {name(chosen.to)}
+      {linked(chosen)} of {chosen.fromTotal}
+      {name(chosen.from)}, {chosen.toTotal - chosen.toMissing.length} of
+      {chosen.toTotal}
+      {name(chosen.to)}
     </p>
     {@render loners(chosen.fromMissing, chosen.from)}
     {#if chosen.to !== chosen.from}{@render loners(chosen.toMissing, chosen.to)}{/if}
     <h3>{chosen.links.size} linked</h3>
     <ul>
       {#each [...chosen.links].slice(0, MAX) as [from, targets] (from)}
-        <li class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere"><RefLink id={from} current={from === opened?.id} /> <ArrowRight size={12} aria-hidden="true" /> {#each targets as to (to)}<RefLink id={to} current={to === opened?.id} />{/each}</li>
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-0.5 wrap-anywhere">
+          <RefLink id={from} current={from === opened?.id} />
+          <ArrowRight size={12} aria-hidden="true" />
+          {#each targets as to (to)}<RefLink id={to} current={to === opened?.id} />{/each}
+        </li>
       {/each}
     </ul>
     {#if chosen.links.size > MAX}<span class="text-muted">and {chosen.links.size - MAX} more</span>{/if}
@@ -105,7 +142,12 @@
 {/snippet}
 
 {#snippet controls()}
-  <button class="icon" aria-label={`Close ${opened?.name}`} title="Close" onclick={() => app.navigator.setParams({ open: null })}>
+  <button
+    class="icon"
+    aria-label={`Close ${opened?.name}`}
+    title="Close"
+    onclick={() => app.navigator.setParams({ open: null })}
+  >
     <X size={14} aria-hidden="true" />
   </button>
 {/snippet}

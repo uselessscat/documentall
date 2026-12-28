@@ -9,9 +9,9 @@
   let { model, view }: { model: Model; view: GraphView } = $props();
 
   // Only what is on screen, with the marks used there.
-  const kinds = $derived([
-    ...new Set(view.selection.nodes.map((id) => model.world.graph.getNodeAttribute(id, "kind"))),
-  ].sort());
+  const kinds = $derived(
+    [...new Set(view.selection.nodes.map((id) => model.world.graph.getNodeAttribute(id, "kind")))].sort(),
+  );
   const lines = $derived.by(() => {
     const found = new Map<string, { color: string; dashed: boolean }>();
     for (const key of view.selection.edges) {
@@ -29,7 +29,12 @@
   <li class="inline-flex items-center gap-1.5">
     <span class="relative inline-flex" aria-hidden="true">
       <Mouse size={15} strokeWidth={1.5} />
-      <Circle class={["absolute top-px", button === "left" ? "left-[3px]" : "left-2"]} size={4} fill="currentColor" strokeWidth={0} />
+      <Circle
+        class={["absolute top-px", button === "left" ? "left-0.75" : "left-2"]}
+        size={4}
+        fill="currentColor"
+        strokeWidth={0}
+      />
     </span>
     {text}
   </li>
@@ -39,7 +44,7 @@
   {#each kinds as kind (kind)}<li class="inline-flex items-center gap-1.5"><KindTag {kind} /></li>{/each}
   {#each lines as [name, { color, dashed }] (name)}
     <li class="inline-flex items-center gap-1.5">
-      <ArrowRight strokeDasharray={dashed ? "5 3" : undefined} size={16} color={color} aria-hidden="true" />
+      <ArrowRight strokeDasharray={dashed ? "5 3" : undefined} size={16} {color} aria-hidden="true" />
       {name}
     </li>
   {/each}

@@ -142,18 +142,40 @@
 <div class="flex min-h-96 flex-1 flex-col gap-2">
   <Split name="Resize boxes and graph">
     {#snippet first()}
-      <section class="boxes relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Boxes">
+      <section
+        class="boxes relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface"
+        aria-label="Boxes"
+      >
         <div inert={reading !== null}>
-          <BoxCanvas bind:this={boxCanvas} boxes={allBoxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
-          onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
+          <BoxCanvas
+            bind:this={boxCanvas}
+            boxes={allBoxes}
+            {reveal}
+            {pin}
+            {start}
+            {actions}
+            {resizing}
+            visits={exploration.visits}
+            label={`${title}: boxes`}
+            onrearrange={() => (exploration = { ...exploration, sizes: new Map() })}
+          />
         </div>
-        {#if allBoxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">Nothing to show with these filters.</p>{/if}
+        {#if allBoxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">
+            Nothing to show with these filters.
+          </p>{/if}
         {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
       </section>
     {/snippet}
     {#snippet second()}
       <section class="map relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Graph">
-        <GraphCanvas bind:this={graphCanvas} {model} {view} visits={exploration.visits} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
+        <GraphCanvas
+          bind:this={graphCanvas}
+          {model}
+          {view}
+          visits={exploration.visits}
+          drawing={`${start} ${[...exploration.layers].sort().join()}`}
+          onedge={(key) => (edge = key)}
+        />
         {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
       </section>
     {/snippet}

@@ -24,7 +24,8 @@
   const opened = $derived(model.world.elements.get(params.get("open") ?? ""));
 
   const asked = ({ failures, passes, unchecked }: CheckResult) => failures.length + passes.length + unchecked.length;
-  const metBy = (result: CheckResult) => (asked(result) > 0 ? `${result.passes.length} of ${asked(result)}` : "no documents");
+  const metBy = (result: CheckResult) =>
+    asked(result) > 0 ? `${result.passes.length} of ${asked(result)}` : "no documents";
 
   function cell(result: CheckResult, column: string): string {
     if (column === "type") return kindLabel(model.profile, result.kind);
@@ -61,11 +62,18 @@
 
 {#snippet controls()}
   {#if opened && selected}
-    <a class="icon" href={hrefOf(selected.id)} aria-label={`Back to ${selected.name}`} title={`Back to ${selected.name}`}>
+    <a
+      class="icon"
+      href={hrefOf(selected.id)}
+      aria-label={`Back to ${selected.name}`}
+      title={`Back to ${selected.name}`}
+    >
       <ArrowLeft size={14} aria-hidden="true" />
     </a>
   {/if}
-  <button class="icon" aria-label={`Close ${opened?.name ?? selected?.name ?? "card"}`} title="Close" onclick={close}><X size={14} aria-hidden="true" /></button>
+  <button class="icon" aria-label={`Close ${opened?.name ?? selected?.name ?? "card"}`} title="Close" onclick={close}>
+    <X size={14} aria-hidden="true" />
+  </button>
 {/snippet}
 
 {#snippet list()}
@@ -78,8 +86,15 @@
             {#each rows as result (result.id)}
               <!-- With the keyboard, the link of its name does the same. -->
               <!-- svelte-ignore a11y_click_events_have_key_events -->
-              <tr aria-current={result.id === selected?.id ? "true" : undefined} onclick={(event) => open(event, result.id)}>
-                <th scope="row"><a class="text-inherit no-underline hover:underline" href={hrefOf(result.id)}><CheckMark name={result.name} state={result.state} /></a></th>
+              <tr
+                aria-current={result.id === selected?.id ? "true" : undefined}
+                onclick={(event) => open(event, result.id)}
+              >
+                <th scope="row">
+                  <a class="text-inherit no-underline hover:underline" href={hrefOf(result.id)}>
+                    <CheckMark name={result.name} state={result.state} />
+                  </a>
+                </th>
                 <td><KindTag kind={result.kind} /></td>
                 <td class="min-w-48 wrap-anywhere">{result.text}</td>
                 <td>{metBy(result)}</td>
@@ -99,7 +114,9 @@
     {#if model.attention.files.length > 0}
       <h2>Files not in canonical format</h2>
       <p class="text-muted"><code>dall fmt --write</code> rewrites them.</p>
-      <ul>{#each model.attention.files as file (file)}<li><code>{file}</code></li>{/each}</ul>
+      <ul>
+        {#each model.attention.files as file (file)}<li><code>{file}</code></li>{/each}
+      </ul>
     {/if}
   </section>
 {/snippet}
@@ -109,11 +126,13 @@
     {#if opened}
       <SideCard {model} element={opened} {controls} />
     {:else if selected}
-      <div class="h-full">{#key selected.id}<CheckCard {model} result={selected} {controls} />{/key}</div>
+      <div class="h-full">
+        {#key selected.id}<CheckCard {model} result={selected} {controls} />{/key}
+      </div>
     {/if}
   </section>
 {/snippet}
 
-<div class="flex min-h-96 flex-1 flex-col gap-2 listing">
+<div class="listing flex min-h-96 flex-1 flex-col gap-2">
   <Split name="Resize table and card" first={list} second={opened || selected ? side : undefined} />
 </div>

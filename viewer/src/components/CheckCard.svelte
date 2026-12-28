@@ -31,14 +31,14 @@
 {#snippet documents(heading: string, list: CheckAnswer[])}
   {#if list.length > 0}
     <section>
-    <h3>{heading} ({list.length})</h3>
-    {@render rows(list.slice(0, SHOWN))}
-    {#if list.length > SHOWN}
-      <details>
-        <summary>{list.length - SHOWN} more</summary>
-        {@render rows(list.slice(SHOWN))}
-      </details>
-    {/if}
+      <h3>{heading} ({list.length})</h3>
+      {@render rows(list.slice(0, SHOWN))}
+      {#if list.length > SHOWN}
+        <details>
+          <summary>{list.length - SHOWN} more</summary>
+          {@render rows(list.slice(SHOWN))}
+        </details>
+      {/if}
     </section>
   {/if}
 {/snippet}
@@ -62,7 +62,10 @@
       <dt>Type</dt>
       <dd><TypeLink {model} {kind} /></dd>
       <dt>Asked to</dt>
-      <dd>{answers.length - others.length} of {answers.length} {answers.length === 1 ? "document" : "documents"} of the type</dd>
+      <dd>
+        {answers.length - others.length} of {answers.length}
+        {answers.length === 1 ? "document" : "documents"} of the type
+      </dd>
     </CheckRule>
     {@render documents("Fail", failures)}
     {@render documents("Evidence not checked", unchecked)}

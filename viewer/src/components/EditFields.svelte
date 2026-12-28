@@ -30,7 +30,13 @@
       void app.editor.save(build);
     }}
   >
-    <NodeForm {model} {type} bind:draft={form.draft} conflicts={form.conflicts} onresolve={(field, keep) => form.resolve(field, keep)} />
+    <NodeForm
+      {model}
+      {type}
+      bind:draft={form.draft}
+      conflicts={form.conflicts}
+      onresolve={(field, keep) => form.resolve(field, keep)}
+    />
     {#each homeless as field (field)}
       <p class="rounded-md bg-error-soft px-3.5 py-2.5" role="alert">
         This type no longer has the field {field}. You wrote: {text(form.draft[field])}

@@ -12,6 +12,7 @@
   --color-line: var(--border);
   --color-ink: var(--text);
   --color-muted: var(--muted);
+  --font-sans: var(--sans);
   --font-mono: var(--mono);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
@@ -83,8 +84,10 @@
   --warn-bg: light-dark(#fdf0d5, #3a2f17);
   --bad: light-dark(#a52a2a, #ff9c94);
   --bad-bg: light-dark(#fbe4e2, #42201f);
+  --sans: system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
-  font: 15px/1.5 system-ui, sans-serif;
+  font-family: var(--sans);
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
 }
@@ -459,7 +462,7 @@ a.icon svg {
 /* Never taller than its canvas, less the camera margin and its own border: the
    end of the card would be out of reach. */
 .box.open .card.full {
-  max-height: min(65vh, 100cqh - 26px);
+  max-height: calc(min(65vh, 100cqh - 26px) * var(--unzoom, 1));
   border: 0;
 }
 .box.sized .card.full {
@@ -514,6 +517,6 @@ a.icon svg {
 
 @media (max-width: 900px) {
   .box.open .card.full {
-    max-height: min(50vh, 100cqh - 26px);
+    max-height: calc(min(50vh, 100cqh - 26px) * var(--unzoom, 1));
   }
 }

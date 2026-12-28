@@ -64,7 +64,12 @@
   {label}
   follow={reveal === null
     ? null
-    : { id: reveal, mode: "show", visit: visits, beside: boxes.some((box) => box.parent === reveal) ? GAP_X + BOX_WIDTH : 0 }}
+    : {
+        id: reveal,
+        mode: "show",
+        visit: visits,
+        beside: boxes.some((box) => box.parent === reveal) ? GAP_X + BOX_WIDTH : 0,
+      }}
   {pin}
   {start}
   instant={resizing}

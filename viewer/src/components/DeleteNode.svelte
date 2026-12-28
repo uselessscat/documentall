@@ -30,10 +30,14 @@
   };
 </script>
 
-<form class="editor" aria-label={`Delete ${node.id}`} onsubmit={(event) => {
+<form
+  class="editor"
+  aria-label={`Delete ${node.id}`}
+  onsubmit={(event) => {
     event.preventDefault();
     void app.editor.propose(build);
-  }}>
+  }}
+>
   <p>
     Delete <strong>{node.id}</strong>{#if removed.length > 0}
       and its {removed.length} {removed.length === 1 ? "descendant" : "descendants"}{/if}.

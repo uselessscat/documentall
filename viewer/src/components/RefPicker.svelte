@@ -13,7 +13,15 @@
 
   let open = $state(false);
   let box = $state<HTMLElement | null>(null);
-  const options = $derived(open ? model.search(value).map(({ node }) => node).filter(accepts).slice(0, 12) : []);
+  const options = $derived(
+    open
+      ? model
+          .search(value)
+          .map(({ node }) => node)
+          .filter(accepts)
+          .slice(0, 12)
+      : [],
+  );
   const target = $derived(model.byId.get(value));
 </script>
 
@@ -47,10 +55,11 @@
             label={node.id}
             class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 data-highlighted:bg-raised"
           >
-            <strong>{node.id}</strong> <KindTag kind={node.type} />
+            <strong>{node.id}</strong>
+            <KindTag kind={node.type} />
           </Combobox.Item>
         {:else}
-          <p class="text-muted p-2">No matching nodes</p>
+          <p class="p-2 text-muted">No matching nodes</p>
         {/each}
       </Combobox.Content>
     </Combobox.Portal>

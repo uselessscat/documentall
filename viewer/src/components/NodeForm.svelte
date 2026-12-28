@@ -21,9 +21,7 @@
 
   // Required fields first, then the profile order.
   const names = $derived(
-    Object.keys(type.fields).sort(
-      (a, b) => Number(type.fields[b]?.required) - Number(type.fields[a]?.required),
-    ),
+    Object.keys(type.fields).sort((a, b) => Number(type.fields[b]?.required) - Number(type.fields[a]?.required)),
   );
 </script>
 

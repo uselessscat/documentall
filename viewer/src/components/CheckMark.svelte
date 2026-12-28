@@ -4,10 +4,12 @@
   import type { CheckAnswer } from "../lib/model/types";
   import { ANSWER_LABELS, STATE_LABELS, type CheckState } from "../lib/presentation/checks";
 
-  let { name, state, status }: { name: string } & (
-    | { state: CheckState; status?: never }
-    | { status: CheckAnswer["status"]; state?: never }
-  ) = $props();
+  let {
+    name,
+    state,
+    status,
+  }: { name: string } & ({ state: CheckState; status?: never } | { status: CheckAnswer["status"]; state?: never }) =
+    $props();
 
   const good = $derived(state === "passes" || status === "met");
   const bad = $derived(state === "fails" || status === "missing" || status === "failed");

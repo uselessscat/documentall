@@ -17,7 +17,9 @@
         const asset = model.assets.get(relative.path);
         const url =
           app.source.kind === "file"
-            ? app.source.assetUrls[asset?.path ?? ""] ?? app.source.assetUrls[relative.path] ?? (asset && app.source.assetUrls[normalizeAssetPath(asset.path) ?? ""])
+            ? (app.source.assetUrls[asset?.path ?? ""] ??
+              app.source.assetUrls[relative.path] ??
+              (asset && app.source.assetUrls[normalizeAssetPath(asset.path) ?? ""]))
             : asset?.url;
         if (!url) return undefined;
         const image = asset?.media_type.startsWith("image/") ?? /\.(svg|png|jpe?g|gif|webp)$/i.test(relative.path);

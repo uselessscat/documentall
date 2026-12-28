@@ -47,14 +47,15 @@
     following: "center",
     named: new Set([start, ...onPath, ...app.tracer.state.history]),
     fade: new Map([...steps.nearest.values()].map((step) => [step.id, depthStep(step.depth)])),
-    highlight:
-      path.length > 1 ? { nodes: onPath, edges: new Set(path.flatMap((step) => step.edge ?? [])) } : null,
+    highlight: path.length > 1 ? { nodes: onPath, edges: new Set(path.flatMap((step) => step.edge ?? [])) } : null,
     onopen: open,
     onremove: close,
   });
   const reveal = $derived(
-    (boxes.find((box) => box.type === "element" && box.current) ??
-      boxes.find((box) => box.type === "element" && box.id === start))?.key ?? null,
+    (
+      boxes.find((box) => box.type === "element" && box.current) ??
+      boxes.find((box) => box.type === "element" && box.id === start)
+    )?.key ?? null,
   );
 
   const opened = $derived([...app.tracer.state.history, start]);
@@ -109,7 +110,9 @@
   onrestart={restart}
 >
   {#snippet tools()}
-    <div class="flex w-88 max-w-full items-center gap-1.5">From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} /></div>
+    <div class="flex w-88 max-w-full items-center gap-1.5">
+      From <RefPicker {model} label="Start node" bind:value={typed} accepts={() => true} />
+    </div>
     <label>
       Direction
       <select value={direction} onchange={(event) => app.navigator.setParams({ direction: event.currentTarget.value })}>

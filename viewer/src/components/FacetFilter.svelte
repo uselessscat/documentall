@@ -4,8 +4,11 @@
   import { Command, Popover } from "bits-ui";
   import { findOptions, type Facet } from "../lib/search/filters";
 
-  let { facet, selected, onchange }: { facet: Facet; selected: readonly string[]; onchange: (selected: string[]) => void } =
-    $props();
+  let {
+    facet,
+    selected,
+    onchange,
+  }: { facet: Facet; selected: readonly string[]; onchange: (selected: string[]) => void } = $props();
 
   /** Options on screen; the search reaches the others. */
   const MAX = 100;
@@ -61,7 +64,9 @@
             {:else}
               <p class="p-2 text-muted">Nothing matches “{query}”.</p>
             {/each}
-            {#if options.length > MAX}<p class="px-2 py-1 text-sm text-muted">{options.length - MAX} more: search to find them</p>{/if}
+            {#if options.length > MAX}<p class="px-2 py-1 text-sm text-muted">
+                {options.length - MAX} more: search to find them
+              </p>{/if}
           </Command.Viewport>
         </Command.List>
       </Command.Root>

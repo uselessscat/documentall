@@ -20,10 +20,14 @@
   };
 </script>
 
-<form class="editor" aria-label={`Rename ${node.id}`} onsubmit={(event) => {
+<form
+  class="editor"
+  aria-label={`Rename ${node.id}`}
+  onsubmit={(event) => {
     event.preventDefault();
     void app.editor.propose(build);
-  }}>
+  }}
+>
   <label>New ID <input bind:value={() => id, (typed) => (form.id = typed)} autocomplete="off" /></label>
   <p class="text-sm text-muted">References and mentions follow the new ID. What is written as code does not.</p>
   <footer class="row">

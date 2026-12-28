@@ -29,12 +29,19 @@
 </script>
 
 <fieldset class="m-0 min-w-0 border-0 p-0">
-  <legend class="p-0 text-sm font-semibold capitalize">{title}{#if def.required}<span class="text-error" title="Required"> *</span>{/if}</legend>
+  <legend class="p-0 text-sm font-semibold capitalize">
+    {title}{#if def.required}<span class="text-error" title="Required"> *</span>{/if}
+  </legend>
   {#each values as item, index (index)}
     {const label = $derived(def.many ? `${title} ${index + 1}` : title)}
     <div class="my-1 flex items-center gap-2.5">
       {#if def.kind === "ref"}
-        <RefPicker {model} {label} bind:value={item.value} accepts={(node) => acceptsTarget(model.profile, def, node.type)} />
+        <RefPicker
+          {model}
+          {label}
+          bind:value={item.value}
+          accepts={(node) => acceptsTarget(model.profile, def, node.type)}
+        />
         {#if def.roles.length > 0}
           <select aria-label={`${label} role`} bind:value={item.role}>
             <option value="">role…</option>
@@ -46,8 +53,7 @@
           class={["w-full", formats.get(def.format).monospace && "font-mono text-sm"]}
           aria-label={label}
           rows="6"
-          bind:value={item.value}
-        ></textarea>
+          bind:value={item.value}></textarea>
       {:else if def.kind === "enum" || def.kind === "bool"}
         <select aria-label={label} bind:value={item.value}>
           <option value="">—</option>
@@ -56,11 +62,16 @@
           {/each}
         </select>
       {:else}
-        <input class="w-full"
+        <input
+          class="w-full"
           aria-label={label}
           type={inputType}
           inputmode={def.kind === "number" ? "decimal" : undefined}
-          placeholder={def.kind === "asset" ? "path inside the project" : def.kind === "external" ? "https://…" : undefined}
+          placeholder={def.kind === "asset"
+            ? "path inside the project"
+            : def.kind === "external"
+              ? "https://…"
+              : undefined}
           bind:value={item.value}
         />
       {/if}
@@ -81,10 +92,16 @@
     </button>
   {/if}
   {#if theirs}
-    <div class="my-1.5 rounded border-l-3 border-error bg-error-soft px-3 py-2.5" role="alert" aria-label={`${title} also changed on disk`}>
+    <div
+      class="my-1.5 rounded border-l-3 border-error bg-error-soft px-3 py-2.5"
+      role="alert"
+      aria-label={`${title} also changed on disk`}
+    >
       <p>This field also changed on disk. Yours is above; on disk it is now:</p>
       {#each theirs as item, index (index)}
-        <pre class="my-1.5 max-h-48 overflow-auto whitespace-pre-wrap">{item.value}{item.role ? ` (${item.role})` : ""}</pre>
+        <pre class="my-1.5 max-h-48 overflow-auto whitespace-pre-wrap">{item.value}{item.role
+            ? ` (${item.role})`
+            : ""}</pre>
       {:else}
         <p class="text-muted">Empty</p>
       {/each}

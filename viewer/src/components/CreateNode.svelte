@@ -58,10 +58,14 @@
   };
 </script>
 
-<form class="editor" aria-label={parent ? `Add child to ${parent.id}` : "New document"} onsubmit={(event) => {
+<form
+  class="editor"
+  aria-label={parent ? `Add child to ${parent.id}` : "New document"}
+  onsubmit={(event) => {
     event.preventDefault();
     void app.editor.save(build);
-  }}>
+  }}
+>
   <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
     <label>
       Type

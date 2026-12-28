@@ -35,7 +35,12 @@
   const again = $derived(status === 409 || status === 410 || editor.outdated);
 </script>
 
-<Dialog.Root open onOpenChange={(open) => { if (!open) close(); }}>
+<Dialog.Root
+  open
+  onOpenChange={(open) => {
+    if (!open) close();
+  }}
+>
   <Dialog.Portal>
     <Dialog.Overlay class="fixed inset-0 z-40 bg-black/45" />
     <Dialog.Content
@@ -47,11 +52,13 @@
       {#if proposal.failure}
         {#if unknown}
           <p role="alert">
-            {proposal.failure.message} The change may or may not have been written. Trying again is safe: it is never
-            written twice.
+            {proposal.failure.message} The change may or may not have been written. Trying again is safe: it is never written
+            twice.
           </p>
         {:else if busy}
-          <p role="alert">Another program is still writing this project, so nothing was written. Try again in a moment.</p>
+          <p role="alert">
+            Another program is still writing this project, so nothing was written. Try again in a moment.
+          </p>
         {:else if status === 409}
           <p role="alert">
             The model changed since this page loaded it, so nothing was written. Load the current version and
@@ -72,7 +79,9 @@
         {#if unchanged}
           <p>The model already looks like this. Nothing to write.</p>
         {:else}
-          <pre class="max-h-[45vh] shrink-0 overflow-auto rounded-md border border-line bg-canvas p-3 whitespace-pre" data-testid="diff">{#each result.diff.trimEnd().split("\n") as line, index (index)}<span
+          <pre
+            class="max-h-[45vh] shrink-0 overflow-auto rounded-md border border-line bg-canvas p-3 whitespace-pre"
+            data-testid="diff">{#each result.diff.trimEnd().split("\n") as line, index (index)}<span
                 class={lineClass(line)}>{line}{"\n"}</span
               >{/each}</pre>
         {/if}
@@ -85,7 +94,10 @@
         {#if result.impact && result.impact.length > 0}
           <h3>Depends on what changes</h3>
           <p>
-            {#each result.impact as entry, index (entry.id)}{index > 0 ? ", " : ""}<RefLink id={entry.id} />{/each}{#if (result.impact_total ?? 0) > result.impact.length}, and {(result.impact_total ?? 0) - result.impact.length} more through them{/if}
+            {#each result.impact as entry, index (entry.id)}{index > 0 ? ", " : ""}<RefLink
+                id={entry.id}
+              />{/each}{#if (result.impact_total ?? 0) > result.impact.length}, and {(result.impact_total ?? 0) -
+                result.impact.length} more through them{/if}
           </p>
         {/if}
         {#if proposal.preview && proposal.preview.diagnostics.length > 0}
@@ -101,7 +113,9 @@
         {#if again}
           <button class="primary" onclick={() => editor.retry()}>Load current version and retry</button>
         {:else if unknown || busy}
-          <button class="primary" onclick={() => (proposal.direct ? editor.retry() : editor.confirm())}>Try again</button>
+          <button class="primary" onclick={() => (proposal.direct ? editor.retry() : editor.confirm())}>
+            Try again
+          </button>
         {:else if result && !unchanged && !proposal.failure}
           <button class="primary" disabled={proposal.writing} onclick={() => editor.confirm()}>
             {proposal.writing ? "Writing…" : "Write to working tree"}

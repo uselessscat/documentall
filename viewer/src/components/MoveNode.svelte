@@ -10,9 +10,7 @@
   const node = $derived(form.node);
   const external = $derived(form.external ?? node.external ?? false);
   const parent = $derived(form.parent ?? node.parent ?? "");
-  const siblings = $derived(
-    (model.byId.get(parent)?.children ?? []).filter((child) => child !== node.id),
-  );
+  const siblings = $derived((model.byId.get(parent)?.children ?? []).filter((child) => child !== node.id));
   const accepts = (candidate: ModelNode) => canHold(model, candidate, node);
   const target = $derived(model.byId.get(parent));
   const valid = $derived(!form.lost && target !== undefined && accepts(target));
@@ -24,10 +22,14 @@
   };
 </script>
 
-<form class="editor" aria-label={`Move ${node.id}`} onsubmit={(event) => {
+<form
+  class="editor"
+  aria-label={`Move ${node.id}`}
+  onsubmit={(event) => {
     event.preventDefault();
     void app.editor.save(build);
-  }}>
+  }}
+>
   <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
     <div>
       New parent

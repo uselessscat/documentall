@@ -30,7 +30,14 @@
       }}
     >
       {#snippet child({ props })}
-        <a {...props} class={["ref", label === undefined && "font-mono text-[0.88em]", current && "font-bold text-ink"]} aria-current={current ? "true" : undefined} href={app.href(id)}>{label ?? element.name}</a>
+        <a
+          {...props}
+          class={["ref", label === undefined && "font-mono text-[0.88em]", current && "font-bold text-ink"]}
+          aria-current={current ? "true" : undefined}
+          href={app.href(id)}
+        >
+          {label ?? element.name}
+        </a>
       {/snippet}
     </Tooltip.Trigger>
     <Tooltip.Portal>

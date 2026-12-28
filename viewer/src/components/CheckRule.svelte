@@ -13,8 +13,10 @@
   <dt>Rule</dt>
   <dd>{describeCheck(model.profile, item)}</dd>
   {@render children?.()}
-  {#if check.kind === "test"}<dt>Evidence</dt><dd>{check.strategy}{check.optional ? " (optional)" : ""}</dd>{/if}
+  {#if check.kind === "test"}<dt>Evidence</dt>
+    <dd>{check.strategy}{check.optional ? " (optional)" : ""}</dd>{/if}
   <dt>If not met</dt>
   <dd>{check.severity}</dd>
-  {#if check.origin !== kind}<dt>Declared by</dt><dd><TypeLink {model} kind={check.origin} /></dd>{/if}
+  {#if check.origin !== kind}<dt>Declared by</dt>
+    <dd><TypeLink {model} kind={check.origin} /></dd>{/if}
 </dl>

@@ -17,7 +17,11 @@
       <pre class="overflow-x-auto px-2.5 pt-1 pb-2.5">{block.text}</pre>
     </div>
   {:else if block.type === "list"}
-    <svelte:element class={block.ordered ? "list-decimal pl-6" : "list-disc pl-5"} this={block.ordered ? "ol" : "ul"} start={block.ordered ? block.start : undefined}>
+    <svelte:element
+      this={block.ordered ? "ol" : "ul"}
+      class={block.ordered ? "list-decimal pl-6" : "list-disc pl-5"}
+      start={block.ordered ? block.start : undefined}
+    >
       {#each block.items as item, position (position)}
         <li class={["not-first:mt-1", item.checked !== undefined && "-ml-5 flex items-baseline gap-2"]}>
           {#if item.checked !== undefined}
@@ -28,11 +32,18 @@
       {/each}
     </svelte:element>
   {:else if block.type === "heading"}
-    <p class="font-semibold whitespace-pre-line data-[level=1]:text-[1.15em] data-[level=2]:text-[1.07em]" role="heading" aria-level={Math.min(block.level + 3, 6)} data-level={block.level}>
+    <p
+      class="font-semibold whitespace-pre-line data-[level=1]:text-[1.15em] data-[level=2]:text-[1.07em]"
+      role="heading"
+      aria-level={Math.min(block.level + 3, 6)}
+      data-level={block.level}
+    >
       <InlineText inline={block.inline} />
     </p>
   {:else if block.type === "quote"}
-    <blockquote class="m-0 flex flex-col gap-1 border-l-3 border-line pl-3 text-muted"><Blocks blocks={block.blocks} /></blockquote>
+    <blockquote class="m-0 flex flex-col gap-1 border-l-3 border-line pl-3 text-muted">
+      <Blocks blocks={block.blocks} />
+    </blockquote>
   {:else if block.type === "table"}
     <div class="overflow-x-auto">
       <table>
@@ -57,6 +68,8 @@
   {:else if block.type === "rule"}
     <hr class="m-0 w-full border-0 border-t border-line" />
   {:else}
-    <p class={block.type === "verbatim" ? "whitespace-pre-wrap" : "whitespace-pre-line"}><InlineText inline={block.inline} /></p>
+    <p class={block.type === "verbatim" ? "whitespace-pre-wrap" : "whitespace-pre-line"}>
+      <InlineText inline={block.inline} />
+    </p>
   {/if}
 {/each}

@@ -29,8 +29,13 @@
 </script>
 
 {#if edges.length > 0}
-  <div class="absolute top-2.5 right-2.5 z-6 flex max-h-[70%] max-w-[min(24rem,90%)] flex-col gap-2.5 overflow-auto rounded-md bg-raised px-3.5 py-3" data-testid="edge-detail">
-    <button class="icon absolute top-1 right-1" aria-label="Close relation detail" onclick={onclose}><X size={14} aria-hidden="true" /></button>
+  <div
+    class="absolute top-2.5 right-2.5 z-6 flex max-h-[70%] max-w-[min(24rem,90%)] flex-col gap-2.5 overflow-auto rounded-md bg-raised px-3.5 py-3"
+    data-testid="edge-detail"
+  >
+    <button class="icon absolute top-1 right-1" aria-label="Close relation detail" onclick={onclose}>
+      <X size={14} aria-hidden="true" />
+    </button>
     {#each edges as { key, attributes, source, target } (key)}
       <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         <dt class="text-muted">From</dt>

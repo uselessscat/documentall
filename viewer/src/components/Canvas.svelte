@@ -275,7 +275,9 @@
   }
 
   /** The forces go on while the graph and the focus they pull toward stay the same. */
-  const drawing = $derived(JSON.stringify([items.map(({ id }) => id), edges.map(({ id }) => id), forces ? follow?.id : null]));
+  const drawing = $derived(
+    JSON.stringify([items.map(({ id }) => id), edges.map(({ id }) => id), forces ? follow?.id : null]),
+  );
   let reacting = "";
   $effect(() => {
     const [targets, next, now] = [items, edges, drawing];
@@ -313,10 +315,15 @@
       if (item) camera.top(rectOf(item), MARGIN, duration());
     });
   });
-  // `show` also follows the node when it grows, not when it is moved.
+  // `show` also follows the node when it grows or moves, not when the camera moves.
   const revealed = $derived(follow?.mode === "show" ? follow.id : null);
   const watched = $derived(revealed === null ? undefined : sizes.get(revealed));
-  const watchedKey = $derived(watched ? `${revealed} ${watched.width} ${watched.height}` : null);
+  const watchedPlace = $derived(revealed === null ? undefined : items.find((item) => item.id === revealed)?.position);
+  const watchedKey = $derived(
+    watched && watchedPlace
+      ? `${revealed} ${watched.width} ${watched.height} ${watchedPlace.x} ${watchedPlace.y}`
+      : null,
+  );
   $effect(() => {
     if (!ready || watchedKey === null || visit === left) return;
     untrack(() => revealed !== null && !instant && show(revealed));
@@ -339,12 +346,21 @@
     });
   });
   $effect(() => {
-    if (!ready || !overview) return;
-    // Use the space gained by resizing, unless somebody chose what to see.
+    if (!ready) return;
     let first = true;
     const observer = new ResizeObserver(() => {
-      if (!first && !moved) refit(0);
-      first = false;
+      if (first) {
+        first = false;
+        return;
+      }
+      untrack(() => {
+        // Use the space gained by resizing, unless somebody chose what to see.
+        if (overview) {
+          if (!moved) refit(0);
+        } else if (follow?.mode === "show") {
+          show(follow.id);
+        }
+      });
     });
     observer.observe(pane);
     return () => observer.disconnect();
@@ -355,6 +371,7 @@
 <div
   class="stage"
   style:--zoom={zoom}
+  style:--unzoom={1 / zoom}
   bind:this={pane}
   onfocusin={(event) => {
     const target = event.target;

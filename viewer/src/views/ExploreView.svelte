@@ -27,9 +27,7 @@
       : topIds(model.world, app.explorer.state.layers),
   );
   // What was open before filtering waits; an address with both shows both.
-  let arriving =
-    app.navigator.route.name === "node" &&
-    isFiltering(filtersFromParams(app.navigator.route.params));
+  let arriving = app.navigator.route.name === "node" && isFiltering(filtersFromParams(app.navigator.route.params));
   const since = $derived.by(() => {
     void asked;
     const visits = untrack(() => app.explorer.state.visits);
@@ -42,7 +40,9 @@
   const levels = $derived(fadeLevels(app.visited.ids, opened));
   const boxes = $derived(exploreBoxes(model.world, explorer, roots, levels));
   const missing = $derived(
-    app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id) ? app.navigator.route.id : null,
+    app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id)
+      ? app.navigator.route.id
+      : null,
   );
   const shown = $derived(shownGraph(model.world, explorer, boxes, CAP, !filtering));
   const current = $derived(boxes.find((box) => box.type === "element" && box.current));
@@ -84,7 +84,9 @@
   {#snippet notice()}
     {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}
     {#if missing}
-      <p class="rounded-md bg-raised px-3.5 py-2.5" role="alert">{missing} is not in this model. It may have been renamed or deleted.</p>
+      <p class="rounded-md bg-raised px-3.5 py-2.5" role="alert">
+        {missing} is not in this model. It may have been renamed or deleted.
+      </p>
     {/if}
   {/snippet}
 </Workspace>

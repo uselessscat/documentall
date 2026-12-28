@@ -37,7 +37,12 @@
   const view = $derived<ViewName>(app.navigator.route.name === "node" ? "explore" : app.navigator.route.view);
   const views = $derived([
     { view: "explore" as const, label: "Explore", icon: VIEW_ICONS.explore, href: nodeHref(element.id) },
-    { view: "trace" as const, label: "Traceability", icon: VIEW_ICONS.trace, href: viewHref("trace", { from: element.id }) },
+    {
+      view: "trace" as const,
+      label: "Traceability",
+      icon: VIEW_ICONS.trace,
+      href: viewHref("trace", { from: element.id }),
+    },
     { view: "table" as const, label: "Table", icon: VIEW_ICONS.table, href: viewHref("table", { open: element.id }) },
   ]);
   const targets = $derived(views.filter((destination) => destination.view !== view));
@@ -62,7 +67,7 @@
       {@render controls()}
     </div>
   </header>
-  <div class="body flex flex-col gap-4 px-4 pt-3 pb-5 nopan">
+  <div class="body nopan flex flex-col gap-4 px-4 pt-3 pb-5">
     {#if via}<p class="text-sm text-muted">{via}</p>{/if}
     {@render children()}
   </div>

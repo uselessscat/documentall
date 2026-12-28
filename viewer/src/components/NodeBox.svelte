@@ -27,8 +27,12 @@
 
 {#snippet controls()}
   <span class="inline-flex items-center whitespace-nowrap">
-    <button class="icon" aria-label={`Fold ${element?.name}`} title="Fold" onclick={() => actions.fold(box.id)}><Minus size={14} aria-hidden="true" /></button>
-    <button class="icon" aria-label={`Close ${element?.name}`} title="Close" onclick={() => actions.close(box.id)}><X size={14} aria-hidden="true" /></button>
+    <button class="icon" aria-label={`Fold ${element?.name}`} title="Fold" onclick={() => actions.fold(box.id)}>
+      <Minus size={14} aria-hidden="true" />
+    </button>
+    <button class="icon" aria-label={`Close ${element?.name}`} title="Close" onclick={() => actions.close(box.id)}>
+      <X size={14} aria-hidden="true" />
+    </button>
   </span>
 {/snippet}
 
@@ -52,7 +56,7 @@
     data-closed={box.closed ? "true" : undefined}
     in:fade|global={{ duration: 200 }}
   >
-    {#if box.via && !box.open}<span class="block min-h-[21px] px-2.5 pt-1 text-xs text-muted">{box.via}</span>{/if}
+    {#if box.via && !box.open}<span class="block min-h-5.25 px-2.5 pt-1 text-xs text-muted">{box.via}</span>{/if}
     {#if box.open}
       {#if node}
         <NodeCard {model} {node} via={box.via} {controls} />
@@ -65,27 +69,48 @@
       <button
         class="face flex min-h-13 w-full flex-col justify-center border-0 bg-transparent py-1 pr-6 pl-2.5 text-left"
         aria-label={box.closed ? `Restore ${element.name}` : undefined}
-        title={box.closed ? `Closed: restore ${element.name}` : box.elsewhere ? `${element.name} is already open: go to its card` : element.detail}
+        title={box.closed
+          ? `Closed: restore ${element.name}`
+          : box.elsewhere
+            ? `${element.name} is already open: go to its card`
+            : element.detail}
         onclick={() => (box.closed ? actions.restore(box.id) : actions.open(box.id, box.key))}
       >
         <span class="flex items-center gap-2.5">
           <KindTag kind={element.kind} plain />
-          <strong class={["min-w-0 max-w-full truncate text-sm", { id: node, "text-muted": box.closed }]}>{element.name}</strong>
+          <strong class={["max-w-full min-w-0 truncate text-sm", { id: node, "text-muted": box.closed }]}>
+            {element.name}
+          </strong>
           {#if box.closed}
             <RotateCcw class="ml-auto shrink-0 text-muted" size={14} aria-hidden="true" />
           {:else}
             {#if element.count !== undefined}<span class="ml-auto font-semibold">{element.count}</span>{/if}
             {#if element.pending.length > 0}
-              <span class="badge bg-warning-soft text-warning" title={node ? element.pending.join(", ") : `${element.pending.length} need attention`}
-                >!{node ? "" : ` ${element.pending.length}`}</span>
+              <span
+                class="badge bg-warning-soft text-warning"
+                title={node ? element.pending.join(", ") : `${element.pending.length} need attention`}
+              >
+                !{node ? "" : ` ${element.pending.length}`}
+              </span>
             {/if}
-            {#if box.elsewhere}<span class="inline-flex items-center text-muted" aria-label="already open"><ArrowUpRight size={12} aria-hidden="true" /></span>{/if}
+            {#if box.elsewhere}<span class="inline-flex items-center text-muted" aria-label="already open">
+                <ArrowUpRight size={12} aria-hidden="true" />
+              </span>{/if}
           {/if}
         </span>
-        <span class="max-w-full truncate text-sm text-muted">{box.closed ? `Closed · ${element.detail}` : element.detail}</span>
+        <span class="max-w-full truncate text-sm text-muted">
+          {box.closed ? `Closed · ${element.detail}` : element.detail}
+        </span>
       </button>
       {#if !box.closed}
-        <button class="icon absolute top-1 right-1" aria-label={`Close ${element.name}`} title="Close" onclick={() => actions.close(box.id)}><X size={14} aria-hidden="true" /></button>
+        <button
+          class="icon absolute top-1 right-1"
+          aria-label={`Close ${element.name}`}
+          title="Close"
+          onclick={() => actions.close(box.id)}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
       {/if}
     {/if}
   </div>

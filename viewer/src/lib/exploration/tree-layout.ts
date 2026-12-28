@@ -3,13 +3,13 @@ import type { Box } from "./boxes";
 import type { BoxKey } from "./explorer";
 
 export const GAP_X = 40;
-export const BOX_WIDTH = 210;
+export const BOX_WIDTH = 224;
 const GAP_Y = 10;
 
 /** Sizes used until a box is measured. */
 function guess(box: Box): Size {
-  if (box.type === "element" && box.open) return box.size ?? { width: 510, height: 420 };
-  if (box.type === "action") return { width: BOX_WIDTH, height: 36 };
+  if (box.type === "element" && box.open) return box.size ?? { width: 544, height: 420 };
+  if (box.type === "action") return { width: BOX_WIDTH, height: 34 };
   return { width: BOX_WIDTH, height: box.via ? 75 : 54 };
 }
 

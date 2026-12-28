@@ -15,7 +15,8 @@
 
 <div class="flex flex-wrap items-center gap-x-3 gap-y-2" role="search">
   <input
-    class="w-68" type="search"
+    class="w-68"
+    type="search"
     placeholder="Filter by ID or text"
     aria-label="Filter"
     value={filters.q}
