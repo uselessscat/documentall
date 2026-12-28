@@ -30,7 +30,7 @@ export function shownGraph(
   /** Boxes that hang from each other keep their line. */
   const joined = new Set<string>();
   for (const box of boxes) {
-    if (box.type === "more") continue;
+    if (box.type !== "element" || box.closed) continue;
     listed.add(box.id);
     joined.add(`${idsOf(box.parent).at(-1) ?? ""} ${box.id}`);
   }

@@ -2,7 +2,7 @@
   // Boxes on one side and a graph on the other, over one exploration state.
   import { tick, type Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { nextLimit, type Box } from "../lib/exploration/boxes";
+  import { closedBoxes, nextLimit, type Box } from "../lib/exploration/boxes";
   import { type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
   import { readField } from "../lib/model/nodes";
   import type { BoxActions, GraphView } from "../lib/exploration/workspace";
@@ -61,6 +61,14 @@
   let resizing = $state(false);
   let pin = $state.raw<{ id: string } | null>(null);
   let edge = $state<string | null>(null);
+  let showingClosed = $state(false);
+  const allBoxes = $derived([
+    ...boxes,
+    ...closedBoxes(model.world, exploration, showingClosed && exploration.closed.size > 0),
+  ]);
+  $effect(() => {
+    if (exploration.closed.size === 0) showingClosed = false;
+  });
   // What is drawn, not the model behind it, which may be read again at any time.
   const drawn = $derived(JSON.stringify([view.selection.nodes, view.selection.edges]));
   $effect(() => {
@@ -78,6 +86,7 @@
 
   async function restart() {
     onrestart();
+    showingClosed = false;
     boxCanvas.reset();
     // Rearrange the graph after it has received the reset selection.
     await tick();
@@ -88,10 +97,16 @@
     open: (id, key) => onopen(id, key),
     close: (id) => onclose(id),
     fold: (id) => (exploration = { ...exploration, folded: toggle(exploration.folded, id) }),
-    more: ({ parent, listed, last }) => {
-      exploration = nextLimit(exploration, parent, listed);
-      pin = { id: last };
+    press: (button) => {
+      if (button.action === "more") {
+        exploration = nextLimit(exploration, button.parent, button.listed);
+        pin = { id: button.last };
+      } else {
+        showingClosed = !showingClosed;
+        if (showingClosed) pin = { id: button.key };
+      }
     },
+    restore: (id) => onopen(id),
     resize: (id, size, done) => {
       resizing = !done;
       const sizes = new Map(exploration.sizes);
@@ -108,7 +123,12 @@
   <FilterBar {model} {count} />
   {@render tools?.()}
   {#if exploration.closed.size > 0}
-    <button onclick={() => (exploration = { ...exploration, closed: new Set() })}>
+    <button
+      onclick={() => {
+        exploration = { ...exploration, closed: new Set() };
+        showingClosed = false;
+      }}
+    >
       Restore closed ({exploration.closed.size})
     </button>
   {/if}
@@ -124,10 +144,10 @@
     {#snippet first()}
       <section class="boxes relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Boxes">
         <div inert={reading !== null}>
-          <BoxCanvas bind:this={boxCanvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
+          <BoxCanvas bind:this={boxCanvas} boxes={allBoxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
           onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
         </div>
-        {#if boxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">Nothing to show with these filters.</p>{/if}
+        {#if allBoxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">Nothing to show with these filters.</p>{/if}
         {#if reading}<Reader {...reading} onclose={() => (app.reading = null)} />{/if}
       </section>
     {/snippet}

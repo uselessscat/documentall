@@ -1,0 +1,7 @@
+{
+  "plugins": ["prettier-plugin-svelte", "prettier-plugin-tailwindcss"],
+  "tailwindStylesheet": "./src/app.css",
+  "printWidth": 120,
+  "singleQuote": false,
+  "trailingComma": "all"
+}

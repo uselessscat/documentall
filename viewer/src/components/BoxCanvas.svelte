@@ -2,9 +2,9 @@
   import type { Box } from "../lib/exploration/boxes";
   import type { BoxActions } from "../lib/exploration/workspace";
   import { BOX_WIDTH, GAP_X, treeLayout } from "../lib/exploration/tree-layout";
+  import ActionBox from "./ActionBox.svelte";
   import BranchEdge from "./BranchEdge.svelte";
   import Canvas, { type Edge, type Item, type Size } from "./Canvas.svelte";
-  import MoreBox from "./MoreBox.svelte";
   import NodeBox from "./NodeBox.svelte";
 
   let {
@@ -33,7 +33,7 @@
   let canvas: Canvas;
   let sizes = $state.raw<ReadonlyMap<string, Size>>(new Map());
   const edgeTypes = { branch: BranchEdge };
-  const nodeTypes = { element: NodeBox, more: MoreBox };
+  const nodeTypes = { element: NodeBox, action: ActionBox };
 
   const places = $derived(treeLayout(boxes, sizes));
   const items = $derived(

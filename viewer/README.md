@@ -17,6 +17,8 @@ The recipes build the viewer when its source is newer. `just test-viewer` also m
 
 Use Bits UI for dialogs, command navigation, the options of the filters, reference suggestions and tooltips. Documentall supplies the search results and their order. Use unprefixed Tailwind utilities and the shared theme in `src/app.css`. The graph and rendered documents use their own layout rules, so the build omits Tailwind Preflight.
 
+`npm run lint` checks Tailwind utilities and canonical class names with ESLint; `npm run lint:fix` rewrites canonical class names. `npm run format` formats the viewer with Prettier and sorts Tailwind classes in the same order as the Tailwind CLI (`just format-viewer`). Both read the theme from `src/app.css`, and the viewer's own classes are whitelisted in `eslint.config.js`.
+
 When upgrading Bits UI, run the browser tests of the palette and the filters. The Vite plugin in `vite.config.ts` replaces the inline display style on the command item wrapper with the Tailwind `contents` class to preserve the content security policy of both viewer builds.
 
 ## Architecture

@@ -9,7 +9,8 @@ const GAP_Y = 10;
 /** Sizes used until a box is measured. */
 function guess(box: Box): Size {
   if (box.type === "element" && box.open) return box.size ?? { width: 510, height: 420 };
-  return { width: BOX_WIDTH, height: box.type === "more" ? 36 : box.via ? 75 : 54 };
+  if (box.type === "action") return { width: BOX_WIDTH, height: 36 };
+  return { width: BOX_WIDTH, height: box.via ? 75 : 54 };
 }
 
 /** Columns of boxes growing to the right, each branch next to its parent. */

@@ -90,6 +90,44 @@ test("searches, folds, closes and restores", async ({ page, library }) => {
   await expect(page.getByRole("button", { name: /Restore closed/ })).toHaveCount(0);
 });
 
+test("shows closed boxes without restoring all", async ({ page, library }) => {
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  await expect(card(page, "FR-07")).toBeVisible();
+  await page.getByRole("button", { name: "Close AC-LOAN-1", exact: true }).click();
+  await page.getByRole("button", { name: "Close AC-LOAN-2", exact: true }).click();
+  await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
+  await expect(symbol(page, "AC-LOAN-2")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Restore closed (2)" })).toBeVisible();
+  const toggle = page.locator(".boxes").getByRole("button", { name: "Show closed (2)" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".boxes .box[data-closed]")).toHaveCount(0);
+  // As with the keyboard: focusing brings it into view.
+  await toggle.evaluate((button) => (button as HTMLElement).focus());
+  await page.keyboard.press("Shift");
+  await toggle.dispatchEvent("click");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  // Closed ones are listed outside the graph, newest first, and stay closed.
+  await expect(page.locator(".boxes .box[data-closed]")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Restore AC-LOAN-2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Restore AC-LOAN-1" })).toBeVisible();
+  await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
+  await expect(symbol(page, "AC-LOAN-2")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Restore closed (2)" })).toBeVisible();
+  // One comes back alone; the other stays closed.
+  await page.getByRole("button", { name: "Restore AC-LOAN-2" }).click();
+  await expect(card(page, "AC-LOAN-2")).toBeVisible();
+  await expect(symbol(page, "AC-LOAN-2")).toBeVisible();
+  await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Restore closed (1)" })).toBeVisible();
+  await expect(page.locator(".boxes .box[data-closed]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Restore AC-LOAN-1" })).toBeVisible();
+  // Hiding the list leaves the closed box closed.
+  await page.getByRole("button", { name: "Show closed (1)" }).dispatchEvent("click");
+  await expect(page.locator(".boxes .box[data-closed]")).toHaveCount(0);
+  await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
+});
+
 test("every node has one place, and any link or box leads to it", async ({ page, library }) => {
   await page.goto(await library.view());
   await at(page, FR).locator(".face").click();

@@ -1,6 +1,6 @@
 import type { Following, Size } from "../canvas/geometry";
 import type { Selection } from "../model/graph";
-import type { MoreBoxData } from "./boxes";
+import type { ActionBoxData } from "./boxes";
 import type { BoxKey } from "./explorer";
 
 /** What can be done from a box; the graph offers opening and closing too. */
@@ -8,8 +8,10 @@ export interface BoxActions {
   open: (id: string, key: BoxKey) => void;
   close: (id: string) => void;
   fold: (id: string) => void;
-  /** List more in the box a button hangs from, after what is already there. */
-  more: (button: MoreBoxData) => void;
+  /** Press a button box: list more or show the closed elements. */
+  press: (button: ActionBoxData) => void;
+  /** Bring one closed element back, without restoring the rest. */
+  restore: (id: string) => void;
   /** `null` returns to the automatic size. `done` is false while dragging. */
   resize: (id: string, size: Size | null, done: boolean) => void;
 }

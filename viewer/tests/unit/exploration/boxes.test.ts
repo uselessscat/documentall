@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nextLimit, traceBoxes, type ElementBox } from "../../../src/lib/exploration/boxes";
-import { EMPTY, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
+import { closedBoxes, nextLimit, SHOW_CLOSED_KEY, traceBoxes, type ElementBox } from "../../../src/lib/exploration/boxes";
+import { close, EMPTY, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
 import { cardRank } from "../../../src/lib/model/ids";
 import { trace } from "../../../src/lib/model/trace";
 import { boxesOf, graph, keys, world } from "../support/library";
@@ -40,12 +40,32 @@ describe("boxes", () => {
   it("lists more after the last one, in the same order", () => {
     const ids = [...world.elements.keys()].filter((id) => !/^[tf]:/.test(id));
     const many = [...ids, ...topIds(world, new Set(["types", "folders"]))];
-    const more = (state: Exploration) => boxesOf(state, many).find((box) => box.type === "more");
+    const more = (state: Exploration) => boxesOf(state, many).find((box) => box.type === "action" && box.action === "more");
     const first = boxesOf(EMPTY, many).filter((box): box is ElementBox => box.type === "element");
     expect(first).toHaveLength(20);
-    expect(more(EMPTY)).toMatchObject({ last: first.at(-1)?.key, left: many.length - 20 });
+    expect(more(EMPTY)).toMatchObject({
+      action: "more",
+      label: "Show more",
+      last: first.at(-1)?.key,
+      count: many.length - 20,
+    });
     const next = nextLimit(EMPTY, "", 20);
     expect(keys(next, many).slice(0, 20)).toEqual(first.map((box) => box.key));
     expect(more(next)).toBeUndefined();
+  });
+
+  it("lists closed boxes without restoring them", () => {
+    const closed = close(close(EMPTY, "AC-LOAN-1"), "FR-07");
+    expect(keys(closed)).not.toContain("n:AC-LOAN-1");
+    expect(closedBoxes(world, closed, false)).toMatchObject([
+      { type: "action", action: "closed", key: SHOW_CLOSED_KEY, parent: "", count: 2, open: false },
+    ]);
+    const shown = closedBoxes(world, closed, true);
+    expect(shown).toMatchObject([
+      { type: "action", action: "closed", key: SHOW_CLOSED_KEY, parent: "", count: 2, open: true },
+      { type: "element", id: "FR-07", parent: "", closed: true },
+      { type: "element", id: "AC-LOAN-1", parent: "", closed: true },
+    ]);
+    expect(closedBoxes(world, EMPTY, true)).toEqual([]);
   });
 });

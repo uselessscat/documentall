@@ -1,7 +1,7 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
   _hash: h1_5dc10164fc1575ca7f0c399a8e0efd38
-  _ack: h2_c655af5c194356f51906f7c006bcc6bc
+  _ack: h2_a423571d3c02893d25f6d842cc2b2cac
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hangs an element from its origin, else from an open neighbor, else alone"
@@ -33,6 +33,7 @@ Both canvases use controls with accessible labels, the divider is a focusable AR
   actions: @confirm-change
   actions: @discard-change
   actions: @copy
+  actions: @show-closed
   elements: @node-card
   elements: @type-card
   elements: @folder-card

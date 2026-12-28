@@ -29,18 +29,42 @@ export interface ElementBox extends Base {
   size?: Size | undefined;
   /** Part of the highlighted path. */
   lit?: boolean;
+  /** Listed as closed by Show closed; pressing it restores it. */
+  closed?: boolean | undefined;
 }
-export interface MoreBoxData extends Base {
-  type: "more";
-  left: number;
-  /** How many are listed. */
-  listed: number;
-  /** Last item listed: the new ones appear after it. */
-  last: BoxKey;
-}
-export type Box = ElementBox | MoreBoxData;
+/** Small button box: Show more in a list, or Show closed in the panel. */
+export type ActionBoxData = Base & {
+  type: "action";
+  label: string;
+  count: number;
+} & (
+    | { action: "more"; listed: number; last: BoxKey }
+    | { action: "closed"; open: boolean }
+  );
+export type Box = ElementBox | ActionBoxData;
 
 const PAGE = 20;
+export const SHOW_CLOSED_KEY = "~closed";
+
+/** The closed elements in a list below their Show closed button, if it is open. */
+export function closedBoxes(world: World, state: Exploration, open: boolean): Box[] {
+  const closed = [...state.closed].filter((id) => world.elements.has(id)).reverse();
+  if (closed.length === 0) return [];
+  const toggle: ActionBoxData = {
+    type: "action",
+    action: "closed",
+    key: SHOW_CLOSED_KEY,
+    parent: "",
+    label: "Show closed",
+    count: closed.length,
+    open,
+  };
+  if (!open) return [toggle];
+  const items = closed.map(
+    (id): ElementBox => ({ type: "element", key: `${SHOW_CLOSED_KEY}:${id}`, parent: "", id, open: false, current: false, closed: true }),
+  );
+  return [toggle, ...items];
+}
 
 export function nextLimit(state: Exploration, key: BoxKey, listed: number): Exploration {
   return { ...state, limits: new Map(state.limits).set(key, listed + PAGE) };
@@ -55,9 +79,20 @@ function page(state: Exploration, key: BoxKey, kept: ReadonlySet<string>, ids: r
   return { listed, later: shown, left: later.length - shown.length };
 }
 
-function moreBox(parent: BoxKey, listed: readonly string[], left: number): MoreBoxData[] {
+function moreBox(parent: BoxKey, listed: readonly string[], left: number): ActionBoxData[] {
   const last = listed.at(-1);
-  return left > 0 && last ? [{ type: "more", key: boxKeyOfMore(parent), parent, left, listed: listed.length, last: boxKey(parent, last) }] : [];
+  return left > 0 && last
+    ? [{
+        type: "action",
+        action: "more",
+        key: boxKeyOfMore(parent),
+        parent,
+        label: "Show more",
+        count: left,
+        listed: listed.length,
+        last: boxKey(parent, last),
+      }]
+    : [];
 }
 const boxKeyOfMore = (parent: BoxKey) => `${parent}/more`;
 

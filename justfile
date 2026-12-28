@@ -47,10 +47,16 @@ build-viewer:
 lint-rust: _viewer
     cargo "+$(just _minimum-rust)" check --locked --all-targets
 
-# Viewer: types of TypeScript and Svelte
+# Viewer: Svelte-check and Eslint
 [group('lint')]
 lint-viewer:
     npm --prefix viewer run check
+    npm --prefix viewer run lint
+
+# Viewer: Prettier format
+[group('lint')]
+format-viewer:
+    npm --prefix viewer run format
 
 # The viewer is within its size budget
 [group('package')]
