@@ -1,11 +1,12 @@
 selfdoc::user::web::screen traceability {
   _nid: n_e326374802b30474af1d88312a64c8fa
-  _hash: h1_0976fda3e97622eb220eb79129a795d0
-  _ack: h2_a76bbb6ccc0c6c3a427b4046bdcf2e18
+  _hash: h1_579565f5dd6929f35fdbd542b45ee56f
+  _ack: h2_9dc62db0109e2bee8313da9fb3bf9ade
   _test: "viewer/tests/e2e/trace.spec.ts::a trace fades with distance, shows structure and keeps its links"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > hangs each traced node from the one that led to it"
   _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > says when the cap leaves something out, and skips what was closed"
   _test: "viewer/tests/unit/model/trace.test.ts::trace > climbs structure from a node without falling into its siblings"
+  _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
   access: ```
 Available for reading in all modes. Node editing is done from the card when `dall view --edit` is active with a token.
 ```
@@ -51,12 +52,13 @@ The path chain is a sequence of navigable links; the depth and direction control
   elements: @draft-panel
   elements: @reader
   elements: @history-bar
+  elements: @legend
   layout: ```
-Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. Below it, the history of what was opened, shared with Explore. The split space shows boxes and graph; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
+Same toolbar as Explore, with From selector, Both/Outgoing/Incoming direction, and depth between 1 and 8; filter bar and reached node counter. Below it, the history of what was opened, shared with Explore. The split space shows boxes and graph, with the legend at the bottom; at the top appears the path chain with a Clear path button. It starts with the Nodes layer and, if there are no nodes, traces type to type.
 ```
   primary_action: @open
   purpose: ```
-Explores what is reachable from a start node with configurable depth and direction. Boxes and the graph fade with each step of distance; opening a node shows the path to it and, if the destination is out of scope, the trace continues from that destination. Sharing type, file, or folder does not count as a relationship.
+Explores what is reachable from a start node with configurable depth and direction, starting from the element open in Explore when coming from there. Boxes and the graph fade with each step of distance; opening a node shows the path to it and, if the destination is out of scope, the trace continues from that destination. Sharing type, file, or folder does not count as a relationship.
 ```
   responsive: ```
 Below 760 px boxes and the graph stack; the toolbar arranges the start, direction, depth, and count controls across multiple lines.

@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation switch-view-global {
   _nid: n_8e73eb2cdd903f1b5fe391d69bfe5901
-  _hash: h1_0689e59f8ff26eda5b552665132c0b37
-  _ack: h2_d24af5b3d88095f9613c9b5a8a3c309c
+  _hash: h1_dc649bf05a95158b7752ed8899b0a530
+  _ack: h2_23c1591bdc810af4503875116fd9d7bf
   description: ```
 The view bar is available throughout the viewer and lets you switch between Explore, Table, Traceability, Matrix, and Checks with one click.
 ```
@@ -14,7 +14,7 @@ The view bar is available throughout the viewer and lets you switch between Expl
   to: @matrix
   trigger: "Click the view link."
   url_behavior: ```
-The hash changes to `#/view/<view>` with the active filters and without the other parameters; the exploration state and the history are kept in memory as long as the model remains loaded.
+The hash changes to `#/view/<view>` with the active filters and without the other parameters, except Traceability from Explore, which also keeps what is open as `from`; the exploration state and the history are kept in memory as long as the model remains loaded.
 ```
   via: @switch-view
 }

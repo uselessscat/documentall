@@ -76,7 +76,7 @@ export function stepLabel(graph: SemanticGraph, { edge, id }: TraceStep): string
   if (!edge) return "";
   const edgeOf = graph.getEdgeAttributes(edge);
   const name = edgeOf.role ?? edgeOf.field;
-  const inverse = edgeOf.type === "contains" ? edgeOf.inverse : "";
+  const inverse = edgeOf.type === "ref" ? "" : edgeOf.inverse;
   const text = graph.target(edge) === id ? `${name} →` : inverse ? `${inverse} →` : `← ${name}`;
   return text.replaceAll("_", " ");
 }

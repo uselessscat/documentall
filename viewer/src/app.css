@@ -362,10 +362,16 @@ a.icon svg {
   stroke: color-mix(in srgb, currentColor var(--strength), var(--surface));
   transition: stroke 0.4s;
 }
+/* Both handles share the origin of the symbol, without a size that xyflow
+   would add to one side of it. */
 .graph-node .svelte-flow__handle {
   left: 50%;
   right: auto;
   top: 50%;
+  width: 0;
+  height: 0;
+  border: 0;
+  transform: none;
 }
 /* However faint it is, the node under the pointer is seen in full; its links, once opened. */
 .graph-node:hover {
@@ -393,9 +399,8 @@ a.icon svg {
   paint-order: stroke;
   transition: color 0.4s;
 }
-/* Nodes and lines alike: the same size from any near zoom; from afar, names get small with the drawing. */
-.graph-label,
-.graph-edge text {
+/* Node names stay the same size when near and shrink with the drawing from afar. */
+.graph-label {
   font-size: calc(10.5px / max(var(--zoom), 0.9));
 }
 .graph-node:is(.first, :hover) .graph-label {

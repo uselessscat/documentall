@@ -1,6 +1,6 @@
 <script lang="ts">
   // Boxes on one side and a graph on the other, over one exploration state.
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { nextLimit, type Box } from "../lib/exploration/boxes";
   import { type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
@@ -56,7 +56,8 @@
     notice?: Snippet;
   } = $props();
 
-  let canvas: BoxCanvas;
+  let boxCanvas: BoxCanvas;
+  let graphCanvas: GraphCanvas;
   let resizing = $state(false);
   let pin = $state.raw<{ id: string } | null>(null);
   let edge = $state<string | null>(null);
@@ -74,6 +75,14 @@
     void visits;
     app.reading = null;
   });
+
+  async function restart() {
+    onrestart();
+    boxCanvas.reset();
+    // Rearrange the graph after it has received the reset selection.
+    await tick();
+    graphCanvas.rearrange();
+  }
 
   const actions: BoxActions = {
     open: (id, key) => onopen(id, key),
@@ -104,11 +113,7 @@
     </button>
   {/if}
   {#if exploration.history.length > 0 || exploration.closed.size > 0}
-    <button
-      onclick={() => {
-        onrestart();
-        canvas.reset();
-      }}>Start over</button>
+    <button onclick={restart}>Start over</button>
   {/if}
 </div>
 <HistoryBar {model} history={app.visited.ids} {levels} {current} />
@@ -119,7 +124,7 @@
     {#snippet first()}
       <section class="boxes relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Boxes">
         <div inert={reading !== null}>
-          <BoxCanvas bind:this={canvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
+          <BoxCanvas bind:this={boxCanvas} {boxes} {reveal} {pin} {start} {actions} {resizing} visits={exploration.visits} label={`${title}: boxes`}
           onrearrange={() => (exploration = { ...exploration, sizes: new Map() })} />
         </div>
         {#if boxes.length === 0}<p class="pointer-events-none absolute inset-0 py-8 text-center text-muted">Nothing to show with these filters.</p>{/if}
@@ -128,7 +133,7 @@
     {/snippet}
     {#snippet second()}
       <section class="map relative min-h-0 overflow-hidden rounded-lg border border-line bg-surface" aria-label="Graph">
-        <GraphCanvas {model} {view} visits={exploration.visits} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
+        <GraphCanvas bind:this={graphCanvas} {model} {view} visits={exploration.visits} drawing={`${start} ${[...exploration.layers].sort().join()}`} onedge={(key) => (edge = key)} />
         {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
       </section>
     {/snippet}

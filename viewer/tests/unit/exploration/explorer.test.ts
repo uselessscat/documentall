@@ -21,7 +21,15 @@ describe("explorer", () => {
     expect(roots("nodes")).toContain("FR-07");
     expect(roots("nodes")).not.toContain("AC-LOAN-1");
     const shown = shownGraph(world, EMPTY, boxesOf(EMPTY), 100);
-    expect(shown.nodes.sort()).toEqual(topIds(world, EMPTY.layers).sort());
+    expect(shown.nodes).toEqual(expect.arrayContaining(topIds(world, EMPTY.layers)));
+    expect(shown.nodes).not.toContain("FR-07");
+    const standardFR = "t:_std::docs::fr";
+    expect(shown.nodes).toEqual(expect.arrayContaining([standardFR, AC]));
+    expect(shown.edges).toContain(JSON.stringify([FR, "composes", standardFR]));
+    expect(shown.edges).toContain(JSON.stringify([standardFR, "child", AC]));
+    const closed = close(EMPTY, standardFR);
+    expect(shownGraph(world, closed, boxesOf(closed), 100).nodes).not.toContain(standardFR);
+    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, [FR]), 100, false).nodes).toEqual([FR]);
   });
 
   it("expands folders and files one by one, like everything else", () => {
@@ -101,7 +109,7 @@ describe("explorer", () => {
     const asked = roots("kind=_std::docs::ac", start);
     expect(asked).toEqual([AC, "AC-LOAN-1", "AC-LOAN-2"]);
     expect(keys(start, asked).slice(0, 3)).toEqual([AC, "n:AC-LOAN-1", "n:AC-LOAN-2"]);
-    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100).nodes.sort()).toEqual(asked.toSorted());
+    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100, false).nodes.sort()).toEqual(asked.toSorted());
     expect(roots("q=processes")).toContain(pathId("processes"));
     // What a filter leaves in the first column also puts folders before types.
     const filtered = roots("q=e");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pathId } from "../../../src/lib/model/ids";
-import { findStructures, holds } from "../../../src/lib/model/world";
+import { pathId, typeId } from "../../../src/lib/model/ids";
+import { buildWorld, findStructures, holds } from "../../../src/lib/model/world";
 import { AC, bundle, FR, graph, LENDING, LOAN_FILE, world } from "../support/library";
 
 describe("world", () => {
@@ -21,5 +21,33 @@ describe("world", () => {
     expect(findStructures(world, "book-l").map(({ id }) => id)).toEqual([LOAN_FILE]);
     // The semantic graph has no structure in it.
     expect(graph.order).toBe(bundle.nodes.length);
+  });
+
+  it("links components and allowed children even when the types have no instances", () => {
+    const kind = "library::fr";
+    const base = "_std::docs::example_base";
+    const child = "library::example_child";
+    const fr = bundle.profile.types[kind]!;
+    const types = {
+      ...bundle.profile.types,
+      [kind]: { ...fr, components: [base], children: ["*", kind, child] },
+      [base]: { ...fr, file: null, components: [], children: [] },
+      [child]: { ...fr, components: [], children: [] },
+    };
+    const { graph: schema, elements } = buildWorld({ ...bundle, profile: { ...bundle.profile, types } }, graph);
+
+    expect(elements.get(typeId(base))?.count).toBe(0);
+    expect(elements.get(typeId(child))?.count).toBe(0);
+    const relations = schema.outEdges(FR).flatMap((key) => {
+      const edge = schema.getEdgeAttributes(key);
+      return edge.type === "schema" ? [[edge.field, schema.target(key)]] : [];
+    });
+    expect(relations).toEqual([
+      ["composes", typeId(base)],
+      ["child", FR],
+      ["child", typeId(child)],
+    ]);
+    expect(schema.hasNode(typeId("*"))).toBe(false);
+    expect(schema.hasDirectedEdge(FR, AC)).toBe(true);
   });
 });

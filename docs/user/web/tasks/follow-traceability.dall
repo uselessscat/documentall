@@ -1,7 +1,7 @@
 selfdoc::user::web::task follow-traceability {
   _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
-  _hash: h1_33de907994381055051c161a466feae9
-  _ack: h2_c0d2a8eba3ac8b3cadbdfdeb5156c88d
+  _hash: h1_6c2b2cbdb25bd06828dd6bbce823f538
+  _ack: h2_982dbda7ec81caf374364304329e943a
   goal: ```
 Start from a node or type, explore what is reachable with a given direction and depth, open a target, and read the chain of links leading to it.
 ```
@@ -12,7 +12,7 @@ Have `dall view` open with a model containing at least one node or, failing that
   related: @review-checks
   related: @compare-types-matrix
   result: ```
-The view shows the reached nodes, their typed edges and, if there is a target, the path highlighted with the role or field of each step.
+The view shows the reached nodes, their typed edges and, if there is a target, the path highlighted with the role or field of each step, or its inverse for containment and schema links.
 ```
   start: @traceability
   title: "Follow traceability"
@@ -22,10 +22,10 @@ If the requested start is not visible, the trace uses its type or file as a repr
 
   selfdoc::user::web::step trace-choose-view {
     _nid: n_0954d900709218764e3dbdf3a309ba8e
-    _hash: h1_f7efc54f1ed2d0cf2f83355326ddd34c
+    _hash: h1_e964305ba3224d6ff25423ffa9fc9895
     action: @switch-view
     expected: ```
-The hash changes to `#/view/trace` and the boxes and graph area is shown with the Nodes layer active by default.
+The hash changes to `#/view/trace`; when an element is open in Explore its ID is carried as `from` and the trace starts there, otherwise the best-connected node is the start. The boxes and graph area is shown with the Nodes layer active by default.
 ```
     instruction: "In the view bar, choose Traceability."
     screen: @traceability

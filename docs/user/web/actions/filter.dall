@@ -1,12 +1,12 @@
 selfdoc::user::web::action filter {
   _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
-  _hash: h1_d55e31cd9c29bf15583b266c4f309ec1
-  _ack: h2_411e1fc75a1bfdc2b22e1dd3abada114
+  _hash: h1_16e358c6e19d356cdd3d4f8952317631
+  _ack: h2_799b81e0d5f47510359161583d5cc22d
   description: ```
 Filters by text and by the facets of the language, which are the same for every model: the type, the fields that a document fills in, whatever its type, and what requires attention. What a field says is searched as text. Folders are not a filter: the Folders layer shows them.
 ```
   effect: ```
-Updates the `q`, `kind`, `field`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the first column and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table filters the main list and keeps pinned rows and the links shown under visible rows. Matrix and Checks do not use them, but keep them for the next view.
+Updates the `q`, `kind`, `field`, and `attention` parameters in the hash. In Explore it leaves what the filter requests in the boxes and the graph, without surroundings or type links, and sets aside what was opened before, which returns when cleared; in Traceability it chooses among what is reached without cutting the path leading to each result. Table filters the main list and keeps pinned rows and the links shown under visible rows. Matrix and Checks do not use them, but keep them for the next view.
 ```
   failure: ```
 The counter shows `0 of N nodes` when no node matches. Table keeps pinned rows visible. Clear the filters to restore the matching list without reloading.

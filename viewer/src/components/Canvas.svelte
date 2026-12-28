@@ -165,7 +165,7 @@
     live?.release();
     if (live) react();
   }
-  function rearrange() {
+  export function rearrange(): void {
     onrearrange();
     if (!forces) return;
     // With more, everything would shrink before finding its place.
@@ -327,13 +327,12 @@
   let gone = 0;
   const members = $derived(items.map((item) => item.id).join("\n"));
   $effect(() => {
-    void members;
     void visit;
-    if (!ready || !overview) return;
+    if (!ready || !overview || !members) return;
     untrack(() => {
       const time = framed && !prefersReducedMotion.current ? pace : 0;
-      // At first, only `fit` knows how near to be: the others see it all.
-      const visiting = visit > 0 && visit !== gone && (framed || follow?.mode === "fit");
+      // Frame the whole graph first, then follow later visits.
+      const visiting = framed && visit > 0 && visit !== gone;
       gone = visit;
       framed = true;
       if (!(visiting && frameFollowed(time))) frameAll(time);

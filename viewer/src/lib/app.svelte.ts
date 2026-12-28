@@ -6,7 +6,7 @@ import { Arrangement } from "./exploration/arrangement.svelte";
 import type { BoxKey } from "./exploration/explorer";
 import { Opened, Tracing, Visited } from "./exploration/opened.svelte";
 import { Navigator } from "./navigation/navigator.svelte";
-import { isDefaultAddress, nodeHref, viewHref, viewOf, type Route } from "./navigation/router";
+import { isDefaultAddress, nodeHref, viewHref, viewOf, type Route, type ViewName } from "./navigation/router";
 import { filterParams } from "./search/filters";
 import { changeWriter, fetchModel, fetchSession } from "./server/api";
 import { embeddedExport, takeToken } from "./server/page";
@@ -139,6 +139,18 @@ class App {
     this.origin = null;
     const { route } = this.navigator;
     if (route.name !== "node" || route.id !== id) this.navigator.go(nodeHref(id));
+  }
+
+  /** Address of a view, carrying what is open in Explore when it goes to Traceability. */
+  viewLink(view: ViewName): string {
+    const { route } = this.navigator;
+    const from =
+      view === "trace" && viewOf(route) === "explore"
+        ? route.name === "node"
+          ? route.id
+          : this.explorer.state.history[0]
+        : undefined;
+    return viewHref(view, from && this.model?.world.elements.has(from) ? { from } : undefined);
   }
 
   /** Where links lead: to another place of the same view. */

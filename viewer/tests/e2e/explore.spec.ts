@@ -283,6 +283,17 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   // Without the filter, what was open is back.
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(card(page, FR)).toBeVisible();
+
+  // Also when Explore opens directly on a card, filtering sets it aside.
+  await go(page, "#/view/table");
+  await go(page, "#/n/FR-07");
+  await expect(card(page, "FR-07")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN");
+  await expect(page.locator(".boxes .box")).toHaveCount(2);
+  await expect(at(page, "n:FR-07")).toHaveCount(0);
+  await expect(page.locator(".graph .svelte-flow__node")).toHaveCount(2);
+  await expect(symbol(page, "AC-LOAN-1")).toBeVisible();
+  await expect(symbol(page, "FR-07")).toHaveCount(0);
 });
 
 test("the history leads back to what was opened, most recent first", async ({ page, library }) => {

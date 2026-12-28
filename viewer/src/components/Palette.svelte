@@ -2,7 +2,7 @@
   import { Command, Dialog } from "bits-ui";
   import { app, type Model } from "../lib/app.svelte";
   import { findStructures } from "../lib/model/world";
-  import { nodeHref, viewHref } from "../lib/navigation/router";
+  import { nodeHref } from "../lib/navigation/router";
   import { NAVIGATION } from "../lib/navigation/menu";
   import type { Match } from "../lib/search/search";
   import KindTag from "./KindTag.svelte";
@@ -32,7 +32,7 @@
       return [{ key: `n:${id}`, href: nodeHref(id), title: name, detail: layer === "nodes" ? DETAIL[match ?? "exact"] : detail, kind }];
     };
     const views = NAVIGATION.filter(({ label }) => label.toLowerCase().includes(text)).map(
-      ({ view, label }): Item => ({ key: `v:${view}`, href: viewHref(view), title: label, detail: "View" }),
+      ({ view, label }): Item => ({ key: `v:${view}`, href: app.viewLink(view), title: label, detail: "View" }),
     );
     if (!text) return [...app.recent.flatMap((id) => itemOf(id)), ...views];
     const found = model.search(query).slice(0, 30);

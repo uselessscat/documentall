@@ -80,8 +80,10 @@ test("the history is the same in Explore and Traceability", async ({ page, libra
   await expect(page.locator(".box").first()).toBeVisible();
   await go(page, "#/n/ADR-CARD-2");
   await go(page, "#/n/FR-07");
-  // The start chosen by default was not visited.
+  // What was open in Explore becomes the start of the trace.
   await view("Traceability");
+  await expect(page).toHaveURL(/#\/view\/trace\?from=FR-07/);
+  await expect(page.getByRole("combobox", { name: "Start node" })).toHaveValue("FR-07");
   await expect(visits(page)).toHaveText(["FR-07", "ADR-CARD-2"]);
   // Another trace does not empty it, and its start is part of it.
   await go(page, "#/view/trace?from=OBL-07&depth=1");
@@ -116,6 +118,7 @@ test("the filters stay when going to another view, until they are cleared", asyn
   const filter = page.getByRole("searchbox", { name: "Filter" });
   await filter.fill("AC-LOAN");
   await view("Traceability");
+  await expect(page).not.toHaveURL(/from=/);
   await expect(filter).toHaveValue("AC-LOAN");
   await view("Table");
   await expect(filter).toHaveValue("AC-LOAN");

@@ -4,6 +4,7 @@ import type { Relation } from "./types";
 
 export type EdgeAttributes =
   | { type: "contains"; field: "contains" | "instance" | "defines"; role: null; inverse: "part_of" | "type" | "defined_in" }
+  | { type: "schema"; field: "composes" | "child"; role: null; inverse: "composed_by" | "allowed_in" }
   | { type: "ref"; field: string; role: string | null };
 
 export type SemanticGraph = MultiDirectedGraph<{ kind: string }, EdgeAttributes>;

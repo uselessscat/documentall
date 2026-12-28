@@ -4,7 +4,6 @@
   import { edgeColor } from "../lib/presentation/colors";
   import { FADE } from "../lib/exploration/fade";
   import { FILE, layerOf } from "../lib/model/ids";
-  import { edgeLabel } from "../lib/model/graph";
   import type { Follow } from "../lib/canvas/geometry";
   import { circleOf, forceLayout, liveForces } from "../lib/canvas/force-layout";
   import { widthsOfNames } from "../lib/canvas/names";
@@ -33,6 +32,11 @@
   const nodeTypes = { symbol: GraphNode };
   const edgeTypes = { relation: GraphEdge };
   const DIMMED = 0.15;
+  let canvas: Canvas;
+
+  export function rearrange(): void {
+    canvas.rearrange();
+  }
 
   const graph = $derived(model.world.graph);
   const selection = $derived(view.selection);
@@ -153,7 +157,6 @@
   });
 
   const edges = $derived.by(() => {
-    const named = selection.edges.length <= 40;
     const parallel = new Map<string, number>();
     return selection.edges.map((key): Edge => {
       const [source, target] = graph.extremities(key);
@@ -172,7 +175,6 @@
         data: {
           color: edgeColor(model.edgeTypes, attributes),
           dashed: attributes.type === "ref",
-          label: named && attributes.type === "ref" ? edgeLabel(attributes) : "",
           opacity: dimmed ? DIMMED : Math.max(opacity(source), opacity(target)),
           lit,
           // Parallel relations bend apart: 0, 1, -1, 2...
@@ -197,6 +199,7 @@
 
 <div class="graph" data-nodes={selection.nodes.length} data-edges={selection.edges.length}>
   <Canvas
+    bind:this={canvas}
     bind:zoom
     {items}
     {edges}

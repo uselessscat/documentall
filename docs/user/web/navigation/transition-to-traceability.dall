@@ -1,9 +1,11 @@
 selfdoc::user::web::navigation transition-to-traceability {
   _nid: n_ef031a8e674e80b0b168dc979db2da62
-  _hash: h1_10671d56c8d9bb8b892aea9b9d5e9347
-  _ack: h2_e1fc5d02aec6ecbec612787d7d37b499
+  _hash: h1_aeebdcb2f779f6f8bbb433b10dc641da
+  _ack: h2_7b26ccdab0d350ec476441b8f6fd0d2b
+  _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
+  _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"
   description: ```
-Switching to the Traceability view keeps the model and opens the trace space with the start parameters that already exist in the hash. Without `from`, it chooses the best-connected node as the start; chain tracking remains in the URL.
+Switching to the Traceability view keeps the model and opens the trace space with the start parameters that already exist in the hash. If an element is open in Explore, it becomes the start; without one, or when coming from another view, it chooses the best-connected node as the start. Chain tracking remains in the URL.
 ```
   fallback: @explore
   from: @explore
@@ -14,7 +16,7 @@ Switching to the Traceability view keeps the model and opens the trace space wit
   to: @traceability
   trigger: "Click the Traceability link in the navigation."
   url_behavior: ```
-The hash changes to `#/view/trace`, with the filters that were active; if a node was open before, it is not automatically carried over as `from`, the default start is used, and then From can be chosen in the toolbar or in the history.
+The hash changes to `#/view/trace`, with the filters that were active; when an element is open in Explore, its ID is carried over as `from` so the trace starts there. Without one, the best-connected node is used and then From can be chosen in the toolbar or in the history.
 ```
   via: @switch-view
 }

@@ -67,7 +67,7 @@
     {#each NAVIGATION as { view, label } (view)}
       {const active = $derived(route.name === "node" ? view === "explore" : route.view === view)}
       {const Icon = $derived(VIEW_ICONS[view])}
-      <a class="flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 whitespace-nowrap text-muted no-underline hover:text-ink aria-[current=page]:border-action aria-[current=page]:font-semibold aria-[current=page]:text-ink" href={viewHref(view)} aria-current={active ? "page" : undefined}>
+      <a class="flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 whitespace-nowrap text-muted no-underline hover:text-ink aria-[current=page]:border-action aria-[current=page]:font-semibold aria-[current=page]:text-ink" href={app.viewLink(view)} aria-current={active ? "page" : undefined}>
         <Icon class="shrink-0" size={15} strokeWidth={1.5} aria-hidden="true" />
         {label}
         {#if view === "checks" && failing > 0}<span class="badge bg-error-soft text-error">{failing}</span>{/if}

@@ -1,12 +1,13 @@
 selfdoc::user::web::navigation filter-explore {
   _nid: n_7c401cbd3ddbbc7a21009d265b6d3dff
-  _hash: h1_947edf60fadeac1fa91dd3d470bd971d
-  _ack: h2_d118d5c5e9fab5fb0c076c317649e50b
+  _hash: h1_19793c186bb6390d9036c58f9b93e0f8
+  _ack: h2_9832c05fb12605db416ced05a081941f
   _test: "viewer/tests/e2e/explore.spec.ts::a filter leaves what it asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > leaves what a filter asks for in the first column"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > sets aside what was open before filtering"
+  _test: "viewer/tests/unit/exploration/surroundings.test.ts::graph next to the boxes > shows what was opened aged, with the neighbors of unfolded ones, and capped"
   description: ```
-Applying a text filter or a facet in Explore leaves what the filter requests in the first column, with folders before types and instances, and temporarily sets aside what was opened before. The view does not lose the exploration state and, when cleared, what was set aside returns.
+Applying a text filter or a facet in Explore leaves what the filter requests in both the boxes and the graph, with folders before types and instances, and temporarily sets aside what was opened before, also when Explore opened directly on an element. While the filter is active, only the matching elements are drawn, without the surroundings of open elements or the links between types; the view does not lose the exploration state and, when cleared, what was set aside returns with those surroundings and links.
 ```
   failure: ```
 If the filter matches nothing, the no-results state is shown; the graph and boxes remain empty until the filter is clarified.

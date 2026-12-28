@@ -27,7 +27,9 @@
       : topIds(model.world, app.explorer.state.layers),
   );
   // What was open before filtering waits; an address with both shows both.
-  let arriving = app.navigator.route.name === "node";
+  let arriving =
+    app.navigator.route.name === "node" &&
+    isFiltering(filtersFromParams(app.navigator.route.params));
   const since = $derived.by(() => {
     void asked;
     const visits = untrack(() => app.explorer.state.visits);
@@ -42,7 +44,7 @@
   const missing = $derived(
     app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id) ? app.navigator.route.id : null,
   );
-  const shown = $derived(shownGraph(model.world, explorer, boxes, CAP));
+  const shown = $derived(shownGraph(model.world, explorer, boxes, CAP, !filtering));
   const current = $derived(boxes.find((box) => box.type === "element" && box.current));
   const focus = $derived(shown.ages.keys().next().value ?? null);
   const view = $derived<GraphView>({

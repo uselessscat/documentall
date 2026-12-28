@@ -11,6 +11,8 @@ describe("graph next to the boxes", () => {
     expect([...shown.ages]).toEqual([["ADR-CARD-2", 0], ["FR-07", 1], [FR, 2]]);
     // Neighbors do not age with the element that brought them.
     expect(shown.nodes).toEqual(expect.arrayContaining(["OBL-07", "AC-LOAN-1", pathId("requirements/FR-07.dall")]));
+    // Without surroundings, as with a filter, only what the boxes list is there.
+    expect(shownGraph(world, two, boxesOf(two), 100, false).nodes).not.toContain("OBL-07");
     const folded = { ...two, folded: new Set(["FR-07"]) };
     expect(shownGraph(world, folded, boxesOf(folded), 100).nodes).not.toContain("AC-LOAN-1");
     expect(shownGraph(world, two, boxesOf(two), 3)).toMatchObject({ truncated: true });

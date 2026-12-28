@@ -1,7 +1,7 @@
 selfdoc::user::web::screen explore {
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
-  _hash: h1_d9ee5669435f2e395e5e598b9a1f4c02
-  _ack: h2_1912aa5ee3143efc6625a1a7fbbc748e
+  _hash: h1_5dc10164fc1575ca7f0c399a8e0efd38
+  _ack: h2_c655af5c194356f51906f7c006bcc6bc
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hangs an element from its origin, else from an open neighbor, else alone"
@@ -51,12 +51,13 @@ Both canvases use controls with accessible labels, the divider is a focusable AR
   elements: @draft-panel
   elements: @reader
   elements: @history-bar
+  elements: @legend
   layout: ```
 Top bar with project and provenance; view bar; a toolbar with layer selector, filters, editing actions, and Restore closed and Start over buttons when applicable. Below it, the history of what was opened, shared with Traceability, and then a split space with boxes on the left and graph on the right, with a legend at the bottom. When a node is opened, its card takes the place of the box and shows fields, relationships, contents, and identity.
 ```
   primary_action: @open
   purpose: ```
-Main view for reading the model as connected cards. Shows boxes on one side and a synchronized graph on the other; it lets you open nodes, types, folders, and files, follow references, and copy content without leaving the view.
+Main view for reading the model as connected cards. Shows boxes on one side and a synchronized graph on the other, with the local relationships of open elements and the type links of composition and allowed children; it lets you open nodes, types, folders, and files, follow references, and copy content without leaving the view.
 ```
   responsive: ```
 The two-column space stacks below 760 px and the divider changes to horizontal orientation; cards can be resized and the graph makes room for new nodes, starting from where everything was.

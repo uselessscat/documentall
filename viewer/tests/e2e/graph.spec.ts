@@ -1,11 +1,26 @@
 import { expect, go, test } from "./support/dall";
-import { card, symbol } from "./support/page";
+import { card, FR, symbol } from "./support/page";
 
 test("the graph opens with the left button, removes with the right one and can be rearranged", async ({ page, library }) => {
   await page.goto(await library.view());
   await go(page, "#/n/FR-07");
   await expect(symbol(page, "ADR-CARD-2")).toBeVisible();
   await page.waitForTimeout(700);
+  // Relations leave and arrive at the middle of each symbol.
+  const offCenter = await page.locator(".graph .svelte-flow__node").evaluateAll((nodes) =>
+    Math.max(
+      ...nodes.flatMap((node) => {
+        const symbol = node.querySelector(".graph-node svg")?.getBoundingClientRect();
+        if (!symbol) return [];
+        const [x, y] = [symbol.left + symbol.width / 2, symbol.top + symbol.height / 2];
+        return [...node.querySelectorAll(".svelte-flow__handle")].map((handle) => {
+          const box = handle.getBoundingClientRect();
+          return Math.hypot(box.left + box.width / 2 - x, box.top + box.height / 2 - y);
+        });
+      }),
+    ),
+  );
+  expect(offCenter).toBeLessThan(0.05);
   const center = async (id: string) => {
     const box = await symbol(page, id).boundingBox();
     if (!box) throw new Error(`${id} is not visible`);
@@ -104,35 +119,14 @@ test("lines go below the nodes of both sides, except those of the path over what
   for (const [index, { name }] of middles.entries()) expect(over[index] === before[index], name).toBe(inside.test(name));
 });
 
-test("the names of the lines are as big as those of the nodes, from near and from afar", async ({ page, library }) => {
+test("relation names appear in the legend without labels on the graph edges", async ({ page, library }) => {
   await page.goto(await library.view());
   const map = page.locator(".map");
-  // On screen, whatever the zoom is.
-  const sizes = (selector: string) =>
-    map.locator(selector).evaluateAll((names) => [
-      ...new Set(
-        names.map((name) => {
-          const zoom = Number(getComputedStyle(name).getPropertyValue("--zoom"));
-          return Math.round(100 * zoom * Number.parseFloat(getComputedStyle(name).fontSize)) / 100;
-        }),
-      ),
-    ]);
   for (const address of ["#/n/FR-07", "#/view/trace?from=FR-07&depth=2"]) {
     await go(page, address);
-    await expect(map.locator(".graph-edge text").first()).toBeVisible();
-    await page.waitForTimeout(1300);
-    for (const [button, times] of [["Zoom In", 5], ["Zoom Out", 9]] as const) {
-      for (let press = 0; press < times; press += 1) {
-        const control = map.getByRole("button", { name: button });
-        if (await control.isEnabled()) await control.click();
-      }
-      await page.mouse.move(5, 5);
-      await page.waitForTimeout(400);
-      const [lines, nodes] = [await sizes(".graph-edge text"), await sizes(".graph-node:not(.first) .graph-label")];
-      expect(lines).toEqual(nodes);
-      if (button === "Zoom In") expect(lines).toEqual([10.5]);
-      else expect(lines[0]).toBeLessThan(10);
-    }
+    await expect(map.locator(".graph-edge").first()).toBeVisible();
+    await expect(page.getByRole("list", { name: "Legend" })).toContainText("derives from");
+    await expect(map.locator(".graph-edge text")).toHaveCount(0);
   }
 });
 
@@ -239,7 +233,7 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
   expect(await distance()).toBeLessThan(linked - 5);
   expect(shift(before, after)).toBeLessThan(30);
   // Two linked nodes, taken apart by hand, stay there until it is asked for.
-  const take = async (id: string, dx: number, dy: number) => {
+  const take = async (id: string, awayFrom: string) => {
     // What the last one pushed has to be still, or the pointer misses it.
     await expect
       .poll(async () => {
@@ -248,15 +242,20 @@ test("the graph is rearranged only on request", async ({ page, library }) => {
         return (await place(id)) === before;
       })
       .toBe(true);
-    const box = await symbol(page, id).boundingBox();
-    if (!box) throw new Error(`${id} is not visible`);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const [box, other] = await Promise.all([symbol(page, id).boundingBox(), symbol(page, awayFrom).boundingBox()]);
+    if (!box || !other) throw new Error("The two linked nodes must be visible");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const dx = x - other.x - other.width / 2;
+    const dy = y - other.y - other.height / 2;
+    const scale = 90 / Math.hypot(dx, dy);
+    await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(box.x + dx, box.y + dy, { steps: 10 });
+    await page.mouse.move(x + dx * scale, y + dy * scale, { steps: 10 });
     await page.mouse.up();
   };
-  await take("ADR-CARD-2", 160, 120);
-  await take("FR-07", -160, -120);
+  await take("ADR-CARD-2", "FR-07");
+  await take("FR-07", "ADR-CARD-2");
   const dropped = await Promise.all(pair.map(place));
   const apart = await distance();
   await page.waitForTimeout(3000);
@@ -329,6 +328,7 @@ test("a node renamed on disk stays where it was in the graph", async ({ page, li
 
 test("visiting a node puts it in the middle, and only Explore zooms to its links", async ({ page, library }) => {
   await page.goto(await library.view());
+  await expect(symbol(page, FR)).toBeInViewport();
   const zoom = () =>
     page.locator(".graph .svelte-flow__viewport").evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a);
   /** Distance from the symbol to the middle of the graph. */

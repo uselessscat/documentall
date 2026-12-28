@@ -10,6 +10,8 @@
     contains: "contains (containment)",
     instance: "instance (of a type)",
     defines: "defines (in a file)",
+    composes: "composes (type component)",
+    child: "child (allowed by schema)",
   };
 
   // Parallel relations overlap on screen, so describe the whole pair.
@@ -33,8 +35,8 @@
       <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         <dt class="text-muted">From</dt>
         <dd class="wrap-anywhere"><RefLink id={source} /></dd>
-        <dt class="text-muted">{attributes.type === "contains" ? "Relation" : "Field"}</dt>
-        <dd class="wrap-anywhere">{attributes.type === "contains" ? STRUCTURE[attributes.field] : attributes.field}</dd>
+        <dt class="text-muted">{attributes.type === "ref" ? "Field" : "Relation"}</dt>
+        <dd class="wrap-anywhere">{attributes.type === "ref" ? attributes.field : STRUCTURE[attributes.field]}</dd>
         {#if attributes.role}
           <dt class="text-muted">Role</dt>
           <dd class="wrap-anywhere">{attributes.role}</dd>

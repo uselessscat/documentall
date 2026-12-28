@@ -69,9 +69,28 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     return id;
   }
 
-  const declared = Object.entries(bundle.profile.types).flatMap(([kind, { file }]) => (file ? [{ kind, file }] : []));
-  for (const kind of [...bundle.nodes.map(({ type }) => type), ...declared.map(({ kind }) => kind)]) {
+  const types = Object.entries(bundle.profile.types);
+  const declared = types.flatMap(([kind, { file }]) => (file ? [{ kind, file }] : []));
+  for (const kind of [...bundle.nodes.map(({ type }) => type), ...types.map(([kind]) => kind)]) {
     graph.mergeNode(typeId(kind), { kind });
+  }
+  for (const [kind, { components, children }] of types) {
+    const source = typeId(kind);
+    for (const component of components) {
+      const target = typeId(component);
+      if (!graph.hasNode(target)) continue;
+      graph.mergeEdgeWithKey(JSON.stringify([source, "composes", target]), source, target, {
+        type: "schema", field: "composes", role: null, inverse: "composed_by",
+      });
+    }
+    for (const child of children) {
+      // A wildcard allows any type; it names no specific target.
+      const target = typeId(child);
+      if (!graph.hasNode(target)) continue;
+      graph.mergeEdgeWithKey(JSON.stringify([source, "child", target]), source, target, {
+        type: "schema", field: "child", role: null, inverse: "allowed_in",
+      });
+    }
   }
   for (const node of bundle.nodes) {
     const parent = node.parent ? bundle.byId.get(node.parent) : undefined;

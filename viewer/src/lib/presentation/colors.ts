@@ -26,7 +26,7 @@ export interface NodeStyle {
 function allKinds(bundle: Bundle): string[] {
   const present = presentKinds(bundle);
   const declared = Object.keys(bundle.profile.types).filter((kind) => bundle.profile.types[kind]?.file);
-  return [...new Set([...present, ...declared])];
+  return [...new Set([...present, ...declared, ...Object.keys(bundle.profile.types)])];
 }
 
 /** Stable color and shape per kind; the pair only repeats after 36 kinds. */
@@ -52,5 +52,6 @@ export function edgeTypes(bundle: Bundle): string[] {
 
 export function edgeColor(types: string[], edge: EdgeAttributes): string {
   if (edge.type === "contains") return CONTAINS_COLOR;
+  if (edge.type === "schema") return edge.field === "composes" ? "#8a63d2" : "#2f9e6e";
   return PALETTE[types.indexOf(edgeType(edge)) % PALETTE.length] ?? CONTAINS_COLOR;
 }

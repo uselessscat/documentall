@@ -1,12 +1,11 @@
 <script lang="ts">
   import { BaseEdge, type EdgeProps } from "@xyflow/svelte";
 
-  let { id, sourceX, sourceY, targetX, targetY, markerEnd, data }: EdgeProps = $props();
-  const { color, dashed, label, opacity, lit, bend, from, to } = $derived(
+  let { id, source, target, sourceX, sourceY, targetX, targetY, markerEnd, data }: EdgeProps = $props();
+  const { color, dashed, opacity, lit, bend, from, to } = $derived(
     data as {
       color: string;
       dashed: boolean;
-      label: string;
       opacity: number;
       lit: boolean;
       bend: number;
@@ -16,7 +15,14 @@
   );
 
   // From rim to rim, with the arrow touching the target.
-  const line = $derived.by(() => {
+  const path = $derived.by(() => {
+    if (source === target) {
+      const start = from * Math.SQRT1_2;
+      const end = (to + 3) * Math.SQRT1_2;
+      const width = from + 16;
+      const top = sourceY - from - 30;
+      return `M${sourceX + start} ${sourceY - start} C${sourceX + width} ${top} ${targetX - width} ${top} ${targetX - end} ${targetY - end}`;
+    }
     const [dx, dy] = [targetX - sourceX, targetY - sourceY];
     const length = Math.hypot(dx, dy) || 1;
     const middle = {
@@ -28,11 +34,7 @@
       const part = Math.min(distance / reach, 1);
       return `${x + (middle.x - x) * part} ${y + (middle.y - y) * part}`;
     };
-    return {
-      path: `M${toward(sourceX, sourceY, from)} Q${middle.x} ${middle.y} ${toward(targetX, targetY, to + 3)}`,
-      x: (middle.x + (sourceX + targetX) / 2) / 2,
-      y: (middle.y + (sourceY + targetY) / 2) / 2,
-    };
+    return `M${toward(sourceX, sourceY, from)} Q${middle.x} ${middle.y} ${toward(targetX, targetY, to + 3)}`;
   });
 </script>
 
@@ -40,10 +42,9 @@
   <!-- One of the path goes over other nodes, and leaves them within reach of the pointer. -->
   <BaseEdge
     {id}
-    path={line.path}
+    {path}
     {markerEnd}
     interactionWidth={lit ? 6 : 12}
     style={`stroke:${color};stroke-width:${lit ? 3 : 1.5};${dashed ? "stroke-dasharray:6 4" : ""}`}
   />
-  {#if label}<text class="pointer-events-none fill-muted stroke-surface" stroke-width="0.35em" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" x={line.x} y={line.y}>{label}</text>{/if}
 </g>

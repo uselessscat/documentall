@@ -1,0 +1,54 @@
+selfdoc::requirements::requirement viewer-explore-workspace {
+  _nid: n_45c7dd806a7a1dd27b4d75ea1291efa5
+  _hash: h1_69065b3a0a941d9d8b422c2baa6edcea
+  _ack: h2_6cdbe3294a780cf8331fecf8de7c6796
+  category: functional
+  derives_from: @derived-viewer
+  priority: should
+  relates: @viewer-local as refines
+  statement: ```
+Explore narrows both boxes and graph to what a filter asks for, without the surroundings of open elements or type links, and restores the previous exploration when the filter is cleared, also when Explore opened directly on an element. Switching from Explore to Traceability carries the open element as the trace start when there is one, and otherwise uses the best-connected node. The first view frames the whole graph, and Start over resets the exploration or trace, returns boxes home, releases hand-placed graph nodes, and rearranges the graph.
+```
+  status: implemented
+  title: "Explore filtering, trace handoff, and workspace reset"
+  verification: test
+
+  selfdoc::requirements::ac viewer-explore-workspace-1 {
+    _nid: n_a4c3113861cabda0b6cf172e03acc5fb
+    _hash: h1_7ca06842261cc72bc60b02a19abc0439
+    _test: "viewer/tests/e2e/explore.spec.ts::a filter leaves what it asks for in the first column"
+    _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > leaves what a filter asks for in the first column"
+    _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > sets aside what was open before filtering"
+    _test: "viewer/tests/unit/exploration/surroundings.test.ts::graph next to the boxes > shows what was opened aged, with the neighbors of unfolded ones, and capped"
+    statement: ```
+With a text or facet filter active in Explore, boxes and graph show only the elements that match, setting aside what was open before also when Explore opened directly on an element; surroundings of open elements and type schema links are omitted until the filter is cleared, when the prior exploration returns.
+```
+    status: implemented
+    title: "Filters isolate what they match in Explore"
+  }
+
+  selfdoc::requirements::ac viewer-explore-workspace-2 {
+    _nid: n_ffa055ad75a9a45dd043be53f74e63b3
+    _hash: h1_cb4427a6122457837b168c5d472ec930
+    _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
+    _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"
+    statement: ```
+Switching from Explore to Traceability carries the ID of the element open in Explore as `from` and starts the trace there while keeping active filters; without an open element, or from another view, it uses the best-connected node as the default start.
+```
+    status: implemented
+    title: "Traceability starts from the element open in Explore"
+  }
+
+  selfdoc::requirements::ac viewer-explore-workspace-3 {
+    _nid: n_1a58262acb14c59e26271fbaf903af00
+    _hash: h1_987ee9153d4de134a523708d06a6d144
+    _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
+    _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
+    _test: "viewer/tests/e2e/graph.spec.ts::visiting a node puts it in the middle, and only Explore zooms to its links"
+    statement: ```
+The first view frames the whole graph, including a start document and its type. Start over resets the exploration or trace while keeping visible layers, returns the boxes viewport home, releases hand-placed graph nodes, and rearranges the graph, also when it returns to the same start document.
+```
+    status: implemented
+    title: "First view framing and Start over reset"
+  }
+}

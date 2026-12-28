@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-type-labels {
   _nid: n_5cebc09745e337a3dc940c2373938ceb
   _hash: h1_a7ae3f6b268b50db9a95d89f307aa44a
-  _ack: h2_a5a721a7bf48c285df0e5bb9bcd77da7
+  _ack: h2_8a11a56f73b9e8ae2b3525f911ec000f
   category: functional
   derives_from: @derived-viewer
   priority: should
