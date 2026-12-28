@@ -1,6 +1,6 @@
 selfdoc::ideation::history minimal-syntax {
-  _nid: n_fae8ba0b33420ed1f549996713f11e6d
   _hash: h1_cf21a63231449fa6f10db20e1d0e5f66
+  _nid: n_fae8ba0b33420ed1f549996713f11e6d
   context: ```
 Shows how the current v2 syntax was reached and which constructs were discarded or resolved in the debate. The parser recovery and comment ideas were left out of the v2 implementation.
 ```

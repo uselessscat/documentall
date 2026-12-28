@@ -1,13 +1,19 @@
 selfdoc::ideation::idea merge-help {
+  _hash: h1_646731847aa11020ed070af0d393f899
+  _ack: h2_4d939ec467e7b88a59d784e8ef8fb982
   _nid: n_fe1b04b7d388178560f1f8560033c7fa
-  _hash: h1_c022d6824cf9a737842bd06c9006cff3
-  _ack: h2_dd8f3d0a0b84bec45efee03958f9ef84
   description: ```
-A command that, after a Git merge, recomputes the `_hash` in conflict and leaves pending the `_ack` that nobody read in the merged version.
+A command that, after a Git merge, recomputes the `_hash` in conflict and leaves pending the `_ack` that nobody read in the merged version (@resolve). A branch can be merged with reviews pending, and whoever works in it can tell which ones are of others.
 ```
   rationale: ```
-Two branches that touch the same node always conflict in `_hash` and `_ack`, although their texts do not. Only the derived lines are resolved; merging the meaning remains a decision of people.
+Two branches that touch the same node always conflict in `_hash`, and in `_ack` if both reviewed it, although their texts do not. Only the derived lines are resolved; merging the meaning remains a decision of people.
+
+- Agents work in parallel: in a sample of simultaneous pull requests of agents, 19.8% of the pairs of the same agent and 41.7% of those of different agents had conflicts ([Xu et al. 2026](https://arxiv.org/html/2607.04697)). Few were in documentation, but derived lines add their own.
+- @doorstop and @requiem keep a fingerprint in each link and not one for each node, so two changes in different targets do not touch the same line. Here they do, in exchange for less text, and a command settles it.
+- Accepting everything at once, as `req accept --all` of @requiem, would turn the review into a stamp.
+- Acknowledging only in the main branch avoids most of the conflicts in `_ack`, and is a policy of each project: with `check --strict --allow-pending` nothing else is needed.
+- A Git merge driver was left out: it has to be configured in each clone, and forges do not run it.
 ```
-  status: proposed
-  title: "Help with merge conflicts"
+  status: accepted
+  title: "Parallel work and merge conflicts"
 }

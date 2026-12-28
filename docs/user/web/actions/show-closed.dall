@@ -1,7 +1,7 @@
 selfdoc::user::web::action show-closed {
-  _nid: n_1c185a0eb8c70d8b385325702162e8e9
   _hash: h1_f39863c91f679283edf88d9cb4c221fa
   _ack: h2_0cf3d483add2518172d0f5a379a60da4
+  _nid: n_1c185a0eb8c70d8b385325702162e8e9
   _test: "viewer/tests/e2e/explore.spec.ts::shows closed boxes without restoring all"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists closed boxes without restoring them"
   description: ```

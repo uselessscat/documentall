@@ -4,9 +4,9 @@ documents:
   - type: _std::docs::class
     id: MEMBER
     fields:
-      _nid: n_d76191bdb5fa6dffa5f2bdf5cbae21c6
       _hash: h1_6bee778337384390ff2803df177fcfd2
       _ack: h2_ae46ded267974100052124d6575671a9
+      _nid: n_d76191bdb5fa6dffa5f2bdf5cbae21c6
       attributes:
         - "id: UUID"
         - "name: String"

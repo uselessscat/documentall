@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-search {
-  _nid: n_230140fc3cd49472e13b3e0acc5d214d
   _hash: h1_65e7e3f594b935cc33ad112c1ae6b28e
   _ack: h2_be72fc1fc0410fddf59cdd1429c46564
+  _nid: n_230140fc3cd49472e13b3e0acc5d214d
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -18,8 +18,8 @@ It compares words, not meanings: there are no synonyms and no embeddings (@scope
   verification: test
 
   selfdoc::requirements::ac query-search-1 {
-    _nid: n_2237665406b9235b7fe744adae65a63c
     _hash: h1_1f96770ed4280ffb757bab660381487d
+    _nid: n_2237665406b9235b7fe744adae65a63c
     _test: "tests/cli/search.rs::search_answers_as_the_viewer"
     _test: "viewer/tests/unit/search/search.test.ts::search > answers as `dall search`, the best level first"
     _test: "viewer/tests/unit/search/search.test.ts::search > finds a word between backticks"
@@ -32,8 +32,8 @@ Given the same project and query, the CLI and the viewer return the same nodes, 
   }
 
   selfdoc::requirements::ac query-search-2 {
-    _nid: n_af83c0bcf52b691b0db502d89e64615b
     _hash: h1_ff6c4e961c974b4711a385eb7045ea73
+    _nid: n_af83c0bcf52b691b0db502d89e64615b
     _test: "tests/cli/search.rs::search_accepts_typos_and_tells_what_else_is_related"
     statement: ```
 By default dall search accepts typos and lists at most 20 nodes, each with its level, title, file and the text where the words are. It says how many there are at each level, listed or not, and whether the limit left some out; --match related also lists those with only some of the words.
@@ -42,8 +42,8 @@ By default dall search accepts typos and lists at most 20 nodes, each with its l
   }
 
   selfdoc::requirements::ac query-search-3 {
-    _nid: n_0336d403736980d0b9ea864abab1d347
     _hash: h1_1242ea9fe095e223f5ebe2ab18019770
+    _nid: n_0336d403736980d0b9ea864abab1d347
     _test: "tests/cli/search.rs::search_is_narrowed_by_id_field_type_and_folder"
     _test: "src/operations/filter.rs::a_folder_has_what_is_inside_it_at_any_depth"
     _test: "src/operations/filter.rs::a_pattern_can_have_text_anywhere"
@@ -54,8 +54,8 @@ By default dall search accepts typos and lists at most 20 nodes, each with its l
   }
 
   selfdoc::requirements::ac query-search-4 {
-    _nid: n_cca02865b2efbd771bd20d2223b2942f
     _hash: h1_2bb6150e6aada2f64ef4d6e4f24557bf
+    _nid: n_cca02865b2efbd771bd20d2223b2942f
     _test: "tests/cli/search.rs::search_refuses_what_it_cannot_look_for"
     statement: ```
 Without a query and without any filter it is a usage error, and an unknown type or field is a domain rejection instead of an empty list.
@@ -64,8 +64,8 @@ Without a query and without any filter it is a usage error, and an unknown type 
   }
 
   selfdoc::requirements::ac query-search-5 {
-    _nid: n_fd26b5d44fa37dd07a482b59d6c63eb8
     _hash: h1_b9a7b2029ef4a13848923a5c02a5eec9
+    _nid: n_fd26b5d44fa37dd07a482b59d6c63eb8
     _test: "viewer/tests/unit/search/filters.test.ts::filters > leaves out what has only some of the words"
     statement: ```
 The filters of the viewer leave out the nodes that are only related.

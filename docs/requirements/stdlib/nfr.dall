@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-nfr {
-  _nid: n_08a9d5ca02cae58b0971464bbdb2440b
   _hash: h1_4c66ec9b297d7a30fcceabf33956f720
   _ack: h2_751366bea3ea70d8c7a5e1a50783e358
+  _nid: n_08a9d5ca02cae58b0971464bbdb2440b
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::nfr` template from `src/domain/std
   verification: test
 
   selfdoc::requirements::ac std-nfr-structure {
-    _nid: n_7fb018ac14b3723996fb8dcba0c1004a
     _hash: h1_c48917ae86f36d282d8d7582746dc0a3
+    _nid: n_7fb018ac14b3723996fb8dcba0c1004a
     _test: "tests/std/templates.rs::nfr"
     statement: ````
 The effective `_std::docs::nfr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/nfr.dall`.

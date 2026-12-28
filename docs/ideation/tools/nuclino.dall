@@ -1,6 +1,6 @@
 selfdoc::ideation::tool nuclino {
-  _nid: n_7c2ba35307ca5a0fb8b10e51d9ac311d
   _hash: h1_0e165278ec36ceae650aeed768233409
+  _nid: n_7c2ba35307ca5a0fb8b10e51d9ac311d
   adopt: ```
 ## What to steal
 - **One collection, many views**: list, table, board, and graph over the same set; in `documentall` they are projections of the export.

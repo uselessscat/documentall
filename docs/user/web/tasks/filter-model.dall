@@ -1,7 +1,7 @@
 selfdoc::user::web::task filter-model {
-  _nid: n_d17b25e8c5a60f3cf906c35541fb1920
   _hash: h1_667f4fbf98a50c07a772fa1b41a2f203
   _ack: h2_725ef671d8fbd3767fc261baed995440
+  _nid: n_d17b25e8c5a60f3cf906c35541fb1920
   goal: ```
 Narrow what boxes, graph, or table show using text and the type, field, and attention facets, and return to the full state by clearing the filters.
 ```
@@ -20,8 +20,8 @@ If nothing appears, the no-results state is shown; clearing the text or clicking
 ```
 
   selfdoc::user::web::step filter-type-text {
-    _nid: n_0da45926439124b26577e6ab6ebed467
     _hash: h1_1bd3748f2b6efe1b027b3df4787ba652
+    _nid: n_0da45926439124b26577e6ab6ebed467
     action: @filter
     expected: ```
 The box list and graph narrow to matching nodes and the counter shows `N of M nodes`; `q` appears in the hash.
@@ -31,8 +31,8 @@ The box list and graph narrow to matching nodes and the counter shows `N of M no
   }
 
   selfdoc::user::web::step filter-check-facet {
-    _nid: n_9a35612b082db8a71ae7bde3aa6bfe92
     _hash: h1_4a1b1e818c66acbc9edf483483fefeb1
+    _nid: n_9a35612b082db8a71ae7bde3aa6bfe92
     action: @filter
     expected: ```
 They apply together with the text and the state is stored in `kind`, `field`, or `attention`; in Explore, previously open items are set aside.
@@ -42,8 +42,8 @@ They apply together with the text and the state is stored in `kind`, `field`, or
   }
 
   selfdoc::user::web::step filter-layers {
-    _nid: n_6bddc4dabec4a46c8fe689e45b679c80
     _hash: h1_1ef81af44de6aa3677848c4f83b0d7d6
+    _nid: n_6bddc4dabec4a46c8fe689e45b679c80
     action: @toggle-layer
     expected: ```
 Boxes and graph show or hide those classes of elements and at least one layer always remains active.
@@ -53,8 +53,8 @@ Boxes and graph show or hide those classes of elements and at least one layer al
   }
 
   selfdoc::user::web::step filter-clear {
-    _nid: n_ef07ad1a38affe7a5d53e4154f5d7c53
     _hash: h1_564c71da0c4a635788f5620dc8d5ac3c
+    _nid: n_ef07ad1a38affe7a5d53e4154f5d7c53
     action: @clear-filter
     expected: ```
 The filter parameters are cleared and items that were set aside reappear without reloading the model.
@@ -64,8 +64,8 @@ The filter parameters are cleared and items that were set aside reappear without
   }
 
   selfdoc::user::web::step filter-trace {
-    _nid: n_e5643e2f9b8661f1b4747f74d8e5706b
     _hash: h1_b30f5cbf04e62684912e6f4621637aa0
+    _nid: n_e5643e2f9b8661f1b4747f74d8e5706b
     action: @filter
     expected: ```
 Traceability chooses among reached items and preserves the path to each filtered result.

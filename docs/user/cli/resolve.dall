@@ -1,0 +1,55 @@
+selfdoc::user::cli resolve {
+  _hash: h1_3dcb5de0b49890472e8fc340e093278e
+  _ack: h2_156a6b56d3c5ed03128253300f165b0e
+  _nid: n_7231cab4ad533ee38ef1893dd79e56c1
+  arguments: "paths: files or directories relative to the root; if omitted, the whole project is processed."
+  command: "resolve"
+  description: ```
+Settles the conflicts that a Git merge leaves only in `_hash` and `_ack` (@edit-parallel). Two branches that change what the same node says always conflict in `_hash`, and in `_ack` if both reviewed it, although Git merges their texts by itself. It takes the marks out, computes `_hash` again and writes the file in canonical format. An `_ack` of the merged state stays in force; otherwise the node is left stale, because nobody read both changes together.
+
+If a conflict has anything else, it fails with `E-CONFLICT-CONTENT`, says where, and writes nothing: decide what the document says, keep one `_hash` and one `_ack` of those that there are, and run it again. If no marks are left, `dall fmt --write --rehash` accepts what was edited (@fmt). A document whose text has an example of a conflict also gives that error: name the other paths.
+
+It returns `resolved`, with the `id`, `file`, `subtree_hash` and `ack_status` of each node, `changed_files`, `diff` and `dry_run`. Other errors of the merged project are in `diagnostics`, and @check is the gate. It does not run Git: add the files and finish the merge afterwards. Exit codes: 0 settled, or nothing to settle; 1 a conflict of content, or a project that does not load without the marks; 2 usage or I/O.
+```
+  examples: ````
+Update a branch, leaving the reviews for later:
+
+```bash
+git merge main
+dall --root docs resolve --write
+dall --root docs check --strict --allow-pending
+git add docs && git commit --no-edit
+```
+````
+  examples: ````
+List the pending reviews that this branch caused, and not those that `main` already had:
+
+```bash
+git worktree add --detach ../main main
+dall --root ../main/docs export --select nid,subtree_hash,ack_status --out /tmp/main.jsonl
+dall --root docs export --select id,nid,subtree_hash,ack_status --out /tmp/branch.jsonl
+jq -r --slurpfile main /tmp/main.jsonl '
+  ($main | map(select(.ack_status != "ok") | .nid + .subtree_hash)) as $known
+  | select(.ack_status != "ok" and (.nid + .subtree_hash | IN($known[]) | not)) | .id' /tmp/branch.jsonl
+git worktree remove ../main
+```
+````
+  examples: ````
+In stacked branches, when the one below was squashed into `main`: move only the commits of its own, because the others are already there and would conflict with themselves. `OLD_BELOW` is the last commit of the branch below that this one had:
+
+```bash
+git rebase --onto main OLD_BELOW
+```
+
+If it stops at a conflict, settle it and go on:
+
+```bash
+dall --root docs resolve --write
+git add docs && git rebase --continue
+```
+````
+  options: "--write: rewrites the files. Without it, the changes are only shown."
+  options: "--json: emits the uniform JSON envelope."
+  title: "resolve command"
+  usage: "dall resolve [--write] [paths...]"
+}

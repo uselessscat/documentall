@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-checks {
-  _nid: n_6cc9c4278daf3addb1f610532a90952c
   _hash: h1_68be13a7994bc3bd1f9587e45a88d590
-  _ack: h2_227be794791cfb9b74a99d1a60f2d7d9
+  _ack: h2_d6506b42592cd824c37b7c061a68e342
+  _nid: n_6cc9c4278daf3addb1f610532a90952c
   category: functional
   derives_from: @verifiable-gates
   derives_from: @typed-documentation
@@ -26,8 +26,8 @@ The strategies of the engine are fixed and there are no expressions (@scope-nogo
   verification: test
 
   selfdoc::requirements::ac val-checks-1 {
-    _nid: n_7e9cb175167b2f4fde957aa4db040d54
     _hash: h1_b6e5c5dc8753d0403fff060bcf0f2885
+    _nid: n_7e9cb175167b2f4fde957aa4db040d54
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/project/invalid.rs::unmet_checks_are_reported_and_a_reference_to_oneself_does_not_count"
     _test: "tests/project/validation.rs::a_type_asks_its_documents_for_children_fields_and_references"
@@ -38,8 +38,8 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
   }
 
   selfdoc::requirements::ac val-checks-2 {
-    _nid: n_da3e298971b48695a050119c5a3e888a
     _hash: h1_aaab2a573366a95e1609ce5e580836e3
+    _nid: n_da3e298971b48695a050119c5a3e888a
     _test: "tests/project/validation.rs::a_type_asks_its_documents_for_children_fields_and_references"
     _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
     statement: ```
@@ -49,8 +49,8 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
   }
 
   selfdoc::requirements::ac val-checks-3 {
-    _nid: n_de446e19cb1851abc63c6dec8e370e45
     _hash: h1_cdb406e60fa695f57adf1f0d79c25a43
+    _nid: n_de446e19cb1851abc63c6dec8e370e45
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/test_links.rs::trace_and_export_tell_the_same_checks_that_fail"
     statement: ```
@@ -60,8 +60,8 @@ A document that does not meet a check of its type is reported with E-CHECK-FIELD
   }
 
   selfdoc::requirements::ac val-checks-4 {
-    _nid: n_2c8d5c3688e6d21401748e3d63ba896a
     _hash: h1_bbf61fce998fb39eceaa20a53b6a3639
+    _nid: n_2c8d5c3688e6d21401748e3d63ba896a
     _test: "tests/project/validation.rs::profile_invalid_coherence_is_rejected"
     _test: "tests/cli/test_links.rs::a_type_asks_for_evidence_with_a_check_and_engine_names_are_taken"
     _test: "tests/language/types.rs::an_inherited_check_must_be_possible_in_the_type_that_inherits_it"
@@ -73,8 +73,8 @@ A check that could never work is rejected with E-PROFILE-INVALID: an unknown str
   }
 
   selfdoc::requirements::ac val-checks-5 {
-    _nid: n_64f15b8287e9676546e37b94016d2d83
     _hash: h1_e5d8a5055cc988f040182ca47d4b9f97
+    _nid: n_64f15b8287e9676546e37b94016d2d83
     _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
     statement: ```
 A check on evidence asks for a `_test` of its strategy only from the documents that `when_field` and `when_value` select, so drafts and work in progress do not fail. With `optional: true` it only allows `_test`.
@@ -83,8 +83,8 @@ A check on evidence asks for a `_test` of its strategy only from the documents t
   }
 
   selfdoc::requirements::ac val-checks-6 {
-    _nid: n_4fc8cbec15d2987834e5d89f36f4edf9
     _hash: h1_646dbf2a4585a88c6fd1bbe1d048351e
+    _nid: n_4fc8cbec15d2987834e5d89f36f4edf9
     _test: "tests/language/types.rs::a_composed_type_keeps_the_checks_of_its_components"
     statement: ```
 A composed type has the checks of its components, as it has their fields. Two different checks with the same name fail with E-TYPE-COMPOSE-COLLISION, and the same one that arrives by two ways counts once.
@@ -93,8 +93,8 @@ A composed type has the checks of its components, as it has their fields. Two di
   }
 
   selfdoc::requirements::ac val-checks-7 {
-    _nid: n_4834421e55973fc0f51d1302aceeace7
     _hash: h1_2a2464c368f82d24f7314245a84744c3
+    _nid: n_4834421e55973fc0f51d1302aceeace7
     _test: "tests/cli/test_links.rs::a_check_asks_for_evidence_of_its_strategy_only_at_a_stage"
     _test: "tests/cli/commands.rs::read_commands_ignore_unmet_checks_but_block_broken_graph"
     statement: ```

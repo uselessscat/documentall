@@ -1,6 +1,6 @@
 selfdoc::ideation::tool quartz {
-  _nid: n_6cbcd5ca716fbf88f6f00452305ab320
   _hash: h1_35c82ed5524487dddec91137c5590750
+  _nid: n_6cbcd5ca716fbf88f6f00452305ab320
   adopt: ```
 ## What to steal
 - **Local graph by default + global at one click**, with configurable depth: avoids the hairball as the initial view.

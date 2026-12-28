@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-evidence {
-  _nid: n_56d78d6e23c89a839a3f2adac84c20d7
   _hash: h1_6111140b3a29e2cb23ded354e6acca90
   _ack: h2_52045da7bcfe91ba9bc0537b83b7a4af
+  _nid: n_56d78d6e23c89a839a3f2adac84c20d7
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::evidence` template from `src/domai
   verification: test
 
   selfdoc::requirements::ac std-evidence-structure {
-    _nid: n_96817c130ad2447e9fb3a49dd0f0e8b0
     _hash: h1_7f0f6796c7d0c1dac0f5244ff7f110f0
+    _nid: n_96817c130ad2447e9fb3a49dd0f0e8b0
     _test: "tests/std/templates.rs::evidence"
     statement: ````
 The effective `_std::docs::evidence` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/evidence.dall`.

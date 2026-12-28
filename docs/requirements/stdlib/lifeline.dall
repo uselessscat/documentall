@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-lifeline {
-  _nid: n_a676544c59af7b3f04595ab72bf01a04
   _hash: h1_392d3f3a5d865ecb4488fd9d70edc48e
   _ack: h2_44b56e6b55e5f199e4694fbff378de64
+  _nid: n_a676544c59af7b3f04595ab72bf01a04
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::lifeline` template from `src/domai
   verification: test
 
   selfdoc::requirements::ac std-lifeline-structure {
-    _nid: n_d721e5a0df01503636c2047abefd88ee
     _hash: h1_0d3cc4dda94b2261fd88fd8bc4408af2
+    _nid: n_d721e5a0df01503636c2047abefd88ee
     _test: "tests/std/templates.rs::lifeline"
     statement: ````
 The effective `_std::docs::lifeline` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/lifeline.dall`.

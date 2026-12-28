@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax-yaml {
-  _nid: n_872a09e46e64c69ff97632e485bcde00
   _hash: h1_32c53a9f6c42afc49cdecebf02d88ebd
   _ack: h2_062c2a79ee0b82a4a683073bcc4608bb
+  _nid: n_872a09e46e64c69ff97632e485bcde00
   category: functional
   derives_from: @typed-documentation
   relates: @lang-syntax as relates_to
@@ -13,8 +13,8 @@ Authors can store Documentall documents in `*.dall.yml` files alongside `.dall` 
   verification: test
 
   selfdoc::requirements::ac lang-syntax-yaml-1 {
-    _nid: n_09d153ccb4051bdc642364448bd297bf
     _hash: h1_a3124af38fc29e2965bb787708325003
+    _nid: n_09d153ccb4051bdc642364448bd297bf
     _test: "tests/cli/yaml.rs::project_format_selects_the_suffix_of_new_documents"
     statement: ```
 Project discovery loads `*.dall.yml` using the same path exclusions as `.dall` and ignores ordinary `.yml` files. A YAML file contains a mapping with an optional ordered `imports` list and a non-empty ordered `documents` list. An import is a type or namespace name with an optional `as <alias>`, with the same meaning as a `use` declaration in `.dall`. Each document has `type` and `id`, an optional `fields` mapping for profile and reserved fields, and an optional ordered `children` list of documents with the same structure.
@@ -24,8 +24,8 @@ Project discovery loads `*.dall.yml` using the same path exclusions as `.dall` a
   }
 
   selfdoc::requirements::ac lang-syntax-yaml-2 {
-    _nid: n_2c9691f8a48cdb3cdbfd37bd1b1320f7
     _hash: h1_df80f3f81236f4f8541a1cbfb60fc7fe
+    _nid: n_2c9691f8a48cdb3cdbfd37bd1b1320f7
     _test: "tests/cli/yaml.rs::yaml_reads_file_local_imports_and_resolves_references_across_formats"
     _test: "src/domain/yaml.rs::every_character_survives_or_is_refused_before_writing"
     _test: "tests/cli/yaml.rs::yaml_quotes_a_dash_id_and_names_the_values_it_cannot_hold"
@@ -38,8 +38,8 @@ YAML can express quoted strings, bare scalars, literal block prose, and typed re
   }
 
   selfdoc::requirements::ac lang-syntax-yaml-3 {
-    _nid: n_b74d8d59412155d1cd5c78ce6de80e4a
     _hash: h1_9f108272a7e6304e0698b8e890f9dd4c
+    _nid: n_b74d8d59412155d1cd5c78ce6de80e4a
     _test: "tests/cli/yaml.rs::yaml_errors_report_original_source_locations"
     _test: "src/domain/yaml.rs::a_node_ends_where_its_text_does"
     _test: "src/domain/model.rs::an_index_finds_the_same_positions_as_a_scan"
@@ -51,8 +51,8 @@ Project loading rejects malformed YAML, duplicate mapping keys, unknown document
   }
 
   selfdoc::requirements::ac lang-syntax-yaml-4 {
-    _nid: n_4fbdb5e80701ed5589d2070b30b65312
     _hash: h1_508df86503cdebea4b8b4cfc456414ff
+    _nid: n_4fbdb5e80701ed5589d2070b30b65312
     _test: "tests/cli/yaml.rs::yaml_formatting_and_edits_preserve_document_identity_and_values"
     _test: "tests/cli/yaml.rs::yaml_external_slots_resolve_across_formats_and_round_trip"
     _test: "tests/cli/yaml.rs::relative_paths_reuse_existing_yaml_documents_in_a_mixed_project"

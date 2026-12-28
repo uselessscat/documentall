@@ -1,6 +1,6 @@
 selfdoc::ideation::tool browser-db {
-  _nid: n_dfcded45f9f0c22b136b18249bb8639f
   _hash: h1_624cac0b62d8948132fac2e25449102d
+  _nid: n_dfcded45f9f0c22b136b18249bb8639f
   adopt: ```
 ## What to steal
 - **Scale path**: if the corpus grows to tens of thousands of nodes and views require complex filters/aggregates, read-only SQLite WASM over a derived snapshot is the simplest replacement for in-memory JSON.

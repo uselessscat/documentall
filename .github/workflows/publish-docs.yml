@@ -30,6 +30,13 @@ jobs:
       
       - uses: ./.github/actions/setup
       
+      - uses: actions/download-artifact@v8
+        with:
+          name: reports
+          path: target/reports
+      
+      - run: just docs-reviewed
+      
       - run: just docs-export
       
       - uses: actions/upload-pages-artifact@v5

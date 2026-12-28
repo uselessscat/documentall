@@ -1,6 +1,6 @@
 selfdoc::ideation::history research {
-  _nid: n_18223c424d2cce57efb4ba80b919c0b4
   _hash: h1_c8852f696b8d73c891d97288c3f541d5
+  _nid: n_18223c424d2cce57efb4ba80b919c0b4
   context: ```
 Initial collection was on 2026-12-20 and the technical review on 2026-12-22. The plan decisions derive from this evidence: bounded MVP, independent acceptance tests and seeded defects, IDs and fingerprints, CI gate, JUnit with markers and human review, reproducible synthetic scale, strict canonical syntax, context bounded by ID, semantic diff, and publication derived from the export. The local technical review verified multi-file publication with Git, byte preservation in TOML, the Git boundary, StrictDoc legacy export, and RST inspection with Pandoc.
 ```

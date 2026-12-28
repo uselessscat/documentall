@@ -1,6 +1,6 @@
 selfdoc::ideation::tool rust-wasm-ui {
-  _nid: n_5ef6322f90e0b29f364835a1be4344cc
   _hash: h1_a6ae0c323afe31834bdfe99511e39da3
+  _nid: n_5ef6322f90e0b29f364835a1be4344cc
   adopt: ```
 ## What to steal
 - **Shared Rust types** between export and UI if a single struct definition is wanted (even though the JSONL contract is already the interface).

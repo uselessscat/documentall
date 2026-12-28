@@ -1,0 +1,52 @@
+selfdoc::ideation::tool swimm {
+  _hash: h1_e384f5db01aed0e2c9f09263c9ddfb88
+  _ack: h2_297a4b65a1530cd1d97a3353c4890e9a
+  _nid: n_4b3e1b767be9144e732605a10b0a2743
+  adopt: ```
+## What to steal
+- **Reference code elements, not copied text**: tokens/paths keep prose attached to source; documentall's `_test` and asset/external references could learn element-level anchors.
+- **Auto-sync for the derivable part**: update what can be computed (names, paths, snippets) and leave only semantic changes for review; matches @docs-as-code's "derive what is derivable".
+- **Doc-aware CI check**: fail or warn when linked code moved; documentall already does this for tests with `W-TEST-NOT-FOUND`.
+- **Low-friction authoring**: select code and create a doc in seconds; a lesson for the viewer/editor and templates.
+- **Staleness as a task with an owner**: when auto-sync cannot decide, create a concrete review obligation instead of silently rewriting.
+```
+  avoid: ```
+## What to avoid
+- **Prose without schema or gate**: Markdown explanations rot and cannot express coverage, roles or state machines; see @docs-as-code.
+- **Best-effort auto-rewrite**: silently updating snippets can hide semantic change; documentall should surface stale references for a human ack.
+- **SaaS/IDE lock-in**: the company pivot shows the risk of a proprietary docs layer; documentall stays a local MIT binary and derived viewer.
+- **Scope creep into snippets**: transcluding arbitrary code into normative docs reintroduces implementation detail that ages (see @sdd-tools and @agentic-era).
+- **Duplicate source of truth**: if code is the truth for behavior, the doc should point at it and state the contract, not paste it in full.
+
+## Evidence and critiques (history)
+- **Code coupling reduces drift for explanations:** Swimm's auto-sync addresses the docs-as-code gap where renaming code does not fail anything two directories away (@docs-as-code).
+- **The why is not derivable:** living documentation from code captures what the system does, not intent or obligations; @bdd-living-documentation makes the same distinction.
+- **Product risk:** the reported 2026 pivot from docs tool to services is a concrete example of why normative docs should live in plain versioned text with local tooling, not only in a vendor product.
+```
+  description: ```
+Code-coupled documentation product: Markdown docs in the repository with embedded snippets, tokens and paths tied to source files, auto-sync via GitHub/CI/IDE so snippets follow code changes, and a visual editor. It targeted onboarding and "how this code works" docs, not normative requirements; in 2026 the company reportedly pivoted to code-modernization services.
+
+## Evaluation for documentall
+| Axis | Score |
+|---|---|
+| Agent-first | Low-medium: docs are text, but the workflow is IDE/UI and SaaS-centric with no agent CLI/JSON contract. |
+| Git-diff-first | High: Markdown in the repo, PR-flow friendly, code references visible in diffs. |
+| Hard traceability | Low-medium: code-to-doc coupling detects drift for snippets, but no types, requirements coverage, review hashes or gates. |
+| Closeness | Medium as the opposite bet: automatic sync of prose snippets versus documentall's typed model and test evidence. |
+
+**Conclusion:** Swimm solved prose-to-code drift for explanatory docs and had the best human editing experience of this set; documentall solves specification truth and verification. Neither covers the other's job, and Swimm's pivot is a warning about depending on a SaaS docs vendor.
+```
+  mechanics: ```
+## Mechanics
+- **Docs**: Markdown stored in the repository; editing through the Swimm web/IDE experience; PR and CI integration.
+- **Code coupling**: embedded snippets, smart tokens and paths reference code elements; auto-sync updates snippets and names after routine code changes via GitHub and IDE plugins.
+- **Auto-sync limits**: understands many routine refactors but cannot always infer intent; leaves a task for a person when it cannot sync.
+- **Workflow**: connect repo, create docs from templates or code selections, IDE plugin and VS Code extension, local Git hooks, CI checks for stale docs.
+- **Commercial shape**: SaaS seats and enterprise features; current company messaging (2026) focuses on legacy modernization services rather than selling the docs tool.
+```
+  sources: "https://docs.swimm.io/"
+  sources: "https://docs.swimm.io/docs/Features/keeping-docs-up-to-date"
+  sources: "https://swimm.io/"
+  sources: "https://swimm.io/blog/how-does-swimm-s-auto-sync-feature-work"
+  title: "Swimm"
+}

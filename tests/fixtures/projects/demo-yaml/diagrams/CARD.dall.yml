@@ -4,9 +4,9 @@ documents:
   - type: _std::docs::class
     id: CARD
     fields:
-      _nid: n_bf8dbc3b0a323f6e542c5b0582c35b3b
       _hash: h1_8b8f3587d8780e9a36b82ec83b723fef
       _ack: h2_bb17150624f7d781a9010f8bfec64573
+      _nid: n_bf8dbc3b0a323f6e542c5b0582c35b3b
       attributes:
         - "valid_from: Date"
         - "valid_until: Date"

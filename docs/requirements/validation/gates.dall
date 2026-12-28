@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-gates {
-  _nid: n_f036ebea0b679f1e0719e11203c54148
   _hash: h1_98d69f6007a336a17cd5bd1f2e11674f
-  _ack: h2_03c48c91c601eef22ab8ae02cb6da1a8
+  _ack: h2_00c4b774670b50f69bd02f5aa8612aa3
+  _nid: n_f036ebea0b679f1e0719e11203c54148
   category: nonfunctional
   derives_from: @verifiable-gates
   derives_from: @local-binary
@@ -15,8 +15,8 @@ Document verification is expressed in commands with stable exit codes: 0 success
   verification: test
 
   selfdoc::requirements::ac val-gates-1 {
-    _nid: n_d7d5eab128520ef43093a3d5490ea98c
     _hash: h1_2995147cdf12586b5bad0041407375a5
+    _nid: n_d7d5eab128520ef43093a3d5490ea98c
     _test: "tests/cli/commands.rs::check_paths_scopes_summary_and_validates_paths"
     _test: "tests/cli/commands.rs::load_errors_exit_with_usage_io_code"
     _test: "tests/cli/commands.rs::parse_and_domain_usage_errors_honor_json_and_exit_code"
@@ -29,18 +29,18 @@ Exit codes are 0 for success, 1 for domain rejection, and 2 for usage or I/O err
   }
 
   selfdoc::requirements::ac val-gates-2 {
+    _hash: h1_c8662fb374fa0f5b1f7484272427939c
     _nid: n_fa947dba6ad3a4999e79634f239cb40f
-    _hash: h1_3eefdcad52b2a9bc1cd7d1c1a039655d
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     statement: ```
-`--strict` turns all validation and acknowledgement warnings into errors in `check`, `trace`, `fmt`, and `apply`.
+`--strict` turns all validation and acknowledgement warnings into errors in `check`, `trace`, `fmt`, and `apply`. `check --allow-pending` leaves out the pending reviews (@edit-parallel-7).
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-gates-3 {
-    _nid: n_6761fbff94678fd9d285e5aab642bb42
     _hash: h1_99fa6405fd32c3d0544fb3aaf2fcf096
+    _nid: n_6761fbff94678fd9d285e5aab642bb42
     _test: "tests/cli/commands.rs::json_commands_always_emit_parseable_envelope_on_errors"
     _test: "tests/cli/operations.rs::only_structural_incompatibilities_can_wait_for_migration"
     statement: ```
@@ -50,8 +50,8 @@ With `--json`, stdout contains only the documented envelope and diagnostics incl
   }
 
   selfdoc::requirements::ac val-gates-4 {
-    _nid: n_7c369c4a0b8968cf37145f534ff7279c
     _hash: h1_652417576b6515c3f93cb31ca40d0967
+    _nid: n_7c369c4a0b8968cf37145f534ff7279c
     _test: "tests/cli/apply.rs::revision_and_expect_revision_guard_apply"
     _test: "tests/project/validation.rs::definitions_are_classified_by_root_kind_and_revision_includes_config_and_definitions"
     statement: ```
@@ -61,8 +61,8 @@ The `revision` field is the deterministic hash of the files read and allows conf
   }
 
   selfdoc::requirements::ac val-gates-5 {
-    _nid: n_65d531c6903c815ee63ec44cc5a7cb9d
     _hash: h1_547104e9693b1e9682a5c4ca2ae23898
+    _nid: n_65d531c6903c815ee63ec44cc5a7cb9d
     _test: "tests/cli/commands.rs::check_summary_lists_errors_and_counts_warnings"
     statement: ```
 `check` is the command that lists everything. `check --summary` lists only the errors and counts the warnings by code, also with `--strict`, which still fails; `data.by_code` has the counts in both. Any other command that leaves diagnostics out says how many of each code: in `omitted_diagnostics` with `--json`, or in one line that points to `dall check`. A failure lists its errors, not the warnings.
@@ -71,8 +71,8 @@ The `revision` field is the deterministic hash of the files read and allows conf
   }
 
   selfdoc::requirements::ac val-gates-6 {
-    _nid: n_1567f1ca1b8d3b67e427005a19a22a2c
     _hash: h1_f82030e57e953463335da940259bc6f4
+    _nid: n_1567f1ca1b8d3b67e427005a19a22a2c
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::the_documents_follow_a_type_that_was_renamed_by_hand"
     statement: ```

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-tests {
-  _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
   _hash: h1_cec6b75996602fa84c5ec8638eb44a0e
-  _ack: h2_036eec0b0597140b6b28b6abf8faec3f
+  _ack: h2_7d8b8a08a4585f7644170c0edbff79e3
+  _nid: n_cb904eb7925f0a1d8a0b30b67bb623b3
   category: functional
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
@@ -18,8 +18,8 @@ A test says what the code does and a document says what it should do; neither no
   verification: test
 
   selfdoc::requirements::ac val-tests-1 {
-    _nid: n_c1a460b091009991120837bbd9baf456
     _hash: h1_e3b35e6ad32bb89e0f0234c95469b577
+    _nid: n_c1a460b091009991120837bbd9baf456
     _test: "src/domain/evidence.rs::a_document_names_the_strategy_only_when_its_type_has_several"
     _test: "tests/cli/test_links.rs::a_type_with_several_strategies_needs_their_names"
     _test: "tests/cli/test_links.rs::strategies_need_a_valid_configuration_and_form"
@@ -31,8 +31,8 @@ A test says what the code does and a document says what it should do; neither no
   }
 
   selfdoc::requirements::ac val-tests-2 {
-    _nid: n_e1ae3ce7659046541238362ae1f34e2d
     _hash: h1_10702686f9b058e024c48bca8947f948
+    _nid: n_e1ae3ce7659046541238362ae1f34e2d
     _test: "tests/cli/test_links.rs::a_test_without_a_document_is_reported_and_strict_fails"
     _test: "tests/cli/test_links.rs::a_strategy_can_make_tests_without_a_document_fail_the_check"
     statement: ```
@@ -42,8 +42,8 @@ A test found by a `code` strategy that no document links is reported as W-TEST-U
   }
 
   selfdoc::requirements::ac val-tests-3 {
-    _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
     _hash: h1_3e9ef9ca2ba4d69ba63f99f559738409
+    _nid: n_7994b84633c7c4bf82aae3d7e2a1402a
     _test: "src/domain/testcode.rs::the_digest_sees_code_but_not_layout_or_comments"
     _test: "tests/cli/test_links.rs::a_lone_document_with_tests_needs_an_acknowledgement"
     _test: "tests/cli/test_links.rs::changing_a_linked_test_makes_its_documents_stale"
@@ -56,8 +56,8 @@ Changing the code of a linked test or the bytes of a linked file makes the `_ack
   }
 
   selfdoc::requirements::ac val-tests-4 {
-    _nid: n_1e932a284e6208090368a77601168e27
     _hash: h1_a087ac47bbd8c5920e0ba3409df4def9
+    _nid: n_1e932a284e6208090368a77601168e27
     _test: "tests/cli/test_links.rs::a_renamed_test_breaks_its_link_without_blocking_reads"
     statement: ```
 A `_test` whose test or file does not exist, because it was renamed, moved or deleted, is reported as W-TEST-NOT-FOUND without blocking the reading of the node.
@@ -66,18 +66,18 @@ A `_test` whose test or file does not exist, because it was renamed, moved or de
   }
 
   selfdoc::requirements::ac val-tests-5 {
+    _hash: h1_f86170249c2e4d8a8aaba9f5b20e8e83
     _nid: n_7d6ca1cc17a2852f9a277e78d61dd888
-    _hash: h1_df9d6f1e0257bd8aa036b826ad181b34
     _test: "tests/cli/test_links.rs::the_documentation_of_this_project_is_up_to_date"
     statement: ```
-The documentation of this repository links every test of the engine and of the viewer, and the test suite fails while `dall --root docs check --strict` reports anything but the results of a run. Those come from the very run that the suite is part of, so CI checks them at the end, with every report (@quality).
+The documentation of this repository links every test of the engine and of the viewer, and the test suite fails while `dall --root docs check --strict --allow-pending` reports an error that is not of the results of a run. Those results come from the very run that the suite is part of, so CI checks them at the end, with every report (@quality). A branch can have pending reviews, and the site is not published until there are none.
 ```
     status: implemented
   }
 
   selfdoc::requirements::ac val-tests-6 {
-    _nid: n_19da3cf355aa7fb33a7b57bb685511c2
     _hash: h1_4c69615db8220d5d2414c83758196594
+    _nid: n_19da3cf355aa7fb33a7b57bb685511c2
     _test: "src/domain/testcode.rs::finds_rust_tests_whatever_surrounds_them"
     _test: "src/domain/testcode.rs::finds_script_tests_with_their_groups"
     _test: "src/domain/testcode.rs::repeated_names_are_told_apart_and_broken_code_is_harmless"
@@ -89,8 +89,8 @@ The documentation of this repository links every test of the engine and of the v
   }
 
   selfdoc::requirements::ac val-tests-7 {
-    _nid: n_54407dda3106a96c210136fd449761c8
     _hash: h1_875c67e0b4293c946bc88ac0b7e396bb
+    _nid: n_54407dda3106a96c210136fd449761c8
     _test: "tests/cli/test_links.rs::programs_run_only_on_request_and_their_exit_code_decides"
     _test: "tests/cli/test_links.rs::nothing_that_a_program_starts_outlives_it"
     _test: "tests/cli/test_links.rs::a_program_that_never_stops_writing_is_stopped"
@@ -103,8 +103,8 @@ The documentation of this repository links every test of the engine and of the v
   }
 
   selfdoc::requirements::ac val-tests-8 {
-    _nid: n_81a3082e58adfefef63238934a601627
     _hash: h1_a8f7db8c8a232a329179ac912bd6b419
+    _nid: n_81a3082e58adfefef63238934a601627
     _test: "src/domain/evidence.rs::coverage_counts_executed_lines_of_a_file_a_folder_or_everything"
     _test: "src/domain/evidence.rs::junit_results_are_read_by_class_and_name"
     _test: "tests/cli/test_links.rs::reports_are_read_without_making_acknowledgements_stale"
@@ -118,8 +118,8 @@ The documentation of this repository links every test of the engine and of the v
   }
 
   selfdoc::requirements::ac val-tests-9 {
-    _nid: n_32cc7e9973e2e35b93efe7a479fd8995
     _hash: h1_088b1f09991eb10c3fcb443b2de5af20
+    _nid: n_32cc7e9973e2e35b93efe7a479fd8995
     _test: "tests/cli/test_links.rs::a_url_is_only_checked_by_its_form"
     _test: "src/domain/evidence.rs::a_web_address_has_a_host"
     statement: ```

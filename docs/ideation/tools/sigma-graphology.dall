@@ -1,6 +1,6 @@
 selfdoc::ideation::tool sigma-graphology {
-  _nid: n_902d42b6bd9be04061c786e94a01b7a7
   _hash: h1_09291d6dc1165b32c4eff0db763fdac7
+  _nid: n_902d42b6bd9be04061c786e94a01b7a7
   adopt: ```
 ## What to steal
 - **Graphology as the model for the viewer's graph**: nodes with `kind` and edges with `field`, `role`, `inverse_role`, `occurrence`; distinguishing containment edges vs. reference edges.

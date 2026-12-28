@@ -1,7 +1,7 @@
 selfdoc::user::web::action create {
-  _nid: n_c75cd9772811c2193fd9248f7b5cbde0
   _hash: h1_eb1c06424e82738ce6c2c03b424d7afb
   _ack: h2_d53da7cf196146237e68e263e1ff6b2a
+  _nid: n_c75cd9772811c2193fd9248f7b5cbde0
   _test: "viewer/tests/e2e/edit.spec.ts::a created node keeps the identity that was previewed"
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/draft.test.ts::creates with all the values of each field"

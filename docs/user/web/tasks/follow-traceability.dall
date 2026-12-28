@@ -1,7 +1,7 @@
 selfdoc::user::web::task follow-traceability {
-  _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
   _hash: h1_6c2b2cbdb25bd06828dd6bbce823f538
   _ack: h2_982dbda7ec81caf374364304329e943a
+  _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
   goal: ```
 Start from a node or type, explore what is reachable with a given direction and depth, open a target, and read the chain of links leading to it.
 ```
@@ -21,8 +21,8 @@ If the requested start is not visible, the trace uses its type or file as a repr
 ```
 
   selfdoc::user::web::step trace-choose-view {
-    _nid: n_0954d900709218764e3dbdf3a309ba8e
     _hash: h1_e964305ba3224d6ff25423ffa9fc9895
+    _nid: n_0954d900709218764e3dbdf3a309ba8e
     action: @switch-view
     expected: ```
 The hash changes to `#/view/trace`; when an element is open in Explore its ID is carried as `from` and the trace starts there, otherwise the best-connected node is the start. The boxes and graph area is shown with the Nodes layer active by default.
@@ -32,8 +32,8 @@ The hash changes to `#/view/trace`; when an element is open in Explore its ID is
   }
 
   selfdoc::user::web::step trace-set-start {
-    _nid: n_31857f3325b12b5d74dbc03baa2918bf
     _hash: h1_998825f7856b61d5e109a2182c735793
+    _nid: n_31857f3325b12b5d74dbc03baa2918bf
     action: @configure-trace
     expected: ```
 The trace is recalculated from that node; the counter indicates how many nodes were reached and `from`, `direction`, and `depth` appear in the URL.
@@ -43,8 +43,8 @@ The trace is recalculated from that node; the counter indicates how many nodes w
   }
 
   selfdoc::user::web::step trace-inspect-path {
-    _nid: n_fe6d1e464d8ef97b68fa87a3b1b7f83b
     _hash: h1_b7b0a39b5aeb042e14bfa96546bba1da
+    _nid: n_fe6d1e464d8ef97b68fa87a3b1b7f83b
     action: @open
     expected: ```
 The top chain shows the path from the start to the target and the graph highlights its nodes and edges; `to=<ID>` remains in the hash.
@@ -54,8 +54,8 @@ The top chain shows the path from the start to the target and the graph highligh
   }
 
   selfdoc::user::web::step trace-back {
-    _nid: n_bf4728afd69fbaceb44532d785365c18
     _hash: h1_06d295d487ecd45d1fd9fdb6538f953f
+    _nid: n_bf4728afd69fbaceb44532d785365c18
     action: @open
     expected: ```
 Within reach, the chain shows the path to it; out of reach, another trace begins from it. In both cases the rest of the history stays.
@@ -65,8 +65,8 @@ Within reach, the chain shows the path to it; out of reach, another trace begins
   }
 
   selfdoc::user::web::step trace-filter-reached {
-    _nid: n_28205c138eb6337326a767ba0f88c654
     _hash: h1_69df6eb57d7b936dfd34d5efec7efe6f
+    _nid: n_28205c138eb6337326a767ba0f88c654
     action: @filter
     expected: ```
 Only matching results remain, but the path from the start to them stays visible.
@@ -76,8 +76,8 @@ Only matching results remain, but the path from the start to them stays visible.
   }
 
   selfdoc::user::web::step trace-clear-path {
-    _nid: n_f914a6dde3e9165001b4481924b577eb
     _hash: h1_c6cea652cc6fe875663c840574b3e67f
+    _nid: n_f914a6dde3e9165001b4481924b577eb
     action: @configure-trace
     expected: ```
 `to` is removed and the chain is cleared; closed boxes can be recovered with Restore closed or reset with Start over.

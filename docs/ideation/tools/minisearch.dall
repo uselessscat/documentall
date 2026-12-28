@@ -1,6 +1,6 @@
 selfdoc::ideation::tool minisearch {
-  _nid: n_36cc771d5901dd4d2d23bf5e76830480
   _hash: h1_af07108a2948c690ce13a94dd2f39165
+  _nid: n_36cc771d5901dd4d2d23bf5e76830480
   adopt: ```
 ## What to steal
 - **Client-side index over the export**: ID, title, type, fields, and prose; no server and no database.

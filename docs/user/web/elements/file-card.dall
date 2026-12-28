@@ -1,7 +1,7 @@
 selfdoc::user::web::element file-card {
-  _nid: n_73c98d93c9ef343adcdb3e9fd06aa554
   _hash: h1_b8591de0170f5535319de800800a4818
   _ack: h2_39992d0f8610b86c7b1d217001cb3f89
+  _nid: n_73c98d93c9ef343adcdb3e9fd06aa554
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens what holds a card in its own place"
   description: ```
 Card for a `.dall` file. Its Links list the types it defines and the nodes stored at the top level of the file, in source order for nodes. A node stored separately appears here even if it has a logical parent. Embedded nodes are reached from their parent. See @viewer-file-contents.

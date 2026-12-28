@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-adr {
-  _nid: n_2f3a6fe3fe6d9c22682f8e3e673aaf69
   _hash: h1_d4fa90462a869d53193d7e43cd65da11
   _ack: h2_0ba23f8eafc9f95bfd4ea57b421f1ccb
+  _nid: n_2f3a6fe3fe6d9c22682f8e3e673aaf69
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::adr` template from `src/domain/std
   verification: test
 
   selfdoc::requirements::ac std-adr-structure {
-    _nid: n_89177d725c8751e308647d29d968d61f
     _hash: h1_f03d0ad821f80deedf51fc88d6b07c0a
+    _nid: n_89177d725c8751e308647d29d968d61f
     _test: "tests/std/templates.rs::adr"
     statement: ````
 The effective `_std::docs::adr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/adr.dall`.

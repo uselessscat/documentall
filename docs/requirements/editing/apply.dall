@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement edit-apply {
-  _nid: n_6aeb5a06b4b8461f872a27dfbf07e9eb
   _hash: h1_781a7ea4cc9ff162cff7b4990333b16b
-  _ack: h2_7c8fb158cc0e5786fa17641b22b0a95a
+  _ack: h2_46b2cdf1dadfb2452d74fb83c8604a5b
+  _nid: n_6aeb5a06b4b8461f872a27dfbf07e9eb
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -16,8 +16,8 @@ The apply command edits the model through semantic operations directed by ID, no
   verification: test
 
   selfdoc::requirements::ac edit-apply-1 {
-    _nid: n_d086ce1124ddd09c1a3ea9b7c52ca938
     _hash: h1_b296f75fbe7a1d16664fca5ec4b83e26
+    _nid: n_d086ce1124ddd09c1a3ea9b7c52ca938
     _test: "tests/cli/apply.rs::apply_add_first_value_remove_field_and_remove_mismatch"
     _test: "tests/cli/apply.rs::apply_create_root_creates_missing_file_and_directories_with_imports"
     _test: "tests/cli/apply.rs::apply_semantic_ops_set_add_remove_create_move_rename"
@@ -35,8 +35,8 @@ Given a valid batch with set, add, remove, replace, create, move, rename, flag o
   }
 
   selfdoc::requirements::ac edit-apply-2 {
-    _nid: n_b04b5227eda785af0a47a8b27c9923c7
     _hash: h1_b93edba7e27680a79ab2c7b0dc36bc34
+    _nid: n_b04b5227eda785af0a47a8b27c9923c7
     _test: "tests/cli/apply.rs::apply_is_atomic_preserves_permissions_and_rewrites_canonically"
     _test: "tests/cli/apply.rs::apply_large_file_diff_is_fast"
     _test: "tests/language/properties.rs::apply_set_changes_target_value_and_hash_dry_run_is_deterministic_and_check_stays_ok"
@@ -65,8 +65,8 @@ apply without --write returns canonical diff, the diagnostics that the change br
   }
 
   selfdoc::requirements::ac edit-apply-3 {
-    _nid: n_121379cd69a9b04703b52f4b7d0f1c24
     _hash: h1_ad0b697291e3d290798821121f9e8f83
+    _nid: n_121379cd69a9b04703b52f4b7d0f1c24
     _test: "tests/cli/apply.rs::apply_rejects_reserved_identity_ops_with_specific_codes"
     _test: "tests/cli/apply.rs::apply_rejects_unknown_ops_invalid_batches_and_old_ops"
     _test: "tests/cli/apply.rs::apply_rejects_what_could_not_be_loaded_again"
@@ -79,8 +79,8 @@ apply rejects reserved fields or attempts to change _nid and _hash with stable d
   }
 
   selfdoc::requirements::ac edit-apply-4 {
-    _nid: n_375088091b23036a1df4c74726b7eb0a
     _hash: h1_44a94e101e334b242f6365a6f411a8ec
+    _nid: n_375088091b23036a1df4c74726b7eb0a
     _test: "tests/cli/apply.rs::apply_delete_removes_subtree_and_root_file_atomically"
     _test: "tests/cli/apply.rs::a_relative_ops_path_stays_in_the_root_and_an_absolute_one_is_any_file"
     _test: "tests/cli/operations.rs::ownership_cascade_and_path_reuse_are_atomic"
@@ -91,8 +91,8 @@ delete removes the node and its descendants across files and deletes only files 
   }
 
   selfdoc::requirements::ac edit-apply-5 {
-    _nid: n_455acf335045356ce1ed537e5a5941cb
     _hash: h1_25fd0527c80108c6d4a6cec8107867d7
+    _nid: n_455acf335045356ce1ed537e5a5941cb
     _test: "tests/cli/apply.rs::apply_says_only_what_the_change_brings"
     _test: "tests/cli/operations.rs::reviews_summary_template_and_projection_are_bounded_reads"
     _test: "tests/cli/operations.rs::apply_summary_keeps_new_check_errors_and_counts_earlier_migrations"
@@ -103,8 +103,8 @@ The result says what the change brings and only counts what was already there. d
   }
 
   selfdoc::requirements::ac edit-apply-6 {
-    _nid: n_e9092d22bca5ad1005377d4d55a871a1
     _hash: h1_9646dca10b18902e15d8712098fe59ca
+    _nid: n_e9092d22bca5ad1005377d4d55a871a1
     _test: "tests/cli/schema.rs::the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them"
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::a_new_check_does_not_block_the_other_documents"
@@ -118,8 +118,8 @@ retype gives another type to a document, which stays the same one: it keeps its 
   }
 
   selfdoc::requirements::ac edit-apply-7 {
-    _nid: n_37face45a5be6c3f59340c11b0c99197
     _hash: h1_8ff2cab2366072dc36b05762610f6a36
+    _nid: n_37face45a5be6c3f59340c11b0c99197
     _test: "tests/cli/operations.rs::one_operation_reaches_all_the_documents_of_where"
     _test: "tests/cli/operations.rs::each_operation_sees_what_the_earlier_ones_left"
     _test: "tests/cli/operations.rs::documents_moved_or_deleted_together_keep_their_order"
@@ -132,8 +132,8 @@ With `where` in place of `id`, an operation is about every document that answers
   }
 
   selfdoc::requirements::ac edit-apply-8 {
-    _nid: n_9a581166e6048fd821d98dc03999fdcd
     _hash: h1_33549fb27dbe4485f93b0cbfe0d069aa
+    _nid: n_9a581166e6048fd821d98dc03999fdcd
     _test: "tests/cli/operations.rs::replace_changes_a_piece_of_a_text_or_a_whole_value"
     statement: ```
 `replace` puts `new` in the place of `old` in a field, without writing the rest again. In a text, also in a `_test`, `old` is a piece of it; if one value has it several times, it is rejected unless `all` is true. What is not a text, such as a value of an enum or a date, is only replaced whole, and a reference by its ID, keeping its role. By `id`, it is rejected if the field does not have `old`.

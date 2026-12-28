@@ -1,6 +1,6 @@
 selfdoc::ideation::tool cytoscape {
-  _nid: n_41a5fd2ed0fac59e103a31e4a0519013
   _hash: h1_be461702137fe896ba28a247c8e3be0f
+  _nid: n_41a5fd2ed0fac59e103a31e4a0519013
   adopt: ```
 ## What to steal
 - **Declarative selectors and styles**: filtering by type/role and highlighting a path is straightforward.

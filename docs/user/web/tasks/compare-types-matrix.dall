@@ -1,7 +1,7 @@
 selfdoc::user::web::task compare-types-matrix {
-  _nid: n_d30478de5b94ca6eb30b4650d5e184a8
   _hash: h1_3573fc3938b2e7342358f76c1ef22f87
   _ack: h2_7833b12ff2f6cc19b3777e7128ecf534
+  _nid: n_d30478de5b94ca6eb30b4650d5e184a8
   goal: ```
 See what proportion of nodes of one type link to another type and open the detail of a cell to distinguish linked nodes from unlinked ones.
 ```
@@ -20,8 +20,8 @@ An empty cell means that no link of that pair of types exists in the row-to-colu
 ```
 
   selfdoc::user::web::step matrix-open-view {
-    _nid: n_19d5718d43ad470b583cae7433bca97e
     _hash: h1_3ba03dc911113fa92a0ff3d1c734db65
+    _nid: n_19d5718d43ad470b583cae7433bca97e
     action: @switch-view
     expected: ```
 The matrix shows type rows and columns with percentages in cells that have a link.
@@ -31,8 +31,8 @@ The matrix shows type rows and columns with percentages in cells that have a lin
   }
 
   selfdoc::user::web::step matrix-select-cell {
-    _nid: n_698ef006e7afc7b4b5f1548cea7724e3
     _hash: h1_663a09d51d5ef9fa9795d0c4b48b3e79
+    _nid: n_698ef006e7afc7b4b5f1548cea7724e3
     action: @select-matrix-cell
     expected: ```
 The detail opens on the right with `from` and `to` in the hash, the proportion of linked nodes, and the names of the fields or roles.
@@ -42,8 +42,8 @@ The detail opens on the right with `from` and `to` in the hash, the proportion o
   }
 
   selfdoc::user::web::step matrix-review-detail {
-    _nid: n_8d806a441666d22947f5c8fd2ba790ad
     _hash: h1_4cf41a6d20c9f80e4a545203d2cd691b
+    _nid: n_8d806a441666d22947f5c8fd2ba790ad
     expected: ```
 Each node in the lists is a navigable link and the detail separates source without link, unreferenced destination, and linked pairs.
 ```
@@ -52,8 +52,8 @@ Each node in the lists is a navigable link and the detail separates source witho
   }
 
   selfdoc::user::web::step matrix-open-node {
-    _nid: n_bb5358b147bf1ad0ead37715dbca9f96
     _hash: h1_0220c229cc7ebb82ef3c2a2cde3a2769
+    _nid: n_bb5358b147bf1ad0ead37715dbca9f96
     action: @open
     expected: ```
 The hash adds `open=<ID>` and the card opens below the links, which stay in sight to read another one; Open in Explore continues from it.
@@ -63,8 +63,8 @@ The hash adds `open=<ID>` and the card opens below the links, which stay in sigh
   }
 
   selfdoc::user::web::step matrix-close {
-    _nid: n_c846ffcf36452d0e9f1ddc877cac76f0
     _hash: h1_6ae9f50a12bdd1f3e22506eb0a6cf211
+    _nid: n_c846ffcf36452d0e9f1ddc877cac76f0
     action: @select-matrix-cell
     expected: ```
 The side panel closes, the matrix takes the full width, and `from` and `to` disappear from the hash.

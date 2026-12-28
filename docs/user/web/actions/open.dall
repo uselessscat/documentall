@@ -1,7 +1,7 @@
 selfdoc::user::web::action open {
-  _nid: n_d6be75b4138847fe9be55588090076ac
   _hash: h1_4d7b863886488058a789369c1ad78ff3
   _ack: h2_423166021b8aa96ac41388ab20f7dfca
+  _nid: n_d6be75b4138847fe9be55588090076ac
   _test: "viewer/tests/e2e/explore.spec.ts::every node has one place, and any link or box leads to it"
   _test: "viewer/tests/e2e/explore.spec.ts::selecting a faded card again brings it back to life"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > keeps one place per element and moves revisits to the front"

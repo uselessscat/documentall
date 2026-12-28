@@ -1,6 +1,6 @@
 selfdoc::ideation::tool web-ui-stack {
-  _nid: n_5bab8c0394e957c51e8581a584c70f7f
   _hash: h1_7120fc543a3700d8826e1188ec572171
+  _nid: n_5bab8c0394e957c51e8581a584c70f7f
   adopt: ```
 ## What to steal
 - **Small, compiled runtime**: appropriate for a viewer embedded in a Rust binary and for offline HTML.

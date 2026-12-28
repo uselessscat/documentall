@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-testcase {
-  _nid: n_44dd81cfc09ca653010793c7fc5a0924
   _hash: h1_54942e25b1398135b9482889b79459ba
   _ack: h2_50e6b92c1e9dbba5012fff29a02a9471
+  _nid: n_44dd81cfc09ca653010793c7fc5a0924
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::testcase` template from `src/domai
   verification: test
 
   selfdoc::requirements::ac std-testcase-structure {
-    _nid: n_e52fb18dabdfff7ab5e128b4ccf2d2e7
     _hash: h1_c79516836d4cef0ae889c24329714967
+    _nid: n_e52fb18dabdfff7ab5e128b4ccf2d2e7
     _test: "tests/std/templates.rs::testcase"
     statement: ````
 The effective `_std::docs::testcase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/testcase.dall`.

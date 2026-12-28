@@ -1,7 +1,7 @@
 selfdoc::ideation::tool strictdoc {
-  _nid: n_f61b8f458d724deb7efb6f1209c77479
   _hash: h1_2a15c3226818fa36e90ca148167419ec
   _ack: h2_461d271da4eacf50aa749f11f075b56a
+  _nid: n_f61b8f458d724deb7efb6f1209c77479
   adopt: ```
 ## What to steal
 - **Grammar per folder/family**: each scope (`＠decision`, `＠requirements`, `＠processes`) has its field and relation model. Documentall inherits this as per-type schemas.

@@ -1,7 +1,7 @@
 selfdoc::user::web::action move {
-  _nid: n_e134601f158919350e19795715f4d60c
   _hash: h1_3867364b66efec3277834b1b2edfb9e9
   _ack: h2_ea5b940c57b3cf6aa88a92ae6c5d5ca8
+  _nid: n_e134601f158919350e19795715f4d60c
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > moves only where the type is accepted"
   _test: "viewer/tests/unit/editing/placement.test.ts::placement > never moves a node inside itself"

@@ -1,7 +1,7 @@
 selfdoc::user::web::action filter {
-  _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
   _hash: h1_16e358c6e19d356cdd3d4f8952317631
   _ack: h2_799b81e0d5f47510359161583d5cc22d
+  _nid: n_74444b3e3cb59721ddede6cb1a32bfd9
   description: ```
 Filters by text and by the facets of the language, which are the same for every model: the type, the fields that a document fills in, whatever its type, and what requires attention. What a field says is searched as text. Folders are not a filter: the Folders layer shows them.
 ```

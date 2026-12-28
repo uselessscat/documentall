@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-read {
-  _nid: n_e77bb0cac3829785edda405bdc0e834a
   _hash: h1_4556b70b4e37cedceb8ba9c2247c4f7c
-  _ack: h2_bd295a644734cea3b90b344c760b250b
+  _ack: h2_e12b8c075a7eb734a958110622c90773
+  _nid: n_e77bb0cac3829785edda405bdc0e834a
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -15,8 +15,8 @@ The queries get, search, refs, impact, context, trace, and schema operate direct
   verification: test
 
   selfdoc::requirements::ac query-read-1 {
-    _nid: n_282db98f687c4ac42a54ae49e8a9b1df
     _hash: h1_b804ca9f3fea5eb58c67d1656b4b4882
+    _nid: n_282db98f687c4ac42a54ae49e8a9b1df
     _test: "tests/cli/commands.rs::check_and_get_json_demo_deterministic"
     _test: "tests/cli/commands.rs::commands_are_byte_deterministic"
     _test: "tests/project/validation.rs::snapshot_symlink_outside_root_is_not_read"
@@ -28,8 +28,8 @@ get returns identity and hashes, fields without reserved ones, children, parent,
   }
 
   selfdoc::requirements::ac query-read-2 {
-    _nid: n_7c7a9f142a931169388d1ae1c33ba647
     _hash: h1_3f6abf3418a35c8ad725d51531c93f47
+    _nid: n_7c7a9f142a931169388d1ae1c33ba647
     _test: "tests/cli/commands.rs::impact_json_includes_association_and_diagram_ordered"
     _test: "tests/cli/commands.rs::refs_json_outgoing_incoming_and_mentions"
     _test: "tests/cli/commands.rs::impact_follows_references_and_mentions_by_the_shortest_way"
@@ -40,8 +40,8 @@ refs distinguishes incoming and outgoing typed references, inverses, and prose m
   }
 
   selfdoc::requirements::ac query-read-3 {
-    _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
     _hash: h1_ecbaf5a3b982e9180ff76f01379e5c47
+    _nid: n_f5c2ee12cf31debe8800c3b65d6ccc65
     _test: "tests/language/types.rs::schema_json_exposes_components_origins_children_and_local_types"
     _test: "tests/project/validation.rs::profile_types_map_is_deterministic_and_sorted"
     _test: "tests/project/validation.rs::schema_json_describes_profile_and_reserved_names"
@@ -55,8 +55,8 @@ refs distinguishes incoming and outgoing typed references, inverses, and prose m
   }
 
   selfdoc::requirements::ac query-read-4 {
-    _nid: n_d9fdddd2142fc512c147d726896a398b
     _hash: h1_32c4182bdc7b72b47642a85f1757044c
+    _nid: n_d9fdddd2142fc512c147d726896a398b
     _test: "tests/cli/commands.rs::trace_gaps_detects_active_obligation_and_resolves_with_fr_ref"
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     statement: ```
@@ -66,8 +66,8 @@ trace names the checks that fail, also because of their evidence, and the errors
   }
 
   selfdoc::requirements::ac query-read-5 {
-    _nid: n_b330596ee31974abf4df6fbd75fd40f5
     _hash: h1_67885bd94401a84b67aea2bb987cc1e7
+    _nid: n_b330596ee31974abf4df6fbd75fd40f5
     _test: "src/adapters/clock.rs::accepts_real_calendar_dates_and_leap_days"
     _test: "src/adapters/clock.rs::rejects_non_leap_and_invalid_calendar_dates"
     _test: "src/adapters/clock.rs::rejects_non_strict_formats_and_year_zero"
@@ -82,8 +82,8 @@ The --json envelope contains ok, version, revision, data, and diagnostics, and o
   }
 
   selfdoc::requirements::ac query-read-6 {
-    _nid: n_887b200c251534a695c6b69f196844df
     _hash: h1_f4058af5b496bdf3da31386d4bbe90e7
+    _nid: n_887b200c251534a695c6b69f196844df
     _test: "tests/cli/operations.rs::every_value_that_export_gives_can_be_written_back"
     statement: ```
 What is read can be written as it is: a value has one form, `{kind, value}`, or `{kind, id, role}` for a reference, in get, in export and in the operations of apply. Every value of an export, taken out and put in again, leaves the documents with the same hashes.

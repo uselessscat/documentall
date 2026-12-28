@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-obligation {
-  _nid: n_d9bfda1df4754a397ff3b8422b569101
   _hash: h1_ede6f9609a626b319362e6148cfffbde
   _ack: h2_591c2e4bbc4ecbb426e9dac9b9df2d96
+  _nid: n_d9bfda1df4754a397ff3b8422b569101
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::obligation` template from `src/dom
   verification: test
 
   selfdoc::requirements::ac std-obligation-structure {
-    _nid: n_62100a4bd596186cd5ba01ff76e4b20b
     _hash: h1_ba5f81fa7235fc089e00debc8ac7c9c3
+    _nid: n_62100a4bd596186cd5ba01ff76e4b20b
     _test: "tests/std/templates.rs::obligation"
     statement: ````
 The effective `_std::docs::obligation` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/obligation.dall`.

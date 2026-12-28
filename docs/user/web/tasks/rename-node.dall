@@ -1,7 +1,7 @@
 selfdoc::user::web::task rename-node {
-  _nid: n_2385600ffab15d4d6516ce6286a5397f
   _hash: h1_514374528bd69da488b64b41e125ffbd
   _ack: h2_9bbe029001c9af23543a6c276979061c
+  _nid: n_2385600ffab15d4d6516ce6286a5397f
   goal: ```
 Change the visible ID of a node and update all the references and mentions that point to it in the same change.
 ```
@@ -20,8 +20,8 @@ An empty ID, one equal to the current one, or one already in use keeps the previ
 ```
 
   selfdoc::user::web::step rename-open-panel {
-    _nid: n_a6875c56881ae1d918a1dcf70d50c359
     _hash: h1_49058c5598ba82bbe4f3e39e3bcc7d25
+    _nid: n_a6875c56881ae1d918a1dcf70d50c359
     action: @rename
     expected: ```
 The New ID field is shown with a note that references and mentions follow the new ID.
@@ -31,8 +31,8 @@ The New ID field is shown with a note that references and mentions follow the ne
   }
 
   selfdoc::user::web::step rename-type-id {
-    _nid: n_04e185ba966b1d468c43b6443d16bea5
     _hash: h1_b594fd18b6c32b3b80412fd5e05fb595
+    _nid: n_04e185ba966b1d468c43b6443d16bea5
     action: @rename
     expected: ```
 The dialog shows the diff with the ID change and rewritten references plus the impact on dependent nodes.
@@ -42,8 +42,8 @@ The dialog shows the diff with the ID change and rewritten references plus the i
   }
 
   selfdoc::user::web::step rename-confirm {
-    _nid: n_8cf058c9cbac4b2e59f3c9dd67467753
     _hash: h1_37f55df9393790d18f1b537d4e1bbe8a
+    _nid: n_8cf058c9cbac4b2e59f3c9dd67467753
     action: @confirm-change
     expected: ```
 The model reloads and the path changes to `#/n/<new-id>`. The node keeps its identity. A rename on its own preserves current acknowledgements.

@@ -1,7 +1,7 @@
 selfdoc::user::web::task ack-node {
-  _nid: n_1f927a45e576966b31a672d9432b53c7
   _hash: h1_6c8059c98a894c004062a5b5c8ae0b51
   _ack: h2_d8b3f9be5bdc2106e9450a82c54302d5
+  _nid: n_1f927a45e576966b31a672d9432b53c7
   goal: ```
 Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.
 ```
@@ -20,8 +20,8 @@ If the node changed between reading and acknowledging, the engine rejects the ac
 ```
 
   selfdoc::user::web::step ack-open-node {
-    _nid: n_03db5ab395bc71dbb6266958774a5224
     _hash: h1_5806782fec5cbff4b35c839b26aaab45
+    _nid: n_03db5ab395bc71dbb6266958774a5224
     action: @open
     expected: ```
 The card shows an ack badge `missing` or `stale` and the action bar offers Acknowledge as read.
@@ -31,8 +31,8 @@ The card shows an ack badge `missing` or `stale` and the action bar offers Ackno
   }
 
   selfdoc::user::web::step ack-request {
-    _nid: n_7d03b37bd6bd620258b63457fa06d609
     _hash: h1_32f5ed0590ad09ed71f01d111ec21209
+    _nid: n_7d03b37bd6bd620258b63457fa06d609
     action: @acknowledge
     expected: ```
 The ack is written at once with the read subtree hash; the page says so with `Written: ...`.
@@ -42,8 +42,8 @@ The ack is written at once with the read subtree hash; the page says so with `Wr
   }
 
   selfdoc::user::web::step ack-confirm {
-    _nid: n_cba1c1fa8a97243e20e4a8dfd4cc168a
     _hash: h1_ef6757156d83d378e2378c3f870ae7af
+    _nid: n_cba1c1fa8a97243e20e4a8dfd4cc168a
     action: @acknowledge
     expected: ```
 The node reloads with the updated ack, the badge changes to `ack ok`, and the node leaves the attention filter for ack.

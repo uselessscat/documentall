@@ -1,7 +1,7 @@
 selfdoc::user::web::element history-bar {
-  _nid: n_01b19ea8f1e75f7bd35310d2328ba27f
   _hash: h1_d3afddcde66b141912b17cb69ca2058a
   _ack: h2_ea59bd6202421fc98a4b0d8efbb72583
+  _nid: n_01b19ea8f1e75f7bd35310d2328ba27f
   _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
   _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace fades with visits, not with distance"
   _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"

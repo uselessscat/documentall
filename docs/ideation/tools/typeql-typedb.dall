@@ -1,6 +1,6 @@
 selfdoc::ideation::tool typeql-typedb {
-  _nid: n_afcb5b294b6cb1657878e05c3e66d580
   _hash: h1_ad25116b64069c2d8791477d5ecd6500
+  _nid: n_afcb5b294b6cb1657878e05c3e66d580
   adopt: ```
 ## What to steal
 - **First-class relations with typed roles and `plays`**: a relation declares its roles and which types can play them. It is more expressive than `Parent/Child + ROLE` and applies to `chosen`, `supersedes`, `relates`, coverage.

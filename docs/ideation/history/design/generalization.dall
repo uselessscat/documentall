@@ -1,6 +1,6 @@
 selfdoc::ideation::history generalization {
-  _nid: n_76753032eaf241bb26dcd709e4534c5d
   _hash: h1_18d1fd31a5157bf9aab04ce843c013ca
+  _nid: n_76753032eaf241bb26dcd709e4534c5d
   context: ```
 Distinguishes semantic guarantees from text and security guarantees; rejects merging T and B because they have disjoint mutants. Leaves open the external witness for promising history immutability.
 ```

@@ -5,9 +5,9 @@ use _std::docs::process
 use _std::docs::rule
 
 _std::docs::process BOOK-LOAN {
-  _nid: n_50e72ccb596c76e5d7657657a4e6ed27
   _hash: h1_33cffd70ebecc061c794d40ee9af27a8
   _ack: h2_2dbfed37347257b6032eb6349f466a23
+  _nid: n_50e72ccb596c76e5d7657657a4e6ed27
   bpmn: "assets/bpmn/BOOK-LOAN.bpmn"
   owner: "Front desk"
   scope: lending
@@ -15,26 +15,26 @@ _std::docs::process BOOK-LOAN {
   title: "Book loan"
 
   _std::docs::activity BOOK-LOAN.ACTIVITY-1 {
-    _nid: n_d7d53db96dde1900f0a64713453009e7
     _hash: h1_1177e3d0d4d0d6410248eac4fb1b020a
     _ack: h2_7f2e715df3dac00194540b17df060ea8
+    _nid: n_d7d53db96dde1900f0a64713453009e7
     owner: "Lending"
     statement: "Check the card before lending the book."
     title: "Check the card"
   }
 
   _std::docs::rule BOOK-LOAN.CHECK-1 {
-    _nid: n_a98258f6a134c3c6255e6bb2e2871454
     _hash: h1_673ed42488ec642bbe226a7523ef39a0
+    _nid: n_a98258f6a134c3c6255e6bb2e2871454
     applies_to: @BOOK-LOAN.ACTIVITY-1
     statement: "No book is lent without a valid card."
     title: "No book is lent without a valid card"
   }
 
   _std::docs::activity BOOK-LOAN.ACTIVITY-2 {
-    _nid: n_576b164fdca8690654bc0d675908bf6f
     _hash: h1_bec6e6c669f4370e2dfb7eefc2431763
     _ack: h2_f5199d86013e275a131a8cab709a52eb
+    _nid: n_576b164fdca8690654bc0d675908bf6f
     follows: @BOOK-LOAN.ACTIVITY-1
     owner: "Lending"
     statement: "Link the loan to the book and the card."
@@ -42,8 +42,8 @@ _std::docs::process BOOK-LOAN {
   }
 
   _std::docs::kpi BOOK-LOAN.METRIC-1 {
-    _nid: n_f47dafbb407be0743fea0499277d8489
     _hash: h1_2bbb513a34394e4341acdd423e4aa8ca
+    _nid: n_f47dafbb407be0743fea0499277d8489
     aggregation: mean
     comparison: lt
     metric: "elapsed_hours"
@@ -56,8 +56,8 @@ _std::docs::process BOOK-LOAN {
   }
 
   _std::docs::boundary BOOK-LOAN.BOUNDARY-1 {
-    _nid: n_d93191a49ae9344c1e99e13595f80a79
     _hash: h1_42b3b1d5c2b652bafdfc6c32c7543ae3
+    _nid: n_d93191a49ae9344c1e99e13595f80a79
     next: @BOOK-RETURN
     statement: "The loan ends when the book is given back at the desk."
     title: "End of the loan"

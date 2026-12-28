@@ -31,7 +31,7 @@ fn canonical_serialization_normalizes_noncanonical_input_and_is_idempotent() {
     let canonical = serialize_document(&parsed).expect("serializes");
     assert_eq!(
         canonical,
-        "fr FR-1 {\n  _nid: n_0123456789abcdef0123456789abcdef\n  _hash: h1_0123456789abcdef0123456789abcdef\n  statement: ````\nline one\n```\nline three\n````\n  status: approved\n  title: \"He said \\\"hi\\\" \\\\ ok\"\n\n  ac AC-1 {\n    statement: \"Second\"\n  }\n\n  ac AC-2 {\n    statement: \"First child keeps its position\"\n  }\n}\n"
+        "fr FR-1 {\n  _hash: h1_0123456789abcdef0123456789abcdef\n  _nid: n_0123456789abcdef0123456789abcdef\n  statement: ````\nline one\n```\nline three\n````\n  status: approved\n  title: \"He said \\\"hi\\\" \\\\ ok\"\n\n  ac AC-1 {\n    statement: \"Second\"\n  }\n\n  ac AC-2 {\n    statement: \"First child keeps its position\"\n  }\n}\n"
     );
     assert!(!canonical.contains('\r'));
     assert!(canonical.ends_with("}\n"));

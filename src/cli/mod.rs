@@ -58,8 +58,8 @@ pub fn run() -> i32 {
     };
 
     match command {
-        Command::Check { paths, run, summary } => {
-            let outcome = app::check(&base_root, root_explicit, &paths, strict, run, summary);
+        Command::Check { paths, run, summary, allow_pending } => {
+            let outcome = app::check(&base_root, root_explicit, &paths, strict, run, summary, allow_pending);
             finish(json_mode, if summary { View::Summary } else { View::Check }, outcome)
         }
         Command::Get { id } => {
@@ -106,6 +106,7 @@ pub fn run() -> i32 {
             let outcome = app::fmt(&base_root, write, rehash, &paths, strict);
             finish(json_mode, View::Fmt, outcome)
         }
+        Command::Resolve { write, paths } => finish(json_mode, View::Resolve, app::resolve(&base_root, write, &paths)),
         Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
         Command::Review { action } => match action {
             ReviewAction::List { stale, missing, suspicious, filter } => {

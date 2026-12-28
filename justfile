@@ -95,9 +95,14 @@ test-browser: _viewer
     cargo build --locked
     npm --prefix viewer run e2e:report
 
-# Every test has its document, every document was read after the last change, and the reports support them
+# Every test has its document, and the reports support them. Reviews can be pending, so a branch does not wait for them
 [group('docs')]
 docs-check: _dall
+    ./target/release/dall --root docs check --strict --allow-pending
+
+# Besides, every document was read after the last change: only then the site is published
+[group('docs')]
+docs-reviewed: _dall
     ./target/release/dall --root docs check --strict
 
 # The site that is published, in target/docs-html

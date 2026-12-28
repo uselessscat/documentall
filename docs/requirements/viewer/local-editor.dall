@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-local {
-  _nid: n_acd20b397b31ffc91070b1d85975d14a
   _hash: h1_4fe068d56c4424232b50e415761728e3
   _ack: h2_3e47d0151de59c3b81794b3e38bc8703
+  _nid: n_acd20b397b31ffc91070b1d85975d14a
   category: functional
   derives_from: @derived-viewer
   derives_from: @local-binary
@@ -18,8 +18,8 @@ dall view serves an offline viewer embedded in the binary, bound only to 127.0.0
   verification: demo
 
   selfdoc::requirements::ac viewer-local-1 {
-    _nid: n_6ac9fc65dd14d1974091eccf68826bfc
     _hash: h1_2b2ec6c5ae89fc66528f7c649e73a64f
+    _nid: n_6ac9fc65dd14d1974091eccf68826bfc
     _test: "tests/cli/view_server.rs::read_only_server_serves_the_viewer_and_the_export"
     statement: ```
 dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by default, with no external network or database; the viewer reads the export of the same binary, does not reimplement the parser, serializer, hashes, or profile rules, and works without Node at runtime.
@@ -28,8 +28,8 @@ dall view serves embedded assets only on 127.0.0.1 with an ephemeral port by def
   }
 
   selfdoc::requirements::ac viewer-local-2 {
-    _nid: n_75fd2996fde08966807cd719b6ab7b7b
     _hash: h1_75646ef9daba2a479d784465a876d30a
+    _nid: n_75fd2996fde08966807cd719b6ab7b7b
     _test: "src/adapters/http.rs::percent_decoding_is_strict"
     _test: "tests/cli/view_server.rs::confirming_has_the_protections_of_every_write"
     _test: "tests/cli/view_server.rs::foreign_hosts_are_rejected"
@@ -44,8 +44,8 @@ Without --edit the viewer exposes no mutating routes and hides editing controls.
   }
 
   selfdoc::requirements::ac viewer-local-3 {
-    _nid: n_a8e40fed9664b48cde345073bd6a0a2b
     _hash: h1_0220905314047d431bf10eb6da0b562e
+    _nid: n_a8e40fed9664b48cde345073bd6a0a2b
     _test: "tests/cli/view_server.rs::invalid_operations_keep_their_domain_codes"
     _test: "tests/cli/view_server.rs::ops_preview_write_and_conflict"
     _test: "tests/cli/view_server.rs::the_viewer_always_says_what_it_read"
@@ -61,8 +61,8 @@ Editing sends semantic operations set, add, remove, create, move, rename, flag, 
   }
 
   selfdoc::requirements::ac viewer-local-4 {
-    _nid: n_b9223452f0e7529cff20d296b981f9b1
     _hash: h1_37faedf5aeb3ba05d6437d25ba350b39
+    _nid: n_b9223452f0e7529cff20d296b981f9b1
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
     statement: ```
 The interface allows navigating cards, search, filters, backlinks, a filterable graph of what is open, its surroundings, and type schema links, limited in size, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with the build of the viewer embedded: Git ignores `viewer/dist`, and the published crate has it.
@@ -71,8 +71,8 @@ The interface allows navigating cards, search, filters, backlinks, a filterable 
   }
 
   selfdoc::requirements::ac viewer-local-5 {
-    _nid: n_473dbc0986f464ef59d55d9d52cdd468
     _hash: h1_cc384f70af1f7fa63e4142282f1feacf
+    _nid: n_473dbc0986f464ef59d55d9d52cdd468
     _test: "tests/cli/view_server.rs::acknowledgement_needs_the_hash_that_was_read"
     _test: "tests/cli/view_server.rs::deletions_and_acknowledgements_are_confirmed_too"
     _test: "tests/cli/view_server.rs::a_mention_without_a_node_is_accepted_by_name"
@@ -83,8 +83,8 @@ Ack from the viewer uses the current subtree_hash and only runs through an expli
   }
 
   selfdoc::requirements::ac viewer-local-6 {
-    _nid: n_23f955d9abfe0e40d36b41998e74072b
     _hash: h1_810d15cce6e1170fa9015f93fe88566b
+    _nid: n_23f955d9abfe0e40d36b41998e74072b
     _test: "viewer/tests/unit/performance.test.ts::performance > handles 4,400 nodes and 8,400 relations interactively"
     statement: ```
 A model of 4,400 nodes and 8,400 relations is read and indexed in memory in less than 5 seconds, and searched, summarized and traced in less than one, limits that catch quadratic work. They do not include the server nor drawing it in the browser.
@@ -93,8 +93,8 @@ A model of 4,400 nodes and 8,400 relations is read and indexed in memory in less
   }
 
   selfdoc::requirements::ac viewer-local-7 {
-    _nid: n_5cdf8e0bd5f4750da0e7c0915a0fb598
     _hash: h1_2608cf952544be3046760c86fc23d48b
+    _nid: n_5cdf8e0bd5f4750da0e7c0915a0fb598
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads blocks"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads marks, mentions and links inside each other"
     _test: "viewer/tests/unit/presentation/formats.test.ts::markdown > reads the documentation of the canonical format"
@@ -115,8 +115,8 @@ Markdown prose is shown with its headings, lists, tables, quotes and code; menti
   }
 
   selfdoc::requirements::ac viewer-local-8 {
-    _nid: n_2d03972c551a451138db732d4730785c
     _hash: h1_66e1de5319663abf94b995e482b57f74
+    _nid: n_2d03972c551a451138db732d4730785c
     _test: "viewer/tests/e2e/start.spec.ts::an explicit deep link wins over the start document"
     _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
     _test: "viewer/tests/unit/navigation/router.test.ts::routes > recognizes the landing address"
@@ -128,8 +128,8 @@ When the project names a `start` document, the viewer opens it instead of an emp
   }
 
   selfdoc::requirements::ac viewer-local-9 {
-    _nid: n_71831ac028c5ae5874a4420aa991109d
     _hash: h1_87d2cc5dfd7f2ffae6061a587964a872
+    _nid: n_71831ac028c5ae5874a4420aa991109d
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > says in words what each strategy asks"
     _test: "viewer/tests/e2e/views.spec.ts::Checks shows what a type asks and leads to the documents that do not meet it"
     _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > shows what the engine answered, what fails first"
@@ -142,8 +142,8 @@ The Checks view has a row for each check of each type that has documents, in gre
   }
 
   selfdoc::requirements::ac viewer-local-10 {
-    _nid: n_1736c7ef51347b295b91fff75d24cdd9
     _hash: h1_bb08ae0e680248f9a28229df6d40cb54
+    _nid: n_1736c7ef51347b295b91fff75d24cdd9
     _test: "tests/cli/test_links.rs::the_export_answers_each_check_for_each_document_of_its_type"
     _test: "viewer/tests/e2e/views.spec.ts::the card of a check tells apart what is met, missing and not asked yet"
     statement: ```
@@ -153,8 +153,8 @@ The card of a check, in Checks, lists the documents of its type and tells apart 
   }
 
   selfdoc::requirements::ac viewer-local-11 {
-    _nid: n_dadfaff200ba19551d9739537f401238
     _hash: h1_3a402df797b781bd42eb5cef1ed7048b
+    _nid: n_dadfaff200ba19551d9739537f401238
     _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
     _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace fades with visits, not with distance"
     _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
@@ -168,8 +168,8 @@ Explore and Traceability show, below the toolbar, one shared history of what was
   }
 
   selfdoc::requirements::ac viewer-local-12 {
-    _nid: n_77b6b772036748edc5ff408cec5b7801
     _hash: h1_1589ebe82633ebd98afa0c31f0f64c3e
+    _nid: n_77b6b772036748edc5ff408cec5b7801
     _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"
     _test: "viewer/tests/unit/search/filters.test.ts::filters > takes only the filters of an address to another"
     statement: ```

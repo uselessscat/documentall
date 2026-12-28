@@ -1,7 +1,7 @@
 selfdoc::user::web::action toggle-layer {
-  _nid: n_ac631387ef28a2a2a72de743d62c2058
   _hash: h1_673ce16ad2c379337a69ec0360271cf5
   _ack: h2_5573c1322bb076514b66980243647ee1
+  _nid: n_ac631387ef28a2a2a72de743d62c2058
   _test: "viewer/tests/e2e/explore.spec.ts::types, nodes and folders can be shown apart, and all open alike"
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > hides layers without forgetting what was open in them"
   description: ```

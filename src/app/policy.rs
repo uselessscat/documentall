@@ -4,6 +4,7 @@
 use serde_json::Value;
 
 use crate::domain::model::{Diagnostic, Severity};
+use crate::operations::ack_index::{W_ACK_MISSING, W_REF_STALE};
 use crate::operations::findings::{count, Counts};
 use crate::operations::validate::{is_unmet_check, E_HASH_MISMATCH};
 
@@ -196,6 +197,21 @@ impl ExitPolicy {
             .into_iter()
             .map(|mut diagnostic| {
                 if diagnostic.severity == Severity::Warning {
+                    diagnostic.severity = Severity::Error;
+                }
+                diagnostic
+            })
+            .collect()
+    }
+
+    /// `--strict` without the reviews that are pending: they are for whoever
+    /// reads, and what was written can be right before that.
+    pub fn apply_strict_but_reviews(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
+        diagnostics
+            .into_iter()
+            .map(|mut diagnostic| {
+                let review = [W_ACK_MISSING, W_REF_STALE].contains(&diagnostic.code.as_str());
+                if diagnostic.severity == Severity::Warning && !review {
                     diagnostic.severity = Severity::Error;
                 }
                 diagnostic

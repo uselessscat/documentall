@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement id-flag {
-  _nid: n_1a7e31e6434694d25622de1b74cb5c90
   _hash: h1_612a1e527c2a7ea1324993369dd4046c
   _ack: h2_9a5c90e3a2a3705d99c19314d7a4fab8
+  _nid: n_1a7e31e6434694d25622de1b74cb5c90
   category: functional
   derives_from: @inline-anti-rot
   priority: must
@@ -14,8 +14,8 @@ The optional reserved key `_flag` accepts the bare value `suspicious` to flag a 
   verification: test
 
   selfdoc::requirements::ac id-flag-1 {
-    _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
     _hash: h1_8bdbfb1bca0563d18de8cd227cd4510e
+    _nid: n_3e0f69e2ca5bbe3d8bc3b63fd7ec3b1e
     _test: "tests/cli/flag.rs::check_reports_malformed_and_repeated_flags"
     _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
     statement: ```
@@ -25,8 +25,8 @@ The optional reserved key `_flag` accepts the bare value `suspicious` to flag a 
   }
 
   selfdoc::requirements::ac id-flag-2 {
-    _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
     _hash: h1_14fa3d5839267841e6b51764f9c0d101
+    _nid: n_4080c3f5cc9442f4b4a6fdcb69aee0ce
     _test: "tests/cli/flag.rs::flagging_changes_neither_hashes_nor_acknowledgements"
     statement: ```
 Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does not leave any `_ack` stale, but it does modify the project revision.
@@ -35,8 +35,8 @@ Flagging or unflagging with `flag` changes neither `_hash` nor `h2_` and does no
   }
 
   selfdoc::requirements::ac id-flag-3 {
-    _nid: n_27347d85d3278a3216931dec02eaaa15
     _hash: h1_77f9a18f293f922ec45607d8a85b235e
+    _nid: n_27347d85d3278a3216931dec02eaaa15
     _test: "tests/cli/flag.rs::flag_survives_other_edits"
     _test: "tests/cli/flag.rs::invalid_flags_are_rejected_without_writing"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"

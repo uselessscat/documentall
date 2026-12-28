@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-source {
-  _nid: n_faa26d4d83902c6d21d231cfe69861d6
   _hash: h1_52ce7b814e7f5f3e4cf61914b2dae0cd
   _ack: h2_cdcfd9dcc9f2d9059810d73d01d97b96
+  _nid: n_faa26d4d83902c6d21d231cfe69861d6
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::source` template from `src/domain/
   verification: test
 
   selfdoc::requirements::ac std-source-structure {
-    _nid: n_2c26cb381ac53931f12ea78039138337
     _hash: h1_14dd2f25d1e68c51c85436409f1506ad
+    _nid: n_2c26cb381ac53931f12ea78039138337
     _test: "tests/std/templates.rs::source"
     statement: ````
 The effective `_std::docs::source` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/source.dall`.

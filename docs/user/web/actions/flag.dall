@@ -1,7 +1,7 @@
 selfdoc::user::web::action flag {
-  _nid: n_dfc432d7719f91f3896cc941d063937d
   _hash: h1_fc424dc10aea1b998a163b392fd3aee9
   _ack: h2_786d86ff31f06f9df58a94c487d43755
+  _nid: n_dfc432d7719f91f3896cc941d063937d
   _test: "viewer/tests/e2e/edit.spec.ts::creates, moves, flags and unflags"
   description: ```
 Marks a node with `_flag: suspicious` or removes the mark without changing the content, hashes, or acknowledgements.

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-graph-schema {
-  _nid: n_dc998ae847f73699ba82e242b4840235
   _hash: h1_723dea45238ff3399698c18058c1cde0
   _ack: h2_ed5fcc524e73558f76dbd048b57d4ec8
+  _nid: n_dc998ae847f73699ba82e242b4840235
   category: functional
   derives_from: @derived-viewer
   priority: should
@@ -14,8 +14,8 @@ The viewer's graph shows schema links alongside containment and references: each
   verification: test
 
   selfdoc::requirements::ac viewer-graph-schema-1 {
-    _nid: n_b7ed0f3e89181fd63b079882a1c7a14c
     _hash: h1_ed07bec047ed50264db968dd032f607f
+    _nid: n_b7ed0f3e89181fd63b079882a1c7a14c
     _test: "viewer/tests/unit/model/world.test.ts::world > links components and allowed children even when the types have no instances"
     _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > starts closed, with the elements nothing visible holds"
     _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
@@ -27,8 +27,8 @@ The graph builds one `composes` edge from each type to each of its components an
   }
 
   selfdoc::requirements::ac viewer-graph-schema-2 {
-    _nid: n_0a5619b37c1dd91e4d992e16ace1f792
     _hash: h1_33e4021057d0c49c5f9df34bc3088bf2
+    _nid: n_0a5619b37c1dd91e4d992e16ace1f792
     _test: "viewer/tests/e2e/graph.spec.ts::relation names appear in the legend without labels on the graph edges"
     statement: ```
 Relation names are not written on graph edges. The legend lists the kinds and relations currently visible, using a tag per kind and an arrow with the color and dashed line of each relation, and clicking an edge opens its detail with origin and destination, the field and role of a reference, or the kind of a containment or schema relation.

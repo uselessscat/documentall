@@ -1,7 +1,7 @@
 selfdoc::user::web::element layers-selector {
-  _nid: n_0fc46ea3d5624fedc978379e0e6ae07e
   _hash: h1_47bbda8fe573fa9632baf6ca1bd57f23
   _ack: h2_4d43e0c3d41ac3cbc2efc6bc5f838bc6
+  _nid: n_0fc46ea3d5624fedc978379e0e6ae07e
   description: ```
 Segmented group with the Types, Nodes, and Folders buttons that decides which element classes show boxes and graph. The Types layer includes profile types and the connection between a type and its components and allowed children, also when those types have no instances. It reflects state with `aria-pressed`.
 ```

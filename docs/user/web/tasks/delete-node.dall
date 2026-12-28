@@ -1,7 +1,7 @@
 selfdoc::user::web::task delete-node {
-  _nid: n_410f2507b486e10fa5d3a93e8ec2f089
   _hash: h1_39e68796d27fcff25f212ac26e85352d
   _ack: h2_3a4bc197426f79536d0e3feb33f92072
+  _nid: n_410f2507b486e10fa5d3a93e8ec2f089
   goal: ```
 Delete a node and its subtree across files, after reviewing what would be removed and without leaving broken incoming references.
 ```
@@ -20,8 +20,8 @@ If the engine rejects the deletion because incoming references would remain, rem
 ```
 
   selfdoc::user::web::step delete-open-panel {
-    _nid: n_1ffadb5d004bb0c61904baa86c0b8ce9
     _hash: h1_95d2ee6047f94f2a7ffcbbdb9f62531c
+    _nid: n_1ffadb5d004bb0c61904baa86c0b8ce9
     action: @delete
     expected: ```
 The deletion panel announces the node, how many descendants will be removed, and any files that will be deleted.
@@ -31,8 +31,8 @@ The deletion panel announces the node, how many descendants will be removed, and
   }
 
   selfdoc::user::web::step delete-review {
-    _nid: n_ad16f919b2808472877726ce2716c2fd
     _hash: h1_4cb3de3e422148924c38bec3a64b865e
+    _nid: n_ad16f919b2808472877726ce2716c2fd
     action: @delete
     expected: ```
 The list shows all children in cascade and warns that incoming references must be removed or deleted in the same change.
@@ -42,8 +42,8 @@ The list shows all children in cascade and warns that incoming references must b
   }
 
   selfdoc::user::web::step delete-preview {
-    _nid: n_c49a1fb6aa8ed02769a08f0727cc070d
     _hash: h1_cf2c816d6ae0ba78ab64bb57a01e6680
+    _nid: n_c49a1fb6aa8ed02769a08f0727cc070d
     action: @delete
     expected: ```
 The dialog shows the deletion diff and, if there are unresolved incoming references, the engine rejects the operation with diagnostics.
@@ -53,8 +53,8 @@ The dialog shows the deletion diff and, if there are unresolved incoming referen
   }
 
   selfdoc::user::web::step delete-confirm {
-    _nid: n_ef6f2c1338559e9d7a0b183f1a21a234
     _hash: h1_37c37cd6db6a0306a195008ef26b777f
+    _nid: n_ef6f2c1338559e9d7a0b183f1a21a234
     action: @confirm-change
     expected: ```
 The node disappears from the model, the view returns to the parent or to Explore, and the notice lists the affected files.

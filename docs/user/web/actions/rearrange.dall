@@ -1,7 +1,7 @@
 selfdoc::user::web::action rearrange {
-  _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _hash: h1_047abbb86c5765a3cda03f6a17b7caf5
   _ack: h2_b7e937b6de582ed83886892cbcc0be9b
+  _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > draws the same thing the same way"

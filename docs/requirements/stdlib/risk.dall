@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-risk {
-  _nid: n_c841502bff2aa14143a5e56bc356f244
   _hash: h1_6f834cd79ab5b28f67a4b1bafbaf758d
   _ack: h2_98c84374a9dfe32201ccce66d9136507
+  _nid: n_c841502bff2aa14143a5e56bc356f244
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ Description, severity, owner, and mitigation can capture part of a risk register
   verification: test
 
   selfdoc::requirements::ac std-risk-structure {
-    _nid: n_dfe0fb6bb59d9b3645e590e790cd058a
     _hash: h1_ffc8edde36a6c6306b1a4e925bbb71a9
+    _nid: n_dfe0fb6bb59d9b3645e590e790cd058a
     _test: "tests/std/templates.rs::risk"
     statement: ````
 The effective `_std::docs::risk` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/risk.dall`.

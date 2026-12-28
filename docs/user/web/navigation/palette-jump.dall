@@ -1,7 +1,7 @@
 selfdoc::user::web::navigation palette-jump {
-  _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
   _hash: h1_223c86231f43baab4d18b0acbb7223de
   _ack: h2_46280d4a72041ff8344623a0b7115c5f
+  _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
   _test: "viewer/tests/unit/navigation/router.test.ts::routes > round-trips IDs and parameters"
   description: ```
 From any screen of the server, opening the palette lets you go to a node or a view by typing its ID, any of its text, or the name of a view and confirming with Enter. It is the global navigation shortcut.

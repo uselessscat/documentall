@@ -1,7 +1,7 @@
 selfdoc::ideation::idea local-binary {
-  _nid: n_e5139526e945d376a7b95c911140d1e9
   _hash: h1_4cbf97a4edc82c1bf18392bcce383d24
   _ack: h2_c78fd12298dc72dcf8b1c017daecb14d
+  _nid: n_e5139526e945d376a7b95c911140d1e9
   description: ```
 Replace the Markdown specifications flow with a local binary in Rust that documents systems in `.dall` files versioned in Git. There is no server, network, database, or lockfile; the CLI with `--json` is the main interface for agents and humans.
 ```

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-state {
-  _nid: n_b029cf7236fcbfbafbee847d93e53f04
   _hash: h1_d1172fd252e0f6ba7163d2984e1ef8c1
   _ack: h2_827635b84df5ab4b06ed4d38c4fb7041
+  _nid: n_b029cf7236fcbfbafbee847d93e53f04
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ Boolean `initial` and `terminal` are local shortcuts. UML distinguishes the init
   verification: test
 
   selfdoc::requirements::ac std-state-structure {
-    _nid: n_f6d870bca3c33182e2527f4dc54d6604
     _hash: h1_fb61c4010e0bf19766f362f270652074
+    _nid: n_f6d870bca3c33182e2527f4dc54d6604
     _test: "tests/std/templates.rs::state"
     statement: ````
 The effective `_std::docs::state` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/state.dall`.

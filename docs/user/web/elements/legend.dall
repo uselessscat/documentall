@@ -1,7 +1,7 @@
 selfdoc::user::web::element legend {
-  _nid: n_0fc304ceda8ba568126740e90a8f936a
   _hash: h1_852cab3dff315e11d359268e9f14a611
   _ack: h2_719bd521c4262524f1139b94078a5b06
+  _nid: n_0fc304ceda8ba568126740e90a8f936a
   _test: "viewer/tests/e2e/graph.spec.ts::relation names appear in the legend without labels on the graph edges"
   description: ```
 List below the split space of Explore and Traceability that explains the symbols and relations shown in the graph. It shows a tag for each kind present, an arrow with the color and line style of each relation present, and mouse hints for opening with the left button and removing with the right one.

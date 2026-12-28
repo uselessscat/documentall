@@ -26,6 +26,7 @@ pub(super) enum View {
     Schema,
     Types,
     Fmt,
+    Resolve,
     Apply,
     ApplySummary,
     Reviews,
@@ -189,6 +190,21 @@ pub(super) fn finish(json: bool, view: View, outcome: Outcome) -> i32 {
                 (true, _) => outln!("canonical"),
                 (false, true) => outln!("not canonical ({NOT_WRITTEN}): {}", changed.join(", ")),
                 (false, false) => outln!("written: {}", changed.join(", ")),
+            }
+        }
+        View::Resolve => {
+            contract::print_diagnostics(&diagnostics);
+            if ok {
+                out!("{}", data["diff"].as_str().unwrap_or_default());
+                for node in data["resolved"].as_array().into_iter().flatten() {
+                    let text = |key: &str| node[key].as_str().unwrap_or_default();
+                    outln!("{}  _ack {}  {}", text("id"), text("ack_status"), text("file"));
+                }
+                match (data["resolved"].as_array().map_or(0, Vec::len), data["dry_run"] == true) {
+                    (0, _) => outln!("no conflicts"),
+                    (_, true) => outln!("{NOT_WRITTEN}"),
+                    (_, false) => outln!("written; `dall check` says what is left"),
+                }
             }
         }
         View::Reviews if ok => {

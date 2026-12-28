@@ -1,0 +1,22 @@
+selfdoc::ideation::idea computed-hash {
+  _hash: h1_33d25e353162fcc4beb289e2ca664f38
+  _ack: h2_566d20a74fc74ea5c62e428808c43e54
+  _nid: n_29f3cd9ee31620c60feae97e0e3452d0
+  description: ```
+`_hash` is computed when it is needed, as `h2_` already is, and is no longer a line of each node. `get`, `export` and `expect_hash` stay the same. `_ack` stays in the file, because it says something that cannot be computed.
+```
+  rationale: ```
+It is the line that makes somebody touch their branch again when another one is merged. In 2000 simulated pairs of edits to different fields of one node of these documents, all conflicted in Git with `_hash` in the file; without it, 88% merged by themselves and the rest were changes in neighbouring lines. @resolve settles those conflicts, but the author, or a robot, still has to update the branch, and in stacked branches the ones above it too.
+
+What the line does today, and would need another answer first:
+
+- It says that a text is the one that `dall` wrote. An edit by hand is `E-HASH-MISMATCH`, and nothing is written or exported until somebody accepts it (@id-identity-6).
+- It tells apart two causes of a document that does not follow its type (@val-gates-6). If the type changed, it is `W-TYPE-STALE`, a warning; if the document was edited by hand, it is an error. Without the line, an invalid value written by hand is only a warning, and `check` without `--strict` accepts it.
+- It covers the documents without `_ack`, their own or of a parent: 31 of these documents. In the others, the acknowledgement would become stale.
+
+- What is no longer needed: `fmt --rehash`, and `resolve` for anything but `_ack`.
+- It changes the format of every document once, and @id-identity.
+```
+  status: proposed
+  title: "The local hash is not written in the files"
+}

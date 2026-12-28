@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-kpi {
-  _nid: n_9a9b3e56bdac09e37208f53cc641444f
   _hash: h1_f6b830185a306f76b9c36e9535b0a33e
   _ack: h2_e333623469e3edb1965ba5f20b7e5ad6
+  _nid: n_9a9b3e56bdac09e37208f53cc641444f
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ Metric, unit, aggregation, and window can capture parts of an indicator definiti
   verification: test
 
   selfdoc::requirements::ac std-kpi-structure {
-    _nid: n_ade5c9e155d7d3d6935f383f07cbe8b8
     _hash: h1_2b3a6d58e16ed1a6b930f67336dfc857
+    _nid: n_ade5c9e155d7d3d6935f383f07cbe8b8
     _test: "tests/std/templates.rs::kpi"
     statement: ````
 The effective `_std::docs::kpi` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/kpi.dall`.

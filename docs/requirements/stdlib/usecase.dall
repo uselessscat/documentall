@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-usecase {
-  _nid: n_24deed1f13415f1aae77382f00d230a0
   _hash: h1_67ce3c427e6d8d95f9e2dab144057229
   _ack: h2_e42f079dc72d810346c87e549993dc56
+  _nid: n_24deed1f13415f1aae77382f00d230a0
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::usecase` template from `src/domain
   verification: test
 
   selfdoc::requirements::ac std-usecase-structure {
-    _nid: n_c3576ab7d72f0cb5c12109e006bbeb47
     _hash: h1_bcc315ee5731386c8e264e6d5d5642d7
+    _nid: n_c3576ab7d72f0cb5c12109e006bbeb47
     _test: "tests/std/templates.rs::usecase"
     statement: ````
 The effective `_std::docs::usecase` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/usecase.dall`.

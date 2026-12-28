@@ -1,7 +1,7 @@
 selfdoc::user::web::task inspect-table {
-  _nid: n_99139f4e5db561ef5d5c46166065f78f
   _hash: h1_e591927c826c1959a30e94053e6c966e
   _ack: h2_5888d32fa71e98ee8f20ca6007e8803f
+  _nid: n_99139f4e5db561ef5d5c46166065f78f
   goal: ```
 View all filtered nodes as rows, sort them by a column, and read the card of the node of interest beside them.
 ```
@@ -20,8 +20,8 @@ If the table is empty, clear the filters or check the status message; if there a
 ```
 
   selfdoc::user::web::step table-open-view {
-    _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
     _hash: h1_8e5995f966defb786197781da6852055
+    _nid: n_7b3a8a8cf75cc7e9483ec5ff07161f3a
     action: @switch-view
     expected: ```
 The table shows ID, type, file, acknowledgement and tests, plus Needs attention when there is something to report.
@@ -31,8 +31,8 @@ The table shows ID, type, file, acknowledgement and tests, plus Needs attention 
   }
 
   selfdoc::user::web::step table-filter-kind {
-    _nid: n_7923b5cf08b85745bda5684a90fe3e1b
     _hash: h1_a71d18e870f61c99b9a5fa95c93e2a15
+    _nid: n_7923b5cf08b85745bda5684a90fe3e1b
     action: @filter
     expected: ```
 The main list shows nodes of that type or types composed from it. The counter shows how many match; pinned rows stay visible.
@@ -42,8 +42,8 @@ The main list shows nodes of that type or types composed from it. The counter sh
   }
 
   selfdoc::user::web::step table-sort {
-    _nid: n_a4baebef0e894eb6442ef5685ac8d4ac
     _hash: h1_b44b0a10e90b724b7280eb637bbef65f
+    _nid: n_a4baebef0e894eb6442ef5685ac8d4ac
     action: @sort-table
     expected: ```
 The table sorts ascending, then descending, and then returns to natural order. The hash reflects the active order.
@@ -53,8 +53,8 @@ The table sorts ascending, then descending, and then returns to natural order. T
   }
 
   selfdoc::user::web::step table-arrange {
-    _nid: n_2e8ea24578b1f405f724d22c4d9af5b1
     _hash: h1_e124b6fa725fffaab0165bd8356fdcfd
+    _nid: n_2e8ea24578b1f405f724d22c4d9af5b1
     action: @arrange-table
     expected: ```
 Pinned rows stay at the top, also with another filter, and what a row is linked to is in rows below it. Start over unpins and folds the rows, clears the sort and closes the card. The filters stay.
@@ -64,8 +64,8 @@ Pinned rows stay at the top, also with another filter, and what a row is linked 
   }
 
   selfdoc::user::web::step table-open-row {
-    _nid: n_75a817c9c0cdc1a25260a1eea27f83ad
     _hash: h1_a22e4b6a931af79715d65ba5f6fb3e90
+    _nid: n_75a817c9c0cdc1a25260a1eea27f83ad
     action: @open
     expected: ```
 The card of the node opens at the side of the table, which keeps its filters and sort order.

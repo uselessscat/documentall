@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-activity {
-  _nid: n_72cdb8dc386a31609f466d7574324799
   _hash: h1_c8726ab388fe1c03068b0212b2a266f5
   _ack: h2_5524ff79dbfa49e6727c246785a511db
+  _nid: n_72cdb8dc386a31609f466d7574324799
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ A title and predecessor/successor links capture a unit of work and ordering. BPM
   verification: test
 
   selfdoc::requirements::ac std-activity-structure {
-    _nid: n_7af995f47f1c68ddf9f946e6ca9540b7
     _hash: h1_f790484bc818a4f102250a1a6235afcd
+    _nid: n_7af995f47f1c68ddf9f946e6ca9540b7
     _test: "tests/std/templates.rs::activity"
     statement: ````
 The effective `_std::docs::activity` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/activity.dall`.

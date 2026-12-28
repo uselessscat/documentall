@@ -42,8 +42,8 @@ Define your own types, or import common ones from the embedded standard library,
 use _std::docs::fr
 
 _std::docs::fr FR-1 {
-  _nid: n_0123456789abcdef0123456789abcdef
   _hash: h1_0123456789abcdef0123456789abcdef
+  _nid: n_0123456789abcdef0123456789abcdef
   statement: ```
 The system exports a report as CSV.
 ```
@@ -115,7 +115,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 
 | Command | Purpose |
 |---|---|
-| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--summary` only counts the warnings, and `--run` also executes the programs of the project that check it. |
+| `dall check [paths...]` | Validate syntax, profile, identity/hashes, references, sources, the checks of each type, and `_test`; `--summary` only counts the warnings, `--strict --allow-pending` fails with everything but pending reviews, and `--run` also executes the programs of the project that check it. |
 | `dall search [QUERY]...` | Find nodes by ID or text, with typos allowed; `--match related` also lists partial matches, `--field` looks only in one field, and `--id 'FR-*'`, `--type`, `--folder`, `--parent` and `--without` choose the documents. |
 | `dall get <ID>` | Inspect a node with identity, hashes, fields, children, and source status. |
 | `dall refs <ID>` | Outgoing and incoming typed references, inverses, and mentions. |
@@ -127,6 +127,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | `dall schema template TYPE` | Start an editable `create` batch with typed placeholders for all effective fields. |
 | `dall schema apply [--write]` | Rename, move, delete or edit types, fields and their values, and change their documents with them. What somebody has to decide stays as `W-TYPE-STALE`, with its operation for `dall apply`. |
 | `dall fmt [--write]` | Check or rewrite canonical `.dall` and `.dall.yml` files; `--rehash` accepts those edited by hand. |
+| `dall resolve [--write]` | After a Git merge, settle the conflicts that are only in `_hash` and `_ack`. |
 | `dall apply [--write]` | Apply semantic operations by ID, or on all the documents of a `where` (`set`, `add`, `remove`, `replace`, `create`, `move`, `rename`, `retype`, `flag`, `delete`). |
 | `dall apply --summary` | Count changes and reviews before and after a batch, without printing the diff. |
 | `dall review list` | Find pending reviews by status, flag or document filters. |
@@ -136,7 +137,7 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 | `dall view [--edit]` | Browse the model in a local viewer; `--edit` allows previewed changes. |
 | `dall export [--html [DIR]]` | Export the read model as JSON Lines, whole or with the filters of `search`, or a read-only static viewer folder (named `DIR`, or after `documentall.toml` when omitted). |
 
-`apply`, `schema apply`, `fmt` and `review ack` only show what they would write; `--write` writes it.
+`apply`, `schema apply`, `fmt`, `resolve` and `review ack` only show what they would write; `--write` writes it.
 
 Use `move` with `parent` to embed a document, or with `file` to make it independent. With `external: true`, `parent` keeps its physical file and `file` keeps its logical parent and order. A file can hold several roots. Deleting a node removes its entire subtree across files; only empty files disappear.
 

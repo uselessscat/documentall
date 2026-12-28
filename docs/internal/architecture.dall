@@ -1,7 +1,7 @@
 selfdoc::internal::architecture architecture {
-  _nid: n_2cb325eda903227393deec75bf475ffa
   _hash: h1_e6e760cba4aa14d92305839f6f896540
-  _ack: h2_8bab17088ae8a3b9e75adc7872ba0b8c
+  _ack: h2_20cc4ab70aacebabb13d4309ee5efd19
+  _nid: n_2cb325eda903227393deec75bf475ffa
   debt: ```
 - operations::query still returns serde_json::Value with keys assembled with json! for get, refs and the summaries, which only app reads; what other operations use, as impact, is typed and app serializes it.
 - operations::edit orchestrates the entire apply flow (loading, in-memory application, canonical serialization, validation, impact and write via adapter); atomic writing is isolated in adapters::fs_store.
@@ -29,9 +29,9 @@ The module dependency graph is acyclic and separation uses concrete modules and 
   title: "Internal architecture of documentall"
 
   selfdoc::internal::module domain {
-    _nid: n_7879ebe1f3f8a5d899b509e87ca848c7
     _hash: h1_ef10450d13d570e5aeb5e93d53fabfe8
     _ack: h2_7e1f67ce203fc4ca61614d9545f9c66b
+    _nid: n_7879ebe1f3f8a5d899b509e87ca848c7
     layer: domain
     path: "src/domain/"
     responsibility: ```
@@ -41,24 +41,24 @@ Pure core of documentall, without I/O or CLI. It contains model (Span, Severity,
   }
 
   selfdoc::internal::module operations {
+    _hash: h1_9214748f82b84f04c1c052b0d5543e3a
+    _ack: h2_db1fff87b8914fd85f284780d47c099f
     _nid: n_6758683f98db23cd3456cec5c9f94bd9
-    _hash: h1_0bf2f851e8e710bc1bff23c103567187
-    _ack: h2_324b230fecaa271cfff23efd4ee88fee
     _test: "src/operations/mod.rs::the_operations_do_not_depend_on_each_other_in_circles"
     dependencies: @domain
     dependencies: @adapters
     layer: operations
     path: "src/operations/"
     responsibility: ```
-Use cases and domain operations. validate (semantic validation, also which problems are there because a type changed, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), filter (which documents a search, an export or the where of an operation is about), ops (the operations of a batch as JSON has them, with their errors), edit (apply_ops: semantic operations by ID or by filter on the documents, or by address on the types, hash recomputation, canonical serialization, validation and writing; accepts no change, keeps the _ack of what only got other names and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), definitions (the types while a batch changes them, and what their documents follow), migration (what the documents do not say as their types ask, and the operations that put it right), rename_type and rename_field (what a new name reaches: types, checks and documents), work_file (a file while a batch changes it), findings (which diagnostics a change brings, and the count of the others), ack_index (h2_ of each node, also of the previous version to recognize old acknowledgements, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit, and the renewal of those of an earlier version), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the only persistence, for apply, ack, fmt and the viewer) and fmt (canonical format plan for documents and definitions). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
+Use cases and domain operations. validate (semantic validation, also which problems are there because a type changed, identity/hashes, _ack, the checks of each type, mentions and links to tests), query (get/refs/impact/context/trace/check summary; exposes subtree_hash, ack, ack_status and needs_ack), search (words, levels and relevance of @query-search, with the rules of the index of the viewer), filter (which documents a search, an export or the where of an operation is about), ops (the operations of a batch as JSON has them, with their errors), edit (apply_ops: semantic operations by ID or by filter on the documents, or by address on the types, hash recomputation, canonical serialization, validation and writing; accepts no change, keeps the _ack of what only got other names and reports stale_acks/ack_needed; compares the expect_hash of each operation with the project before applying any), definitions (the types while a batch changes them, and what their documents follow), migration (what the documents do not say as their types ask, and the operations that put it right), rename_type and rename_field (what a new name reaches: types, checks and documents), work_file (a file while a batch changes it), findings (which diagnostics a change brings, and the count of the others), ack_index (h2_ of each node, also of the previous version to recognize old acknowledgements, what it points to, mandatory status and ok/stale/missing state, only read), ack (atomic writing of _ack with configurable limit, and the renewal of those of an earlier version), export (deterministic documentall.export), change (PlannedChange with exact bytes of a prepared change, precondition on the whole revision and the persistence for apply, ack, fmt and the viewer), fmt (canonical format plan for documents and definitions) and resolve (conflicts of a merge that are only in computed lines; app writes its files, because a project with marks has no revision to compare with). It does not perform direct I/O: it uses adapters::workspace, adapters::clock and adapters::fs_store.
 ```
     title: "Module operations"
   }
 
   selfdoc::internal::module adapters {
-    _nid: n_9d70dabb102abaceb80d0eec7137d31c
     _hash: h1_2579d374dd80e72f70710e76de00ec37
     _ack: h2_143db8fbbc1bf10b4327a4f0d2f51c9a
+    _nid: n_9d70dabb102abaceb80d0eec7137d31c
     dependencies: @domain
     layer: adapters
     path: "src/adapters/"
@@ -69,9 +69,9 @@ Concrete output infrastructure. workspace (scanning all .dall without reserved f
   }
 
   selfdoc::internal::module contract {
-    _nid: n_dbd1ee732eb07c31876c2548f0e7ebe7
     _hash: h1_aadddef5a0dc61e77b4a27cdb8d36a74
     _ack: h2_94db818d04110f05b1eab1a2a38801d4
+    _nid: n_dbd1ee732eb07c31876c2548f0e7ebe7
     dependencies: @domain
     layer: contract
     path: "src/contract/"
@@ -82,9 +82,9 @@ Machine-readable output contract. Defines the envelope ok/version/revision/data/
   }
 
   selfdoc::internal::module app {
+    _hash: h1_4d58ba45132f5ce44a9d615867fcb0fb
+    _ack: h2_1c30f7db32c42f5e3bd2c9efa804c24f
     _nid: n_05dc5e47244d7b21950c39c13bcafbb7
-    _hash: h1_119f15447a67834a3f47a6049928a4ae
-    _ack: h2_3989f3a79798750809a7d4a578e9bf53
     dependencies: @domain
     dependencies: @operations
     dependencies: @adapters
@@ -92,14 +92,14 @@ Machine-readable output contract. Defines the envelope ok/version/revision/data/
     layer: app
     path: "src/app/"
     responsibility: ```
-Use case orchestration by scope and flat facade of re-exports. policy concentrates Outcome, ExitClass and ExitPolicy (read blocking, exit codes and promotion of warnings to error with --strict); read, validation, profile, edit, ack, fmt, export and view separate each scope; proposals manages previewed proposals in memory (expiration, limits and result of already confirmed ones); view translates HTTP to the same use cases as apply and ack without its own editing logic. It does not print or parse argv; it returns Outcome with ok, data, diagnostics, revision, ExitClass and optional detail.
+Use case orchestration by scope and flat facade of re-exports. policy concentrates Outcome, ExitClass and ExitPolicy (read blocking, exit codes and promotion of warnings to error with --strict); read, validation, profile, edit, ack, fmt, resolve, export and view separate each scope; proposals manages previewed proposals in memory (expiration, limits and result of already confirmed ones); view translates HTTP to the same use cases as apply and ack without its own editing logic. It does not print or parse argv; it returns Outcome with ok, data, diagnostics, revision, ExitClass and optional detail.
 ```
     title: "Module app"
   }
 
   selfdoc::internal::module cli-layer {
-    _nid: n_bd2af5b7d63afd3b4494799efa04bcf4
     _hash: h1_cab36ab1aad04c38dcdf79d32114331a
+    _nid: n_bd2af5b7d63afd3b4494799efa04bcf4
     dependencies: @app
     dependencies: @contract
     dependencies: @domain
@@ -112,8 +112,8 @@ CLI input adapter. mod.rs configures arguments, dispatches to app and sets exit 
   }
 
   selfdoc::internal::module viewer {
-    _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
     _hash: h1_9c1d81104d74a65d81e4dc9482bdefa5
+    _nid: n_a1f0fd6bea816c96bd4df2d1e5bf74c7
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has a rule for every folder"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > has no import cycles, not even of types"
     _test: "viewer/tests/unit/architecture.test.ts::architecture of src/lib > only depends in the allowed direction"

@@ -1,7 +1,7 @@
 selfdoc::ideation::idea verifiable-gates {
-  _nid: n_deeadbb837e87b6e525e70f4cecc944a
   _hash: h1_328ffd82b02ac047ddf3f69f76461f89
   _ack: h2_24920ca03af7e8e9bef87d52b7ae7349
+  _nid: n_deeadbb837e87b6e525e70f4cecc944a
   description: ```
 What is not confronted with reality rots. `dall check --strict`, always-validated links, the checks that each type declares, canonical format with `fmt --check`, and explicit hashes turn documentation hygiene into a CI gate with stable exit codes.
 ```

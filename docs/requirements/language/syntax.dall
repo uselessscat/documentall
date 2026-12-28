@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-syntax {
-  _nid: n_8d764157c2169e6425bc62e29450994b
   _hash: h1_c1f6e09d1251d5d64dd78be1db8fed33
   _ack: h2_b48f00ff70108920f44c59b77249289b
+  _nid: n_8d764157c2169e6425bc62e29450994b
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -13,8 +13,8 @@ A .dall file consists of optional `use` imports followed by one or more `kind ID
   verification: test
 
   selfdoc::requirements::ac lang-syntax-1 {
-    _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
     _hash: h1_1d6141c89bdfa869c168315e9a9aee25
+    _nid: n_d9310ed7e4d06d4a248b4fa18ea302cd
     _test: "tests/language/syntax.rs::accepts_crlf_eof_without_newline_blank_lines_and_child_content"
     _test: "tests/project/validation.rs::load_project_reports_invalid_utf8_and_bom"
     statement: ```
@@ -24,8 +24,8 @@ Files are decoded as UTF-8 without BOM, accept LF or CRLF, and normalize the mod
   }
 
   selfdoc::requirements::ac lang-syntax-2 {
-    _nid: n_057522681ea4cf20cc154724a82f47c6
     _hash: h1_7eaf8efd458899cefefd05672f716076
+    _nid: n_057522681ea4cf20cc154724a82f47c6
     _test: "tests/cli/commands.rs::syntax_error_fails_check_and_blocks_graph_queries"
     _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
     _test: "tests/language/syntax.rs::rejects_excessive_nesting_depth_without_overflow"
@@ -41,8 +41,8 @@ A syntax error, initial BOM, invalid encoding, or exceeded depth produces a diag
   }
 
   selfdoc::requirements::ac lang-syntax-3 {
-    _nid: n_e971988ce611b100a2f1764334c69176
     _hash: h1_c806f0897a3697101c904e11f2ed56a4
+    _nid: n_e971988ce611b100a2f1764334c69176
     _test: "tests/language/syntax.rs::prose_keeps_literal_markers_tabs_and_indentation"
     _test: "tests/language/syntax.rs::prose_supports_longer_fence_and_empty_content"
     _test: "tests/language/syntax.rs::strings_support_valid_escapes_and_reject_other_escapes"
@@ -54,8 +54,8 @@ Values respect their lexical form: strings with only `\"` and `\\`, bare scalars
   }
 
   selfdoc::requirements::ac lang-syntax-4 {
-    _nid: n_420e8200cf3bd36fb314f6e316480279
     _hash: h1_7106bcc4fdf749fd18325041277efb27
+    _nid: n_420e8200cf3bd36fb314f6e316480279
     _test: "tests/language/syntax.rs::accepts_only_reserved_underscore_names"
     _test: "tests/language/types.rs::document_ids_and_roles_cannot_use_the_reserved_prefix"
     _test: "tests/language/types.rs::reserved_names_are_rejected_in_profile_positions"

@@ -4,9 +4,9 @@ documents:
   - type: _std::docs::diagram
     id: UML-LIBRARY
     fields:
-      _nid: n_7e15a01f21b35ff00354f4a87dc30742
       _hash: h1_28225df16bb0261863203b16d39546f3
       _ack: h2_c31526a1cb81cc6bb3a52eea0c10bd91
+      _nid: n_7e15a01f21b35ff00354f4a87dc30742
       kind: class
       shows:
         - {ref: MEMBER}

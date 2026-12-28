@@ -1,6 +1,6 @@
 selfdoc::ideation::tool native-ui {
-  _nid: n_2fddade44f1d5ec7488f7fe08034d4cf
   _hash: h1_233038cb22ec7645c83664cc6613cd71
+  _nid: n_2fddade44f1d5ec7488f7fe08034d4cf
   adopt: ```
 ## What to steal
 - **Tauri** if a desktop app with direct filesystem integration, tray, or native windows is needed in the future; the Rust backend could reuse `operations` and `app`.

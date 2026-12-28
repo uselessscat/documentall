@@ -8,8 +8,9 @@
 //! - Header `kind ID {`, or `kind NAME + comp comp {` for a composed `_type`,
 //!   with components in lexicographic canonical order. Closing `}` sits at the
 //!   node indentation and fields are one per line as `key: value`.
-//! - `_nid`, `_hash`, `_ack` then `_flag` are always emitted first when
-//!   present; all other keys are sorted lexicographically. Repeated values of the same key
+//! - `_hash`, `_ack`, `_nid` then `_flag` are always emitted first when
+//!   present. What `dall` computes changes in every edit and `_nid` never does:
+//!   between them and the content, it keeps apart the conflicts of a merge. All other keys are sorted lexicographically. Repeated values of the same key
 //!   stay together in their current semantic/file order.
 //! - Children keep their semantic order. A blank line separates the
 //!   header/reserved/fields block from the first child, and sibling children
@@ -128,7 +129,7 @@ pub(super) fn ordered_fields(node: &Node) -> Vec<&Field> {
         groups.entry(field.key.as_str()).or_default().push(field);
     }
     let mut out = Vec::with_capacity(node.fields.len());
-    for key in ["_nid", "_hash", "_ack", "_flag", "_test"] {
+    for key in ["_hash", "_ack", "_nid", "_flag", "_test"] {
         if let Some(values) = groups.remove(key) {
             out.extend(values);
         }
@@ -354,7 +355,7 @@ mod tests {
         let text = serialize_document(&root).unwrap();
         assert_eq!(
             text,
-            "fr FR-1 {\n  _nid: n_1\n  _hash: h1_1\n  relates: @X\n  relates: @Y as satisfies\n  status: draft\n  title: \"T\\\"\\\\\"\n\n  fr AC-1 {\n    _nid: n_2\n    _hash: h1_2\n    statement: \"Criterion\"\n  }\n\n  fr AC-2 {\n  }\n}\n"
+            "fr FR-1 {\n  _hash: h1_1\n  _nid: n_1\n  relates: @X\n  relates: @Y as satisfies\n  status: draft\n  title: \"T\\\"\\\\\"\n\n  fr AC-1 {\n    _hash: h1_2\n    _nid: n_2\n    statement: \"Criterion\"\n  }\n\n  fr AC-2 {\n  }\n}\n"
         );
     }
 

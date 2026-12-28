@@ -1,6 +1,6 @@
 selfdoc::user::syntax identity-anti-rot {
+  _hash: h1_a3bb4ddea9abcb60f7329d909c8432f3
   _nid: n_f5eb28f5f689b27e6ac1b0834f6b7fb0
-  _hash: h1_e4f189329ff8bb1c61af0d4924234edf
   description: ```
 Each document node has an explicit identity and local hash, and the engine derives on demand a subtree hash to detect when a dependency, or the code or file of a `_test`, changed. There is no lockfile: acceptance of a read is stored on the node itself with `_ack`. The `_flag` flag is a review annotation that stays outside the hashes.
 ```
@@ -9,9 +9,9 @@ Node with materialized identity and valid acknowledgement:
 
 ```text
 _std::docs::fr FR-1 {
-  _nid: n_0123456789abcdef0123456789abcdef
   _hash: h1_0123456789abcdef0123456789abcdef
   _ack: h2_0123456789abcdef0123456789abcdef
+  _nid: n_0123456789abcdef0123456789abcdef
   status: draft
   title: "Requirement with acknowledgement"
 }

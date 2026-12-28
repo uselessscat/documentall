@@ -1,7 +1,7 @@
 selfdoc::user::web::element graph-canvas {
-  _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
   _hash: h1_01cfaaa3e4885256e3ca53f16891986f
   _ack: h2_9c392566fb770efaf3024216f3ab406a
+  _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"
   _test: "viewer/tests/unit/exploration/surroundings.test.ts::graph next to the boxes > shows what was opened aged, with the neighbors of unfolded ones, and capped"

@@ -23,6 +23,7 @@ pub fn check(
     strict: bool,
     run: bool,
     summary: bool,
+    allow_pending: bool,
 ) -> Outcome {
     let mut root = base_root.to_path_buf();
     let mut paths: Vec<String> = paths.to_vec();
@@ -86,7 +87,11 @@ pub fn check(
     } else {
         None
     };
-    let diagnostics = ExitPolicy::apply_strict(diagnostics, strict);
+    let diagnostics = if strict && allow_pending {
+        ExitPolicy::apply_strict_but_reviews(diagnostics)
+    } else {
+        ExitPolicy::apply_strict(diagnostics, strict)
+    };
 
     let errors = diagnostics
         .iter()

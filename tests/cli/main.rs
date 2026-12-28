@@ -9,6 +9,7 @@ mod commands;
 mod export;
 mod flag;
 mod operations;
+mod resolve;
 mod schema;
 mod search;
 mod support;

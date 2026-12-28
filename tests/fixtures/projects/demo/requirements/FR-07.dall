@@ -2,9 +2,9 @@ use _std::docs::ac
 use _std::docs::fr
 
 _std::docs::fr FR-07 {
-  _nid: n_508de28ee8f977be0e2afacc386cb09c
   _hash: h1_4fc5555b8ad930c179c033669bee9c4a
   _ack: h2_6a01182d85fc1beb6c1e0d5ed8ea6a02
+  _nid: n_508de28ee8f977be0e2afacc386cb09c
   derives_from: @BOOK-LOAN
   priority: must
   relates: @ADR-CARD-2 as constrained_by
@@ -18,15 +18,15 @@ The validity period is determined for each member and branch.
   verification: test
 
   _std::docs::ac AC-LOAN-1 {
-    _nid: n_44e6c30385e537f06f4ad1b8818d6f6c
     _hash: h1_bbadf65c8869cc175f51efb48ca6bec3
+    _nid: n_44e6c30385e537f06f4ad1b8818d6f6c
     statement: "Given a member without a valid card, when they ask for a book, then the system rejects the loan with E-NO-CARD."
     status: approved
   }
 
   _std::docs::ac AC-LOAN-2 {
-    _nid: n_bddba7350fa32d0858d16f0d071dc285
     _hash: h1_097fa9d0face16a484b900d2721b3a90
+    _nid: n_bddba7350fa32d0858d16f0d071dc285
     statement: ```
 Given a valid card, when a loan is recorded, then it is linked to the card with branch and date.
 

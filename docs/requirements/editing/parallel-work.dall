@@ -1,0 +1,104 @@
+selfdoc::requirements::requirement edit-parallel {
+  _hash: h1_6750f5cc6a327ac7ca218d49f34e629b
+  _ack: h2_27bb3895404dfdf07ad146b4707d9423
+  _nid: n_cd51c3d973afe226c1c318c69fb465d4
+  category: functional
+  derives_from: @merge-help
+  derives_from: @inline-anti-rot
+  priority: must
+  relates: @id-anti-rot as depends_on
+  relates: @lang-canonical as depends_on
+  statement: ```
+Several people or agents change the documents at the same time, each one in a Git branch, and Git merges them. What `dall` computes must not add work to that: a conflict only in `_hash` and `_ack` is settled by `dall resolve`, without deciding anything, and any other is for a person. A merge never makes somebody accept what nobody read: an `_ack` is in force only if its `h2_` is that of the merged state.
+
+A branch can be correct with pending reviews, so its gate can ask for everything but them. Those that it did not cause are told apart by comparing with the branch that receives it: they were pending there with the same `h2_`. In stacked branches, the one that receives is the branch below. Whoever works in a branch reviews what the branch caused, if that is their task, and leaves the others as they are.
+
+It is done over the files and the read model. The core does not run Git, does not merge the meaning of two texts, and keeps neither a queue nor who works on what.
+```
+  status: approved
+  title: "Parallel work on branches"
+  verification: test
+
+  selfdoc::requirements::ac edit-parallel-1 {
+    _hash: h1_a572e4c180064a2c191428288326ecde
+    _nid: n_378e6ac0b951193006b165974ade16d3
+    _test: "tests/cli/resolve.rs::a_merge_of_different_fields_only_needs_its_hash_again"
+    _test: "src/operations/resolve.rs::computed_lines_lose_their_marks_with_and_without_the_base"
+    statement: ```
+After a merge in which each branch changed other fields of a node, `dall resolve --write` leaves both changes, one `_hash` computed again and a project that is valid and canonical, in `.dall` and in YAML. Without `--write` it only shows the diff, and repeating it changes nothing. It accepts paths that limit its scope.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-2 {
+    _hash: h1_6c39a899c068b0bdc42dfefda2986c96
+    _nid: n_c755d1784721a0f1a595b3456b72c55f
+    _test: "tests/cli/resolve.rs::a_change_of_the_first_field_does_not_mix_with_the_hash"
+    statement: ```
+The canonical order puts `_hash` and `_ack`, which every edit changes, before `_nid`, which never changes. So a change in the first field of a node is not in the same conflict as its `_hash`.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-3 {
+    _hash: h1_23df4f0612377e891868c6944ed207a5
+    _nid: n_37662e41107f09d091618d8ead5bd93b
+    _test: "tests/cli/resolve.rs::an_acknowledgement_of_the_merged_state_stays_in_force"
+    _test: "tests/cli/resolve.rs::a_merge_of_different_fields_only_needs_its_hash_again"
+    statement: ```
+Of the `_ack` in conflict, `resolve` keeps the one that is of the merged state, whichever side it comes from. If none is, it keeps one, which is stale: the review is pending and is not hidden, also where `_ack` is optional. It never computes an `_ack`, and says the state in which each node is left.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-4 {
+    _hash: h1_8dc75f925380abf4e1291a44a67cc46f
+    _nid: n_b75a6de72ed485eab383df77c4f62d57
+    _test: "tests/cli/resolve.rs::a_conflict_of_content_writes_nothing"
+    _test: "src/operations/resolve.rs::anything_else_in_a_conflict_is_content"
+    statement: ```
+A conflict with anything else, or without all its marks, is E-CONFLICT-CONTENT with its file and line, and then `resolve` writes nothing in any file.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-5 {
+    _hash: h1_97a916cbfebd5b2c88f37810529c105e
+    _nid: n_3922ff20add6ca8646e04810bf6afd04
+    _test: "tests/cli/resolve.rs::an_example_of_a_conflict_in_a_text_is_not_resolved"
+    statement: ```
+Only the reserved fields of a node are settled. Lines that look like them inside a text, as in an example of a conflict, are content.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-6 {
+    _hash: h1_b78f0240926669f889e7de805d136326
+    _nid: n_3d5991fd30720c8517a7d533b1414333
+    _test: "tests/cli/resolve.rs::a_hash_edited_by_hand_is_not_accepted_with_a_conflict"
+    statement: ```
+`resolve` only computes again the `_hash` of the nodes in conflict. Any other error of the merged project, such as a document edited by hand, is reported and still fails in `check`, but does not prevent taking the marks out.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-7 {
+    _hash: h1_dab90a90ff2317fba79ab2b49b573e9a
+    _nid: n_fe876d28f8226aefadd4f98a2d8fab6f
+    _test: "tests/cli/resolve.rs::pending_reviews_can_wait_and_nothing_else"
+    statement: ```
+`check --strict --allow-pending` leaves W-ACK-MISSING and W-REF-STALE as warnings and fails with any other. It is the gate of a branch whose reviews are done later or by somebody else.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac edit-parallel-8 {
+    _hash: h1_fa296012fa05762cdaec33488a20dad3
+    _nid: n_fb798d837d900fca90bdfb0a0e4fb96e
+    _test: "tests/cli/resolve.rs::reviews_that_the_branch_did_not_cause_have_the_hash_of_main"
+    statement: ```
+After merging the main branch, a pending node that is also pending there with the same `_nid` and `subtree_hash` is not of the branch: nothing that its review covers changed in it. The others were caused by the branch or by joining both. `export --select nid,subtree_hash,ack_status` gives what is needed to compare.
+```
+    status: implemented
+  }
+}

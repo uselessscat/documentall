@@ -1,7 +1,7 @@
 selfdoc::user::web::task explore-node {
-  _nid: n_815b912c76707844aa33e12b78907357
   _hash: h1_dede421e114efdbed7d65c700cf1ad53
   _ack: h2_207c887cbf2ec1872e9a204a4502faee
+  _nid: n_815b912c76707844aa33e12b78907357
   goal: ```
 Find a node in the viewer, read its card, and traverse its outgoing references, backlinks, and contents without opening the `.dall` files.
 ```
@@ -21,8 +21,8 @@ If the model does not appear, check the diagnostics banner and run `dall check`;
 ```
 
   selfdoc::user::web::step explore-started {
-    _nid: n_8f7e44d0e8f33391c6044340bb586c71
     _hash: h1_1a2cdeb2eceaa819d4881d325cce86c6
+    _nid: n_8f7e44d0e8f33391c6044340bb586c71
     expected: ```
 The provenance bar shows the project, revision, and mode, and Explore presents boxes and a graph with the Types, Nodes, and Folders layers.
 ```
@@ -31,8 +31,8 @@ The provenance bar shows the project, revision, and mode, and Explore presents b
   }
 
   selfdoc::user::web::step explore-palette {
-    _nid: n_58f8e9d016a1a2d3427702676835cc24
     _hash: h1_57ed165ba041c3e0ec836d93aba94ff2
+    _nid: n_58f8e9d016a1a2d3427702676835cc24
     action: @search
     expected: ```
 The palette lists the node and, on confirmation, the hash changes to `#/n/<ID>` and the node card appears open.
@@ -42,8 +42,8 @@ The palette lists the node and, on confirmation, the hash changes to `#/n/<ID>` 
   }
 
   selfdoc::user::web::step explore-follow {
-    _nid: n_0e191e8dba4240284517e1334331c117
     _hash: h1_60bc25e04dbc9e8613cc529fde57a20a
+    _nid: n_0e191e8dba4240284517e1334331c117
     action: @open
     expected: ```
 The destination node card opens in place; if it was already open, it is focused without duplicating it and the previous one is dimmed.
@@ -53,8 +53,8 @@ The destination node card opens in place; if it was already open, it is focused 
   }
 
   selfdoc::user::web::step explore-back {
-    _nid: n_f602d02e7b12f23c176427dd897c4c31
     _hash: h1_ed5506252dec45818e12bf874c819a56
+    _nid: n_f602d02e7b12f23c176427dd897c4c31
     action: @open
     expected: ```
 Its card is the current one again and it moves to the front of the history. What was opened in Traceability is there too.
@@ -64,8 +64,8 @@ Its card is the current one again and it moves to the front of the history. What
   }
 
   selfdoc::user::web::step explore-inspect {
-    _nid: n_e3784de5706e23d34132d1c193ace3cc
     _hash: h1_e55e35eb9348787d5c514e2af375d41e
+    _nid: n_e3784de5706e23d34132d1c193ace3cc
     action: @copy
     expected: ```
 The field and role of each link are visible, along with ordered children and identity hashes; the copy button briefly confirms.
@@ -75,8 +75,8 @@ The field and role of each link are visible, along with ordered children and ide
   }
 
   selfdoc::user::web::step explore-zoom {
-    _nid: n_32a28e7a48e1607272cfa82334c21c59
     _hash: h1_0708031d465e194d6eeec1cf3ff1505e
+    _nid: n_32a28e7a48e1607272cfa82334c21c59
     action: @zoom
     expected: ```
 Only the viewport changes: open cards, the hash, and relative positions are preserved.

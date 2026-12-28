@@ -1,7 +1,7 @@
 selfdoc::user::web::element table-grid {
-  _nid: n_f6b07e9cf30275e4ca7bb80adde23e82
   _hash: h1_3df33be1a56bc1e5fc99b727c8dd15a6
   _ack: h2_64dad2e909cc6cfe92240ce84d9f5b25
+  _nid: n_f6b07e9cf30275e4ca7bb80adde23e82
   _test: "viewer/tests/unit/presentation/table.test.ts::rows of the table > puts what a node is linked to below it, saying how"
   _test: "viewer/tests/unit/presentation/table.test.ts::rows of the table > unfolds a link too, without leading back to where it comes from"
   _test: "viewer/tests/e2e/table.spec.ts::a row shows what it is linked to as rows below it"

@@ -14,6 +14,7 @@
 //! - `view.rs`: local viewer server (`view`, `view --edit`).
 //! - `proposals.rs`: changes previewed in the viewer, waiting for confirmation.
 //! - `fmt.rs`: canonical formatting (`fmt`).
+//! - `resolve.rs`: conflicts of a merge in computed lines (`resolve`).
 //!
 //! The public API stays flat (`app::check`, `app::get`, ...), so callers do
 //! not depend on the internal file layout.
@@ -26,6 +27,7 @@ mod policy;
 mod profile;
 mod proposals;
 mod read;
+mod resolve;
 mod validation;
 mod view;
 
@@ -37,6 +39,7 @@ pub use fmt::fmt;
 pub use policy::{ExitClass, ExitPolicy, Outcome};
 pub use profile::{schema, template};
 pub use read::{context, explain, get, impact, refs, reviews, search};
+pub use resolve::resolve;
 pub use validation::{check, trace};
 pub use view::{view, ViewRequest, ViewStarted};
 

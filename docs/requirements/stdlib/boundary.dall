@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-boundary {
-  _nid: n_542e4dc5f6bbfa1be3d484f360f32fb5
   _hash: h1_9c83a00365763542094fc14ef4e5d59a
   _ack: h2_a8538e537b9d2268c5688f8bc79dedd2
+  _nid: n_542e4dc5f6bbfa1be3d484f360f32fb5
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The embedded library exposes the `_std::docs::boundary` template from `src/domai
   verification: test
 
   selfdoc::requirements::ac std-boundary-structure {
-    _nid: n_16b3797d0c15ef8d6abf5af1c28291b7
     _hash: h1_5619275f2eea9fbb093f4bcc754f93fe
+    _nid: n_16b3797d0c15ef8d6abf5af1c28291b7
     _test: "tests/std/templates.rs::boundary"
     statement: ````
 The effective `_std::docs::boundary` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/boundary.dall`.

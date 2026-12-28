@@ -1,7 +1,7 @@
 selfdoc::user::cli review {
-  _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
   _hash: h1_e08f01f7cfc1f91fc919a9788150286e
   _ack: h2_0068ab9bddd940d19430b426c115a5e2
+  _nid: n_ab6ba2c80c6a7aa051b7ba2e3222ce07
   arguments: "ID: identifier of the node to acknowledge individually with `--at`."
   arguments: "ID=h2_...: node and subtree hash pairs for the batch form."
   command: "review"

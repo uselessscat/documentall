@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement query-context {
-  _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
   _hash: h1_d35edf91443479946f34c26786be9dae
   _ack: h2_dda3918e4c3230cd0739399f1d8e29ea
+  _nid: n_e779bcb7f8964fc3c6ab5dcdcd3568d1
   category: functional
   derives_from: @bounded-context
   priority: must
@@ -15,8 +15,8 @@ context ID delivers the minimal deterministic closure of a node for agents: the 
   verification: test
 
   selfdoc::requirements::ac query-context-1 {
-    _nid: n_783e04640b61bb5b48d933c8b7559ca6
     _hash: h1_ccf7160b3b6fdc2cdfd033320084d12e
+    _nid: n_783e04640b61bb5b48d933c8b7559ca6
     _test: "tests/cli/ack.rs::get_context_and_refs_expose_subtree_hash_and_ack_state"
     _test: "tests/cli/ack.rs::a_change_reaches_whoever_points_to_it_and_stops_there"
     statement: ```
@@ -26,8 +26,8 @@ Given an existing ID, context returns a minimal deterministic closure in stable 
   }
 
   selfdoc::requirements::ac query-context-2 {
-    _nid: n_bb4d65000d70422f9ab15b0e519f0e99
     _hash: h1_9af50b5e9452950093d54776eb6fb32b
+    _nid: n_bb4d65000d70422f9ab15b0e519f0e99
     _test: "tests/cli/commands.rs::context_respects_max_bytes_and_reports_omissions"
     _test: "tests/cli/commands.rs::context_and_its_list_of_omitted_parts_share_the_budget"
     statement: ```
@@ -37,8 +37,8 @@ context respects --max-bytes; when the content exceeds the budget it marks incom
   }
 
   selfdoc::requirements::ac query-context-3 {
-    _nid: n_79be90c4df4acadabcd57f20220bfcb0
     _hash: h1_6e4a345a87fefa81dc38be34cb031db7
+    _nid: n_79be90c4df4acadabcd57f20220bfcb0
     _test: "tests/cli/commands.rs::read_commands_ignore_unmet_checks_but_block_broken_graph"
     statement: ```
 Unmet checks appear as a diagnostic without preventing reading the node, and the flow context, reading subtree_hash, review ack --at, and check --strict leaves the node acknowledged without editing anything outside _ack.

@@ -1,7 +1,7 @@
 selfdoc::user::web::task create-node {
-  _nid: n_bc9e1e2ba04f61fc695e416a20293d9b
   _hash: h1_07a3b1b79907a712e9a4ddfb13915d07
   _ack: h2_8237ee19a935a3ecbadced07be6b19d4
+  _nid: n_bc9e1e2ba04f61fc695e416a20293d9b
   goal: ```
 Create a root document or an allowed child with type, ID, and initial fields.
 ```
@@ -21,8 +21,8 @@ If the Create button is disabled, check the message next to the footer: empty or
 ```
 
   selfdoc::user::web::step create-open-form {
-    _nid: n_c8f5b7a9869d0c728a2ef8b3ac0e21d3
     _hash: h1_04f87b4d3939d7f4fd648655e1bb264c
+    _nid: n_c8f5b7a9869d0c728a2ef8b3ac0e21d3
     action: @create
     expected: ```
 The creation form is shown with type, ID, and, depending on the case, file or position within the parent.
@@ -32,8 +32,8 @@ The creation form is shown with type, ID, and, depending on the case, file or po
   }
 
   selfdoc::user::web::step create-fill {
-    _nid: n_59c1fa9570cf8bfbedaa49401b9ff8ad
     _hash: h1_0e0e4723bd8130b3512a13c4d32845d7
+    _nid: n_59c1fa9570cf8bfbedaa49401b9ff8ad
     action: @create
     expected: ```
 The types offered are the permitted roots or the children accepted by the parent, and required fields are shown immediately.
@@ -43,8 +43,8 @@ The types offered are the permitted roots or the children accepted by the parent
   }
 
   selfdoc::user::web::step create-preview {
-    _nid: n_f278e3b6cbfeaca22a964afd848df77e
     _hash: h1_09931a997e23c22ba022ca90735decc5
+    _nid: n_f278e3b6cbfeaca22a964afd848df77e
     action: @create
     expected: ```
 The dialog shows the title `Create <ID>`, the addition diff, and diagnostics; nothing has been written yet.
@@ -54,8 +54,8 @@ The dialog shows the title `Create <ID>`, the addition diff, and diagnostics; no
   }
 
   selfdoc::user::web::step create-confirm {
-    _nid: n_81f7503dc82f23da0e3c48551f3bed8b
     _hash: h1_fa0226bc95cd6dbbcc1fe0c1af1f76d7
+    _nid: n_81f7503dc82f23da0e3c48551f3bed8b
     action: @create
     expected: ```
 The file or child appears in the model, the view navigates to `#/n/<ID>`, and the notice indicates the written file.
@@ -65,8 +65,8 @@ The file or child appears in the model, the view navigates to `#/n/<ID>`, and th
   }
 
   selfdoc::user::web::step create-verify {
-    _nid: n_1955f4c683d1284fdcadc29d978597c8
     _hash: h1_b52bd0a2907de75a1a5be052b1fd779a
+    _nid: n_1955f4c683d1284fdcadc29d978597c8
     action: @open
     expected: ```
 The card shows the node with its fields, contains the addition and the corresponding ack state.

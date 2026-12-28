@@ -1,6 +1,6 @@
 selfdoc::user::cli view {
-  _nid: n_65b4fa5746c29eb59281224d8ff06bc0
   _hash: h1_c9c08fef321e2a4504976f93fc31c42a
+  _nid: n_65b4fa5746c29eb59281224d8ff06bc0
   arguments: "No positional arguments."
   command: "view"
   description: ```

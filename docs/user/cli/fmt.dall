@@ -1,7 +1,7 @@
 selfdoc::user::cli fmt {
-  _nid: n_5514033ed71a1db936b7dc2328fd4665
   _hash: h1_6b1d096c68d838de30c67eb75e9f0bcc
-  _ack: h2_fe1153ccc185e4fe7aefd58fd158afda
+  _ack: h2_63eaea6e6ca132951deb2cdd022c2372
+  _nid: n_5514033ed71a1db936b7dc2328fd4665
   arguments: "paths: files or directories relative to the root; if omitted, the whole project is processed."
   command: "fmt"
   description: ```

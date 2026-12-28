@@ -1,22 +1,30 @@
 selfdoc::requirements::requirement id-identity {
+  _hash: h1_dc1eae7a8f7e354677fc41a6a0c48875
+  _ack: h2_f23cc8b6b2a03b5f785d06ca38a3e12d
   _nid: n_4c677c0f38aeb60ce101933de9a762ca
-  _hash: h1_5d447e6d2157257c43e1e30c6a076ef3
-  _ack: h2_099ea6da24aefcb0d63cbee620690c77
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @typed-documentation
   priority: must
   relates: @lang-imports as depends_on
   statement: ```
-Each document node declares two explicit reserved fields: `_nid`, with format `n_` plus 32 lowercase hex digits and generated from the system CSPRNG, and `_hash`, with format `h1_` plus 32 lowercase hex digits computed as the first 128-bit truncation of SHA-256 over the versioned preimage `documentall:hash:v2`. `_nid` is unique, mandatory, and immutable; `_hash` covers canonical kind, visible ID, and non-reserved non-ref fields, with normalized prose and sorted keys. Writers materialize and recompute both values on created or touched nodes.
+Each document node declares two explicit reserved fields: `_nid`, with format `n_` plus 32 lowercase hex digits and generated from the system CSPRNG, and `_hash`, with format `h1_` plus 32 lowercase hex digits computed as the first 128-bit truncation of SHA-256 over the versioned preimage `documentall:hash:v2`. `_nid` is unique, mandatory, and immutable; `_hash` covers canonical kind, visible ID, and non-reserved non-ref fields, with normalized prose and sorted keys. Writers materialize `_nid` on created nodes, and recompute `_hash` on created or touched ones.
+
+`_hash` could be computed, and it is written in the file because of what only a stored value can say:
+
+- The text is the one that `dall` wrote. An edit made without it is noticed, and nothing is written or exported until somebody accepts it (@id-identity-6).
+- Why a document does not follow its type. If the type changed, it can wait as W-TYPE-STALE (@val-gates-6); if the document was edited by hand, it is an error.
+- That a document changed also where no `_ack` covers it, its own or of a parent (@id-anti-rot-4).
+
+The cost is a conflict in Git when two branches change what the same node says, which `dall resolve` settles (@edit-parallel). It does not say who made a change, nor that somebody read it: that is what `_ack` is for.
 ```
   status: approved
   title: "Explicit identity _nid and semantic hash _hash"
   verification: test
 
   selfdoc::requirements::ac id-identity-1 {
-    _nid: n_b2b4cd62aa45cf54b748f4429d831432
     _hash: h1_0343554b0c1a3d957de156e7d169021b
+    _nid: n_b2b4cd62aa45cf54b748f4429d831432
     _test: "src/domain/identity.rs::nid_generation_is_128_bit_csprng_and_unique"
     statement: ```
 Creating a node materializes a random 128-bit `_nid` that does not depend on the visible ID or content, and `move`, `rename`, and field editing preserve it.
@@ -25,8 +33,8 @@ Creating a node materializes a random 128-bit `_nid` that does not depend on the
   }
 
   selfdoc::requirements::ac id-identity-2 {
-    _nid: n_489007c2af4e2bd09c9dd82b1859ebbc
     _hash: h1_5c91c709a530c053cc7841b39b50d833
+    _nid: n_489007c2af4e2bd09c9dd82b1859ebbc
     _test: "tests/project/validation.rs::identity_missing_invalid_duplicate_and_hash_errors"
     statement: ```
 The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, E-NID-INVALID, or E-NID-DUPLICATE; attempting to modify it fails with E-NID-IMMUTABLE.
@@ -35,8 +43,8 @@ The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, 
   }
 
   selfdoc::requirements::ac id-identity-3 {
-    _nid: n_5b2995391e17a2be227715a482db9852
     _hash: h1_67ac6305ab55d5e65c8cb7518920a187
+    _nid: n_5b2995391e17a2be227715a482db9852
     _test: "src/domain/identity.rs::hash_ignores_prose_whitespace_but_keeps_strings_exact_and_value_order"
     _test: "src/domain/identity.rs::hash_ignores_reserved_refs_children_and_order_but_not_content"
     _test: "src/domain/identity.rs::hash_is_h1_128_bit_and_golden_vector_is_stable"
@@ -48,8 +56,8 @@ The absence, invalid format, or duplication of `_nid` fails with E-NID-MISSING, 
   }
 
   selfdoc::requirements::ac id-identity-4 {
-    _nid: n_7ca3c09388c93ddd6ce5670dd6e303f1
     _hash: h1_e02605da19f81f45878e6ee0580841b0
+    _nid: n_7ca3c09388c93ddd6ce5670dd6e303f1
     _test: "tests/project/validation.rs::identity_missing_invalid_duplicate_and_hash_errors"
     statement: ```
 A missing, malformed, or mismatched `_hash` fails with E-HASH-MISSING, E-HASH-INVALID, or E-HASH-MISMATCH, which names the command that accepts the edit.
@@ -58,8 +66,8 @@ A missing, malformed, or mismatched `_hash` fails with E-HASH-MISSING, E-HASH-IN
   }
 
   selfdoc::requirements::ac id-identity-5 {
-    _nid: n_4da4d4cde7b3a879787b512979f29046
     _hash: h1_3e714ff6016e594576a5c0b67a14c907
+    _nid: n_4da4d4cde7b3a879787b512979f29046
     _test: "src/domain/identity.rs::explicit_helpers_and_materialization"
     _test: "tests/cli/apply.rs::get_refs_impact_apply_hash_and_identity_change"
     statement: ```
@@ -69,8 +77,8 @@ A missing, malformed, or mismatched `_hash` fails with E-HASH-MISSING, E-HASH-IN
   }
 
   selfdoc::requirements::ac id-identity-6 {
-    _nid: n_118d4248a5b53337e933493390606f39
     _hash: h1_b4ebc0546f3cd95867e05ff1418de000
+    _nid: n_118d4248a5b53337e933493390606f39
     _test: "tests/cli/commands.rs::a_node_edited_by_hand_is_read_with_a_warning_and_accepted_on_request"
     statement: ```
 A document edited by hand can be read: `get`, `search`, `refs`, `impact` and `context` answer with what it says and with E-HASH-MISMATCH as a warning of that node, or as a count if it is another one. Nothing is written or exported until the file is restored or `fmt --write --rehash [paths]` accepts it. That recalculates only the `_hash` that do not match in those paths, and leaves the `_ack` of those nodes stale.

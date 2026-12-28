@@ -1,0 +1,52 @@
+selfdoc::ideation::tool beads {
+  _hash: h1_09c8a541b8c7295817d7c54ae698e8aa
+  _ack: h2_2027b3511aec7efb86334518a0946836
+  _nid: n_ba0ae793f2bdfed8a545b0c6b1e3f4fc
+  adopt: ```
+## What to steal
+- **Ready-work queue and explicit claim**: an agent asks what is unblocked and takes it; documentall could expose a derived work view from documents instead of a separate task store.
+- **Dependency graph as first-class data**: blockers, children and discovery edges are queryable; related to documentall's `impact` and references but aimed at execution.
+- **Session priming and compaction discipline**: a short deterministic briefing before work and a close-out step; documentall's `context ID` already provides the bounded read side.
+- **Cheap capture, strict lifecycle**: capture issues fast, then make closing explicit with a reason.
+- **Agent-first installation and conventions**: one command to initialize and teach the agent the workflow; compare with documentall's skill and CLI.
+```
+  avoid: ```
+## What to avoid
+- **Unbounded accumulation**: an issue tracker with no verification or review gate records noise and stale claims; the same anti-rot problem as docs, with more volume.
+- **Database-coupled workflow for durable truth**: Dolt solves concurrency and sync, but a binary store outside normal text review hides the data from generic editors, code review and line-by-line diffs.
+- **Overlap with the specification**: tasks are not requirements, and closing an issue does not prove the behavior. Keep operational state separate from the verified source of truth.
+- **Heavy hooks**: `bd init` installs Git hooks and session setup; policy that changes repository behavior needs explicit opt-in.
+- **Dolt operations**: reports of DB/sync failures show the operational cost of a non-trivial backend.
+
+## Evidence and critiques (history)
+- **Why it spread:** coding agents lose context across compaction windows; a dependency-aware task graph is a practical answer to planning and handoff (Yegge's Beads essays and the project README).
+- **Tasks are not evidence:** the SDD study and @agentic-era show that plans and prose drift; a closed issue can still disagree with the code. This is the gap documented by @sdd-tools and @vibe-coding.
+- **Memory without verification:** @pkm-tools already warns that capture is cheaper than maintenance; a task store inherits that asymmetry unless closing is tied to evidence.
+```
+  description: ```
+Git-backed, graph-structured issue tracker and persistent memory for coding agents. The `bd` CLI stores issues (beads) in a local Dolt database with a dependency graph; agents claim ready work and close it, and sync across machines through Dolt remotes or Git. Its target is the operational loop of long-running agents, not requirements or specifications.
+
+## Evaluation for documentall
+| Axis | Score |
+|---|---|
+| Agent-first | High: CLI plus JSON, hooks, skills, MCP and agent setup commands; designed around agent sessions and compaction. |
+| Git-diff-first | Medium: issues eventually sync through Git, but the working store is Dolt, not readable text files in the repo. |
+| Hard traceability | Low: dependency edges express blockers, not typed requirements, coverage, evidence or review. |
+| Closeness | Low as a documentation model; medium as the competing answer to "structured memory for agents". |
+
+**Conclusion:** documentall and Beads solve different layers. Beads owns the ephemeral work queue (ready, claim, close, blockers, multi-agent sync); documentall owns the durable, verified specification. documentall is simpler and stricter about truth, but has no operational task loop; Beads is far more adopted but its issues are not verified documentation.
+```
+  mechanics: ```
+## Mechanics
+- **Storage**: `.beads/` workspace backed by Dolt; optional Git remotes/hooks and Dolt sync (`bd dolt push`/`pull`); also works in stealth/git-free mode.
+- **Items**: issues with type, priority, labels, parent/child and dependency edges; hash-based IDs avoid collisions between agents.
+- **Workflow**: `bd create`, `bd ready`, `bd update --claim`, `bd close`, `bd dep`, `bd show`, `bd list`; a dependency graph releases blockers when work closes.
+- **Agent integration**: `bd init`, `bd setup claude|codex|factory`, `bd prime` for session context, MCP package (`beads-mcp`), skills and hooks; sync with GitHub Issues and federation/remotes in newer releases.
+- **Memory**: issues, notes and compaction workflows act as persistent memory across agent context windows; `bd rules` can audit and compact agent rule files.
+```
+  sources: "https://github.com/gastownhall/beads"
+  sources: "https://beads.gascity.com/"
+  sources: "https://beads.gascity.com/reference/faq"
+  sources: "https://steve-yegge.medium.com/beads-best-practices-2db636b9760c"
+  title: "Beads"
+}

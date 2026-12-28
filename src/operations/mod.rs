@@ -15,6 +15,7 @@ mod ops;
 pub mod query;
 mod rename_field;
 mod rename_type;
+pub mod resolve;
 pub mod search;
 pub mod validate;
 mod work_file;

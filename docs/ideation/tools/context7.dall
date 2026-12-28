@@ -1,0 +1,52 @@
+selfdoc::ideation::tool context7 {
+  _hash: h1_492fea3b21de71e15d97b9cbb4b95b6e
+  _ack: h2_858fc6bc85b0abb104fae232d0d78f6d
+  _nid: n_9fa926945d1358cbc63ffb880d10865f
+  adopt: ```
+## What to steal
+- **Version-aware retrieval**: answers should respect the library version in use, not training data; documentall's sources and links could carry version/revision pins.
+- **Resolution plus query split**: separate "which thing" from "what about it", simple for agents to use.
+- **One-command agent setup**: `ctx7 setup` chooses CLI plus skill or MCP and writes the right client config; documentall's future MCP and skill need the same onboarding.
+- **Treat external docs as untrusted input**: a reminder that fetched text is evidence, not instructions; this matches @agent-context's tool-poisoning caution.
+- **Retrieval as a bounded answer**: return snippets for the question instead of a whole manual, consistent with `dall context`.
+```
+  avoid: ```
+## What to avoid
+- **Hosted dependency for truth**: network, API key and a proprietary backend are acceptable for public library docs but wrong for a project's normative source of truth; see @local-binary's rationale.
+- **Ungated accuracy**: community docs without provenance, contract checks or review can be wrong or prompt-injecting; the README itself disclaims guarantees.
+- **Storing or duplicating consumed docs**: caching an entire manual under `docs/` creates rot; keep a bounded reference or source link instead.
+- **Tool-slot competition**: many MCP tools cost context and confuse selection; keep documentall's interface small and read-only by default (see @mcp-server and @agent-context).
+- **Treating retrieval as verification**: finding a snippet does not prove the code uses it correctly.
+
+## Evidence and critiques (history)
+- **Stale training data is a real failure:** agents hallucinate APIs from old versions; live versioned docs reduce this, which is why Context7 reached very wide adoption.
+- **Community content is not verification:** the platform's disclaimer and prompt-injection literature in @agent-context show retrieved text needs provenance and untrusted-data handling.
+- **Different layer:** @agent-context argues RAG and external indexes do not fix rotten project data; documentall owns the project's verified model, Context7 owns external API lookup.
+```
+  description: ```
+Hosted documentation retrieval service and MCP server/CLI that pulls up-to-date, version-specific library and framework documentation into an LLM's context. The agent resolves a library ID and queries its docs; the client and MCP server are open source, while the index, crawler and API backend are proprietary and community-contributed.
+
+## Evaluation for documentall
+| Axis | Score |
+|---|---|
+| Agent-first | High: one-command setup, MCP, CLI plus skills, broad client support. |
+| Git-diff-first | None: documentation is fetched at query time, not versioned in the repository. |
+| Hard traceability | Very low: retrieves text; no types, links, coverage, review or evidence. |
+| Closeness | Very low as a model; high as competition for the agent's context and tool slots. |
+
+**Conclusion:** Context7 answers "how does this third-party library work today"; documentall answers "what must our system do, why, and what proves it". Neither replaces the other, but Context7 wins the external-docs problem that documentall explicitly leaves out of its core.
+```
+  mechanics: ```
+## Mechanics
+- **Access**: `ctx7 setup` installs a CLI plus skill or registers the MCP server; HTTP MCP endpoint `mcp.context7.com/mcp` with an optional API key for higher limits.
+- **Tools**: `resolve-library-id` / `ctx7 library` maps a library name and query to an ID; `query-docs` / `ctx7 docs` fetches relevant snippets for a library ID, query, optional language and version.
+- **Source material**: a community-contributed index of library documentation, version-aware matching and code examples, fetched live rather than stored in the repo.
+- **Distribution**: MCP clients, IDE plugins, Claude/ChatGPT/Cursor/VS Code integrations, TypeScript SDK and AI SDK tools.
+- **Privacy and security**: queries and identifiers are sent to a hosted service; queries are stored anonymously for quality; the README disclaims accuracy, completeness and security of contributed docs.
+```
+  sources: "https://github.com/upstash/context7"
+  sources: "https://context7.com/"
+  sources: "https://context7.com/docs/security/data-privacy"
+  sources: "https://context7.com/docs/adding-libraries"
+  title: "Context7"
+}

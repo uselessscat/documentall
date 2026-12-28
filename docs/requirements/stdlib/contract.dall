@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-contract {
-  _nid: n_79846d64668e6c02145d5aaece9dae34
   _hash: h1_d865551529fe4040369f30fc2e624b9a
   _ack: h2_d95e73c2b182de1cd2dca4a774f32bb3
+  _nid: n_79846d64668e6c02145d5aaece9dae34
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ A general record for an agreement, with a party, prose, sources, and an optional
   verification: test
 
   selfdoc::requirements::ac std-contract-structure {
-    _nid: n_5c03d2ad379553fdc59e6fabbc579e3e
     _hash: h1_215522587e8bb3315aec082cf3834a25
+    _nid: n_5c03d2ad379553fdc59e6fabbc579e3e
     _test: "tests/std/templates.rs::contract"
     statement: ````
 The effective `_std::docs::contract` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/contract.dall`.

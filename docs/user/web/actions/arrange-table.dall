@@ -1,7 +1,7 @@
 selfdoc::user::web::action arrange-table {
-  _nid: n_0e62b2bc74ee2244b463a163477f2907
   _hash: h1_443431d4a50e79edb7c07dc171813c79
   _ack: h2_1de86afe1212b0d445c5705ff44fdbd9
+  _nid: n_0e62b2bc74ee2244b463a163477f2907
   _test: "viewer/tests/e2e/table.spec.ts::pinned rows stay at the top, in the order given by hand, until starting over"
   _test: "viewer/tests/unit/exploration/arrangement.test.ts::arrangement of the table > pins in order, moves what is pinned and starts over"
   _test: "viewer/tests/unit/exploration/arrangement.test.ts::arrangement of the table > follows other names and forgets what is gone"

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement edit-schema {
-  _nid: n_f79b9bb25a1fecd9742edccafabe48fa
   _hash: h1_9431ffba1f5541247108e17fd3af4ea8
   _ack: h2_9566bd3ce4ccf555e00d25058f2c75f0
+  _nid: n_f79b9bb25a1fecd9742edccafabe48fa
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -15,8 +15,8 @@ A type changes together with the documents that have it, without writing them ag
   verification: test
 
   selfdoc::requirements::ac edit-schema-1 {
-    _nid: n_1973d560d4e08af16d3237a9f14eaf88
     _hash: h1_a97c5d67e4280b75a41d94e8692758e9
+    _nid: n_1973d560d4e08af16d3237a9f14eaf88
     _test: "tests/cli/schema.rs::a_schema_is_edited_with_the_operations_of_apply"
     _test: "tests/cli/schema.rs::a_field_rename_that_is_not_clear_is_rejected"
     statement: ```
@@ -26,8 +26,8 @@ A type changes together with the documents that have it, without writing them ag
   }
 
   selfdoc::requirements::ac edit-schema-2 {
-    _nid: n_5d9b55ebc4e07909cd2fb981b8d11d45
     _hash: h1_dc4b2b795b8e0cea721daecf2a66112f
+    _nid: n_5d9b55ebc4e07909cd2fb981b8d11d45
     _test: "tests/cli/schema.rs::renaming_a_field_reaches_its_type_the_checks_and_the_documents"
     _test: "tests/cli/schema.rs::a_type_goes_inside_another_one_and_out_with_its_documents"
     _test: "tests/cli/schema.rs::the_documents_follow_a_type_that_was_renamed_by_hand"
@@ -38,8 +38,8 @@ A new name of a type or a field reaches the types that name it, their checks, al
   }
 
   selfdoc::requirements::ac edit-schema-3 {
-    _nid: n_4ab310fa081cbea0fd8ebfb54ec20ba4
     _hash: h1_bdfece8c9f3d215dcaef79b658f0842f
+    _nid: n_4ab310fa081cbea0fd8ebfb54ec20ba4
     _test: "tests/cli/schema.rs::what_the_documents_cannot_follow_is_left_as_stale"
     _test: "tests/cli/schema.rs::a_document_left_outside_the_owner_of_its_type_waits_to_be_moved"
     _test: "tests/cli/schema.rs::the_documents_lose_a_deleted_field_and_a_deleted_type_waits_for_them"
@@ -53,8 +53,8 @@ A new name of a type or a field reaches the types that name it, their checks, al
   }
 
   selfdoc::requirements::ac edit-schema-4 {
-    _nid: n_294e00cc435c17e1109085cdc2ef28ae
     _hash: h1_57edcfcc7a08572ab5ab1f12b09dafe3
+    _nid: n_294e00cc435c17e1109085cdc2ef28ae
     _test: "tests/cli/schema.rs::the_documents_follow_a_value_and_a_role_with_another_name"
     statement: ```
 `replace` in `values` or `role` of a field gives another name to a value of an enum or to a role: it reaches the documents that have it by that type, also by composition, and the `when_value` of the checks that depend on that field. The documents keep their `_nid`, and the acknowledgements in force stay so. If somebody already wrote the new name in the definition, only the documents change. It is rejected if the definition has both names, because joining two values is to decide about the documents.

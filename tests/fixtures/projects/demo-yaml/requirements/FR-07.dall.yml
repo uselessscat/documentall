@@ -5,9 +5,9 @@ documents:
   - type: _std::docs::fr
     id: FR-07
     fields:
-      _nid: n_508de28ee8f977be0e2afacc386cb09c
       _hash: h1_4fc5555b8ad930c179c033669bee9c4a
       _ack: h2_6a01182d85fc1beb6c1e0d5ed8ea6a02
+      _nid: n_508de28ee8f977be0e2afacc386cb09c
       derives_from: {ref: BOOK-LOAN}
       priority: must
       relates: {ref: ADR-CARD-2, role: constrained_by}
@@ -22,15 +22,15 @@ documents:
       - type: _std::docs::ac
         id: AC-LOAN-1
         fields:
-          _nid: n_44e6c30385e537f06f4ad1b8818d6f6c
           _hash: h1_bbadf65c8869cc175f51efb48ca6bec3
+          _nid: n_44e6c30385e537f06f4ad1b8818d6f6c
           statement: "Given a member without a valid card, when they ask for a book, then the system rejects the loan with E-NO-CARD."
           status: approved
       - type: _std::docs::ac
         id: AC-LOAN-2
         fields:
-          _nid: n_bddba7350fa32d0858d16f0d071dc285
           _hash: h1_097fa9d0face16a484b900d2721b3a90
+          _nid: n_bddba7350fa32d0858d16f0d071dc285
           statement: |2+
             Given a valid card, when a loan is recorded, then it is linked to the card with branch and date.
 

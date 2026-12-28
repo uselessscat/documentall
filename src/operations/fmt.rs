@@ -17,7 +17,7 @@ pub struct FmtResult {
     pub diff: String,
 }
 
-fn in_scope(path: &str, scopes: Option<&[String]>) -> bool {
+pub(crate) fn in_scope(path: &str, scopes: Option<&[String]>) -> bool {
     match scopes {
         None => true,
         Some(list) => list.iter().any(|scope| {
@@ -35,11 +35,17 @@ fn serialization_diagnostic(message: String, path: &str) -> Diagnostic {
 /// other one that is not canonical.
 /// Returns their IDs: what is wrong in them is not because of their type.
 pub fn rehash(project: &mut LoadedProject, scopes: Option<&[String]>) -> BTreeSet<String> {
+    rehash_where(project, |path, _| in_scope(path, scopes))
+}
+
+/// The same, for the documents that `wanted` chooses by their file and content.
+pub(crate) fn rehash_where(project: &mut LoadedProject, wanted: impl Fn(&str, &Node) -> bool) -> BTreeSet<String> {
     let mut edited = BTreeSet::new();
-    for file in project.files.iter_mut().filter(|file| in_scope(&file.path, scopes)) {
+    for file in &mut project.files {
+        let path = file.path.clone();
         let mut pending: Vec<&mut Node> = file.roots_mut().collect();
         while let Some(node) = pending.pop() {
-            if explicit_hash(node).is_some_and(|hash| is_valid_hash(hash) && hash != node_hash(node)) {
+            if wanted(&path, node) && explicit_hash(node).is_some_and(|hash| is_valid_hash(hash) && hash != node_hash(node)) {
                 materialize_hash(node);
                 edited.insert(node.id.clone());
             }

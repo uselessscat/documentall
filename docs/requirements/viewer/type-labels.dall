@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement viewer-type-labels {
-  _nid: n_5cebc09745e337a3dc940c2373938ceb
   _hash: h1_a7ae3f6b268b50db9a95d89f307aa44a
   _ack: h2_8a11a56f73b9e8ae2b3525f911ec000f
+  _nid: n_5cebc09745e337a3dc940c2373938ceb
   category: functional
   derives_from: @derived-viewer
   priority: should
@@ -14,8 +14,8 @@ The viewer shows a consistent display name for each type in Explore's type boxes
   verification: test
 
   selfdoc::requirements::ac viewer-type-labels-1 {
-    _nid: n_eb5f713d4908ad4fe0db0edd7119aef8
     _hash: h1_132db35c59ba3ca9bfd9ecf7a07b9083
+    _nid: n_eb5f713d4908ad4fe0db0edd7119aef8
     _test: "viewer/tests/unit/model/kinds.test.ts::kinds > uses explicit labels before falling back to the original type name"
     statement: ```
 The viewer uses a type's own label when one is declared. Otherwise it follows the composition chain while each unlabeled type has exactly one component and uses the first explicit label it finds. If the chain ends or branches before reaching an explicit label, the viewer shows the last segment of the original type's name.
@@ -25,8 +25,8 @@ The viewer uses a type's own label when one is declared. Otherwise it follows th
   }
 
   selfdoc::requirements::ac viewer-type-labels-2 {
-    _nid: n_e03b19ae3ed3d4ace3740516ddfffa46
     _hash: h1_07e513b118a4aafe16275a592031570e
+    _nid: n_e03b19ae3ed3d4ace3740516ddfffa46
     _test: "viewer/tests/e2e/explore.spec.ts::shows composed types by their own names in file links, boxes, and the graph"
     statement: ```
 Explore uses the same display name for each type in the file card's Types defined here links, the collapsed type boxes, and the type nodes of the graph. Two differently named types without explicit labels that are composed from the same unlabeled base each appear under their own short name on all three surfaces.

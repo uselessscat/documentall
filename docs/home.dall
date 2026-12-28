@@ -1,7 +1,7 @@
 selfdoc::home::home home {
+  _hash: h1_4803f623942591ccf207015723883c25
+  _ack: h2_2249d42db7c57b4677d6b2fbc146e3d5
   _nid: n_598deb8ed1c98e15d7758b322d0efbcd
-  _hash: h1_279a6381050d3f9b5f2b9f6d22195987
-  _ack: h2_d06e50cf14ce4538b1e14decd0e2c75a
   description: ```
 documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` or `.dall.yml` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
 
@@ -11,7 +11,7 @@ Documents are typed nodes with declarative fields, children, validated reference
 
 - Language and format: @language covers `.dall` syntax, @lang-syntax-yaml covers YAML documents, @profile the declarative profile, @canonical-format the canonical writer and `dall fmt`, and @identity-anti-rot identity, hashes, and acknowledgements.
 - Configuration: @project documents `documentall.toml`, including the default format and test strategies.
-- CLI reference: @check, @search-command, @get, @refs, @impact, @context, @trace, @schema, @fmt, @apply, @review, @view, and @export describe each command.
+- CLI reference: @check, @search-command, @get, @refs, @impact, @context, @trace, @schema, @fmt, @resolve, @apply, @review, @view, and @export describe each command.
 - Web viewer: @manual is the user manual for exploring the model, filtering, reviewing checks, and editing locally.
 
 ## Requirements and acceptance criteria
@@ -19,7 +19,7 @@ Documents are typed nodes with declarative fields, children, validated reference
 Approved requirements define the expected behavior and link to their acceptance criteria and tests, grouped by area:
 
 - Language: @lang-syntax, @lang-profile, @lang-composition, @lang-imports, @lang-canonical.
-- Identity and editing: @id-identity, @id-anti-rot, @id-flag, @edit-apply.
+- Identity and editing: @id-identity, @id-anti-rot, @id-flag, @edit-apply, @edit-parallel.
 - Validation and queries: @val-refs, @val-gates, @val-checks, @val-tests, @query-read, @query-search, @query-context.
 - Viewer, export, and scope: @viewer-local, @export-jsonl, @export-html, @scope-nogo.
 
@@ -29,7 +29,7 @@ Approved requirements define the expected behavior and link to their acceptance 
 
 ## Ideation and research
 
-@objective states the original objective and lists the accepted ideas that started the project. @synthesis summarizes the research on what documentation rots and what survives, with the broader research and criteria in @research and @criteria, and prior-art studies such as @adr, @minisearch, and @strictdoc.
+@objective states the original objective and lists the ideas that came from it, each one with its status. @synthesis summarizes the research on what documentation rots and what survives, with the broader research and criteria in @research and @criteria, and prior-art studies such as @adr, @minisearch, and @strictdoc.
 
 The profile types for these documents live in the `types/` directory.
 ```

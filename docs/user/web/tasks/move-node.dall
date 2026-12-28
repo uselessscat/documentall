@@ -1,7 +1,7 @@
 selfdoc::user::web::task move-node {
-  _nid: n_f039f0dfd6decb17c5642c71af3a6f98
   _hash: h1_d12d0596a8f3e2f61f5a7049f3046427
   _ack: h2_cb732e91ff4b9660baf7ae4e5ad8efa2
+  _nid: n_f039f0dfd6decb17c5642c71af3a6f98
   goal: ```
 Change the parent or position of a child node without losing its identity or breaking the profile's child constraints.
 ```
@@ -20,8 +20,8 @@ The Move here button remains disabled if the destination does not accept the typ
 ```
 
   selfdoc::user::web::step move-open-panel {
-    _nid: n_d9f00ab64d075aa114c58c99a3b6e659
     _hash: h1_418e50db9bd447c731fbf93d5b660e8b
+    _nid: n_d9f00ab64d075aa114c58c99a3b6e659
     action: @move
     expected: ```
 The form is shown with New parent and Position (First, Last, or after a sibling), and an option to keep the child as a separate root in its file.
@@ -31,8 +31,8 @@ The form is shown with New parent and Position (First, Last, or after a sibling)
   }
 
   selfdoc::user::web::step move-choose {
-    _nid: n_2860b0250ae1e3f45e2fe0216924e756
     _hash: h1_9c33d00c414451777dd8dd1fde6cd0d2
+    _nid: n_2860b0250ae1e3f45e2fe0216924e756
     action: @move
     expected: ```
 Only valid candidates are offered and the Move here button becomes enabled when the combination is accepted.
@@ -42,8 +42,8 @@ Only valid candidates are offered and the Move here button becomes enabled when 
   }
 
   selfdoc::user::web::step move-preview {
-    _nid: n_3af2bab26df03b4057da4974cd728083
     _hash: h1_b4c23655890331613cf2b70051d636c6
+    _nid: n_3af2bab26df03b4057da4974cd728083
     action: @move
     expected: ```
 The dialog shows the move diff and the impact; descendants travel with the node.
@@ -53,8 +53,8 @@ The dialog shows the move diff and the impact; descendants travel with the node.
   }
 
   selfdoc::user::web::step move-confirm {
-    _nid: n_4ca9a12677e2b9cfd30bb87b6a8aa2f2
     _hash: h1_5da354c3be9a76a208db7e25fc402540
+    _nid: n_4ca9a12677e2b9cfd30bb87b6a8aa2f2
     action: @move
     expected: ```
 The card shows the new parent and order, and the node keeps its identity and references.

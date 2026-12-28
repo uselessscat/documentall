@@ -1,7 +1,7 @@
 selfdoc::user::web::task flag-node {
-  _nid: n_c1c976cdfc8523cf7936a422c26d2331
   _hash: h1_3ebb3e7c45ed50fe51ee5526e48c0c26
   _ack: h2_cea72df43c1da05b229e6e62662d1cb7
+  _nid: n_c1c976cdfc8523cf7936a422c26d2331
   goal: ```
 Use `_flag: suspicious` as a review annotation on a document node without polluting hashes or acknowledgements, and be able to remove it later.
 ```
@@ -20,8 +20,8 @@ If the node does not show the Mark suspicious button, verify that it is a docume
 ```
 
   selfdoc::user::web::step flag-open-node {
-    _nid: n_bdfad03a80a9e50194aec3e1f9d7a73c
     _hash: h1_62b8ac85021187945e5d1fac89dc070d
+    _nid: n_bdfad03a80a9e50194aec3e1f9d7a73c
     action: @open
     expected: ```
 The action bar shows Mark suspicious or Clear suspicious depending on the current flag state.
@@ -31,8 +31,8 @@ The action bar shows Mark suspicious or Clear suspicious depending on the curren
   }
 
   selfdoc::user::web::step flag-mark {
-    _nid: n_dc65ead5a2eeb672ddb6659cbc16fba7
     _hash: h1_1841129e2fdbe05c78ca6123b41a4513
+    _nid: n_dc65ead5a2eeb672ddb6659cbc16fba7
     action: @flag
     expected: ```
 The flag chip appears on the card and the box, and the node enters Needs attention without its hashes changing.
@@ -42,8 +42,8 @@ The flag chip appears on the card and the box, and the node enters Needs attenti
   }
 
   selfdoc::user::web::step flag-filter {
-    _nid: n_7dc833d0582bb6de3045c9ba2776631d
     _hash: h1_fd0b8bcece14b6a26a236c3874f7a0e3
+    _nid: n_7dc833d0582bb6de3045c9ba2776631d
     action: @filter
     expected: ```
 Only nodes with the chosen reasons remain and each one can be opened to decide what to do.
@@ -53,8 +53,8 @@ Only nodes with the chosen reasons remain and each one can be opened to decide w
   }
 
   selfdoc::user::web::step flag-clear {
-    _nid: n_89b5ef340da3a7cfbdd2aaa35c3cb135
     _hash: h1_51fb7a8e354a11adc44cfeab1c255a95
+    _nid: n_89b5ef340da3a7cfbdd2aaa35c3cb135
     action: @flag
     expected: ```
 The mark disappears from the card and from the Git diff without having touched the content or the ack.

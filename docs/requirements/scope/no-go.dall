@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement scope-nogo {
-  _nid: n_4bd65d594b4a61b1333d0dee00617b1c
   _hash: h1_569123f8560bc809c215920bf02c50e6
-  _ack: h2_50a45854f15d8afb2681e77e8c417519
+  _ack: h2_e7a05fd68fc410eacb4d86ac2065e06d
+  _nid: n_4bd65d594b4a61b1333d0dee00617b1c
   category: constraint
   derives_from: @local-binary
   derives_from: @derived-viewer
@@ -14,8 +14,8 @@ Certain directions are no-go and do not return to the core's scope: document pro
   verification: inspection
 
   selfdoc::requirements::ac scope-nogo-1 {
-    _nid: n_5e485bc6ed815a01ab3212a9708630f0
     _hash: h1_a05f23bc90b9e53f5cc71a85f571ef6b
+    _nid: n_5e485bc6ed815a01ab3212a9708630f0
     _test: "tests/language/syntax.rs::rejects_comments_bom_roots_trailing_text_info_string_and_bad_names"
     _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
     statement: ```
@@ -25,8 +25,8 @@ The core does not incorporate a programmable document language, plugins, embedde
   }
 
   selfdoc::requirements::ac scope-nogo-2 {
-    _nid: n_dd8b44fcc483f31064b1a6819f600ce1
     _hash: h1_75fa098e19a43bb9f73e737147365265
+    _nid: n_dd8b44fcc483f31064b1a6819f600ce1
     _test: "tests/cli/view_server.rs::read_only_server_has_no_write_routes"
     _test: "tests/cli/view_server.rs::a_creation_is_written_exactly_as_previewed"
     statement: ```

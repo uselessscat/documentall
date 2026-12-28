@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement id-anti-rot {
-  _nid: n_030c6e3f01f398a93802f6a58b68b20d
   _hash: h1_a5c74ca4a41f22271d2f0a33684ad003
-  _ack: h2_7b06009dde68194a09c57877bf3e8188
+  _ack: h2_f543f61d47d3c11b6e7e3342ee9a90d6
+  _nid: n_030c6e3f01f398a93802f6a58b68b20d
   category: constraint
   derives_from: @inline-anti-rot
   derives_from: @verifiable-gates
@@ -17,8 +17,8 @@ What a document says rests on what it points to, so a change is noticed one hop 
   verification: test
 
   selfdoc::requirements::ac id-anti-rot-1 {
-    _nid: n_3261dc97e58818d7b256bba5afa315de
     _hash: h1_decbdd3cfaa072a4d779652bae687c87
+    _nid: n_3261dc97e58818d7b256bba5afa315de
     _test: "src/domain/identity.rs::subtree_hash_tracks_fields_children_order_refs_roles_and_targets"
     _test: "tests/cli/operations.rs::mixed_children_keep_their_order_identity_and_reviews_across_files"
     statement: ```
@@ -28,8 +28,8 @@ Changing content, adding, removing, or reordering children propagates the `h2_` 
   }
 
   selfdoc::requirements::ac id-anti-rot-2 {
-    _nid: n_d857614c81fb8a463d132f8faab46bb6
     _hash: h1_a78dddb8aa37d4fa66b8fa4fd93c381c
+    _nid: n_d857614c81fb8a463d132f8faab46bb6
     _test: "src/domain/identity.rs::subtree_hash_ignores_rename_of_the_target_and_ack_values"
     _test: "src/domain/identity.rs::subtree_hash_is_field_order_independent_but_occurrence_sensitive"
     _test: "tests/cli/ack.rs::subtree_hash_over_a_project_ignores_rename_but_not_retarget_or_move"
@@ -40,8 +40,8 @@ Changing the target or role of an outgoing reference changes the `h2_` of the so
   }
 
   selfdoc::requirements::ac id-anti-rot-3 {
-    _nid: n_55ace364d2f5c5729cde29e79df9c880
     _hash: h1_701970b05d9a87c67cbafb343d7d98ba
+    _nid: n_55ace364d2f5c5729cde29e79df9c880
     _test: "src/domain/identity.rs::handles_deep_tree_hash_iteratively"
     _test: "src/domain/identity.rs::subtree_hash_golden_vectors_match_the_documented_preimage"
     _test: "src/domain/identity.rs::subtree_hash_never_panics_on_unresolved_refs_or_missing_nids"
@@ -52,8 +52,8 @@ Changing the target or role of an outgoing reference changes the `h2_` of the so
   }
 
   selfdoc::requirements::ac id-anti-rot-4 {
-    _nid: n_27ea3b0e54249544a9643c90374c5e01
     _hash: h1_1a8ebe0b0e830e0e148a85876de92620
+    _nid: n_27ea3b0e54249544a9643c90374c5e01
     _test: "tests/project/validation.rs::reserved_ack_field_is_validated_and_never_changes_a_hash"
     statement: ```
 `_ack` is mandatory only on nodes with children, with incoming typed references, or without a parent and with a reference, a mention or a `_test`; the others may omit it and profile nodes reject it with E-ACK-PROFILE. Parent and child here refer to logical containment. `_child` contributes a child, never an incoming reference.
@@ -62,8 +62,8 @@ Changing the target or role of an outgoing reference changes the `h2_` of the so
   }
 
   selfdoc::requirements::ac id-anti-rot-5 {
-    _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
     _hash: h1_74145fc45adb083861a8c8f45b2a6a75
+    _nid: n_ce2f8ef90cdac484bc570f464a41e4c4
     _test: "tests/cli/ack.rs::ack_batch_writes_one_file_once_and_rejects_bad_batches"
     _test: "tests/cli/ack.rs::ack_is_atomic_and_leaves_no_residue_when_the_write_fails"
     _test: "tests/cli/ack.rs::ack_rejects_unknown_and_profile_nodes_and_validates_before_writing"
@@ -76,8 +76,8 @@ With `--write`, `review ack <ID> --at <h2_>` and the batch form write only `_ack
   }
 
   selfdoc::requirements::ac id-anti-rot-6 {
-    _nid: n_708f3a2ec47c86d4938fbc0791247077
     _hash: h1_b0ca6a41e0d5d5abdcf6600f2e9b3cfe
+    _nid: n_708f3a2ec47c86d4938fbc0791247077
     _test: "tests/cli/ack.rs::ack_default_limit_of_thirty_is_enforced"
     _test: "tests/cli/ack.rs::ack_limit_comes_from_the_toml_and_is_overridden_by_the_cli"
     statement: ```
@@ -87,8 +87,8 @@ The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, de
   }
 
   selfdoc::requirements::ac id-anti-rot-7 {
-    _nid: n_1d0200e54cb492ca32d9ca6dc0115059
     _hash: h1_adb54d8224a7031d3eccaae6d4a3ed7f
+    _nid: n_1d0200e54cb492ca32d9ca6dc0115059
     _test: "tests/cli/ack.rs::apply_previews_pending_acks_never_rewrites_ack_and_strict_blocks"
     _test: "tests/cli/ack.rs::apply_rejects_ack_as_an_op_field_and_create_leaves_new_nodes_unacknowledged"
     statement: ```
@@ -98,8 +98,8 @@ The effective acknowledgement limit is the TOML's `ack_limit` or `--limit N`, de
   }
 
   selfdoc::requirements::ac id-anti-rot-8 {
-    _nid: n_d63de19c77c7b54c74487b1681ade731
     _hash: h1_28050d981b925fab2ade2e08ab25906a
+    _nid: n_d63de19c77c7b54c74487b1681ade731
     _test: "tests/cli/flag.rs::flagging_changes_neither_hashes_nor_acknowledgements"
     statement: ```
 The read-accept flow is completed with `context`/`get`, `review ack --at`, and `check --strict`, and the `_flag` mark is outside `h1_` and `h2_` without invalidating acknowledgements.
@@ -108,8 +108,8 @@ The read-accept flow is completed with `context`/`get`, `review ack --at`, and `
   }
 
   selfdoc::requirements::ac id-anti-rot-9 {
-    _nid: n_e5a366f5805aab6170c91231dde51004
     _hash: h1_0a5eac4a71ce4406dcbfca0090647e23
+    _nid: n_e5a366f5805aab6170c91231dde51004
     _test: "tests/cli/ack.rs::check_reports_ack_states_and_strict_promotes_warnings_to_errors"
     _test: "tests/cli/ack.rs::get_context_and_refs_expose_subtree_hash_and_ack_state"
     _test: "tests/cli/operations.rs::reviews_summary_template_and_projection_are_bounded_reads"
@@ -120,8 +120,8 @@ check reports W-ACK-MISSING and W-REF-STALE as warnings with exit 0 and under --
   }
 
   selfdoc::requirements::ac id-anti-rot-10 {
-    _nid: n_ce88af5df8f328a421caedaf067a8d62
     _hash: h1_86cd38af4429ce364b514a54d831c84c
+    _nid: n_ce88af5df8f328a421caedaf067a8d62
     _test: "src/domain/identity.rs::a_hash_covers_the_content_of_what_the_node_points_to"
     _test: "tests/cli/ack.rs::a_change_reaches_whoever_points_to_it_and_stops_there"
     statement: ```
@@ -131,8 +131,8 @@ Changing a node or one of its children makes stale the `_ack` of those that refe
   }
 
   selfdoc::requirements::ac id-anti-rot-11 {
-    _nid: n_45551e72b6a392f4d27cb7bc636bd5d8
     _hash: h1_be2f5630d8c68b89b67fb246d011679e
+    _nid: n_45551e72b6a392f4d27cb7bc636bd5d8
     _test: "tests/cli/ack.rs::a_mention_without_a_node_is_accepted_by_name_and_only_while_it_has_none"
     _test: "tests/cli/ack.rs::acknowledging_a_node_answers_for_the_mentions_of_its_children"
     statement: ```
@@ -142,8 +142,8 @@ A mention points to a node or to nothing, and `h2_` says which. `review ack` rej
   }
 
   selfdoc::requirements::ac id-anti-rot-12 {
-    _nid: n_db3a9a2095c3a6cab7f82e354d6002d2
     _hash: h1_8922b18f0f757ff70cb6f24f2643ed46
+    _nid: n_db3a9a2095c3a6cab7f82e354d6002d2
     _test: "tests/cli/ack.rs::a_rename_keeps_what_was_read_and_nothing_else"
     _test: "tests/cli/ack.rs::a_move_is_told_apart_from_a_change"
     _test: "tests/cli/schema.rs::a_type_goes_inside_another_one_and_out_with_its_documents"
@@ -154,8 +154,8 @@ A new name is not something to read again: after `rename`, also of a type or a f
   }
 
   selfdoc::requirements::ac id-anti-rot-13 {
-    _nid: n_26007f89209e72c2c64b42562884a1cd
     _hash: h1_30e82ccb12360656c28fc6dbf00f6c3a
+    _nid: n_26007f89209e72c2c64b42562884a1cd
     _test: "src/domain/identity.rs::the_previous_subtree_hash_is_still_known"
     _test: "tests/cli/ack.rs::acks_of_an_earlier_version_are_said_once_and_migrated"
     statement: ```
@@ -165,8 +165,8 @@ An `_ack` that equals what the previous version of the preimage gives today is n
   }
 
   selfdoc::requirements::ac id-anti-rot-14 {
-    _nid: n_d7c4853d4703dbfe5bb99c36d03ef041
     _hash: h1_e957cbc089c21130ad0ccfae3399ab04
+    _nid: n_d7c4853d4703dbfe5bb99c36d03ef041
     _test: "tests/cli/ack.rs::review_list_warns_about_unused_types_but_not_composed_components"
     statement: ```
 `review list` warns with W-TYPE-UNUSED about every project type that no document uses, listing them in `unused_types` and counting them in `unused`, without failing. A type that another type uses as a component of its composition is in use, even when no document names it directly. Standard-library types are not reported.

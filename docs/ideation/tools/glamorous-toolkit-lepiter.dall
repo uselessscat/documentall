@@ -1,6 +1,6 @@
 selfdoc::ideation::tool glamorous-toolkit-lepiter {
-  _nid: n_c5546d82c26992f19a688b629f44b314
   _hash: h1_b641c42b99abbc50dab24f6e5cbb4b42
+  _nid: n_c5546d82c26992f19a688b629f44b314
   adopt: ```
 ## What to steal
 - **View = query + visualization, cheap to create**: the "moldable views" model is the best answer to "I don't want a fixed UI". In documentall: `specs find`/`trace`/`context` are views; the agent can compose queries without touching the core.

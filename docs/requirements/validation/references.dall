@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement val-refs {
-  _nid: n_a73f096362d86d9e075dc6e503762770
   _hash: h1_47f6b67b2db23102df5b81b119fb9b3a
   _ack: h2_caf8d8240c811d7c6540e8aa0d108193
+  _nid: n_a73f096362d86d9e075dc6e503762770
   category: functional
   derives_from: @typed-documentation
   derives_from: @verifiable-gates
@@ -15,8 +15,8 @@ Every internal reference is validated on each model load, in `check`, and in `ap
   verification: test
 
   selfdoc::requirements::ac val-refs-1 {
-    _nid: n_41457764a4b876413af4d6bfa31f0572
     _hash: h1_951d7c15591884c0c775a79edf2310b4
+    _nid: n_41457764a4b876413af4d6bfa31f0572
     _test: "tests/project/invalid.rs::diagram_negative_fixture_reports_refs_and_missing_fields"
     _test: "tests/project/invalid.rs::reference_negative_fixture_reports_each_reference_error"
     _test: "tests/project/validation.rs::validates_refs_targets_and_roles"
@@ -27,8 +27,8 @@ A reference to a nonexistent ID fails with E-REF-NOT-FOUND, a disallowed target 
   }
 
   selfdoc::requirements::ac val-refs-2 {
-    _nid: n_26a5ae581c5f35a149bb07c540982dcf
     _hash: h1_fb0dd96cd207bf286e6828e381a83b80
+    _nid: n_26a5ae581c5f35a149bb07c540982dcf
     _test: "tests/project/invalid.rs::broken_internal_links_block_graph_read_commands_with_json_envelope"
     _test: "tests/cli/operations.rs::ownership_cascade_and_path_reuse_are_atomic"
     statement: ```
@@ -38,8 +38,8 @@ Reads and writes reject references to missing targets, including in fields await
   }
 
   selfdoc::requirements::ac val-refs-3 {
-    _nid: n_54f9ba292c08bf7a7b776a8dcca6730d
     _hash: h1_d1b6bb7491c368618b9d04b2ff07b527
+    _nid: n_54f9ba292c08bf7a7b776a8dcca6730d
     _test: "tests/cli/commands.rs::refs_filters_mentions_and_trims_trailing_punctuation"
     _test: "tests/project/validation.rs::unresolved_mentions_warn_and_resolved_mentions_do_not"
     _test: "src/domain/mentions.rs::code_and_addresses_are_not_mentions"
@@ -50,8 +50,8 @@ Free mentions in prose resolve by ID without becoming typed edges and unresolved
   }
 
   selfdoc::requirements::ac val-refs-4 {
-    _nid: n_a9d7c173d75b9381c3754b3b04c2b6fe
     _hash: h1_3dc2356130c63ff92c469d39fabfd7c9
+    _nid: n_a9d7c173d75b9381c3754b3b04c2b6fe
     _test: "tests/cli/apply.rs::apply_semantic_ops_set_add_remove_create_move_rename"
     _test: "src/domain/mentions.rs::renaming_changes_only_the_mentions_of_that_id"
     _test: "tests/cli/apply.rs::rename_updates_mentions_but_not_code_or_addresses"
@@ -62,8 +62,8 @@ Free mentions in prose resolve by ID without becoming typed edges and unresolved
   }
 
   selfdoc::requirements::ac val-refs-5 {
-    _nid: n_84404522567dad4c16b5060af2c72033
     _hash: h1_a7bf188b8d0115362a80368fcfd9f1a4
+    _nid: n_84404522567dad4c16b5060af2c72033
     _test: "tests/project/validation.rs::custom_acyclic_field_detects_cycles"
     _test: "tests/project/validation.rs::detects_supersedes_cycles"
     _test: "tests/project/validation.rs::long_supersedes_chain_validates_iteratively"

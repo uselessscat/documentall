@@ -1,7 +1,7 @@
 selfdoc::user::web::action switch-view {
-  _nid: n_2d9f3e796e089d9534aac95916a9e975
   _hash: h1_91c94d28ffae10494399a10aa102605a
   _ack: h2_c37bab290bd320bb7ba8e6fb45df3003
+  _nid: n_2d9f3e796e089d9534aac95916a9e975
   _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
   _test: "viewer/tests/unit/navigation/router.test.ts::routes > falls back to the default view"
   description: ```

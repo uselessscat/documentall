@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-process {
-  _nid: n_8de5787ec5af850a8703c6072bfd498a
   _hash: h1_b6ccda15bf518ae78bf7e6e5eb9e76b6
   _ack: h2_7182820739099c38e0f073d37ec933e2
+  _nid: n_8de5787ec5af850a8703c6072bfd498a
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ Title, prose, and activity children capture a process outline. `purpose` and `ou
   verification: test
 
   selfdoc::requirements::ac std-process-structure {
-    _nid: n_3c5a80e2e3aa3bc7fac68fee02941fcd
     _hash: h1_d7dc9113cd8dd3e61f47a57bb16c5e78
+    _nid: n_3c5a80e2e3aa3bc7fac68fee02941fcd
     _test: "tests/std/templates.rs::process"
     statement: ````
 The effective `_std::docs::process` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/process.dall`.

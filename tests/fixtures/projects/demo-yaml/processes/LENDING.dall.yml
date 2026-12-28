@@ -8,9 +8,9 @@ documents:
   - type: _std::docs::process
     id: BOOK-LOAN
     fields:
-      _nid: n_e8d870e060567084f413314cdd644e12
       _hash: h1_46a750b5f5939c3055e8e5f72449de97
       _ack: h2_e4c8084a4c33edce9c84300d2b749b46
+      _nid: n_e8d870e060567084f413314cdd644e12
       owner: "Front desk"
       statement: "From the request to the book in hand."
       status: active
@@ -19,33 +19,33 @@ documents:
       - type: _std::docs::activity
         id: BOOK-LOAN.ACTIVITY-1
         fields:
-          _nid: n_2737af8f27543e586b135e2385721953
           _hash: h1_4c92c537b3fb7036788c18ecd5e84133
           _ack: h2_eb28b3025911afcbd36d6ce3091842e2
+          _nid: n_2737af8f27543e586b135e2385721953
           statement: "Check the card before lending the book."
           title: "Check the card"
       - type: _std::docs::rule
         id: BOOK-LOAN.CHECK-1
         fields:
-          _nid: n_fec9f6ddd794a61602c2fe03f6aac223
           _hash: h1_23946459e35f7791b182dd9307808270
+          _nid: n_fec9f6ddd794a61602c2fe03f6aac223
           statement: "No book is lent without a valid card."
           status: active
           title: "No loan without a card"
       - type: _std::docs::activity
         id: BOOK-LOAN.ACTIVITY-2
         fields:
-          _nid: n_466954a83acc979ceb86ac7a450440df
           _hash: h1_07a2e50fa251158ddad786b55b3d971f
           _ack: h2_19a5f5c2ffd283d5fdf5d31d726fbc5c
+          _nid: n_466954a83acc979ceb86ac7a450440df
           follows: {ref: BOOK-LOAN.ACTIVITY-1}
           statement: "Link the loan to the book and the card."
           title: "Record the loan"
       - type: _std::docs::kpi
         id: BOOK-LOAN.METRIC-1
         fields:
-          _nid: n_e9d8d18f9911b4bd5f05ef1a2c5edd3b
           _hash: h1_200ce911ab70fce91e383f0b4948fbd4
+          _nid: n_e9d8d18f9911b4bd5f05ef1a2c5edd3b
           metric: "elapsed_hours"
           source: {ref: BOOK-LOAN.ACTIVITY-2}
           target: 24
@@ -55,8 +55,8 @@ documents:
       - type: _std::docs::boundary
         id: BOOK-LOAN.BOUNDARY-1
         fields:
-          _nid: n_fd258876d9a8282eceeeef420029c516
           _hash: h1_42b3b1d5c2b652bafdfc6c32c7543ae3
+          _nid: n_fd258876d9a8282eceeeef420029c516
           next: {ref: BOOK-RETURN}
           statement: "The loan ends when the book is given back at the desk."
           title: "End of the loan"

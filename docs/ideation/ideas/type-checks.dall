@@ -1,7 +1,7 @@
 selfdoc::ideation::idea type-checks {
-  _nid: n_05dbd88395687b736ba57c9ae5a37c4a
   _hash: h1_5df034ec3a1b29cda7955636954ea14e
   _ack: h2_907da019aeeddc24ade4cd60561ae925
+  _nid: n_05dbd88395687b736ba57c9ae5a37c4a
   description: ```
 A type says what its documents must have, next to its fields, with one concept: a check. Its strategy says who answers it: the document itself, its children, those that refer to it, or evidence outside the documents. A condition on a field, usually `status`, says from which stage it applies, so a draft may be incomplete and what is called implemented may not.
 ```

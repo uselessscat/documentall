@@ -1,0 +1,54 @@
+selfdoc::ideation::tool archon {
+  _hash: h1_8ce0bbf43a894327c415703a582af421
+  _ack: h2_edc9e10b57714998eb09f6e7f7b74469
+  _nid: n_8983cf96088c36d01c5b8891423dca5e
+  adopt: ```
+## What to steal
+- **Explicit gates as workflow nodes**: approval and validation are visible in the process, not folklore.
+- **Attention items with recommendation and choices**: ask the human only when a decision is genuinely theirs, matching documentall's review obligation.
+- **Durable run records and cost**: auditability of agent work complements document evidence; documentall could reference run IDs or artifacts as `_test` targets.
+- **Decisions written back into the issue**: Archon writes answers into the issue as new scope; documentall would need explicit semantic edits and review.
+- **Human-on-the-loop**: selective autonomy per step type; only some documents need approval, mirroring selectivity in @sdd-tools.
+```
+  avoid: ```
+## What to avoid
+- **Workflow engine as truth**: YAML plans and logs describe how work was meant to happen and what happened, not what the system must be; see @sdd-tools and @agentic-era on prose that drifts.
+- **Platform weight for the core**: DB, server, Bun/TypeScript, Docker and telemetry are reasonable for orchestration but contradict documentall's local binary stance (see @agent-context and `docs/requirements/scope/no-go.dall`).
+- **Version confusion**: v1 (RAG/tasks/MCP) and v2 (workflows) are different products under one name; comparisons must state the version.
+- **Remote-controlled process changes**: workflows are code; changes to gates need review like any policy, not silent edits.
+- **Overlap with the task tracker**: Archon queues and Beads compete for the operational layer; pick one and keep specifications separate.
+
+## Evidence and critiques (history)
+- **Process fixes output variance:** agent runs vary because steps are implicit; Archon's thesis is that the workflow owns checks and gates while the agent supplies judgment (Archon README).
+- **Orchestration does not verify semantics:** a green workflow only proves the encoded steps ran. The DORA/METR caveats and the endogenous-verification problem in @vibe-coding still apply if the same agent writes and judges the work.
+- **Tool churn:** Archon replaced its v1 architecture and moved MCP/task/RAG to an archive branch; durable specs and a stable format outlive agent harnesses (see @agent-context).
+```
+  description: ```
+Open-source harness/workflow engine for AI coding agents. The current Archon (v2) describes work as YAML workflows with agent, bash, script, loop, approval and child-workflow nodes, runs them with Claude Code, Codex or Pi, and stores runs, queues and an audit trail in SQLite or PostgreSQL. The original Python version (v1), archived upstream, was a task-management and RAG knowledge base with an MCP server; current Archon dropped those features and the MCP server.
+
+## Evaluation for documentall
+| Axis | Score |
+|---|---|
+| Agent-first | High: built for orchestrating coding agents, human attention queues, worktrees, skills and integrations. |
+| Git-diff-first | Medium: workflow YAML and project files live in Git; run state and audit data live in a DB, not the repo. |
+| Hard traceability | Low: an event log proves what happened, not that the specification is coherent, covered or reviewed. |
+| Closeness | Low as a document model; medium as the competing layer for "governing the agent workflow". |
+
+**Conclusion:** Archon is execution infrastructure, not a source of truth. It fixes the steps, gates and human checkpoints of a process; documentall can define what a node must satisfy and verify the result. They are complementary: Archon can call `dall` as a check, and documentall does not try to orchestrate the agents.
+```
+  mechanics: ```
+## Mechanics
+- **Workflows**: `.archon/workflows/*.yaml` as graphs of nodes with `depends_on`, `when` conditions, loops (`until_bash`, `max_iterations`), prompts, bash/script steps, approval `wait` nodes and child workflows.
+- **Execution**: `archon workflow run`, queues, worktree isolation for repository runs, durable state and resumable runs; event log, transcript and cost per run.
+- **Human in the loop**: runs pause as attention items with a recommendation and choices; console UI, CLI and Slack/GitHub adapters.
+- **Bundled SDLC pack**: issue intake, build queue, specialist review, merge queue and discovery capture; proves the engine on itself.
+- **Storage and stack**: TypeScript/Bun, local files or SQLite/PostgreSQL; self-hosted; optional telemetry with environment opt-outs.
+- **Plugins**: workflow packs, providers, forges and chat surfaces installed from GitHub.
+- **v1 archive**: Python task board plus RAG over documents, MCP server, real-time UI; kept on `archive/v1-task-management-rag`.
+```
+  sources: "https://github.com/coleam00/Archon"
+  sources: "https://archon.diy/"
+  sources: "https://archon.diy/docs/"
+  sources: "https://github.com/coleam00/Archon/tree/archive/v1-task-management-rag"
+  title: "Archon"
+}

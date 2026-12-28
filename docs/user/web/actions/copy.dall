@@ -1,7 +1,7 @@
 selfdoc::user::web::action copy {
-  _nid: n_91cdf5b120992d1b638a01f44a63c447
   _hash: h1_eb013e1728fedc43736cf9fdbea97b22
   _ack: h2_8a7c4c3b08935de7d56c1ed7b2b3d6b6
+  _nid: n_91cdf5b120992d1b638a01f44a63c447
   _test: "viewer/tests/e2e/canvas.spec.ts::text can be selected and copied"
   description: ```
 Copies a node's ID, a field's content, an identity field such as its type, `_nid`, hash, subtree hash, ack, or source, or the whole card as Markdown to the clipboard.

@@ -1,6 +1,6 @@
 selfdoc::ideation::tool typst {
-  _nid: n_6b8ed0581ce5181bee688a7d2ef1e263
   _hash: h1_355c2a0d23681df4c81e8b6b0f71cf30
+  _nid: n_6b8ed0581ce5181bee688a7d2ef1e263
   adopt: ```
 ## What to steal
 - **Content as a value and `show` rules per type**: inspiration for documentall's future render (one type → one view), when it exists.

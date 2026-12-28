@@ -314,9 +314,9 @@ fn ack_writes_only_the_ack_field_is_idempotent_and_changes_the_revision() {
     );
     assert!(written.contains("  relates: @ADR-CARD-2 as constrained_by\n"));
     let position = |needle: &str| written.find(needle).unwrap();
-    assert!(position("_nid:") < position("_hash:"));
     assert!(position("_hash:") < position("_ack:"));
-    assert!(position("_ack:") < position("derives_from:"));
+    assert!(position("_ack:") < position("_nid:"));
+    assert!(position("_nid:") < position("derives_from:"));
 
     // Idempotent: acknowledging an up-to-date node changes nothing.
     let again = run(root, &["review", "ack", "--write", "FR-07", "--at", &current, "--json"]);

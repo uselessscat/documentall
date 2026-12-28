@@ -1,6 +1,6 @@
 selfdoc::user::syntax language {
+  _hash: h1_1e987fc98c756d1e1f26d584bb1d574a
   _nid: n_8ec5709b24eb6a89c6a3521b4c3dc7ce
-  _hash: h1_1aecff023229b1f764d5156c8031a3e5
   description: ```
 A `.dall` file is UTF-8 text without BOM with `use` imports local to the file followed by one or more root aggregates `kind ID { ... }`. There are no comments and the parser is strict: on the first syntax error it reports the exact location and does not build a partial model. A single file contains only profile definitions or only document nodes, never both.
 ```
@@ -12,8 +12,8 @@ use _std::docs::fr
 use _std::docs::ac
 
 _std::docs::fr FR-1 {
-  _nid: n_0123456789abcdef0123456789abcdef
   _hash: h1_0123456789abcdef0123456789abcdef
+  _nid: n_0123456789abcdef0123456789abcdef
   priority: must
   status: draft
   title: "Export reports"
@@ -22,8 +22,8 @@ The system exports a report in CSV.
 ```
 
   _std::docs::ac AC-FR-1-1 {
-    _nid: n_fedcba9876543210fedcba9876543210
     _hash: h1_fedcba9876543210fedcba9876543210
+    _nid: n_fedcba9876543210fedcba9876543210
     statement: "Given a project without data, when it is exported, then an empty CSV is obtained."
   }
 }

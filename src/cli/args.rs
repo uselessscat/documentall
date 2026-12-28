@@ -17,7 +17,7 @@ Commands:\n\
 Options:\n\
 {options}\n\
 \n\
-apply, schema apply, fmt and review ack only show what they would write: --write writes it.\n\
+apply, schema apply, fmt, resolve and review ack only show what they would write: --write writes it.\n\
 --ops takes a path relative to the root, or any absolute one.\n\
 `review list` finds pending reviews. Read the content before using `review ack`.\n\
 `view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
@@ -177,6 +177,9 @@ pub(super) enum Command {
         /// List only the errors, and say how many warnings there are of each code
         #[arg(long)]
         summary: bool,
+        /// With --strict, pending reviews are still warnings: only the rest has to be right
+        #[arg(long)]
+        allow_pending: bool,
     },
     /// Show a node (fields, children, nid, hash, span)
     Get {
@@ -233,6 +236,15 @@ pub(super) enum Command {
         /// Accept documents edited by hand: compute their `_hash` again
         #[arg(long)]
         rehash: bool,
+        /// Optional project-relative paths limiting the scope
+        #[arg(value_name = "PATHS")]
+        paths: Vec<String>,
+    },
+    /// After a Git merge, settle the conflicts that are only of `_hash` and `_ack`
+    Resolve {
+        /// Rewrite those files; without it, the changes are only shown
+        #[arg(long)]
+        write: bool,
         /// Optional project-relative paths limiting the scope
         #[arg(value_name = "PATHS")]
         paths: Vec<String>,

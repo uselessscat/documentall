@@ -176,6 +176,20 @@ Only when the task includes it, and after all the edits, because every edit chan
 
 `E-ACK-UNRESOLVED` means that an `@` in the text is not a node. Correct the ID or create the node. Use `--as-text @someone` only when it is clearly a name.
 
+## Work in parallel branches
+
+After `git merge` or a rebase step, before anything else:
+
+```bash
+dall resolve            # shows it; --write settles the conflicts that are only of `_hash` and `_ack`
+dall check --strict --allow-pending   # everything right, reviews aside
+```
+
+- `E-CONFLICT-CONTENT` means that both sides changed the same text. Read the two versions and write what the document must say, or ask if they contradict each other. Keep one `_hash` and one `_ack` of those that there are, and run `dall resolve --write` again; if no marks are left, `dall fmt --write --rehash <file>`.
+- In stacked branches, "main branch" below means the branch that receives yours. If that one was squashed, use `git rebase --onto <base> <last commit of it that you had>` instead of merging: otherwise its changes conflict with themselves.
+- Never choose an `_ack` by hand nor acknowledge to finish a merge: a stale one is the right result.
+- A pending review is not of your branch if the main branch has the same node (`nid`) pending with the same `subtree_hash`. Leave it and do not report it as yours. `dall export --select id,nid,subtree_hash,ack_status` in a checkout of each branch gives both lists. Any other was caused by your changes, also in documents that you did not edit: report it, or review it if the task includes it.
+
 ## Link tests to documents
 
 `_test` in a document points to its evidence: a test, a file, a report, or a command. `[tests.<name>]` in `documentall.toml` declares each strategy, and the type of the document enables it with a `_check`. The document writes `"<target>"`, or `"<name>:<target>"` when its type has several strategies. Read the configuration table in `references/syntax.md` before adding a strategy.
@@ -203,13 +217,14 @@ Most messages already say what is wrong and where. These need a decision:
 | `W-ACK-VERSION` | Report it. `dall review ack --migrate` previews renewal of earlier hashes that still match. Write only with explicit permission. |
 | `E-HASH-CONFLICT` | Somebody changed the node. Read it again, adapt the operation, and retry with the new hash. |
 | `E-PROJECT-BUSY` | Another `dall` is writing. Retry. |
+| `E-CONFLICT-CONTENT` | A merge left a conflict that somebody has to decide. See [Work in parallel branches](#work-in-parallel-branches). |
 | `E-HASH-MISMATCH` | A document was edited by hand. It can be read, but nothing can be written. If that edit is wanted, run the command that the message gives, `dall fmt --write --rehash <file>`. If not, restore the file from version control. If you did not make the edit, ask. Never write the hash yourself. |
 | `E-CHECK-*` | The document lacks something that its type requires, usually from some `status` on. Add it in the same batch or keep the previous status. |
 | `E-REF-NOT-FOUND` | The target does not exist. Create it, or remove the reference, in the same batch. |
 | `W-MENTION-UNRESOLVED` | Correct the ID, or write the text as code if it is not a node. |
 
-- Exit codes: `0` success, `1` rejected by validation, `2` wrong usage or I/O. `apply`, `schema apply`, `fmt` and `review ack` only write with `--write`, and only if the code is `0`.
-- `--strict` turns warnings into errors, also pending acknowledgements. Use it only when the task or the project's CI requires it.
+- Exit codes: `0` success, `1` rejected by validation, `2` wrong usage or I/O. `apply`, `schema apply`, `fmt`, `resolve` and `review ack` only write with `--write`, and only if the code is `0`.
+- `--strict` turns warnings into errors, also pending acknowledgements. Use it only when the task or the project's CI requires it. `check --strict --allow-pending` leaves pending reviews as warnings.
 - `dall fmt --write` puts files in canonical format. `apply` already does it with those it writes, so you need it only after editing types by hand or when asked.
 
 ## References

@@ -1,6 +1,6 @@
 selfdoc::user::cli context {
-  _nid: n_1a596166f91aae10bdaba5f971aefca2
   _hash: h1_3b26c989aa3594a9856335818102fbca
+  _nid: n_1a596166f91aae10bdaba5f971aefca2
   arguments: "ID: global identifier of the node to contextualize."
   command: "context"
   description: ```

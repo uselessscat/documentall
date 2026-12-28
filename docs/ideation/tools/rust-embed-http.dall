@@ -1,6 +1,6 @@
 selfdoc::ideation::tool rust-embed-http {
-  _nid: n_f18497b4f757edff8e8681d8bd2ffb7a
   _hash: h1_99d1ea2b13e8973a1e665072e7290d7a
+  _nid: n_f18497b4f757edff8e8681d8bd2ffb7a
   adopt: ```
 ## What to steal
 - **A single distribution artifact**: assets embedded in the binary, viewer version aligned with the engine version.

@@ -1,6 +1,6 @@
 selfdoc::ideation::tool cosmograph {
-  _nid: n_f7259670137fb25eb371620b131fd884
   _hash: h1_c4ac3e0a8d5fbb07631a4adfd6fb17fe
+  _nid: n_f7259670137fb25eb371620b131fd884
   adopt: ```
 ## What to steal
 - **GPU performance ideas** and exploration with filters/histograms if the corpus were to grow to tens or hundreds of thousands of nodes.

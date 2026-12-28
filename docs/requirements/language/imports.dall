@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-imports {
-  _nid: n_17acf9150864dd93488054c93985d879
   _hash: h1_274d68bdfdd2da6796d620a454ca0660
   _ack: h2_781a871fab1a5d23d3a35141709753ca
+  _nid: n_17acf9150864dd93488054c93985d879
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -14,8 +14,8 @@ Types have a global canonical name with `::` separator (`Type` or `ns::...::Type
   verification: test
 
   selfdoc::requirements::ac lang-imports-1 {
-    _nid: n_f0e48bf5731d2e79c7838834c5fc3521
     _hash: h1_4439689a1732d2871db593f51ab78aa0
+    _nid: n_f0e48bf5731d2e79c7838834c5fc3521
     _test: "tests/language/syntax.rs::parses_use_imports_and_rejects_malformed_imports"
     _test: "tests/language/types.rs::imports_resolve_aliases_short_names_and_namespaces"
     statement: ```
@@ -25,8 +25,8 @@ Types have a global canonical name with `::` separator (`Type` or `ns::...::Type
   }
 
   selfdoc::requirements::ac lang-imports-2 {
-    _nid: n_22ccf201f641e7f0504888ea3a263364
     _hash: h1_a80bb76346328ee726f25a56ec6d2258
+    _nid: n_22ccf201f641e7f0504888ea3a263364
     _test: "tests/language/types.rs::import_errors_are_reported_with_specific_codes"
     _test: "tests/project/invalid.rs::missing_std_import_is_a_load_error"
     statement: ```
@@ -36,8 +36,8 @@ Mentioning a `_std::...` type without an import covering it fails with E-IMPORT-
   }
 
   selfdoc::requirements::ac lang-imports-3 {
-    _nid: n_5115a18ea718d3eba5268a90e386f4cb
     _hash: h1_61f2c4806be824ee750000137ef9b7bd
+    _nid: n_5115a18ea718d3eba5268a90e386f4cb
     _test: "tests/language/types.rs::stdlib_is_always_available_but_requires_imports"
     _test: "tests/language/types.rs::a_folder_called_stdlib_is_like_any_other"
     statement: ```
@@ -47,8 +47,8 @@ The `_std` namespace is reserved for the embedded standard library, which cannot
   }
 
   selfdoc::requirements::ac lang-imports-4 {
-    _nid: n_7c1618e5e33040017d152d057c8aa7bb
     _hash: h1_ed5af1e41d452bee27ac6e6747a14174
+    _nid: n_7c1618e5e33040017d152d057c8aa7bb
     _test: "tests/language/syntax.rs::parses_qualified_kinds_namespaces_and_qualified_bare_values"
     statement: ```
 A reference with a namespace such as `ns::id` or a type name without a valid canonical `::` is rejected by the parser.
@@ -57,8 +57,8 @@ A reference with a namespace such as `ns::id` or a type name without a valid can
   }
 
   selfdoc::requirements::ac lang-imports-5 {
-    _nid: n_d6e0c9d2261dfb6991d2c590ea5c061f
     _hash: h1_ec97618b8134f156ec981f4899f3dfe2
+    _nid: n_d6e0c9d2261dfb6991d2c590ea5c061f
     _test: "tests/cli/export.rs::unused_standard_definitions_are_never_shown"
     statement: ```
 The standard library only saves writing common types. Its types and rules take part in a project when a document or a definition uses them; the ones that nothing uses do not appear in `schema`, in the export or in the viewer.

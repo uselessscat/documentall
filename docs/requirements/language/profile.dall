@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement lang-profile {
-  _nid: n_773c9af696a13a7d21ee3c2f1372a61a
   _hash: h1_2781657749d33baa02d87811d1106b7e
-  _ack: h2_3fb01ca605d06139c9337ce34ceefa67
+  _ack: h2_cc7900ff8d3ff33c4a236c0f4a32b98c
+  _nid: n_773c9af696a13a7d21ee3c2f1372a61a
   category: functional
   derives_from: @typed-documentation
   priority: must
@@ -14,8 +14,8 @@ The project profile is declared with `_type` nodes, with `_field` and `_check` i
   verification: test
 
   selfdoc::requirements::ac lang-profile-1 {
-    _nid: n_6db8abf96bfb7732d978d655d275f8d5
     _hash: h1_fbbbedecafcd3fd12794dad599b6689d
+    _nid: n_6db8abf96bfb7732d978d655d275f8d5
     _test: "tests/language/types.rs::project_configuration_is_minimal_toml"
     _test: "tests/project/validation.rs::load_project_missing_profile_and_empty_project"
     _test: "tests/project/validation.rs::missing_or_broken_profile_is_diagnosed"
@@ -27,8 +27,8 @@ The project profile is declared with `_type` nodes, with `_field` and `_check` i
   }
 
   selfdoc::requirements::ac lang-profile-2 {
-    _nid: n_b9ed851c0a56226d9e2007bef3819f07
     _hash: h1_6b5142ebeeacb42a85df6e884866855e
+    _nid: n_b9ed851c0a56226d9e2007bef3819f07
     _test: "tests/language/types.rs::definitions_are_discovered_without_a_reserved_folder"
     _test: "tests/language/types.rs::reserved_profile_kinds_inside_documents_are_rejected"
     _test: "tests/project/validation.rs::profile_scan_loads_definitions_from_any_path_and_std_namespaces_do_not_collide"
@@ -40,8 +40,8 @@ A file does not mix profile definitions with document nodes and does not require
   }
 
   selfdoc::requirements::ac lang-profile-3 {
-    _nid: n_6599bf43ba9b7188d414cd74380eb9a0
     _hash: h1_681f6816dbc20e0764183c3eee72933b
+    _nid: n_6599bf43ba9b7188d414cd74380eb9a0
     _test: "tests/project/validation.rs::parses_custom_dall_profile_without_stdlib"
     _test: "tests/project/validation.rs::profile_meta_schema_rejects_arbitrary_fields_and_bad_shapes"
     _test: "tests/language/types.rs::a_type_only_offers_values_and_roles_that_can_be_written"
@@ -53,8 +53,8 @@ Types declare `label`, repeatable `child:`, checks via `_check`, and fields via 
   }
 
   selfdoc::requirements::ac lang-profile-4 {
-    _nid: n_16d8441b4dabf7f74e7bd29c42e9de14
     _hash: h1_379f3a3a2183ab6f704c01be9f61477d
+    _nid: n_16d8441b4dabf7f74e7bd29c42e9de14
     _test: "tests/project/invalid.rs::schema_negative_fixture_reports_each_schema_error"
     _test: "tests/project/validation.rs::validates_value_kinds_and_ranges"
     statement: ```
@@ -64,8 +64,8 @@ The available field types include string, prose, scalar, enum, date, number, boo
   }
 
   selfdoc::requirements::ac lang-profile-5 {
-    _nid: n_f4ddf437dfedcd19cfaf566a27342f56
     _hash: h1_337c9538df0db8768aeeaa64b9d8703e
+    _nid: n_f4ddf437dfedcd19cfaf566a27342f56
     _test: "tests/project/invalid.rs::prose_format_defaults_to_markdown_and_reaches_composed_types"
     _test: "tests/project/invalid.rs::prose_format_rejects_unknown_repeated_and_misplaced_values"
     _test: "viewer/tests/unit/presentation/formats.test.ts::registry > reads Markdown by default and shows unknown formats as text"
@@ -77,8 +77,8 @@ A prose field can declare `format` with a registered format (`markdown` by defau
   }
 
   selfdoc::requirements::ac lang-profile-6 {
-    _nid: n_1ba8e0f9eb838b8d61c00019481bc6d4
     _hash: h1_47dd3daa4f4797699d97fc256e735f6f
+    _nid: n_1ba8e0f9eb838b8d61c00019481bc6d4
     _test: "tests/cli/commands.rs::start_document_is_validated_and_exposed_in_schema_and_export"
     _test: "tests/cli/commands.rs::a_missing_start_document_is_reported_whatever_is_asked_for"
     statement: ```

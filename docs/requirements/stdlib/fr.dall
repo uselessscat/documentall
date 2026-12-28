@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-fr {
-  _nid: n_5223c42d45b14b7e130cb48eb62fad68
   _hash: h1_0bdb6105ec8906529154e51df9a9c2f1
   _ack: h2_d2f99e47f39612e165363cfd2430ccfc
+  _nid: n_5223c42d45b14b7e130cb48eb62fad68
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ The node ID, `statement`, traceability links, and `verification` cover parts of 
   verification: test
 
   selfdoc::requirements::ac std-fr-structure {
-    _nid: n_18d2f5693e216bae2ac99a87107b9a50
     _hash: h1_953d18a772a1904cadf101d563938b1d
+    _nid: n_18d2f5693e216bae2ac99a87107b9a50
     _test: "tests/std/templates.rs::fr"
     statement: ````
 The effective `_std::docs::fr` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/fr.dall`.

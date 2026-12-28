@@ -1,7 +1,7 @@
 selfdoc::ideation::idea bounded-context {
-  _nid: n_5c4a6f2ec2ab2e3e982bb10ca061ff31
   _hash: h1_a68f666df1276e3a839fdd5b5c1ee79b
   _ack: h2_c487da26b2b5b0d6c56a05e47239d51b
+  _nid: n_5c4a6f2ec2ab2e3e982bb10ca061ff31
   description: ```
 The deterministic queries `get`, `refs`, `impact`, `context`, and `trace` return the minimal closure of a node with a byte budget and explicit omissions. The `--json` contract and the versioned export are the surface for agents and tools.
 ```

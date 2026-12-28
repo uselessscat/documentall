@@ -1,6 +1,6 @@
 selfdoc::user::cli refs {
-  _nid: n_1d0f5b255330be24b89c0f93a445c3ba
   _hash: h1_400464d4aa4af4340763434af0fd29a4
+  _nid: n_1d0f5b255330be24b89c0f93a445c3ba
   arguments: "ID: global identifier of the queried node."
   command: "refs"
   description: ```

@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-actor {
-  _nid: n_a7affc5c1cc7deda708138b6c3c05e35
   _hash: h1_fe59c4a9030dd8c7b1ba7d840414dd88
   _ack: h2_63b14b805eea8651eb1dc39a19171bca
+  _nid: n_a7affc5c1cc7deda708138b6c3c05e35
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -14,8 +14,8 @@ Title and description can name a role external to the subject. The role's partic
   verification: test
 
   selfdoc::requirements::ac std-actor-structure {
-    _nid: n_a9fec6b920c2e08e87b265ba4c3593b4
     _hash: h1_7b646f226c0e10e3be81f1976695ae77
+    _nid: n_a9fec6b920c2e08e87b265ba4c3593b4
     _test: "tests/std/templates.rs::actor"
     statement: ````
 The effective `_std::docs::actor` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/actor.dall`.

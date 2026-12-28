@@ -1,6 +1,6 @@
 selfdoc::user::cli impact {
-  _nid: n_e1b06d573a722296fdf86bb5d2c52624
   _hash: h1_e800af769bdefbd86df2b49ecd8bb6d0
+  _nid: n_e1b06d573a722296fdf86bb5d2c52624
   arguments: "ID: global identifier of the node whose impact is evaluated."
   command: "impact"
   description: ```

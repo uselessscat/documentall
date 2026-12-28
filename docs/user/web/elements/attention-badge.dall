@@ -1,7 +1,7 @@
 selfdoc::user::web::element attention-badge {
-  _nid: n_b92232caf13366f57de122e6d2d34c52
   _hash: h1_ec588813ccf494e9ded687b7699d6a27
   _ack: h2_aa118036820adb4e9ea3bf12a9d0386c
+  _nid: n_b92232caf13366f57de122e6d2d34c52
   description: ```
 Chips and counters that indicate why a node or box requires attention: flag suspicious, stale or never acknowledged ack, unmet check, or diagnostic. On a grouped box it indicates how many pending elements it contains.
 ```

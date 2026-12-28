@@ -1,6 +1,6 @@
 selfdoc::ideation::history criteria {
-  _nid: n_1d57065b4af828c9ba9f4efa37ace510
   _hash: h1_62d101195cc608c81b1b5b3a0e3af0f1
+  _nid: n_1d57065b4af828c9ba9f4efa37ace510
   context: ```
 It is organized into priorities P1 (agentic use), P2 (human review), and T (enabling base), with a reproducible evaluation protocol per dataset, revision, environment, and procedure.
 ```

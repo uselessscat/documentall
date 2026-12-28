@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement export-html {
-  _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
   _hash: h1_9d6f044bb34e703dc8efa36d7e5663f8
   _ack: h2_1a771435f03e79395866eb855408f90b
+  _nid: n_ce0df6dcbac70efbc28f1e333a9fbc25
   category: functional
   derives_from: @derived-viewer
   priority: should
@@ -15,8 +15,8 @@ selfdoc::requirements::requirement export-html {
   verification: test
 
   selfdoc::requirements::ac export-html-1 {
-    _nid: n_63204b805174c2029a5abc3e6623bd03
     _hash: h1_7051ef0138a7753eb57cd8da58bd1ed7
+    _nid: n_63204b805174c2029a5abc3e6623bd03
     _test: "src/app/export.rs::export_folder_uses_given_folder_or_html_stem"
     _test: "src/app/export.rs::js_json_is_a_valid_string_literal"
     _test: "src/app/export.rs::project_folder_is_one_safe_component"
@@ -30,8 +30,8 @@ selfdoc::requirements::requirement export-html {
   }
 
   selfdoc::requirements::ac export-html-2 {
-    _nid: n_96181db4d1d956bf8ef957e1a5644a41
     _hash: h1_49e06ca2f9837c69b32408b652432461
+    _nid: n_96181db4d1d956bf8ef957e1a5644a41
     _test: "viewer/tests/e2e/offline.spec.ts::the exported folder works from file:// without network"
     statement: ```
 The exported HTML is strictly read-only: it has no backend or mutating routes, does not rewrite .dall from JavaScript, and shows the revision.
@@ -40,8 +40,8 @@ The exported HTML is strictly read-only: it has no backend or mutating routes, d
   }
 
   selfdoc::requirements::ac export-html-3 {
-    _nid: n_975632826c6a29657cf7a95da5b39f26
     _hash: h1_eccaf735675d3b839b909a6f02604c51
+    _nid: n_975632826c6a29657cf7a95da5b39f26
     _test: "tests/cli/export.rs::html_export_is_a_folder_with_separate_assets_data_and_scripts"
     _test: "tests/cli/export.rs::html_export_keeps_assets_with_similar_paths_apart"
     _test: "tests/cli/export.rs::html_export_that_fails_leaves_the_previous_one"

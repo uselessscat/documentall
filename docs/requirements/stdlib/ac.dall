@@ -1,7 +1,7 @@
 selfdoc::requirements::requirement std-ac {
-  _nid: n_839755d1de8d45026ca68fdffa0280fe
   _hash: h1_9f74e344798f562cf57548019a95c47c
   _ack: h2_8d398d138cf574234de8ac926fb708da
+  _nid: n_839755d1de8d45026ca68fdffa0280fe
   category: functional
   derives_from: @typed-documentation
   statement: ```
@@ -16,8 +16,8 @@ ISO/IEC/IEEE 24765:2017 §3.32 describes a condition that a system, component, o
   verification: test
 
   selfdoc::requirements::ac std-ac-structure {
-    _nid: n_91b9e29f191ef6f1a4222636560983dc
     _hash: h1_9b5c2007fa529402153f1f921e066cef
+    _nid: n_91b9e29f191ef6f1a4222636560983dc
     _test: "tests/std/templates.rs::ac"
     statement: ````
 The effective `_std::docs::ac` schema exposes exactly the fields, child types, and checks listed here. The test reads this criterion from `docs/requirements/stdlib/ac.dall`.

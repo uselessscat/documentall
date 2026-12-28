@@ -1,6 +1,6 @@
 selfdoc::ideation::tool docs-site-generators {
-  _nid: n_5f2c1ac373bea4fe016ff09c35ac4635
   _hash: h1_2263b3a171ad493f1bbc10edfe8dadb3
+  _nid: n_5f2c1ac373bea4fe016ff09c35ac4635
   adopt: ```
 ## What to steal
 - **Static and fast output** with keyboard navigation, search, and incremental loading.

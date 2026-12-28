@@ -572,6 +572,14 @@ pub fn load_profile(root: &Path) -> Result<Profile, Vec<Diagnostic>> {
 
 /// Load the profile and every Documentall source file under `root`.
 pub fn load_project(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
+    load_project_as(root, &mut |_, bytes| bytes)
+}
+
+/// Load the project as if each of its files had what `read` makes of it.
+pub fn load_project_as(
+    root: &Path,
+    read: &mut dyn FnMut(&str, Vec<u8>) -> Vec<u8>,
+) -> Result<LoadedProject, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
 
     let config = read_config(root, &mut diagnostics);
@@ -618,7 +626,10 @@ pub fn load_project(root: &Path) -> Result<LoadedProject, Vec<Diagnostic>> {
             }
         }
         match fs::read(&full_path) {
-            Ok(bytes) => files.push((relative, bytes)),
+            Ok(bytes) => {
+                let bytes = read(&relative, bytes);
+                files.push((relative, bytes));
+            }
             Err(err) => diagnostics.push(Diagnostic::error(
                 "E-IO",
                 format!("Could not read {relative}: {err}"),

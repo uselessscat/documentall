@@ -1,6 +1,6 @@
 selfdoc::ideation::tool pagefind {
-  _nid: n_7d48c3ac0594f06117dc2418afc905cb
   _hash: h1_065f0d4dd365e971f5199ff9df14fc11
+  _nid: n_7d48c3ac0594f06117dc2418afc905cb
   adopt: ```
 ## What to steal
 - **Per-fragment on-demand indexing** if the corpus grows to tens of thousands of HTML pages.
