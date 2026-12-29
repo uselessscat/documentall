@@ -20,9 +20,7 @@ const draftValue = (value: Value): DraftValue =>
 export function draftOf(node: ModelNode, type: TypeDef): Draft {
   const draft: Draft = {};
   for (const name of Object.keys(type.fields)) {
-    draft[name] = node.fields
-      .filter(({ field }) => field === name)
-      .map(({ value }) => draftValue(value));
+    draft[name] = node.fields.filter(({ field }) => field === name).map(({ value }) => draftValue(value));
   }
   return draft;
 }
@@ -149,13 +147,7 @@ function sameValue(written: Value, draft: DraftValue): boolean {
 /** Where a node is created: inside a parent or as the root of a new file. */
 export type Placement = { parent: string; after?: string; position?: "start" | "end" } | { file: string };
 
-export function createOp(
-  kind: string,
-  id: string,
-  type: TypeDef,
-  draft: Draft,
-  placement: Placement,
-): Op {
+export function createOp(kind: string, id: string, type: TypeDef, draft: Draft, placement: Placement): Op {
   const fields: Record<string, Value[]> = {};
   for (const [field, def] of Object.entries(type.fields)) {
     const values = (draft[field] ?? []).filter(isFilled);

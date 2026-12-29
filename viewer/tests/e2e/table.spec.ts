@@ -28,7 +28,10 @@ test("a row opens its card at the side of the table", async ({ page, library }) 
   await card(page, "FR-07").getByRole("button", { name: "Expand statement" }).click();
   const reader = page.getByRole("dialog", { name: "FR-07: statement" });
   await expect(reader).toBeVisible();
-  const [panel, covered] = await Promise.all([page.getByRole("region", { name: "Card" }).boundingBox(), reader.boundingBox()]);
+  const [panel, covered] = await Promise.all([
+    page.getByRole("region", { name: "Card" }).boundingBox(),
+    reader.boundingBox(),
+  ]);
   expect(covered).toEqual(panel);
   await row("OBL-07").getByRole("cell").last().click();
   await expect(reader).toHaveCount(0);
@@ -80,11 +83,12 @@ test("pinned rows stay at the top, in the order given by hand, until starting ov
   const source = handle(page, "BOOK-LOAN");
   const pointer = { pointerId: 42, pointerType: "mouse", button: 0 };
   const startDrag = () => source.dispatchEvent("pointerdown", { ...pointer, buttons: 1 });
-  const move = (buttons: number) => page.evaluate((event) => window.dispatchEvent(new PointerEvent("pointermove", event)), {
-    ...pointer,
-    clientY: to.y,
-    buttons,
-  });
+  const move = (buttons: number) =>
+    page.evaluate((event) => window.dispatchEvent(new PointerEvent("pointermove", event)), {
+      ...pointer,
+      clientY: to.y,
+      buttons,
+    });
   await startDrag();
   await expect(source).toHaveClass(/cursor-grabbing/);
   await move(0);
@@ -130,8 +134,13 @@ test("a row shows what it is linked to as rows below it", async ({ page, library
   await links("ADR-CARD-2").click();
   await expect(listed(page).nth(3)).toHaveText("satisfies → OBL-07");
   // Each level starts further to the right, with its arrow; the pins stay in their column.
-  const left = async (name: string) => (await page.getByRole("button", { name, exact: true }).first().boundingBox())?.x ?? 0;
-  const [first, second, third] = [await left("Links of FR-07"), await left("Links of ADR-CARD-2"), await left("Links of OBL-07")];
+  const left = async (name: string) =>
+    (await page.getByRole("button", { name, exact: true }).first().boundingBox())?.x ?? 0;
+  const [first, second, third] = [
+    await left("Links of FR-07"),
+    await left("Links of ADR-CARD-2"),
+    await left("Links of OBL-07"),
+  ];
   expect(second - first).toBeGreaterThan(20);
   expect(third - second).toBeCloseTo(second - first, 0);
   expect(await left("Pin OBL-07")).toBe(await left("Pin FR-07"));
@@ -143,7 +152,12 @@ test("a row shows what it is linked to as rows below it", async ({ page, library
   await links("FR-07").click();
   await expect(listed(page).nth(3)).toHaveText("satisfies → OBL-07");
 
-  await page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "satisfies → OBL-07" }) }).getByRole("cell").last().click();
+  await page
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "satisfies → OBL-07" }) })
+    .getByRole("cell")
+    .last()
+    .click();
   await expect(card(page, "OBL-07")).toBeVisible();
   await links("FR-07").click();
   await expect(listed(page)).toHaveText(["FR-07"]);

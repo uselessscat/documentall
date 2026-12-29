@@ -20,7 +20,9 @@ export function typeChecks(profile: Profile): TypeCheck[] {
 /** Types with a check that the documents of another type, `kind`, help to meet. */
 export function askedBy(profile: Profile, kind: string): string[] {
   const asking = typeChecks(profile).filter(
-    (item) => item.kind !== kind && accepts(profile, [...(item.check.from ?? []), ...(item.check.child ? [item.check.child] : [])], kind),
+    (item) =>
+      item.kind !== kind &&
+      accepts(profile, [...(item.check.from ?? []), ...(item.check.child ? [item.check.child] : [])], kind),
   );
   return [...new Set(asking.map((item) => item.kind))];
 }
@@ -90,7 +92,22 @@ export function checkResults({ checks, profile }: Pick<Bundle, "checks" | "profi
       const unchecked = answers.filter(({ status }) => status === "unchecked");
       const others = answers.filter(({ status }) => status === "not_applicable");
       const failures = answers.filter(({ status }) => status === "missing" || status === "failed");
-      return [{ id: `${kind}.${name}`, kind, name, state, check, text: check.message ?? rule, rule, answers, failures, passes, unchecked, others }];
+      return [
+        {
+          id: `${kind}.${name}`,
+          kind,
+          name,
+          state,
+          check,
+          text: check.message ?? rule,
+          rule,
+          answers,
+          failures,
+          passes,
+          unchecked,
+          others,
+        },
+      ];
     })
     .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
 }
@@ -117,8 +134,11 @@ export function nodeChecks({ checks, profile }: Pick<Bundle, "checks" | "profile
       const check = profile.types[kind]?.checks?.[name];
       const answer = answers.find((item) => item.node === node.id);
       if (!check || !answer) return [];
-      const evidence = check.kind === "test" ? (node.tests ?? []).filter(({ strategy }) => strategy === check.strategy) : [];
-      return [{ name, status: answer.status, text: check.message ?? describeCheck(profile, { kind, name, check }), evidence }];
+      const evidence =
+        check.kind === "test" ? (node.tests ?? []).filter(({ strategy }) => strategy === check.strategy) : [];
+      return [
+        { name, status: answer.status, text: check.message ?? describeCheck(profile, { kind, name, check }), evidence },
+      ];
     })
     .sort((a, b) => URGENCY.indexOf(a.status) - URGENCY.indexOf(b.status));
 }

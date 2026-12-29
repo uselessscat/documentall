@@ -16,7 +16,9 @@ export function typeText(profile: Profile, kind: string): string {
 export function nodeText(node: ModelNode): string {
   const byField = Map.groupBy(node.fields, ({ field }) => field);
   const lines = [...byField].map(([key, fields]) => {
-    const values = fields.map(({ value }) => (value.kind === "ref" && value.role ? `${value.id} (${value.role})` : textOf(value)));
+    const values = fields.map(({ value }) =>
+      value.kind === "ref" && value.role ? `${value.id} (${value.role})` : textOf(value),
+    );
     const long = values.some((value) => value.includes("\n"));
     return `**${key.replaceAll("_", " ")}**${long ? "\n\n" : ": "}${values.join(long ? "\n\n" : ", ")}`;
   });

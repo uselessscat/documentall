@@ -80,7 +80,10 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
       const target = typeId(component);
       if (!graph.hasNode(target)) continue;
       graph.mergeEdgeWithKey(JSON.stringify([source, "composes", target]), source, target, {
-        type: "schema", field: "composes", role: null, inverse: "composed_by",
+        type: "schema",
+        field: "composes",
+        role: null,
+        inverse: "composed_by",
       });
     }
     for (const child of children) {
@@ -88,7 +91,10 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
       const target = typeId(child);
       if (!graph.hasNode(target)) continue;
       graph.mergeEdgeWithKey(JSON.stringify([source, "child", target]), source, target, {
-        type: "schema", field: "child", role: null, inverse: "allowed_in",
+        type: "schema",
+        field: "child",
+        role: null,
+        inverse: "allowed_in",
       });
     }
   }
@@ -108,7 +114,11 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
   }
   // Every folder first: they are listed before the files next to them.
   const files = [
-    ...new Set([...bundle.nodes.map(({ file }) => file), ...declared.map(({ file }) => file), ...(bundle.profile.files ?? [])]),
+    ...new Set([
+      ...bundle.nodes.map(({ file }) => file),
+      ...declared.map(({ file }) => file),
+      ...(bundle.profile.files ?? []),
+    ]),
   ].sort();
   for (const file of files) if (folderOf(file)) folder(folderOf(file));
   for (const file of files) {
@@ -149,7 +159,14 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     const layer = layerOf(id);
     const node = bundle.byId.get(id);
     if (node) {
-      elements.set(id, { id, layer, kind, name: id, detail: kindLabel(bundle.profile, kind), pending: reasons.get(id) ?? [] });
+      elements.set(id, {
+        id,
+        layer,
+        kind,
+        name: id,
+        detail: kindLabel(bundle.profile, kind),
+        pending: reasons.get(id) ?? [],
+      });
       return;
     }
     const own = [...(contents.get(id) ?? [])].map((other) => graph.getNodeAttribute(other, "kind"));
@@ -159,12 +176,15 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     const defined = [...(contents.get(id) ?? [])].map((other) =>
       layerOf(other) === "types" ? kindLabel(bundle.profile, kindOf(other)) : other,
     );
-    const detail = kind === FILE ? defined.join(", ") : [
-      ...(folders ? [plural(folders, "folder")] : []),
-      ...(texts ? [plural(texts, "file")] : []),
-      ...(inner > 0 ? [plural(inner, "subtype")] : []),
-      ...(total > 0 || layer === "types" ? [plural(total, "link")] : []),
-    ].join(" · ");
+    const detail =
+      kind === FILE
+        ? defined.join(", ")
+        : [
+            ...(folders ? [plural(folders, "folder")] : []),
+            ...(texts ? [plural(texts, "file")] : []),
+            ...(inner > 0 ? [plural(inner, "subtype")] : []),
+            ...(total > 0 || layer === "types" ? [plural(total, "link")] : []),
+          ].join(" · ");
     const name = layer === "types" ? kindLabel(bundle.profile, kind) : (pathOf(id).split("/").at(-1) ?? "");
     elements.set(id, { id, layer, kind, name, detail, count: counts.get(id) ?? 0, pending: pending.get(id) ?? [] });
   });

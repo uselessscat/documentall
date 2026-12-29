@@ -4,9 +4,10 @@
 // more the deeper they are in each other. All is at rest when nothing else yields.
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Force } from "d3-force";
+import { quadtree, type QuadtreeInternalNode, type QuadtreeLeaf } from "d3-quadtree";
 import type { Point } from "./geometry";
 
-type Link = readonly [string, string];
+export type Link = readonly [string, string];
 type Neighbors = ReadonlyMap<string, ReadonlySet<string>>;
 
 interface Particle extends Point {
@@ -108,7 +109,9 @@ function ballsOf(ids: readonly string[], near: Neighbors, radii: ReadonlyMap<str
       inside.set(id, inside.get(id) ?? []);
     } else {
       owner.set(id, only);
-      inside.set(only, [...(inside.get(only) ?? []), id]);
+      const hanging = inside.get(only);
+      if (hanging) hanging.push(id);
+      else inside.set(only, [id]);
     }
   }
   const radius = new Map<string, number>();
@@ -116,7 +119,10 @@ function ballsOf(ids: readonly string[], near: Neighbors, radii: ReadonlyMap<str
   for (const [id, hanging] of inside) {
     // What has more relations is in its own ball: each of them gives it a share of room.
     const others = [...(near.get(id) ?? [])].filter((other) => owner.get(other) !== id);
-    const nodes = [...hanging, ...others].map((other) => ({ room: room(other), share: 1 / Math.max(1, degree(other)) }));
+    const nodes = [...hanging, ...others].map((other) => ({
+      room: room(other),
+      share: 1 / Math.max(1, degree(other)),
+    }));
     const distances = spiral(room(id), nodes);
     hanging.forEach((other, index) => slots.set(other, distances[index] ?? 0));
     radius.set(id, spiralRadius(room(id), nodes));
@@ -174,36 +180,86 @@ function startingPlaces(
   return places;
 }
 
-/** Groups push each other softly, and each one moves with all that hangs from it. */
+interface Group {
+  owner: Particle;
+  nodes: readonly Particle[];
+  radius: number;
+  /** Its place among the groups, so that each pair is seen once. */
+  index: number;
+  /** What the others push it at this step. */
+  dx: number;
+  dy: number;
+}
+/** A cell of the tree, with the radius of the largest group in it. */
+type Cell = (QuadtreeInternalNode<Group> | QuadtreeLeaf<Group>) & { largest?: number };
+
+/**
+ * Groups push each other softly, and each one moves with all that hangs from it.
+ * Most are too far to touch: the tree skips them, by whole cells.
+ */
 function groupsRepel(
   hanging: ReadonlyMap<Particle, readonly Particle[]>,
   { radius }: Balls,
 ): Force<Particle, undefined> {
-  const groups = [...hanging].map(([owner, others]) => ({
+  const groups = [...hanging].map(([owner, others], index): Group => ({
     owner,
     nodes: [owner, ...others],
     radius: radius.get(owner.id) ?? 0,
+    index,
+    dx: 0,
+    dy: 0,
   }));
-  const push = ({ owner, nodes }: (typeof groups)[number], x: number, y: number) => {
-    // One that is held goes nowhere.
-    if (owner.fx !== undefined) return;
-    for (const node of nodes) {
-      node.vx += x;
-      node.vy += y;
-    }
+  const repel = (a: Group, b: Group, alpha: number) => {
+    const [dx, dy] = [b.owner.x - a.owner.x, b.owner.y - a.owner.y];
+    const away = Math.hypot(dx, dy) || 1;
+    const depth = 1 - away / (BORDER * (a.radius + b.radius));
+    if (depth <= 0) return;
+    // The smaller one yields more.
+    const force = (2 * REPEL * depth * depth * alpha) / (away * (a.nodes.length + b.nodes.length));
+    a.dx -= dx * force * b.nodes.length;
+    a.dy -= dy * force * b.nodes.length;
+    b.dx += dx * force * a.nodes.length;
+    b.dy += dy * force * a.nodes.length;
   };
   return (alpha) => {
-    for (const [index, a] of groups.entries()) {
-      for (const b of groups.slice(index + 1)) {
-        const [dx, dy] = [b.owner.x - a.owner.x, b.owner.y - a.owner.y];
-        const away = Math.hypot(dx, dy) || 1;
-        const depth = 1 - away / (BORDER * (a.radius + b.radius));
-        if (depth <= 0) continue;
-        // The smaller one yields more.
-        const force = (2 * REPEL * depth * depth * alpha) / (away * (a.nodes.length + b.nodes.length));
-        push(a, -dx * force * b.nodes.length, -dy * force * b.nodes.length);
-        push(b, dx * force * a.nodes.length, dy * force * a.nodes.length);
+    const tree = quadtree(
+      groups,
+      ({ owner }) => owner.x,
+      ({ owner }) => owner.y,
+    );
+    tree.visitAfter((node) => {
+      const cell: Cell = node;
+      cell.largest = 0;
+      if (cell.length) {
+        for (const part of cell) cell.largest = Math.max(cell.largest, (part as Cell | undefined)?.largest ?? 0);
+      } else {
+        for (let leaf: QuadtreeLeaf<Group> | undefined = cell; leaf; leaf = leaf.next) {
+          cell.largest = Math.max(cell.largest, leaf.data.radius);
+        }
       }
+    });
+    for (const group of groups) {
+      const { x, y } = group.owner;
+      tree.visit((node, left, top, right, bottom) => {
+        const cell: Cell = node;
+        const reach = BORDER * (group.radius + (cell.largest ?? 0));
+        if (left > x + reach || right < x - reach || top > y + reach || bottom < y - reach) return true;
+        if (cell.length) return false;
+        for (let leaf: QuadtreeLeaf<Group> | undefined = cell; leaf; leaf = leaf.next) {
+          if (leaf.data.index > group.index) repel(group, leaf.data, alpha);
+        }
+        return false;
+      });
+    }
+    for (const group of groups) {
+      // One that is held goes nowhere.
+      if (group.owner.fx === undefined) {
+        for (const node of group.nodes) {
+          node.vx += group.dx;
+          node.vy += group.dy;
+        }
+      }
+      group.dx = group.dy = 0;
     }
   };
 }
@@ -320,8 +376,14 @@ function simulate(
 export function circleOf(id: string, links: readonly Link[], radii: ReadonlyMap<string, number>): number {
   const { near } = neighborsOf([...radii.keys()], links);
   const room = (other: string) => (radii.get(other) ?? NODE) + GAP;
-  const nodes = [...(near.get(id) ?? [])].map((other) => ({ room: room(other), share: 1 / (near.get(other)?.size ?? 1) }));
-  return spiralRadius(room(id), nodes.sort((a, b) => b.share - a.share));
+  const nodes = [...(near.get(id) ?? [])].map((other) => ({
+    room: room(other),
+    share: 1 / (near.get(other)?.size ?? 1),
+  }));
+  return spiralRadius(
+    room(id),
+    nodes.sort((a, b) => b.share - a.share),
+  );
 }
 
 /** The drawing as it is, to be moved: `heat` 1 shakes it all, 0 only wakes it up. */
@@ -333,52 +395,85 @@ export function liveForces(
     heat = 0,
     focus = null,
     radii = new Map<string, number>(),
-  }: { fixed?: ReadonlySet<string>; heat?: number; focus?: string | null; radii?: ReadonlyMap<string, number> } = {},
+    onScreen = true,
+  }: {
+    fixed?: ReadonlySet<string>;
+    heat?: number;
+    focus?: string | null;
+    radii?: ReadonlyMap<string, number>;
+    /** Every step is seen, so none goes too fast for the eye. */
+    onScreen?: boolean;
+  } = {},
 ): Forces {
   const ids = [...places.keys()];
   const joined = neighborsOf(ids, links);
   const balls = ballsOf(ids, joined.near, radii);
-  return simulate(places, joined, balls, { fixed, heat: Math.max(DRAGGED, heat), focus, onScreen: true });
+  return simulate(places, joined, balls, { fixed, heat: Math.max(DRAGGED, heat), focus, onScreen });
+}
+
+export interface LayoutOptions {
+  known?: ReadonlyMap<string, Point>;
+  fixed?: ReadonlySet<string>;
+  drawn?: readonly Link[];
+  focus?: string | null;
+  previousFocus?: string | null;
+  radii?: ReadonlyMap<string, number>;
+  /** Everything finds its place again, also when nothing is new. */
+  shaken?: boolean;
+}
+
+/** Where a drawing starts, and how much it has to be shaken from there. */
+export interface Plan {
+  start: Map<string, Point>;
+  /** 0 when everything is already in its place. */
+  heat: number;
+  /** What stays where it is meanwhile. */
+  held: Set<string>;
 }
 
 /**
- * Places for `ids`. Without `known` it is a new drawing. With nothing new since
- * `drawn`, only a change of focus moves things; what is `fixed` never moves.
+ * Places for `ids` to start from, at once and good enough to be used. Without
+ * `known` it is a new drawing. With nothing new since `drawn`, only a change of
+ * focus moves things; what is `fixed` never moves.
  */
-export function forceLayout(
+export function planLayout(
   ids: readonly string[],
   links: readonly Link[],
-  options: {
-    known?: ReadonlyMap<string, Point>;
-    fixed?: ReadonlySet<string>;
-    drawn?: readonly Link[];
-    focus?: string | null;
-    previousFocus?: string | null;
-    radii?: ReadonlyMap<string, number>;
-  } = {},
-): Map<string, Point> {
-  const {
+  {
     known = new Map<string, Point>(),
     fixed = new Set<string>(),
     drawn = [],
     focus = null,
     previousFocus = null,
     radii = new Map<string, number>(),
-  } = options;
+    shaken = false,
+  }: LayoutOptions = {},
+): Plan {
   const joined = neighborsOf(ids, links);
-  const balls = ballsOf(ids, joined.near, radii);
-  const start = startingPlaces(ids, joined.near, known, balls);
+  const start = startingPlaces(ids, joined.near, known, ballsOf(ids, joined.near, radii));
   const old = ids.filter((id) => known.has(id)).length;
   const before = new Set(drawn.map(([a, b]) => linkKey(a, b)));
   const grows = old !== ids.length || [...joined.pairs.keys()].some((key) => !before.has(key));
   const linked = (id: string | null) => id !== null && (joined.near.get(id)?.size ?? 0) > 0;
   const refocuses = focus !== previousFocus && (linked(focus) || linked(previousFocus));
-  if (!grows && !refocuses) return start;
   const held = new Set([...fixed].filter((id) => known.has(id)));
+  if (shaken) return { start, heat: old > 0 ? REHEAT : 1, held };
+  if (!grows && !refocuses) return { start, heat: 0, held };
   // On an already drawn graph, the neighbors move toward the selected node.
   if (!grows && focus !== null && linked(focus)) held.add(focus);
-  const heat = grows ? (old > 0 ? REHEAT : 1) : DRAGGED;
-  const forces = simulate(start, joined, balls, { fixed: held, heat, focus });
+  return { start, heat: grows ? (old > 0 ? REHEAT : 1) : DRAGGED, held };
+}
+
+/** The places of `planLayout` once everything is at rest. */
+export function forceLayout(
+  ids: readonly string[],
+  links: readonly Link[],
+  options: LayoutOptions = {},
+): Map<string, Point> {
+  const { start, heat, held } = planLayout(ids, links, options);
+  if (heat === 0) return start;
+  const { focus = null, radii } = options;
+  const forces = liveForces(start, links, { fixed: held, heat, focus, ...(radii ? { radii } : {}), onScreen: false });
   forces.advance(TICKS);
   return forces.places();
 }

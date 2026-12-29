@@ -42,11 +42,11 @@ The palette lists the node and, on confirmation, the hash changes to `#/n/<ID>` 
   }
 
   selfdoc::user::web::step explore-follow {
-    _hash: h1_60bc25e04dbc9e8613cc529fde57a20a
+    _hash: h1_7ef8e037b0f6e1ef1b916fc2ade03d87
     _nid: n_0e191e8dba4240284517e1334331c117
     action: @open
     expected: ```
-The destination node card opens in place; if it was already open, it is focused without duplicating it and the previous one is dimmed.
+The destination node card opens in place; if it was already open, it is focused without duplicating it. The previous one stays open.
 ```
     instruction: "On the card, click an outgoing reference or a backlink."
     screen: @explore

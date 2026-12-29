@@ -28,7 +28,7 @@
 
 @layer components {
   .primary {
-    @apply border-action bg-action text-on-action font-medium enabled:hover:brightness-110;
+    @apply border-action bg-action font-medium text-on-action enabled:hover:brightness-110;
   }
   .badge {
     @apply inline-flex items-center gap-1 rounded bg-raised px-2 py-0.5 text-xs whitespace-nowrap;
@@ -40,7 +40,7 @@
     @apply flex min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-surface px-4 py-3;
   }
   .card.full {
-    @apply gap-0 p-0 overflow-auto;
+    @apply gap-0 overflow-auto p-0;
   }
   .bar {
     @apply sticky top-0 z-1 flex flex-nowrap items-center justify-between gap-2 border-b border-line bg-surface py-2 pr-2.5 pl-4;
@@ -48,7 +48,7 @@
   .fields {
     @apply grid grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] gap-x-5 gap-y-2;
     dt {
-      @apply flex flex-wrap items-center self-start gap-1.5 text-muted;
+      @apply flex flex-wrap items-center gap-1.5 self-start text-muted;
     }
     dd {
       @apply wrap-anywhere;
@@ -56,7 +56,8 @@
   }
   .editor {
     @apply flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4;
-    label input, label select {
+    label input,
+    label select {
       @apply block w-full;
     }
   }
@@ -173,7 +174,8 @@
   table {
     @apply w-full border-collapse text-sm;
   }
-  th, td {
+  th,
+  td {
     @apply border-b border-line px-3 py-1.5 text-left align-top;
   }
   thead th {
@@ -198,6 +200,24 @@ a.icon {
   border-color: transparent;
   background: none;
   padding: 0.1rem 0.35rem;
+}
+/* A mark of the legend: it only looks like a button when it is of use. */
+button.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-color: transparent;
+  background: none;
+  padding: 0.05rem 0.4rem;
+  color: var(--muted);
+}
+button.mark:hover {
+  background: var(--raised);
+}
+button.mark[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--raised);
+  color: var(--text);
 }
 button.quiet {
   color: var(--accent);
@@ -348,107 +368,53 @@ a.icon svg {
   color: var(--muted);
   text-decoration: none;
 }
-/* Lines go below: a node is as faint as `--shown` says by getting near the color
-   of the canvas, because with `opacity` they would be seen through it. */
-.graph-node {
-  --strength: calc(var(--shown) * 100%);
-  position: relative;
-  display: grid;
-  cursor: pointer;
-}
-.graph-node .kind,
-.graph-node svg {
-  display: block;
-}
-.graph-node svg {
-  fill: var(--surface);
-  stroke: color-mix(in srgb, currentColor var(--strength), var(--surface));
-  transition: stroke 0.4s;
-}
-/* Both handles share the origin of the symbol, without a size that xyflow
-   would add to one side of it. */
-.graph-node .svelte-flow__handle {
-  left: 50%;
-  right: auto;
-  top: 50%;
-  width: 0;
-  height: 0;
-  border: 0;
-  transform: none;
-}
-/* However faint it is, the node under the pointer is seen in full; its links, once opened. */
-.graph-node:hover {
-  --shown: 1 !important;
-}
-.graph-node:hover svg {
-  filter: brightness(1.15);
-}
-.graph-node.focus svg {
-  overflow: visible;
-  color: var(--text) !important;
-  stroke-width: 2;
-}
-.graph-label {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  translate: -50% 1px;
-  line-height: 1.2;
-  white-space: nowrap;
+/* Drawn on the GPU: the canvas takes its colors from here. */
+.graph {
   overflow: hidden;
-  text-overflow: ellipsis;
-  color: color-mix(in srgb, var(--text) var(--strength), var(--surface));
-  -webkit-text-stroke: 0.5em var(--surface);
-  paint-order: stroke;
-  transition: color 0.4s;
-}
-/* Node names stay the same size when near and shrink with the drawing from afar. */
-.graph-label {
-  font-size: calc(10.5px / max(var(--zoom), 0.9));
-}
-.graph-node:is(.first, :hover) .graph-label {
-  font-size: calc(10.5px / var(--zoom));
-}
-/* Whole, whatever it covers. */
-.graph-node:is(.focus, :hover) .graph-label {
-  max-width: none !important;
-}
-/* From below: lines, nodes, lines of the highlighted path, its nodes, the
-   selected one, and the one under the pointer.
-   xyflow sets z-index inline on the wrapper, so this has to override it. */
-.graph .svelte-flow__edge-wrapper:has(.graph-edge.lit) {
-  z-index: 1 !important;
-}
-.graph .svelte-flow__node:has(.graph-node.lit) {
-  z-index: 2 !important;
-}
-.graph .svelte-flow__node:has(.graph-node.focus) {
-  z-index: 3 !important;
-}
-.graph .svelte-flow__node:hover {
-  z-index: 4 !important;
-}
-.graph-node.focus .graph-label {
-  font-weight: 650;
-}
-/* A solid backing keeps other labels from mixing with the one being read. */
-.graph-node:is(:hover, .focus) .graph-label {
-  translate: -50% 2px;
-  padding: 0.12em 0.5em;
-  border-radius: 0.4em;
   background: var(--surface);
+  color: var(--text);
 }
-.graph-edge {
-  transition: opacity 0.4s;
-  animation: appear 0.6s;
+.graph-stage {
+  position: absolute;
+  inset: 0;
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+/* Large enough for when it is seen at half its size. */
+.graph-dots {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(200% + 160px);
+  height: calc(200% + 160px);
+  background: radial-gradient(circle, var(--border) 1px, transparent 1.6px) 0 0 / 40px 40px;
+  transform-origin: 0 0;
+  will-change: transform;
 }
-.graph .svelte-flow__edge {
-  cursor: pointer;
+.graph-names {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.graph-controls {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.graph-controls button {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 .box .body,
 .bar .id {
@@ -470,33 +436,40 @@ a.icon svg {
   max-height: none;
 }
 .resize.corner {
-  background: linear-gradient(135deg, transparent 55%, currentColor 55% 62%, transparent 62% 74%, currentColor 74% 81%, transparent 81%);
+  background: linear-gradient(
+    135deg,
+    transparent 55%,
+    currentColor 55% 62%,
+    transparent 62% 74%,
+    currentColor 74% 81%,
+    transparent 81%
+  );
 }
-/* Boxes and the history fade with visits or distance; pointing at one brings it back. */
-:is(.box, .visit)[data-fade] {
+/* The boxes of a trace fade with distance; pointing at one brings it back. */
+.box[data-fade] {
   transition: opacity 0.2s;
 }
-:is(.box, .visit)[data-fade="1"] {
+.box[data-fade="1"] {
   opacity: 0.88;
   filter: grayscale(0.2);
 }
-:is(.box, .visit)[data-fade="2"] {
+.box[data-fade="2"] {
   opacity: 0.76;
   filter: grayscale(0.4);
 }
-:is(.box, .visit)[data-fade="3"] {
+.box[data-fade="3"] {
   opacity: 0.64;
   filter: grayscale(0.6);
 }
-:is(.box, .visit)[data-fade="4"] {
+.box[data-fade="4"] {
   opacity: 0.52;
   filter: grayscale(0.8);
 }
-:is(.box, .visit)[data-fade="5"] {
+.box[data-fade="5"] {
   opacity: 0.42;
   filter: grayscale(1);
 }
-:is(.box, .visit)[data-fade]:is(:hover, :has(:focus-visible)) {
+.box[data-fade]:is(:hover, :has(:focus-visible)) {
   opacity: 1;
   filter: none;
 }
@@ -505,7 +478,6 @@ a.icon svg {
 .matrix button {
   background: color-mix(in srgb, var(--accent) var(--share), var(--raised));
 }
-
 
 .side > .reader {
   border: 1px solid var(--border);

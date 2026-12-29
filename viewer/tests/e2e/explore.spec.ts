@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { AC, at, card, FR, layer, symbol, visits } from "./support/page";
+import { AC, at, card, FR, layer, node, press, symbol, visits } from "./support/page";
 
 test("opens types, instances and references as connected boxes", async ({ page, library }) => {
   const methods = new Set<string>();
@@ -22,16 +22,14 @@ test("opens types, instances and references as connected boxes", async ({ page, 
   await card(page, "FR-07").getByTestId("outgoing").getByRole("link", { name: "BOOK-LOAN" }).click();
   await expect(card(page, "BOOK-LOAN")).toBeVisible();
   await expect(page.locator(".box.current")).toHaveAttribute("data-key", "t:library::fr/n:FR-07/n:BOOK-LOAN");
-  // The previous card stays open, faded one step while nothing points at it.
-  await page.mouse.move(5, 5);
-  await expect(page.locator('.box.open[data-fade="1"]').filter({ has: card(page, "FR-07") })).toContainText("Require a library card");
-  await expect(page.locator('.box.open[data-fade="1"]').filter({ has: card(page, "FR-07") })).toHaveCSS("opacity", "0.88");
+  // The previous card stays open.
+  await expect(page.locator(".box.open").filter({ has: card(page, "FR-07") })).toContainText("Require a library card");
   await page.goBack();
   await expect(page.locator(".box.current")).toHaveAttribute("data-key", "t:library::fr/n:FR-07");
   expect([...methods]).toEqual(["GET"]);
 });
 
-test("selecting a faded card again brings it back to life", async ({ page, library }) => {
+test("what was opened before is seen in full, and selecting it again makes it current", async ({ page, library }) => {
   // Wide enough to see both cards.
   await page.setViewportSize({ width: 2200, height: 950 });
   await page.goto(await library.view());
@@ -40,23 +38,26 @@ test("selecting a faded card again brings it back to life", async ({ page, libra
     await page.mouse.move(5, 5);
     await expect(box(id)).toHaveClass(/current/);
     await expect(box(id)).toHaveCSS("opacity", "1");
-    await expect(symbol(page, id).locator(".graph-node")).toHaveCSS("--shown", "1");
-    await expect(box(other)).toHaveCSS("opacity", "0.88");
+    await expect(box(other)).not.toHaveClass(/current/);
+    await expect(box(other)).toHaveCSS("opacity", "1");
+    for (const each of [id, other]) await expect.poll(async () => (await node(page, each)).strength).toBe(1);
   };
   await go(page, "#/n/FR-07");
   await expect(card(page, "FR-07")).toBeVisible();
   await go(page, "#/n/ADR-CARD-2");
   await alive("ADR-CARD-2", "FR-07");
-  // What FR-07 brought was never opened: it does not fade with it.
-  await expect(symbol(page, "AC-LOAN-1").locator(".graph-node")).toHaveCSS("--shown", "1");
   // On the card itself, in the graph, and through a link of the other card.
   await card(page, "FR-07").getByRole("heading", { level: 2 }).click();
   await alive("FR-07", "ADR-CARD-2");
-  await symbol(page, "ADR-CARD-2").click();
+  await press(page, "ADR-CARD-2");
   await alive("ADR-CARD-2", "FR-07");
   await card(page, "ADR-CARD-2").getByRole("link", { name: "FR-07", exact: true }).first().click();
   await alive("FR-07", "ADR-CARD-2");
-  await card(page, "ADR-CARD-2").getByRole("group", { name: "Fields" }).locator("dt").first().click({ position: { x: 5, y: 5 } });
+  await card(page, "ADR-CARD-2")
+    .getByRole("group", { name: "Fields" })
+    .locator("dt")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
   await alive("ADR-CARD-2", "FR-07");
 });
 
@@ -114,9 +115,14 @@ test("shows closed boxes without restoring all", async ({ page, library }) => {
   await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
   await expect(symbol(page, "AC-LOAN-2")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Restore closed (2)" })).toBeVisible();
-  // One comes back alone; the other stays closed.
+  // One comes back alone, without opening it or changing the current card.
   await page.getByRole("button", { name: "Restore AC-LOAN-2" }).click();
-  await expect(card(page, "AC-LOAN-2")).toBeVisible();
+  await expect(page).toHaveURL(/#\/n\/FR-07$/);
+  await expect(page.locator(".box.current")).toHaveAttribute("data-key", "n:FR-07");
+  await expect(card(page, "AC-LOAN-2")).toHaveCount(0);
+  const restored = page.locator('.boxes .box[data-key="n:FR-07/n:AC-LOAN-2"]');
+  await expect(restored).toBeVisible();
+  expect(await restored.getAttribute("data-closed")).toBeNull();
   await expect(symbol(page, "AC-LOAN-2")).toBeVisible();
   await expect(symbol(page, "AC-LOAN-1")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Restore closed (1)" })).toBeVisible();
@@ -223,7 +229,11 @@ test("show more continues the list from its last item", async ({ page, library }
 test("types, nodes and folders can be shown apart, and all open alike", async ({ page, library }) => {
   await page.goto(await library.view());
   const kinds = async () =>
-    new Set(await page.locator(".boxes .box").evaluateAll((all) => all.map((box) => (box as HTMLElement).dataset["key"]?.[0])));
+    new Set(
+      await page
+        .locator(".boxes .box")
+        .evaluateAll((all) => all.map((box) => (box as HTMLElement).dataset["key"]?.[0])),
+    );
   await expect.poll(kinds).toEqual(new Set(["t", "f"]));
   await layer(page, "Types").click();
   await expect.poll(kinds).toEqual(new Set(["f"]));
@@ -270,27 +280,36 @@ test("opens file roots in source order even when they have logical parents", asy
 
   const file = `f:${encodeURIComponent(path)}`;
   await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
-  const fileEntries = card(page, file).locator(".relation-group").filter({
-    has: page.getByRole("heading", { name: "Nodes defined here" }),
-  }).getByRole("link");
+  const fileEntries = card(page, file)
+    .locator(".relation-group")
+    .filter({
+      has: page.getByRole("heading", { name: "Nodes defined here" }),
+    })
+    .getByRole("link");
   await expect(fileEntries).toHaveText(["DETAIL", "PAGE"]);
   await expect(at(page, `f:processes/${file}/n:DETAIL`)).toBeVisible();
   await expect(at(page, `f:processes/${file}/n:PAGE`)).toBeVisible();
 
   await fileEntries.filter({ hasText: "PAGE" }).click();
-  const children = card(page, "PAGE").locator(".relation-group").filter({
-    has: page.getByRole("heading", { name: "contains", exact: true }),
-  }).getByRole("link");
+  const children = card(page, "PAGE")
+    .locator(".relation-group")
+    .filter({
+      has: page.getByRole("heading", { name: "contains", exact: true }),
+    })
+    .getByRole("link");
   await expect(children).toHaveText(["EMBEDDED", "REMOTE", "DETAIL"]);
 });
 
 test("shows composed types by their own names in file links, boxes, and the graph", async ({ page, library }) => {
-  library.write("types/process.dall", `
+  library.write(
+    "types/process.dall",
+    `
 _type library::process::base {}
 _type library::process::commented + library::process::base {}
 _type library::activity + library::process::commented {}
 _type library::boundary + library::process::commented {}
-`);
+`,
+  );
   const file = "f:types%2Fprocess.dall";
   await page.goto(`${await library.view()}#/n/${encodeURIComponent(file)}`);
   const links = card(page, file).getByRole("group", { name: "Links" });
@@ -301,7 +320,7 @@ _type library::boundary + library::process::commented {}
     const name = kind.split("::").at(-1) ?? kind;
     await expect(links.getByRole("link", { name, exact: true })).toHaveCount(1);
     await expect(at(page, `f:types/${file}/${id}`).locator(".face strong")).toHaveText(name);
-    await expect(symbol(page, id).locator(".graph-label")).toHaveText(`${name} (0)`);
+    await expect(symbol(page, id)).toHaveText(`${name} (0)`);
   }
 });
 
@@ -314,7 +333,7 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   await page.getByRole("option", { name: /flagged/ }).click();
   await expect(page.locator(".boxes .box")).toHaveCount(1);
   await expect(at(page, "n:AC-LOAN-2")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".graph .svelte-flow__node")).toHaveCount(1);
+  await expect(page.locator(".graph li")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await at(page, "n:AC-LOAN-2").locator(".face").click();
   await expect(card(page, "AC-LOAN-2")).toBeVisible();
@@ -329,7 +348,7 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN");
   await expect(page.locator(".boxes .box")).toHaveCount(2);
   await expect(at(page, "n:FR-07")).toHaveCount(0);
-  await expect(page.locator(".graph .svelte-flow__node")).toHaveCount(2);
+  await expect(page.locator(".graph li")).toHaveCount(2);
   await expect(symbol(page, "AC-LOAN-1")).toBeVisible();
   await expect(symbol(page, "FR-07")).toHaveCount(0);
 });
@@ -347,12 +366,9 @@ test("the history leads back to what was opened, most recent first", async ({ pa
     "title",
     "History",
   );
-  // As faded as their cards, until something points at them.
+  // All are seen in full, however long ago they were opened.
   await page.mouse.move(5, 5);
-  await expect(visits(page).nth(0)).toHaveCSS("opacity", "1");
-  await expect(visits(page).nth(1)).toHaveCSS("opacity", "0.88");
-  await visits(page).nth(1).hover();
-  await expect(visits(page).nth(1)).toHaveCSS("opacity", "1");
+  for (const visit of await visits(page).all()) await expect(visit).toHaveCSS("opacity", "1");
 
   // The symbol is part of the link, and going back moves it to the front.
   await visits(page).nth(1).locator(".kind").click({ force: true });
@@ -367,9 +383,14 @@ test("the history leads back to what was opened, most recent first", async ({ pa
   await expect(card(page, FR)).toBeVisible();
   await visits(page).nth(1).getByRole("link").click();
   await expect(visits(page)).toHaveText(["FR-07", "Functional requirement", "ADR-CARD-2"]);
-  // What is closed is not offered.
+  // What is closed stays in the history, and pressing it there shows it again.
   await page.locator(".box.current").getByRole("button", { name: "Close FR-07" }).click();
-  await expect(visits(page)).toHaveText(["Functional requirement", "ADR-CARD-2"]);
+  await expect(visits(page)).toHaveText(["FR-07", "Functional requirement", "ADR-CARD-2"]);
+  await expect(card(page, "FR-07")).toHaveCount(0);
+  await visits(page).nth(0).getByRole("link").click();
+  await expect(card(page, "FR-07")).toBeVisible();
+  await expect(page.locator(".box.current")).toHaveAttribute("data-key", /n:FR-07$/);
+  await expect(visits(page)).toHaveText(["FR-07", "Functional requirement", "ADR-CARD-2"]);
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(visits(page)).toHaveCount(0);
 });

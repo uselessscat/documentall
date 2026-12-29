@@ -29,8 +29,8 @@ const files = readdirSync(LIB, { recursive: true, encoding: "utf8" })
 const imports = new Map(
   files.map((file) => {
     const text = readFileSync(join(LIB, file), "utf8");
-    const found = [...text.matchAll(/(?:from|import)\s*\(?\s*"(\.[^"]+)"/g)].map(([, path = ""]) =>
-      `${relative(LIB, resolve(LIB, dirname(file), path)).replaceAll("\\", "/")}.ts`,
+    const found = [...text.matchAll(/(?:from|import)\s*\(?\s*"(\.[^"]+)"/g)].map(
+      ([, path = ""]) => `${relative(LIB, resolve(LIB, dirname(file), path)).replaceAll("\\", "/")}.ts`,
     );
     return [file, found] as const;
   }),
@@ -55,7 +55,9 @@ describe("architecture of src/lib", () => {
       file === ROOT
         ? []
         : found
-            .filter((other) => folderOf(other) !== folderOf(file) && !MAY_IMPORT[folderOf(file)]?.includes(folderOf(other)))
+            .filter(
+              (other) => folderOf(other) !== folderOf(file) && !MAY_IMPORT[folderOf(file)]?.includes(folderOf(other)),
+            )
             .map((other) => `${file} -> ${other}`),
     );
     expect(wrong).toEqual([]);

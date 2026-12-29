@@ -61,11 +61,11 @@ Editing sends semantic operations set, add, remove, create, move, rename, flag, 
   }
 
   selfdoc::requirements::ac viewer-local-4 {
-    _hash: h1_37faedf5aeb3ba05d6437d25ba350b39
+    _hash: h1_5c082af46a0ad52a50e13037a4b90244
     _nid: n_b9223452f0e7529cff20d296b981f9b1
     _test: "viewer/tests/e2e/views.spec.ts::every view of ${example} renders"
     statement: ```
-The interface allows navigating cards, search, filters, backlinks, a filterable graph of what is open, its surroundings, and type schema links, limited in size, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow, d3-force, graphology, and MiniSearch with the build of the viewer embedded: Git ignores `viewer/dist`, and the published crate has it.
+The interface allows navigating cards, search, filters, backlinks, a filterable graph of what is open, its surroundings, and type schema links, limited in size, traceability, derived table, matrix, and checks views, attention signals, suspicious flag, and editing forms generated from the profile; it is built with Svelte 5, Svelte Flow for the boxes, Sigma for the graph, d3-force, graphology, and MiniSearch with the build of the viewer embedded: Git ignores `viewer/dist`, and the published crate has it.
 ```
     status: implemented
   }
@@ -153,16 +153,15 @@ The card of a check, in Checks, lists the documents of its type and tells apart 
   }
 
   selfdoc::requirements::ac viewer-local-11 {
-    _hash: h1_3a402df797b781bd42eb5cef1ed7048b
+    _hash: h1_fbf4a0e657100b54376782e8f636be4f
     _nid: n_dadfaff200ba19551d9739537f401238
     _test: "viewer/tests/e2e/explore.spec.ts::the history leads back to what was opened, most recent first"
-    _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace fades with visits, not with distance"
+    _test: "viewer/tests/e2e/trace.spec.ts::the history of a trace does not fade, and leads back to what it opened"
     _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
     _test: "viewer/tests/unit/exploration/opened.test.ts::what was visited > is one history for every workspace, which another trace does not empty"
     _test: "viewer/tests/unit/exploration/opened.test.ts::what was visited > follows other names and forgets what is gone"
-    _test: "viewer/tests/unit/exploration/fade.test.ts::fading > counts the visits of every view, and shows the current one in full"
     statement: ```
-Explore and Traceability show, below the toolbar, one shared history of what was opened in either: the symbol and the ID of each element, most recent first and without repetitions. It stays when going to another view and when another trace begins, whose chosen start is part of it. Each element fades with the visits since it was opened, with the same levels as the cards of Explore; the current one of the view, and the one under the pointer, are seen in full. Pressing one shows it in the view on screen, also when its layer is hidden or the trace does not reach it, and moves it to the front. What is closed is not in it.
+Explore and Traceability show, below the toolbar, one shared history of what was opened in either: the symbol and the ID of each element, most recent first and without repetitions. It stays when going to another view and when another trace begins, whose chosen start is part of it. Every element is seen in full, however long ago it was opened, as the cards of Explore are; the current one of the view is marked. Pressing one shows it in the view on screen, also when its layer is hidden or the trace does not reach it, and moves it to the front. Closing an element hides it from the boxes and graph while keeping it in the history, and pressing it there shows it again.
 ```
     status: implemented
   }

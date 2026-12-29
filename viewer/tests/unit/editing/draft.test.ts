@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { acceptsTarget, createOp, draftOf, fieldOps, missingRequired, reconcile, type Draft } from "../../../src/lib/editing/draft";
+import {
+  acceptsTarget,
+  createOp,
+  draftOf,
+  fieldOps,
+  missingRequired,
+  reconcile,
+  type Draft,
+} from "../../../src/lib/editing/draft";
 import { fieldOf, library, nodeOf, typeOf } from "../support/fixtures";
 
 const bundle = library();

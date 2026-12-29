@@ -25,7 +25,9 @@ describe("rows of the table", () => {
     expect(rows("FR-07", "FR-07/ADR-CARD-2").filter((row) => row.endsWith("FR-07"))).toEqual(["FR-07"]);
     // Below a row that is folded, nothing is seen.
     expect(rows("FR-07/ADR-CARD-2")).toEqual(["FR-07", "OBL-07"]);
-    const [criterion] = tableRows(bundle, [node("FR-07")], new Set(["FR-07"])).filter(({ node: { id } }) => id === "AC-LOAN-1");
+    const [criterion] = tableRows(bundle, [node("FR-07")], new Set(["FR-07"])).filter(
+      ({ node: { id } }) => id === "AC-LOAN-1",
+    );
     expect(criterion?.path).toBe("FR-07/AC-LOAN-1");
     expect(criterion?.foldable).toBe(false);
   });

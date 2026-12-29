@@ -3,11 +3,20 @@ import { card } from "./support/page";
 
 test("a card shows what its tests point to and their state", async ({ page, library }) => {
   library.write("documentall.toml", 'name = "library"\n\n[tests.run]\nkind = "junit"\npaths = ["run.xml"]\n');
-  library.write("types/checked.dall", "_type checked {\n  _check run {\n    strategy: run\n    optional: true\n  }\n}\n");
+  library.write(
+    "types/checked.dall",
+    "_type checked {\n  _check run {\n    strategy: run\n    optional: true\n  }\n}\n",
+  );
   library.write("run.xml", '<testsuite name="loans"><testcase name="lends"><failure/></testcase></testsuite>');
   const text = (value: string) => ({ kind: "string" as const, value });
   library.apply([
-    { op: "create", type: "checked", id: "CHECK-1", file: "checks/CHECK-1.dall", fields: { _test: text("loans::lends") } },
+    {
+      op: "create",
+      type: "checked",
+      id: "CHECK-1",
+      file: "checks/CHECK-1.dall",
+      fields: { _test: text("loans::lends") },
+    },
   ]);
   await page.goto(await library.view());
   await go(page, "#/n/CHECK-1");

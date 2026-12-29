@@ -1,19 +1,16 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
-  import { exploreBoxes } from "../lib/exploration/boxes";
-  import { fadeLevels } from "../lib/exploration/fade";
+  import { exploreBoxes, type ElementBox } from "../lib/exploration/boxes";
   import { narrow, topIds } from "../lib/exploration/explorer";
   import { shownGraph } from "../lib/exploration/surroundings";
-  import { layerOf } from "../lib/model/ids";
   import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
-  import type { GraphView } from "../lib/exploration/workspace";
-  import CreateNode from "../components/CreateNode.svelte";
+  import { MAX_NODES, type GraphView } from "../lib/exploration/workspace";
+  import CreateNode from "../components/editing/CreateNode.svelte";
   import Workspace from "../components/Workspace.svelte";
 
   let { model }: { model: Model } = $props();
 
-  const CAP = 150;
   let creating = $state(false);
 
   const filters = $derived(filtersFromParams(app.navigator.route.params));
@@ -36,21 +33,18 @@
     return from;
   });
   const explorer = $derived(filtering ? narrow(app.explorer.state, roots, since) : app.explorer.state);
-  const opened = $derived(explorer.history.filter((id) => explorer.layers.has(layerOf(id))));
-  const levels = $derived(fadeLevels(app.visited.ids, opened));
-  const boxes = $derived(exploreBoxes(model.world, explorer, roots, levels));
+  const boxes = $derived(exploreBoxes(model.world, explorer, roots));
   const missing = $derived(
     app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id)
       ? app.navigator.route.id
       : null,
   );
-  const shown = $derived(shownGraph(model.world, explorer, boxes, CAP, !filtering));
-  const current = $derived(boxes.find((box) => box.type === "element" && box.current));
+  const shown = $derived(shownGraph(model.world, explorer, boxes, MAX_NODES, !filtering));
+  const current = $derived(boxes.find((box): box is ElementBox => box.type === "element" && box.current));
   const focus = $derived(shown.ages.keys().next().value ?? null);
   const view = $derived<GraphView>({
     label: focus ? `Relations around ${model.world.elements.get(focus)?.name}` : "Relations",
     selection: shown,
-    fade: new Map([...shown.ages.keys()].map((id) => [id, levels.get(id) ?? 0])),
     focus,
     following: "fit",
     named: new Set([...shown.ages.keys(), ...(filtering ? roots : [])]),
@@ -65,8 +59,7 @@
   title="Explore"
   count={matches.length}
   bind:exploration={app.explorer.state}
-  {levels}
-  current={opened[0]}
+  current={current?.id}
   {boxes}
   {view}
   reveal={current?.key ?? null}
@@ -79,7 +72,7 @@
     {#if app.source.canEdit}
       <button aria-pressed={creating} onclick={() => (creating = !creating)}>New document</button>
     {/if}
-    {#if shown.truncated}<span class="text-muted">Graph limited to {CAP} nodes</span>{/if}
+    {#if shown.truncated}<span class="text-muted">Graph limited to {MAX_NODES} nodes</span>{/if}
   {/snippet}
   {#snippet notice()}
     {#if creating && app.source.canEdit}<CreateNode {model} onclose={() => (creating = false)} />{/if}

@@ -5,10 +5,10 @@
   import { NAVIGATION, VIEW_ICONS } from "./lib/navigation/menu";
   import { nodeHref, viewHref } from "./lib/navigation/router";
   import { failingChecks } from "./lib/presentation/checks";
-  import ChangeDialog from "./components/ChangeDialog.svelte";
-  import DiagnosticList from "./components/DiagnosticList.svelte";
-  import NodePanel from "./components/NodePanel.svelte";
-  import Palette from "./components/Palette.svelte";
+  import ChangeDialog from "./components/editing/ChangeDialog.svelte";
+  import DiagnosticList from "./components/ui/DiagnosticList.svelte";
+  import NodePanel from "./components/editing/NodePanel.svelte";
+  import Palette from "./components/navigation/Palette.svelte";
   import ChecksView from "./views/ChecksView.svelte";
   import ExploreView from "./views/ExploreView.svelte";
   import MatrixView from "./views/MatrixView.svelte";

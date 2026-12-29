@@ -68,7 +68,12 @@ export function facets(bundle: Bundle): Facet[] {
   });
 }
 
-function optionName(bundle: Bundle, kinds: readonly string[], key: string, value: string): { label: string; hint: string } {
+function optionName(
+  bundle: Bundle,
+  kinds: readonly string[],
+  key: string,
+  value: string,
+): { label: string; hint: string } {
   if (key === "kind") return { label: kindLabel(bundle.profile, value), hint: uniqueKind(kinds, value) };
   return { label: value.replaceAll("_", " "), hint: "" };
 }
@@ -109,9 +114,7 @@ export function applyFilters(bundle: Bundle, search: Search, filters: Filters): 
     .filter(({ match }) => match !== "related")
     .map(({ node }) => node)
     .filter((node) =>
-      active.every(([key, values]) =>
-        facetValues(bundle, node, key).some((value) => values.includes(value)),
-      ),
+      active.every(([key, values]) => facetValues(bundle, node, key).some((value) => values.includes(value))),
     );
 }
 

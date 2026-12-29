@@ -128,7 +128,8 @@ class App {
     // The address of the same view without them is how they are cleared.
     if (route.name !== "node" && viewOf(route) === viewOf(previous)) return;
     const kept = filterParams(previous.params);
-    if (Object.keys(kept).length > 0 && Object.keys(filterParams(route.params)).length === 0) this.navigator.setParams(kept);
+    if (Object.keys(kept).length > 0 && Object.keys(filterParams(route.params)).length === 0)
+      this.navigator.setParams(kept);
   }
 
   /** Open an element, from the box at `key` when one was pressed. */
@@ -148,7 +149,7 @@ class App {
       view === "trace" && viewOf(route) === "explore"
         ? route.name === "node"
           ? route.id
-          : this.explorer.state.history[0]
+          : this.explorer.state.history.find((id) => this.explorer.state.places.has(id))
         : undefined;
     return viewHref(view, from && this.model?.world.elements.has(from) ? { from } : undefined);
   }
@@ -179,12 +180,12 @@ class App {
     else if (route.view === "trace" && this.model) this.tracer.visit(this.model.world, id);
   }
 
-  /** Remove a node from the boxes and the graph. */
+  /** Hide a node from the boxes and the graph, keeping it in the history. */
   closeNode(id: string): void {
     this.explorer.close(id);
     const { route } = this.navigator;
     if (route.name !== "node" || route.id !== id) return;
-    const [previous] = this.explorer.state.history;
+    const previous = this.explorer.state.history.find((other) => this.explorer.state.places.has(other));
     this.navigator.replace(previous ? nodeHref(previous, route.params) : viewHref("explore", route.params));
   }
 

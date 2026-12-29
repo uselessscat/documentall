@@ -2,19 +2,17 @@
   import { untrack } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { traceBoxes } from "../lib/exploration/boxes";
-  import { depthStep, fadeLevels } from "../lib/exploration/fade";
+  import { depthStep } from "../lib/exploration/fade";
   import { bestConnected, reach, reachedGraph, stepLabel, visibleStart } from "../lib/exploration/tracing";
   import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
   import { pathTo, type Direction, type TraceStep } from "../lib/model/trace";
-  import type { GraphView } from "../lib/exploration/workspace";
-  import RefLink from "../components/RefLink.svelte";
-  import RefPicker from "../components/RefPicker.svelte";
+  import { MAX_EDGES, MAX_NODES, type GraphView } from "../lib/exploration/workspace";
+  import RefLink from "../components/ui/RefLink.svelte";
+  import RefPicker from "../components/editing/RefPicker.svelte";
   import Workspace from "../components/Workspace.svelte";
 
   let { model }: { model: Model } = $props();
 
-  const CAP = 150;
-  const MAX_EDGES = 600;
   const params = $derived(app.navigator.route.params);
   const direction = $derived((params.get("direction") ?? "both") as Direction);
   const depth = $derived(Math.min(8, Math.max(1, Number(params.get("depth")) || 2)));
@@ -29,7 +27,7 @@
   const steps = $derived.by(() => {
     const { state } = app.tracer;
     const wanted = isFiltering(filters) ? new Set(matchingIds(model.world, filters, matches, state.layers)) : null;
-    return reach(model.world, state, start, { depth, direction, wanted, cap: CAP });
+    return reach(model.world, state, start, { depth, direction, wanted, cap: MAX_NODES });
   });
   const path = $derived(goal ? pathTo(steps.nearest, goal) : []);
   const onPath = $derived(new Set(path.length > 1 ? path.map((step) => step.id) : []));
@@ -47,7 +45,8 @@
     following: "center",
     named: new Set([start, ...onPath, ...app.tracer.state.history]),
     fade: new Map([...steps.nearest.values()].map((step) => [step.id, depthStep(step.depth)])),
-    highlight: path.length > 1 ? { nodes: onPath, edges: new Set(path.flatMap((step) => step.edge ?? [])) } : null,
+    highlight:
+      path.length > 1 ? { nodes: onPath, edges: new Set(path.flatMap((step) => step.edge ?? [])), path: true } : null,
     onopen: open,
     onremove: close,
   });
@@ -58,7 +57,7 @@
     )?.key ?? null,
   );
 
-  const opened = $derived([...app.tracer.state.history, start]);
+  const opened = $derived([...app.tracer.state.history, start].filter((id) => !app.tracer.state.closed.has(id)));
 
   function open(id: string) {
     app.tracer.visit(model.world, id);
@@ -99,12 +98,12 @@
   title="Traceability"
   count={matches.length}
   bind:exploration={app.tracer.state}
-  levels={fadeLevels(app.visited.ids, opened)}
   current={opened[0]}
   {boxes}
   {view}
   {reveal}
   start={JSON.stringify([model.byId.get(asked)?.nid ?? asked, filters])}
+  extent={String(depth)}
   onopen={open}
   onclose={close}
   onrestart={restart}
@@ -132,7 +131,7 @@
       />
     </label>
     <span class="text-muted" role="status">
-      {steps.reached} reached{steps.truncated ? `, nearest ${CAP} shown` : ""}
+      {steps.reached} reached{steps.truncated ? `, nearest ${MAX_NODES} shown` : ""}
     </span>
   {/snippet}
   {#snippet notice()}

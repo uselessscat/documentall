@@ -34,8 +34,7 @@ function group(
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const written = (relation: Relation) =>
-  relation.role ? `${relation.field} as ${relation.role}` : relation.field;
+const written = (relation: Relation) => (relation.role ? `${relation.field} as ${relation.role}` : relation.field);
 
 /** What a node refers to, by role. */
 export function references(bundle: Bundle, id: string): RelationGroup[] {

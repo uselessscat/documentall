@@ -12,11 +12,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   if (response.ok || response.status === 304) return response;
   const body = (await response.json().catch(() => null)) as Envelope<unknown> | null;
   const diagnostics = body?.diagnostics ?? [];
-  throw new ApiError(
-    diagnostics[0]?.message ?? `Request failed (${response.status})`,
-    response.status,
-    diagnostics,
-  );
+  throw new ApiError(diagnostics[0]?.message ?? `Request failed (${response.status})`, response.status, diagnostics);
 }
 
 export async function fetchSession(): Promise<{ edit: boolean }> {

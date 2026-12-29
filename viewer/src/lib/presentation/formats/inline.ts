@@ -50,9 +50,7 @@ export function parseInline(text: string, context: FormatContext): Inline[] {
     cursor = match.index + match[0].length;
     const [, code, strong = ""] = match;
     parts.push(
-      code !== undefined
-        ? { type: "code", text: code }
-        : { type: "strong", inline: [{ type: "text", text: strong }] },
+      code !== undefined ? { type: "code", text: code } : { type: "strong", inline: [{ type: "text", text: strong }] },
     );
   }
   parts.push(...linkify(text.slice(cursor), context));

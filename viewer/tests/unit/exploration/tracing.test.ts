@@ -26,7 +26,10 @@ describe("tracing", () => {
   it("says when the cap leaves something out, and skips what was closed", () => {
     const capped = reach(world, nodes, "OBL-07", { ...options, cap: 2 });
     expect([capped.nearest.size, capped.truncated]).toEqual([2, true]);
-    expect(reachedGraph(world.graph, capped, 600)).toMatchObject({ truncated: true, nodes: [...capped.nearest.keys()] });
+    expect(reachedGraph(world.graph, capped, 600)).toMatchObject({
+      truncated: true,
+      nodes: [...capped.nearest.keys()],
+    });
     const closed = reach(world, { ...nodes, closed: new Set(["ADR-CARD-2"]) }, "OBL-07", options);
     expect(closed.nearest.has("FR-07")).toBe(false);
   });

@@ -8,10 +8,17 @@ type Answer = { text: string; etag: string | null } | null;
 describe("live session", () => {
   /** A session whose reads are answered by hand. */
   function session() {
-    const reads: { etag: string | null; signal: AbortSignal | undefined; answer: (value: Answer) => void; fail: (error: unknown) => void }[] = [];
+    const reads: {
+      etag: string | null;
+      signal: AbortSignal | undefined;
+      answer: (value: Answer) => void;
+      fail: (error: unknown) => void;
+    }[] = [];
     const published: string[] = [];
-    const live = new LiveSession({ onpublish: (model) => published.push(model.manifest.revision) }, (etag, signal) =>
-      new Promise((answer, fail) => reads.push({ etag, signal, answer, fail })));
+    const live = new LiveSession(
+      { onpublish: (model) => published.push(model.manifest.revision) },
+      (etag, signal) => new Promise((answer, fail) => reads.push({ etag, signal, answer, fail })),
+    );
     return { live, reads, published };
   }
 

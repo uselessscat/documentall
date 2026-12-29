@@ -20,13 +20,19 @@ test("Checks shows what a type asks and leads to the documents that do not meet 
   await page.goto(await library.view());
   await go(page, "#/view/checks");
   const table = page.getByRole("region", { name: "Checks", exact: true });
-  const row = (name: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) }).first();
+  const row = (name: string) =>
+    table
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name }) })
+      .first();
   const check = page.getByTestId("check-card");
   // What fails comes first, and nothing is open until a row is chosen.
   await expect(table.getByRole("row").nth(1)).toContainText("owned: fails");
   await expect(row("owned")).toContainText("0 of 1");
   await expect(row("approved has ac")).toContainText("approved has ac: passes");
-  await expect(page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Checks" })).toContainText("1");
+  await expect(page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Checks" })).toContainText(
+    "1",
+  );
   await expect(check).toHaveCount(0);
   // Only the type with documents, not the standard one it comes from.
   await expect(table.getByRole("rowheader", { name: "approved has ac" })).toHaveCount(1);
@@ -57,7 +63,10 @@ test("the card of a check tells apart what is met, missing and not asked yet", a
     "_type pledge {\n  _field status {\n    kind: enum\n    values: draft\n    values: active\n  }\n\n  _field owner {\n    kind: string\n  }\n\n  _check owned {\n    strategy: field\n    field: owner\n    when_field: status\n    when_value: active\n    severity: warning\n  }\n}\n",
   );
   const pledge = (id: string, status: string, owner?: string) => ({
-    op: "create", type: "pledge", id, file: `${id}.dall`,
+    op: "create",
+    type: "pledge",
+    id,
+    file: `${id}.dall`,
     fields: { status: { kind: "bare", value: status }, ...(owner ? { owner: { kind: "string", value: owner } } : {}) },
   });
   library.apply([pledge("P-DRAFT", "draft"), pledge("P-LATE", "active"), pledge("P-OWNED", "active", "Ana")]);
@@ -68,7 +77,11 @@ test("the card of a check tells apart what is met, missing and not asked yet", a
   await type.getByText("Checks", { exact: true }).click();
   await type.getByRole("link", { name: "owned" }).click();
   const check = page.getByTestId("check-card");
-  for (const [heading, id] of [["Fail (1)", "P-LATE"], ["Meet it (1)", "P-OWNED"], ["Does not apply yet (1)", "P-DRAFT"]] as const) {
+  for (const [heading, id] of [
+    ["Fail (1)", "P-LATE"],
+    ["Meet it (1)", "P-OWNED"],
+    ["Does not apply yet (1)", "P-DRAFT"],
+  ] as const) {
     const list = check.locator("section").filter({ has: page.getByRole("heading", { name: heading, exact: true }) });
     await expect(list.getByRole("link")).toHaveText([id]);
   }
@@ -100,12 +113,12 @@ test("the history is the same in Explore and Traceability", async ({ page, libra
   await view("Table");
   await view("Explore");
   await expect(visits(page)).toHaveText(all);
-  // The card open in Explore is the current one; the other fades as in the history.
+  // The card open in Explore is the current one; the other is seen in full too.
   await page.mouse.move(5, 5);
   await expect(visits(page).nth(2)).toHaveAttribute("aria-current", "true");
   await expect(visits(page).nth(2)).toHaveCSS("opacity", "1");
-  await expect(visits(page).nth(3)).toHaveCSS("opacity", "0.88");
-  await expect(page.locator(".box.open").filter({ has: card(page, "ADR-CARD-2") })).toHaveCSS("opacity", "0.88");
+  await expect(visits(page).nth(3)).toHaveCSS("opacity", "1");
+  await expect(page.locator(".box.open").filter({ has: card(page, "ADR-CARD-2") })).toHaveCSS("opacity", "1");
   // What was opened in a trace opens here too.
   await visits(page).nth(1).getByRole("link").click();
   await expect(page).toHaveURL(/#\/n\/BOOK-LOAN$/);

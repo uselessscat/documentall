@@ -18,7 +18,9 @@ describe("parseExport", () => {
 
   it("rejects other formats and broken lines", () => {
     const text = golden("library");
-    expect(() => parseExport(text.replace('"documentall.export"', '"other.export"'))).toThrow(/not a documentall export/);
+    expect(() => parseExport(text.replace('"documentall.export"', '"other.export"'))).toThrow(
+      /not a documentall export/,
+    );
     expect(() => parseExport('{"record":"node"}')).toThrow(ExportError);
     expect(() => parseExport("")).toThrow(/empty/);
     expect(() => parseExport(`${text}{oops`)).toThrow(/not valid JSON/);

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, facets, filterParams, filtersFromParams, findOptions, matchingIds } from "../../../src/lib/search/filters";
+import {
+  applyFilters,
+  facets,
+  filterParams,
+  filtersFromParams,
+  findOptions,
+  matchingIds,
+} from "../../../src/lib/search/filters";
 import { createSearch } from "../../../src/lib/search/search";
 import { LAYERS, type Layer } from "../../../src/lib/model/ids";
 import { library } from "../support/fixtures";
@@ -24,7 +31,10 @@ describe("filters", () => {
     const asked = (query: string) => {
       const filters = filtersFromParams(new URLSearchParams(query));
       const matches = applyFilters(bundle, search, filters);
-      return { ids: matches.map(({ id }) => id).sort(), shown: matchingIds(world, filters, matches, new Set<Layer>(LAYERS)).sort() };
+      return {
+        ids: matches.map(({ id }) => id).sort(),
+        shown: matchingIds(world, filters, matches, new Set<Layer>(LAYERS)).sort(),
+      };
     };
     const owned = bundle.nodes.filter(({ fields }) => fields.some(({ field }) => field === "owner"));
     expect(new Set(owned.map(({ type }) => type)).size).toBeGreaterThan(1);
@@ -34,7 +44,12 @@ describe("filters", () => {
     // With a type, both are required.
     const [first] = owned;
     if (!first) throw new Error("no owner");
-    expect(asked(`field=owner&kind=${first.type}`).ids).toEqual(owned.filter(({ type }) => type === first.type).map(({ id }) => id).sort());
+    expect(asked(`field=owner&kind=${first.type}`).ids).toEqual(
+      owned
+        .filter(({ type }) => type === first.type)
+        .map(({ id }) => id)
+        .sort(),
+    );
     expect(asked("field=nope").ids).toEqual([]);
   });
 
@@ -45,7 +60,9 @@ describe("filters", () => {
     expect(labels(kind, "architecture")).toEqual(["Architecture decision"]);
     expect(labels(kind, "library::fr")).toEqual(["Functional requirement"]);
     // One option for each name, with the documents of every type.
-    expect(field.options.filter(({ value }) => value === "title")).toEqual([{ value: "title", label: "title", hint: "", count: 14 }]);
+    expect(field.options.filter(({ value }) => value === "title")).toEqual([
+      { value: "title", label: "title", hint: "", count: 14 },
+    ]);
     expect(labels(field, "derives_from")).toEqual(["derives from"]);
     expect(labels(field, "sta")).toEqual(["statement", "status"]);
     expect(labels(field, "sta", ["status"])).toEqual(["status", "statement"]);
@@ -54,7 +71,11 @@ describe("filters", () => {
 
   it("filters only by what every model has", () => {
     const bundle = library();
-    expect(facets(bundle).map((facet) => facet.key).filter((key) => key.startsWith("f."))).toEqual([]);
+    expect(
+      facets(bundle)
+        .map((facet) => facet.key)
+        .filter((key) => key.startsWith("f.")),
+    ).toEqual([]);
     const params = new URLSearchParams("kind=library::fr&f.status=nope&from=X");
     const filters = filtersFromParams(params);
     expect(Object.keys(filters.values)).toEqual(["kind"]);
@@ -70,7 +91,10 @@ describe("filters", () => {
   });
 
   it("takes only the filters of an address to another", () => {
-    expect(filterParams(new URLSearchParams("q=loan&kind=a&kind=b&from=X&sort=id"))).toEqual({ q: ["loan"], kind: ["a", "b"] });
+    expect(filterParams(new URLSearchParams("q=loan&kind=a&kind=b&from=X&sort=id"))).toEqual({
+      q: ["loan"],
+      kind: ["a", "b"],
+    });
     expect(filterParams(new URLSearchParams("from=X"))).toEqual({});
   });
 });

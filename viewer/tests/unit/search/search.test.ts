@@ -21,7 +21,10 @@ describe("search", () => {
     for (const { query, ...expected } of cases) {
       const found = search(query);
       const levels = MATCHES.flatMap((level) => expected[level].map((id) => `${level} ${id}`));
-      expect(found.map(({ node, match }) => `${match} ${node.id}`), query).toEqual(levels);
+      expect(
+        found.map(({ node, match }) => `${match} ${node.id}`),
+        query,
+      ).toEqual(levels);
     }
   });
 
@@ -29,7 +32,11 @@ describe("search", () => {
     const bundle = library();
     const [first, ...others] = bundle.nodes;
     if (!first) throw new Error("no nodes");
-    const field = { field: "statement", value: { kind: "prose" as const, value: "Run `frob` first." }, span: { start: 0, end: 0 } };
+    const field = {
+      field: "statement",
+      value: { kind: "prose" as const, value: "Run `frob` first." },
+      span: { start: 0, end: 0 },
+    };
     const search = createSearch({ ...bundle, nodes: [{ ...first, fields: [field] }, ...others] });
     expect(search("frob").map(({ match }) => match)).toEqual(["exact"]);
   });

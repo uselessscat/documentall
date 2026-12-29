@@ -38,7 +38,9 @@ export function largeExport(): string {
   for (let p = 0; p < 400; p += 1) {
     const children = Array.from({ length: 10 }, (_, step) => `P-${p}.A-${step}`);
     const type = "_std::docs::process";
-    lines.push(JSON.stringify({ ...template, id: `P-${p}`, fields: named(`Process ${p}`), type, parent: null, children }));
+    lines.push(
+      JSON.stringify({ ...template, id: `P-${p}`, fields: named(`Process ${p}`), type, parent: null, children }),
+    );
     for (const id of children) {
       lines.push(JSON.stringify({ ...template, id, fields: named(`Step ${id}`), parent: `P-${p}`, children: [] }));
       activities.push(id);

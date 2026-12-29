@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { at, card, FR, symbol } from "./support/page";
+import { at, card, FR, press } from "./support/page";
 
 test("text can be selected and copied", async ({ page, context, library }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -83,7 +83,7 @@ test("a prose field is read over all the space of the cards", async ({ page, con
   await go(page, "#/n/FR-07");
   await expand.click();
   await expect(reader).toBeVisible();
-  await symbol(page, "OBL-07").click();
+  await press(page, "OBL-07");
   await expect(reader).toHaveCount(0);
 });
 
@@ -139,8 +139,11 @@ test("both sides have the same controls and share the space as wanted", async ({
   await page.goto(await library.view());
   for (const view of ["explore", "trace"]) {
     await go(page, `#/view/${view}`);
-    for (const side of [".boxes", ".map"]) {
-      await expect(page.locator(`${side} .svelte-flow__controls-button`)).toHaveCount(4);
+    for (const side of ["Boxes", "Graph"]) {
+      const area = page.getByRole("region", { name: side, exact: true });
+      for (const name of ["Zoom In", "Zoom Out", "Fit View", "Rearrange"]) {
+        await expect(area.getByRole("button", { name, exact: true })).toHaveCount(1);
+      }
     }
   }
   const divider = page.getByRole("separator");

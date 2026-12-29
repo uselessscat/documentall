@@ -33,7 +33,6 @@ export class Opened {
 
   close(id: string): void {
     this.state = close(this.state, id);
-    this.visited.remove([id]);
   }
 
   /** Close everything; the layers stay as they were chosen. */

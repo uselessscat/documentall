@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isDefaultAddress,
-  nodeHref,
-  parseHash,
-  renamedHref,
-  viewHref,
-} from "../../../src/lib/navigation/router";
+import { isDefaultAddress, nodeHref, parseHash, renamedHref, viewHref } from "../../../src/lib/navigation/router";
 
 describe("routes", () => {
   it("round-trips IDs and parameters", () => {

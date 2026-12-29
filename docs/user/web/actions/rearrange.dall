@@ -1,5 +1,5 @@
 selfdoc::user::web::action rearrange {
-  _hash: h1_047abbb86c5765a3cda03f6a17b7caf5
+  _hash: h1_28e63529d79864f2ad594844ff88b6d1
   _ack: h2_b7e937b6de582ed83886892cbcc0be9b
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
@@ -9,11 +9,19 @@ selfdoc::user::web::action rearrange {
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > puts everything near, without covering any node"
   _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > is rearranged without piling up nor trembling"
   _test: "viewer/tests/e2e/start.spec.ts::opens the configured start document and offers the way back to it"
+  _test: "viewer/tests/unit/canvas/layout.test.ts::layout off the page > ends where the same forces do on the page"
+  _test: "viewer/tests/unit/canvas/layout.test.ts::layout off the page > tells how it goes when it takes long, and listens meanwhile"
+  _test: "viewer/tests/unit/canvas/layout.test.ts::layout off the page > does not listen to an earlier run"
+  _test: "viewer/tests/unit/canvas/layout.test.ts::layout off the page > only looks at the groups that are near"
+  _test: "viewer/tests/e2e/trace.spec.ts::another depth rearranges the graph, both when it grows and when it shrinks"
+  _test: "viewer/tests/unit/canvas/force-layout.test.ts::layout by forces > finds places again when asked, also with nothing new"
+  _test: "viewer/tests/e2e/graph.spec.ts::every node has its name, which does not change while the graph is being arranged"
+  _test: "viewer/tests/e2e/graph.spec.ts::rearranging does not move the camera"
   description: ```
 Lays out the visible boxes again, and lets the nodes of the graph find their place by themselves, as if they had weight.
 ```
   effect: ```
-Recalculates positions of what is visible; boxes are resized and the graph moves in sight, from where it was, until it comes to rest. Only forces act, as its canvas describes: links pull, nodes and groups repel each other, and everything falls to the common origin (0,0) until nothing else yields. Symbols do not cover each other. What was already in its place barely moves: nodes neither pile up nor tremble on the way. The graph lays out the drawing again when the start, filters, or visible layers change, or when a node that is opened brings something new. When the drawing grows, everything starts from where it was and the new group pushes the others away instead of being drawn over them. Changing the selection in the same drawing pulls its direct neighbors closer within the existing layout. The same forces act while a node is dragged, as its canvas says. What was placed by hand stays until the graph is rearranged. Start over also releases those nodes and rearranges the graph after resetting the workspace.
+Recalculates positions of what is visible; boxes are resized and the graph moves in sight, from where it was, until it comes to rest. Only forces act, as its canvas describes: links pull, nodes and groups repel each other, and everything falls to the common origin (0,0) until nothing else yields. Symbols do not cover each other. The forces work apart from the page, which goes on answering however many nodes there are; when they take long, the graph is seen as it takes shape. What was already in its place barely moves: nodes neither pile up nor tremble on the way, and names go with them without changing until all is at rest. The camera stays where it was: framing has its own button. The graph lays out the drawing again when the start, filters, or visible layers change, or when a node that is opened brings something new. When the drawing grows, everything starts from where it was and the new group pushes the others away instead of being drawn over them. Changing the selection in the same drawing pulls its direct neighbors closer within the existing layout. The same forces act while a node is dragged, as its canvas says. Another depth in Traceability, larger or smaller, rearranges the graph as the button does, from where it was. What was placed by hand stays until the graph is rearranged. Start over also releases those nodes and rearranges the graph after resetting the workspace.
 ```
   failure: ```
 No domain error; if there are no visible elements, there is nothing to rearrange.

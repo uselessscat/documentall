@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { closedBoxes, nextLimit, SHOW_CLOSED_KEY, traceBoxes, type ElementBox } from "../../../src/lib/exploration/boxes";
+import {
+  closedBoxes,
+  nextLimit,
+  SHOW_CLOSED_KEY,
+  traceBoxes,
+  type ElementBox,
+} from "../../../src/lib/exploration/boxes";
 import { close, EMPTY, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
 import { cardRank } from "../../../src/lib/model/ids";
 import { trace } from "../../../src/lib/model/trace";
@@ -40,7 +46,8 @@ describe("boxes", () => {
   it("lists more after the last one, in the same order", () => {
     const ids = [...world.elements.keys()].filter((id) => !/^[tf]:/.test(id));
     const many = [...ids, ...topIds(world, new Set(["types", "folders"]))];
-    const more = (state: Exploration) => boxesOf(state, many).find((box) => box.type === "action" && box.action === "more");
+    const more = (state: Exploration) =>
+      boxesOf(state, many).find((box) => box.type === "action" && box.action === "more");
     const first = boxesOf(EMPTY, many).filter((box): box is ElementBox => box.type === "element");
     expect(first).toHaveLength(20);
     expect(more(EMPTY)).toMatchObject({

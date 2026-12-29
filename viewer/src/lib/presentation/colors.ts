@@ -3,17 +3,7 @@ import { edgeType, type EdgeAttributes } from "../model/graph";
 import { FILE, FOLDER } from "../model/ids";
 import { presentKinds } from "../model/kinds";
 
-const PALETTE = [
-  "#3b7dd8",
-  "#d9822b",
-  "#2f9e6e",
-  "#c2476b",
-  "#8a63d2",
-  "#b8931f",
-  "#2b9eb3",
-  "#a0603c",
-  "#6f8a2d",
-];
+const PALETTE = ["#3b7dd8", "#d9822b", "#2f9e6e", "#c2476b", "#8a63d2", "#b8931f", "#2b9eb3", "#a0603c", "#6f8a2d"];
 const SHAPES = ["circle", "square", "diamond", "triangle"] as const;
 export const CONTAINS_COLOR = "#8b929e";
 

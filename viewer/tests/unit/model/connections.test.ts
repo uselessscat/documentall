@@ -8,7 +8,9 @@ describe("connections", () => {
       (item) => item.from === "library::fr" && item.to === "_std::docs::ac",
     );
     expect(contained).toMatchObject({ names: ["contains"], fromTotal: 1, fromMissing: [], toMissing: [] });
-    const satisfied = connections(bundle, graph).find((item) => item.from === "_std::docs::adr" && item.to === "_std::docs::obligation");
+    const satisfied = connections(bundle, graph).find(
+      (item) => item.from === "_std::docs::adr" && item.to === "_std::docs::obligation",
+    );
     expect(satisfied?.fromMissing).toEqual(["ADR-CARD-1"]);
   });
 });

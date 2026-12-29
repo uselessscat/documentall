@@ -14,6 +14,8 @@ export interface Named extends Point {
 const HEIGHT = 14;
 /** Below this zoom, names get smaller with the drawing: they would not fit. */
 export const LEGIBLE = 0.9;
+/** How large a name is written at this zoom, of the size that it is read at. */
+export const nameScale = (zoom: number, first: boolean) => (first ? 1 : Math.min(1, zoom / LEGIBLE));
 /** Room that a name has whatever is around it: what nodes leave between them, and what the first ones ask for. */
 const LEAST = 32;
 const LEAST_FIRST = 48;
@@ -33,10 +35,24 @@ export function widthsOfNames(nodes: readonly Named[], zoom: number): Map<string
     const least = Math.min(whole, first ? LEAST_FIRST / zoom : LEAST);
     return { id, x, y, radius, first, top: y + radius, bottom: y + radius + HEIGHT / size, whole, least, room: least };
   });
+  // From above to below: a name only looks at what is around its height.
+  const rows = [...names].sort((a, b) => a.top - b.top);
+  const tallest = Math.max(0, ...names.map(({ top, bottom, radius }) => Math.max(bottom - top, 2 * radius)));
+  const rowOf = (height: number) => {
+    let [low, high] = [0, rows.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((rows[middle]?.top ?? Infinity) < height) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
   for (const name of names) {
     let room = name.whole;
     let besideFirst = name.whole;
-    for (const other of names) {
+    for (let row = rowOf(name.top - tallest); row < rows.length; row++) {
+      const other = rows[row];
+      if (!other || other.top > name.bottom + tallest) break;
       if (other === name) continue;
       const away = 2 * Math.abs(other.x - name.x);
       if (other.top < name.bottom && name.top < other.bottom) {

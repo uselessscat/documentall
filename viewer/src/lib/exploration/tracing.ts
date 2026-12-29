@@ -43,7 +43,12 @@ export function reach(
   world: World,
   { layers, closed }: Pick<Exploration, "layers" | "closed">,
   start: string,
-  { depth, direction, wanted, cap }: { depth: number; direction: Direction; wanted: ReadonlySet<string> | null; cap: number },
+  {
+    depth,
+    direction,
+    wanted,
+    cap,
+  }: { depth: number; direction: Direction; wanted: ReadonlySet<string> | null; cap: number },
 ): Reach {
   const accepts = (id: string) => layers.has(layerOf(id)) && !closed.has(id);
   const steps = trace(world.graph, start, { depth, direction, accepts });

@@ -1,5 +1,5 @@
 selfdoc::user::web::action close {
-  _hash: h1_e292fcb130c42480b084720e07df51dd
+  _hash: h1_64dd84c97b3ad3940acdc5a0949d4ad3
   _ack: h2_b8ab05c7778c0e1e26561dddbfe3bb6d
   _nid: n_6a0534d99258c7998ad36cac2f23a06a
   _test: "viewer/tests/e2e/explore.spec.ts::searches, folds, closes and restores"
@@ -8,7 +8,7 @@ selfdoc::user::web::action close {
 Removes a box from the exploration or the current trace without modifying the model or the `.dall` files. It is a view action, not a node deletion.
 ```
   effect: ```
-The box moves to the closed boxes, which Show closed lists below the box panel without restoring them; each can be recovered alone from that list or all at once with Restore closed; Start over resets the exploration or trace while keeping the visible layers, returns the boxes viewport home, releases hand-placed graph nodes, and rearranges the graph. If the active route `#/n/<ID>` is closed, the hash returns to the previous node or to Explore.
+The box moves to the closed boxes, which Show closed lists below the box panel without restoring them; each can be recovered alone from that list or all at once with Restore closed; it stays in the history, and pressing it there shows it in the view again. Start over resets the exploration or trace while keeping the visible layers, returns the boxes viewport home, releases hand-placed graph nodes, and rearranges the graph. If the active route `#/n/<ID>` is closed, the hash returns to the previous open node or to Explore.
 ```
   failure: ```
 If the box corresponds to the start of the trace, the action does not remove it and does not delete `from` either.

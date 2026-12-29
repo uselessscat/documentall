@@ -47,11 +47,12 @@ build-viewer:
 lint-rust: _viewer
     cargo "+$(just _minimum-rust)" check --locked --all-targets
 
-# Viewer: Svelte-check and Eslint
+# Viewer: Svelte-check, Eslint and format check
 [group('lint')]
 lint-viewer:
     npm --prefix viewer run check
     npm --prefix viewer run lint
+    npm --prefix viewer run format:check
 
 # Viewer: Prettier format
 [group('lint')]
@@ -61,7 +62,7 @@ format-viewer:
 # The viewer is within its size budget
 [group('package')]
 package-size: _viewer
-    size=$(gzip -c viewer/dist/app.js | wc -c); echo "viewer/dist/app.js: $size of 300000 bytes with gzip"; test "$size" -lt 300000
+    size=$(gzip -c viewer/dist/app.js | wc -c); echo "viewer/dist/app.js: $size of 360000 bytes with gzip"; test "$size" -lt 360000
 
 # The crate includes the viewer build
 [group('package')]

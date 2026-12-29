@@ -76,7 +76,9 @@ test("two tabs follow the files, in the state each one is in", async ({ page, co
   expect((await page.waitForResponse("**/api/model")).status()).toBe(304);
 
   library.apply(setTitle("From the CLI"));
-  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("From the CLI", { timeout: 4000 });
+  await expect(card(page, "FR-07").getByRole("group", { name: "Fields" })).toContainText("From the CLI", {
+    timeout: 4000,
+  });
   await expect(side).toContainText("From the CLI", { timeout: 4000 });
   expect(other.url()).toContain("#/view/table?q=FR-07&sort=id");
   expect(await page.locator(".boxes .svelte-flow__viewport").getAttribute("style")).toBe(place);
@@ -134,7 +136,11 @@ test("two changes of one field need a decision", async ({ page, context, library
   await page.goto(url);
   const other = await context.newPage();
   await other.goto(url);
-  for (const [tab, text] of [[page, "Mine"], [other, "Theirs"]] as const) await edit(tab, text);
+  for (const [tab, text] of [
+    [page, "Mine"],
+    [other, "Theirs"],
+  ] as const)
+    await edit(tab, text);
   await other.getByRole("button", { name: "Preview changes" }).click();
   await writeButton(other).click();
   await expect(other.getByRole("dialog")).toHaveCount(0);

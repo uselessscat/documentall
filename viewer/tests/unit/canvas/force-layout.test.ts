@@ -22,6 +22,14 @@ describe("layout by forces", () => {
   const links = [...first, ...star("fr-3", 25), ...star("fr-9", 15)];
   const ids = idsOf(links);
 
+  it("finds places again when asked, also with nothing new", () => {
+    const [id = ""] = idsOf(first).slice(-1);
+    const known = new Map([...before, [id, { x: 900, y: 0 }]]);
+    const same = { known, drawn: first };
+    expect(at(forceLayout(idsOf(first), first, same), id)).toEqual({ x: 900, y: 0 });
+    expect(at(forceLayout(idsOf(first), first, { ...same, shaken: true }), id).x).toBeLessThan(450);
+  });
+
   it("gives what is opened its own space, not that of the others", () => {
     const after = forceLayout(ids, links, { known: before, drawn: first });
     const hubs = ["fr", "fr-3", "fr-9"];
@@ -38,7 +46,8 @@ describe("layout by forces", () => {
     for (const [index, a] of places.entries()) {
       for (const b of places.slice(index + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(COVERED);
     }
-    for (const [hub, leaf] of links) expect(apart(after, hub, leaf), leaf).toBeLessThan(leaf.startsWith("fr-") && hub === "fr" ? 400 : 180);
+    for (const [hub, leaf] of links)
+      expect(apart(after, hub, leaf), leaf).toBeLessThan(leaf.startsWith("fr-") && hub === "fr" ? 400 : 180);
   });
 
   it("keeps nodes without links near the drawing as it grows and refocuses", () => {
@@ -101,14 +110,16 @@ describe("layout by forces", () => {
       const forces = liveForces(drawn, graph, { heat: 0.5 });
       let [before, steps] = [drawn, new Map<string, Point>()];
       let [moves, reversals, nearest] = [0, 0, Infinity];
-      for (let going = true; going; ) {
+      for (let going = true; going;) {
         going = forces.advance(1);
         const now = forces.places();
         const all = [...now.values()];
         for (const [index, a] of all.entries()) {
           for (const b of all.slice(index + 1)) nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.y - b.y));
         }
-        const next = new Map([...now].map(([id, { x, y }]) => [id, { x: x - at(before, id).x, y: y - at(before, id).y }]));
+        const next = new Map(
+          [...now].map(([id, { x, y }]) => [id, { x: x - at(before, id).x, y: y - at(before, id).y }]),
+        );
         for (const [id, step] of next) {
           const last = steps.get(id);
           if (!last || Math.hypot(step.x, step.y) < 1) continue;
@@ -125,7 +136,14 @@ describe("layout by forces", () => {
 
   it("leaves what two groups share between them, also while one is dragged", () => {
     const shared = ["s-0", "s-1", "s-2"];
-    const groups = [...star("a", 24), ...star("b", 12), ...shared.flatMap((id): Link[] => [["a", id], ["b", id]])];
+    const groups = [
+      ...star("a", 24),
+      ...star("b", 12),
+      ...shared.flatMap((id): Link[] => [
+        ["a", id],
+        ["b", id],
+      ]),
+    ];
     const drawn = forceLayout(idsOf(groups), groups);
     const between = (places: ReadonlyMap<string, Point>) => {
       for (const id of shared) {
@@ -151,7 +169,8 @@ describe("layout by forces", () => {
     const groups = [...star("a", 20), ...star("b", 20), ["a", "b"] as const];
     const places = forceLayout(idsOf(groups), groups);
     const leaves = (hub: string) => Array.from({ length: 20 }, (_, i) => `${hub}-${i}`);
-    const farthest = (now: ReadonlyMap<string, Point>, hub: string) => Math.max(...leaves(hub).map((id) => apart(now, hub, id)));
+    const farthest = (now: ReadonlyMap<string, Point>, hub: string) =>
+      Math.max(...leaves(hub).map((id) => apart(now, hub, id)));
     /** Take `a` over `b`, as a pointer does. */
     function dragOver(fixed?: ReadonlySet<string>) {
       const forces = liveForces(places, groups, fixed ? { fixed } : {});

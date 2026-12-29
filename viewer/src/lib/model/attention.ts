@@ -2,13 +2,7 @@ import type { Bundle } from "./bundle";
 import type { Diagnostic, ModelNode } from "./types";
 
 /** Why a node needs somebody to look at it. A state of nodes, not a screen. */
-export const REASONS = [
-  "flagged",
-  "outdated ack",
-  "never acknowledged",
-  "unmet check",
-  "diagnostic",
-] as const;
+export const REASONS = ["flagged", "outdated ack", "never acknowledged", "unmet check", "diagnostic"] as const;
 export type Reason = (typeof REASONS)[number];
 
 export interface Attention {

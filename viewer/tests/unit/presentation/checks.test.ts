@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CheckAnswer, CheckDef, CheckRecord } from "../../../src/lib/model/types";
-import { askedBy, checkResults, describeCheck, failingChecks, nodeChecks, typeChecks } from "../../../src/lib/presentation/checks";
+import {
+  askedBy,
+  checkResults,
+  describeCheck,
+  failingChecks,
+  nodeChecks,
+  typeChecks,
+} from "../../../src/lib/presentation/checks";
 import { bundle } from "../support/library";
 
 const { profile } = bundle;
@@ -21,11 +28,22 @@ describe("checks of the types", () => {
     const check = (strategy: string): CheckDef => ({ kind: "test", strategy, severity: "error", origin: OBLIGATION });
     const evidence = (strategy: string) => ({ strategy, target: "a", kind: "junit", status: "failed", detail: "" });
     const doc = { ...first, id: "O", type: OBLIGATION, tests: [evidence("run"), evidence("other")] };
-    const types = { [OBLIGATION]: { ...type, checks: { a: check("none"), b: { ...check("run"), message: "Because" } } } };
+    const types = {
+      [OBLIGATION]: { ...type, checks: { a: check("none"), b: { ...check("run"), message: "Because" } } },
+    };
     const record = (name: string, status: CheckAnswer["status"]): CheckRecord => ({
-      type: OBLIGATION, check: name, state: "fails", answers: [{ node: "O", status }, { node: "P", status: "met" }],
+      type: OBLIGATION,
+      check: name,
+      state: "fails",
+      answers: [
+        { node: "O", status },
+        { node: "P", status: "met" },
+      ],
     });
-    const found = nodeChecks({ profile: { ...profile, types }, checks: [record("a", "met"), record("b", "failed")] }, doc);
+    const found = nodeChecks(
+      { profile: { ...profile, types }, checks: [record("a", "met"), record("b", "failed")] },
+      doc,
+    );
     expect(found).toMatchObject([
       { name: "b", status: "failed", text: "Because", evidence: [{ strategy: "run" }] },
       { name: "a", status: "met", evidence: [] },
@@ -36,12 +54,21 @@ describe("checks of the types", () => {
     const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
     if (!first) throw new Error("no check");
     const record = (state: CheckRecord["state"], ...status: CheckAnswer["status"][]): CheckRecord => ({
-      type: OBLIGATION, check: first.name, state, answers: status.map((status, index) => ({ node: `N${index}`, status })),
+      type: OBLIGATION,
+      check: first.name,
+      state,
+      answers: status.map((status, index) => ({ node: `N${index}`, status })),
     });
     const checks = [record("passes", "met"), record("unchecked", "met", "unchecked"), record("fails", "missing")];
     const [failed, unchecked] = checkResults({ checks, profile });
     expect(failed?.state).toBe("fails");
-    expect(unchecked).toMatchObject({ state: "unchecked", passes: [{ node: "N0" }], unchecked: [{ node: "N1" }], failures: [], others: [] });
+    expect(unchecked).toMatchObject({
+      state: "unchecked",
+      passes: [{ node: "N0" }],
+      unchecked: [{ node: "N1" }],
+      failures: [],
+      others: [],
+    });
     expect(failingChecks({ checks })).toBe(1);
   });
 
@@ -70,10 +97,18 @@ describe("checks of the types", () => {
     const [first] = typeChecks(profile).filter(({ kind }) => kind === OBLIGATION);
     if (!first) throw new Error("no check");
     const checks: CheckRecord[] = [
-      { type: "library::fr", check: "approved_has_ac", state: "not_applicable", answers: [answer("A", "not_applicable")] },
-      { type: OBLIGATION, check: first.name, state: "fails", answers: [
-        answer("B", "met"), answer("C", "missing"), answer("D", "failed"), answer("E", "not_applicable"),
-      ] },
+      {
+        type: "library::fr",
+        check: "approved_has_ac",
+        state: "not_applicable",
+        answers: [answer("A", "not_applicable")],
+      },
+      {
+        type: OBLIGATION,
+        check: first.name,
+        state: "fails",
+        answers: [answer("B", "met"), answer("C", "missing"), answer("D", "failed"), answer("E", "not_applicable")],
+      },
       { type: "gone", check: "gone", state: "fails", answers: [] },
     ];
     const results = checkResults({ profile, checks });

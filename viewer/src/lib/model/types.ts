@@ -16,16 +16,7 @@ export interface Manifest {
 }
 
 export type FieldType =
-  | "string"
-  | "prose"
-  | "scalar"
-  | "enum"
-  | "date"
-  | "number"
-  | "bool"
-  | "asset"
-  | "external"
-  | "ref";
+  "string" | "prose" | "scalar" | "enum" | "date" | "number" | "bool" | "asset" | "external" | "ref";
 
 export interface FieldDef {
   kind: FieldType;
@@ -162,8 +153,7 @@ export interface Diagnostic {
   node?: string;
   field?: string;
   operation?: { index: number; name: string } & (
-    | { id: string | null }
-    | { where: Partial<Record<"id" | "type" | "folder" | "parent" | "without", string[]>> }
+    { id: string | null } | { where: Partial<Record<"id" | "type" | "folder" | "parent" | "without", string[]>> }
   );
   details?: Record<string, unknown>;
 }

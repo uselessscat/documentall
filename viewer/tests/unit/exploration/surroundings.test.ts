@@ -8,7 +8,11 @@ describe("graph next to the boxes", () => {
   it("shows what was opened aged, with the neighbors of unfolded ones, and capped", () => {
     const two = visit(start, world, "ADR-CARD-2");
     const shown = shownGraph(world, two, boxesOf(two), 100);
-    expect([...shown.ages]).toEqual([["ADR-CARD-2", 0], ["FR-07", 1], [FR, 2]]);
+    expect([...shown.ages]).toEqual([
+      ["ADR-CARD-2", 0],
+      ["FR-07", 1],
+      [FR, 2],
+    ]);
     // Neighbors do not age with the element that brought them.
     expect(shown.nodes).toEqual(expect.arrayContaining(["OBL-07", "AC-LOAN-1", pathId("requirements/FR-07.dall")]));
     // Without surroundings, as with a filter, only what the boxes list is there.

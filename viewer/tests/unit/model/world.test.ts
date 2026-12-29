@@ -11,7 +11,10 @@ describe("world", () => {
     // Files define nodes, and also types.
     expect(world.contents.get(LOAN_FILE)).toEqual(["BOOK-LOAN"]);
     expect(world.contents.get(pathId("types/library.dall"))).toEqual([FR]);
-    expect(world.elements.get(pathId("types/library.dall"))).toMatchObject({ detail: "Functional requirement", count: 1 });
+    expect(world.elements.get(pathId("types/library.dall"))).toMatchObject({
+      detail: "Functional requirement",
+      count: 1,
+    });
     expect(world.tops.folders).toContain(pathId("types"));
     expect(world.elements.get(LENDING)).toMatchObject({ layer: "folders", name: "lending", count: 8 });
     expect(world.elements.get(FR)).toMatchObject({ layer: "types", name: "Functional requirement", count: 1 });

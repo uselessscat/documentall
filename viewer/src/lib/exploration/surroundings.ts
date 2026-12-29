@@ -69,7 +69,8 @@ export function shownGraph(
     graph.forEachOutEdge(id, (key, attributes, _source, target) => {
       if (!nodes.has(target)) return;
       const open = ages.has(id) || ages.has(target);
-      if (open || attributes.type === "schema" || (attributes.type === "contains" && joined.has(`${id} ${target}`))) edges.push(key);
+      if (open || attributes.type === "schema" || (attributes.type === "contains" && joined.has(`${id} ${target}`)))
+        edges.push(key);
     });
   }
   return { nodes: [...nodes], edges, truncated, ages };

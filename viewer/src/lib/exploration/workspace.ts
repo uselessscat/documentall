@@ -3,6 +3,10 @@ import type { Selection } from "../model/graph";
 import type { ActionBoxData } from "./boxes";
 import type { BoxKey } from "./explorer";
 
+/** Most that a graph draws: more than this is a stain, however fast it is. */
+export const MAX_NODES = 5000;
+export const MAX_EDGES = 20000;
+
 /** What can be done from a box; the graph offers opening and closing too. */
 export interface BoxActions {
   open: (id: string, key: BoxKey) => void;
@@ -16,6 +20,14 @@ export interface BoxActions {
   resize: (id: string, size: Size | null, done: boolean) => void;
 }
 
+/** What is seen in full while the rest is dimmed. */
+export interface Highlight {
+  nodes: ReadonlySet<string>;
+  edges: ReadonlySet<string>;
+  /** It is a path: its lines are thicker. */
+  path?: boolean;
+}
+
 /** What the graph side shows. */
 export interface GraphView {
   label: string;
@@ -27,7 +39,7 @@ export interface GraphView {
   /** Fading level of each node; without one it is seen in full. */
   fade?: ReadonlyMap<string, number>;
   /** When set, everything outside it is dimmed. */
-  highlight?: { nodes: ReadonlySet<string>; edges: ReadonlySet<string> } | null;
+  highlight?: Highlight | null;
   /** Nodes that keep their label however far the graph is seen from. */
   named?: ReadonlySet<string>;
   onopen: (id: string) => void;

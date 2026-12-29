@@ -4,13 +4,13 @@
   import { kindLabel } from "../lib/model/kinds";
   import { viewHref } from "../lib/navigation/router";
   import { checkResults, failingChecks, type CheckResult } from "../lib/presentation/checks";
-  import CheckCard from "../components/CheckCard.svelte";
-  import CheckMark from "../components/CheckMark.svelte";
-  import DiagnosticList from "../components/DiagnosticList.svelte";
-  import KindTag from "../components/KindTag.svelte";
-  import SideCard from "../components/SideCard.svelte";
-  import SortableHead from "../components/SortableHead.svelte";
-  import Split from "../components/Split.svelte";
+  import CheckCard from "../components/checks/CheckCard.svelte";
+  import CheckMark from "../components/checks/CheckMark.svelte";
+  import DiagnosticList from "../components/ui/DiagnosticList.svelte";
+  import KindTag from "../components/ui/KindTag.svelte";
+  import SideCard from "../components/cards/SideCard.svelte";
+  import SortableHead from "../components/ui/SortableHead.svelte";
+  import Split from "../components/ui/Split.svelte";
 
   let { model }: { model: Model } = $props();
 

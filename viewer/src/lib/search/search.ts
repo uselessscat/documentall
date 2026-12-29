@@ -48,9 +48,7 @@ export function createSearch(bundle: Bundle): Search {
     },
   });
   const textOf = (node: ModelNode, wanted: (key: string) => boolean) =>
-    node.fields
-      .flatMap(({ field, value }) => (value.kind !== "ref" && wanted(field) ? [value.value] : []))
-      .join("\n");
+    node.fields.flatMap(({ field, value }) => (value.kind !== "ref" && wanted(field) ? [value.value] : [])).join("\n");
   index.addAll(
     bundle.nodes.map((node) => ({
       id: node.id,

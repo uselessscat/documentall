@@ -6,7 +6,7 @@ import { cardRank, layerOf } from "../model/ids";
 import type { TraceStep } from "../model/trace";
 import type { World } from "../model/world";
 import { boxKey, idsOf, seats, type BoxKey, type Exploration } from "./explorer";
-import { depthStep, fadeLevels } from "./fade";
+import { depthStep } from "./fade";
 
 interface Base {
   key: BoxKey;
@@ -19,7 +19,7 @@ export interface ElementBox extends Base {
   id: string;
   open: boolean;
   current: boolean;
-  /** Fading level; absent when it does not fade. */
+  /** Fading level by distance, in a trace; absent when it does not fade. */
   fade?: number | undefined;
   /** How it is reached from its parent. */
   via?: string | undefined;
@@ -37,10 +37,7 @@ export type ActionBoxData = Base & {
   type: "action";
   label: string;
   count: number;
-} & (
-    | { action: "more"; listed: number; last: BoxKey }
-    | { action: "closed"; open: boolean }
-  );
+} & ({ action: "more"; listed: number; last: BoxKey } | { action: "closed"; open: boolean });
 export type Box = ElementBox | ActionBoxData;
 
 const PAGE = 20;
@@ -60,9 +57,15 @@ export function closedBoxes(world: World, state: Exploration, open: boolean): Bo
     open,
   };
   if (!open) return [toggle];
-  const items = closed.map(
-    (id): ElementBox => ({ type: "element", key: `${SHOW_CLOSED_KEY}:${id}`, parent: "", id, open: false, current: false, closed: true }),
-  );
+  const items = closed.map((id): ElementBox => ({
+    type: "element",
+    key: `${SHOW_CLOSED_KEY}:${id}`,
+    parent: "",
+    id,
+    open: false,
+    current: false,
+    closed: true,
+  }));
   return [toggle, ...items];
 }
 
@@ -82,36 +85,29 @@ function page(state: Exploration, key: BoxKey, kept: ReadonlySet<string>, ids: r
 function moreBox(parent: BoxKey, listed: readonly string[], left: number): ActionBoxData[] {
   const last = listed.at(-1);
   return left > 0 && last
-    ? [{
-        type: "action",
-        action: "more",
-        key: boxKeyOfMore(parent),
-        parent,
-        label: "Show more",
-        count: left,
-        listed: listed.length,
-        last: boxKey(parent, last),
-      }]
+    ? [
+        {
+          type: "action",
+          action: "more",
+          key: boxKeyOfMore(parent),
+          parent,
+          label: "Show more",
+          count: left,
+          listed: listed.length,
+          last: boxKey(parent, last),
+        },
+      ]
     : [];
 }
 const boxKeyOfMore = (parent: BoxKey) => `${parent}/more`;
 
-/**
- * `roots` in the first column, and from each open element what it holds.
- * `levels` says how faded each open one is; by default, only they count.
- */
-export function exploreBoxes(
-  world: World,
-  state: Exploration,
-  roots: readonly string[],
-  levels?: ReadonlyMap<string, number>,
-): Box[] {
+/** `roots` in the first column, and from each open element what it holds. */
+export function exploreBoxes(world: World, state: Exploration, roots: readonly string[]): Box[] {
   const boxes: Box[] = [];
   const visible = (id: string) => state.layers.has(layerOf(id)) && !state.closed.has(id) && world.elements.has(id);
   const first = roots.filter(visible);
   const places = seats(state, first);
   const seated = state.history.filter((id) => places.has(id));
-  const fades = levels ?? fadeLevels([], seated);
   // What hangs from each box because of something opened below it.
   const kept = new Map<BoxKey, Set<string>>();
   for (const place of places.values()) {
@@ -149,7 +145,6 @@ export function exploreBoxes(
       id,
       open,
       current: here && id === seated[0],
-      fade: here ? fades.get(id) : undefined,
       elsewhere: !here && places.has(id),
       size: state.sizes.get(id),
     });
@@ -177,7 +172,7 @@ export function traceBoxes(
   // The way to everything opened stays visible.
   const needed = new Set<string>();
   for (const id of [...state.history, ...path]) {
-    for (let step = steps.get(id); step && !needed.has(step.id); ) {
+    for (let step = steps.get(id); step && !needed.has(step.id);) {
       needed.add(step.id);
       step = step.previous ? steps.get(step.previous) : undefined;
     }
@@ -205,7 +200,12 @@ export function traceBoxes(
       if ((a.depth === 0) !== (b.depth === 0)) return a.depth === 0 ? -1 : 1;
       return cardRank(a.id) - cardRank(b.id);
     });
-    const { listed, later, left } = page(state, parent, needed, order.map((step) => step.id));
+    const { listed, later, left } = page(
+      state,
+      parent,
+      needed,
+      order.map((step) => step.id),
+    );
     for (const id of listed) add(steps.get(id) as TraceStep, parent);
     boxes.push(...moreBox(parent, listed, left));
     for (const id of later) add(steps.get(id) as TraceStep, parent);

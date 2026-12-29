@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { close, EMPTY, narrow, prune, rename, topIds, visit, type Exploration } from "../../../src/lib/exploration/explorer";
+import {
+  close,
+  EMPTY,
+  narrow,
+  prune,
+  rename,
+  restore,
+  restoreAll,
+  topIds,
+  visit,
+  type Exploration,
+} from "../../../src/lib/exploration/explorer";
 import { shownGraph } from "../../../src/lib/exploration/surroundings";
 import { pathId, type Layer } from "../../../src/lib/model/ids";
 import { applyFilters, filtersFromParams, matchingIds } from "../../../src/lib/search/filters";
@@ -49,7 +60,7 @@ describe("explorer", () => {
     expect(keys(type)).toEqual(expect.arrayContaining([`${FR}/${AC}`, `${FR}/n:FR-07`]));
     const folder = visit(type, world, pathId("processes"), { key: pathId("processes") });
     expect(keys(folder)).toContain(`${pathId("processes")}/${LENDING}`);
-    expect(boxesOf(folder).find((box) => box.key === FR)).toMatchObject({ open: true, fade: 1 });
+    expect(boxesOf(folder).find((box) => box.key === FR)).toMatchObject({ open: true, current: false });
   });
 
   it("hangs an element from its origin, else from an open neighbor, else alone", () => {
@@ -84,10 +95,22 @@ describe("explorer", () => {
     const closed = close(three, "FR-07");
     expect(closed.places.get("ADR-CARD-2")).toBe("n:ADR-CARD-2");
     expect(closed.places.get("OBL-07")).toBe("n:ADR-CARD-2/n:OBL-07");
+    expect(closed.history).toEqual(three.history);
     expect(shownGraph(world, closed, boxesOf(closed), 100).nodes).not.toContain("FR-07");
     expect(close(start, FR).places.get("FR-07")).toBe("n:FR-07");
     // Opening it again brings it back.
     expect(visit(closed, world, "FR-07").closed.size).toBe(0);
+    // Restoring it brings it back as a plain box, without opening it again.
+    const back = restore(closed, "FR-07");
+    expect(back.closed.size).toBe(0);
+    expect(back.places.has("FR-07")).toBe(false);
+    expect(back.history).toEqual(closed.history);
+    expect(restore(back, "FR-07")).toBe(back);
+    // The same for all closed elements at once.
+    const all = restoreAll(close(visit(start, world, "ADR-CARD-2"), "FR-07"));
+    expect(all.closed.size).toBe(0);
+    expect(all.places.has("FR-07")).toBe(false);
+    expect(restoreAll(EMPTY)).toBe(EMPTY);
   });
 
   it("hides layers without forgetting what was open in them", () => {
@@ -148,13 +171,19 @@ describe("explorer", () => {
     const key = "t:library::fr/n:FR-07";
     const state = {
       ...EMPTY,
-      places: new Map([["FR-07", key], ["AC-1", `${key}/n:AC-1`]]),
+      places: new Map([
+        ["FR-07", key],
+        ["AC-1", `${key}/n:AC-1`],
+      ]),
       history: ["AC-1", "FR-07"],
       folded: new Set(["FR-07"]),
       limits: new Map([[key, 40]]),
     };
     const next = rename(state, new Map([["FR-07", "FR-08"]]));
-    expect([...next.places]).toEqual([["FR-08", "t:library::fr/n:FR-08"], ["AC-1", "t:library::fr/n:FR-08/n:AC-1"]]);
+    expect([...next.places]).toEqual([
+      ["FR-08", "t:library::fr/n:FR-08"],
+      ["AC-1", "t:library::fr/n:FR-08/n:AC-1"],
+    ]);
     expect(next.history).toEqual(["AC-1", "FR-08"]);
     expect([...next.folded, ...next.limits.keys()]).toEqual(["FR-08", "t:library::fr/n:FR-08"]);
     expect(rename(state, new Map())).toBe(state);

@@ -57,11 +57,15 @@ describe("one-line values", () => {
 describe("text and code", () => {
   it("keep marks and spaces", () => {
     expect(read("# a\n  *b* @FR-07\n", "text")).toEqual([
-      { type: "verbatim", inline: [{ type: "text", text: "# a\n  *b* " }, { type: "mention", id: "FR-07" }] },
+      {
+        type: "verbatim",
+        inline: [
+          { type: "text", text: "# a\n  *b* " },
+          { type: "mention", id: "FR-07" },
+        ],
+      },
     ]);
-    expect(read("# a\n  *b* @FR-07\n", "code")).toEqual([
-      { type: "code", language: "", text: "# a\n  *b* @FR-07" },
-    ]);
+    expect(read("# a\n  *b* @FR-07\n", "code")).toEqual([{ type: "code", language: "", text: "# a\n  *b* @FR-07" }]);
   });
 });
 
@@ -86,7 +90,13 @@ describe("markdown", () => {
         inline: [
           { type: "em", inline: [{ type: "text", text: "a" }] },
           { type: "text", text: " " },
-          { type: "strong", inline: [{ type: "text", text: "b " }, { type: "mention", id: "FR-07" }] },
+          {
+            type: "strong",
+            inline: [
+              { type: "text", text: "b " },
+              { type: "mention", id: "FR-07" },
+            ],
+          },
           { type: "text", text: " " },
           { type: "code", text: "c ` d" },
           { type: "text", text: " " },
@@ -109,7 +119,9 @@ describe("markdown", () => {
             ? { url: "assets/file.txt", image: false }
             : undefined,
     };
-    expect(markdown.parse("[Picture](pic.svg) ![Pic](pic.svg) [File](file.txt) [Missing](nope.txt)", withAssets)).toEqual([
+    expect(
+      markdown.parse("[Picture](pic.svg) ![Pic](pic.svg) [File](file.txt) [Missing](nope.txt)", withAssets),
+    ).toEqual([
       {
         type: "paragraph",
         inline: [
@@ -123,7 +135,9 @@ describe("markdown", () => {
       },
     ]);
     // By reference, it is the same link.
-    expect(markdown.parse("[File][f]\n\n[f]: file.txt", withAssets)).toEqual(markdown.parse("[File](file.txt)", withAssets));
+    expect(markdown.parse("[File][f]\n\n[f]: file.txt", withAssets)).toEqual(
+      markdown.parse("[File](file.txt)", withAssets),
+    );
   });
 
   it("shows HTML and unsafe links as written", () => {

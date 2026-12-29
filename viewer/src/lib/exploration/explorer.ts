@@ -14,8 +14,7 @@ const segmentOf = (id: string) => (layerOf(id) === "nodes" ? `n:${id}` : id);
 const idOf = (segment: string) => (segment.startsWith("n:") ? segment.slice(2) : segment);
 export const idsOf = (key: BoxKey): string[] => (key ? key.split("/").map(idOf) : []);
 const keyOf = (ids: readonly string[]): BoxKey => ids.map(segmentOf).join("/");
-export const boxKey = (parent: BoxKey, id: string): BoxKey =>
-  parent ? `${parent}/${segmentOf(id)}` : segmentOf(id);
+export const boxKey = (parent: BoxKey, id: string): BoxKey => (parent ? `${parent}/${segmentOf(id)}` : segmentOf(id));
 
 export interface Exploration {
   /** Which elements are shown at all. */
@@ -59,7 +58,7 @@ export function toggle<T>(set: ReadonlySet<T>, value: T): Set<T> {
 /** The place of an element inside what holds it: its parent, type or folder. */
 export function homeKey(state: Exploration, world: World, id: string): BoxKey {
   const path = [id];
-  for (let at = id; ; ) {
+  for (let at = id; ;) {
     const holders = (world.holders.get(at) ?? []).filter(
       (other) =>
         state.layers.has(layerOf(other)) &&
@@ -73,7 +72,7 @@ export function homeKey(state: Exploration, world: World, id: string): BoxKey {
       holders.find((other) => layerOf(other) === layerOf(at)) ??
       holders.find((other) => state.places.has(other)) ??
       holders[0];
-    if (!holder || world.tops[layerOf(at)].includes(at) && layerOf(holder) === layerOf(at)) return keyOf(path);
+    if (!holder || (world.tops[layerOf(at)].includes(at) && layerOf(holder) === layerOf(at))) return keyOf(path);
     const place = state.places.get(holder);
     if (place) return `${place}/${keyOf(path)}`;
     path.unshift(holder);
@@ -104,7 +103,10 @@ export function visit(
         at.from && places.has(at.from)
           ? at.from
           : state.history.find((other) => places.has(other) && world.graph.areNeighbors(other, id));
-      key = origin && holds(world, id, origin) ? homeKey(state, world, id) : boxKey((origin && places.get(origin)) || "", id);
+      key =
+        origin && holds(world, id, origin)
+          ? homeKey(state, world, id)
+          : boxKey((origin && places.get(origin)) || "", id);
     }
     places.set(id, key);
   }
@@ -120,7 +122,7 @@ export function visit(
   };
 }
 
-/** Take an element away. What was opened from it stays, in the first column. */
+/** Stop showing an element in boxes and graph. It stays in the history. */
 export function close(state: Exploration, id: string): Exploration {
   const places = new Map<string, BoxKey>();
   for (const [other, place] of state.places) {
@@ -128,15 +130,27 @@ export function close(state: Exploration, id: string): Exploration {
     const path = idsOf(place);
     const rest = path.slice(path.indexOf(id) + 1);
     // Drop what was never opened between the closed one and the first opened.
-    places.set(other, rest.length === path.length ? place : keyOf(rest.slice(rest.findIndex((item) => state.places.has(item)))));
+    places.set(
+      other,
+      rest.length === path.length ? place : keyOf(rest.slice(rest.findIndex((item) => state.places.has(item)))),
+    );
   }
   return {
     ...state,
     places,
-    history: state.history.filter((other) => other !== id),
     folded: without(state.folded, id),
     closed: new Set([...state.closed, id]),
   };
+}
+
+/** Bring a closed element back, without opening it or changing what is open. */
+export function restore(state: Exploration, id: string): Exploration {
+  return state.closed.has(id) ? { ...state, closed: without(state.closed, id) } : state;
+}
+
+/** Bring every closed element back, without opening them. */
+export function restoreAll(state: Exploration): Exploration {
+  return state.closed.size === 0 ? state : { ...state, closed: new Set() };
 }
 
 /** Follow nodes that have another ID: `names` goes from the old one to the new one. */
@@ -161,7 +175,11 @@ export function rename(state: Exploration, names: ReadonlyMap<string, string>): 
 export function prune(state: Exploration, world: World): Exploration {
   let next = state;
   for (const id of state.history) if (!world.elements.has(id)) next = close(next, id);
-  return { ...next, closed: new Set([...next.closed].filter((id) => world.elements.has(id))) };
+  return {
+    ...next,
+    history: next.history.filter((id) => world.elements.has(id)),
+    closed: new Set([...next.closed].filter((id) => world.elements.has(id))),
+  };
 }
 
 /** The first column when nothing is filtered: what no visible element holds. */
@@ -187,7 +205,17 @@ export function seats(state: Exploration, roots: readonly string[]): Map<string,
   for (const [id, place] of state.places) {
     if (!state.layers.has(layerOf(id))) continue;
     const path = idsOf(place).filter((item) => state.layers.has(layerOf(item)));
-    seated.set(id, keyOf(path.slice(Math.max(0, path.findLastIndex((item) => first.has(item))))));
+    seated.set(
+      id,
+      keyOf(
+        path.slice(
+          Math.max(
+            0,
+            path.findLastIndex((item) => first.has(item)),
+          ),
+        ),
+      ),
+    );
   }
   return seated;
 }

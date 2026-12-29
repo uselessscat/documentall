@@ -3,30 +3,31 @@
   import { tick, type Snippet } from "svelte";
   import { app, type Model } from "../lib/app.svelte";
   import { closedBoxes, nextLimit, type Box } from "../lib/exploration/boxes";
-  import { type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
+  import { restore, restoreAll, type BoxKey, toggle, type Exploration } from "../lib/exploration/explorer";
+  import { highlightOf, NOTHING, type Chosen } from "../lib/exploration/legend";
   import { readField } from "../lib/model/nodes";
   import type { BoxActions, GraphView } from "../lib/exploration/workspace";
-  import BoxCanvas from "./BoxCanvas.svelte";
-  import EdgeDetail from "./EdgeDetail.svelte";
-  import FilterBar from "./FilterBar.svelte";
-  import GraphCanvas from "./GraphCanvas.svelte";
-  import HistoryBar from "./HistoryBar.svelte";
-  import Layers from "./Layers.svelte";
-  import Legend from "./Legend.svelte";
-  import Reader from "./Reader.svelte";
-  import Split from "./Split.svelte";
+  import BoxCanvas from "./canvas/BoxCanvas.svelte";
+  import EdgeDetail from "./canvas/EdgeDetail.svelte";
+  import FilterBar from "./filters/FilterBar.svelte";
+  import GraphCanvas from "./canvas/GraphCanvas.svelte";
+  import HistoryBar from "./navigation/HistoryBar.svelte";
+  import Layers from "./filters/Layers.svelte";
+  import Legend from "./canvas/Legend.svelte";
+  import Reader from "./cards/Reader.svelte";
+  import Split from "./ui/Split.svelte";
 
   let {
     model,
     title,
     count,
     exploration = $bindable(),
-    levels,
     current,
     boxes,
     view,
     reveal,
     start,
+    extent = "",
     onopen,
     onclose,
     onrestart,
@@ -38,8 +39,6 @@
     /** Nodes that pass the filters. */
     count: number;
     exploration: Exploration;
-    /** How faded each visited element is. */
-    levels: ReadonlyMap<string, number>;
     /** The current element of this view. */
     current: string | undefined;
     boxes: Box[];
@@ -48,6 +47,8 @@
     reveal: BoxKey | null;
     /** Identifies what is asked for: another one starts from the beginning. */
     start: string;
+    /** How far it goes: another one rearranges what is already drawn. */
+    extent?: string;
     onopen: (id: string, key?: BoxKey) => void;
     onclose: (id: string) => void;
     onrestart: () => void;
@@ -62,6 +63,10 @@
   let pin = $state.raw<{ id: string } | null>(null);
   let edge = $state<string | null>(null);
   let showingClosed = $state(false);
+  let chosen = $state.raw<Chosen>(NOTHING);
+  // What the legend asks for goes before the path, and is seen in full however far it is.
+  const chosenHighlight = $derived(highlightOf(model.world.graph, view.selection, chosen));
+  const shown = $derived<GraphView>(chosenHighlight ? { ...view, highlight: chosenHighlight, fade: new Map() } : view);
   const allBoxes = $derived([
     ...boxes,
     ...closedBoxes(model.world, exploration, showingClosed && exploration.closed.size > 0),
@@ -87,6 +92,7 @@
   async function restart() {
     onrestart();
     showingClosed = false;
+    chosen = NOTHING;
     boxCanvas.reset();
     // Rearrange the graph after it has received the reset selection.
     await tick();
@@ -106,7 +112,7 @@
         if (showingClosed) pin = { id: button.key };
       }
     },
-    restore: (id) => onopen(id),
+    restore: (id) => (exploration = restore(exploration, id)),
     resize: (id, size, done) => {
       resizing = !done;
       const sizes = new Map(exploration.sizes);
@@ -125,7 +131,7 @@
   {#if exploration.closed.size > 0}
     <button
       onclick={() => {
-        exploration = { ...exploration, closed: new Set() };
+        exploration = restoreAll(exploration);
         showingClosed = false;
       }}
     >
@@ -136,7 +142,7 @@
     <button onclick={restart}>Start over</button>
   {/if}
 </div>
-<HistoryBar {model} history={app.visited.ids} {levels} {current} />
+<HistoryBar {model} history={app.visited.ids} {current} />
 {@render notice?.()}
 
 <div class="flex min-h-96 flex-1 flex-col gap-2">
@@ -171,14 +177,15 @@
         <GraphCanvas
           bind:this={graphCanvas}
           {model}
-          {view}
+          view={shown}
           visits={exploration.visits}
           drawing={`${start} ${[...exploration.layers].sort().join()}`}
+          {extent}
           onedge={(key) => (edge = key)}
         />
         {#if edge}<EdgeDetail {model} {edge} onclose={() => (edge = null)} />{/if}
       </section>
     {/snippet}
   </Split>
-  <Legend {model} {view} />
+  <Legend {model} {view} bind:chosen />
 </div>

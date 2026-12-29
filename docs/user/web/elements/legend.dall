@@ -1,13 +1,17 @@
 selfdoc::user::web::element legend {
-  _hash: h1_852cab3dff315e11d359268e9f14a611
+  _hash: h1_a2b96965c5967a9582440036dade29bb
   _ack: h2_719bd521c4262524f1139b94078a5b06
   _nid: n_0fc304ceda8ba568126740e90a8f936a
   _test: "viewer/tests/e2e/graph.spec.ts::relation names appear in the legend without labels on the graph edges"
+  _test: "viewer/tests/e2e/graph.spec.ts::the legend dims all but what is chosen in it"
+  _test: "viewer/tests/unit/exploration/legend.test.ts::legend > highlights the nodes of a kind, without lines"
+  _test: "viewer/tests/unit/exploration/legend.test.ts::legend > highlights the lines of a relation with what they join"
+  _test: "viewer/tests/unit/exploration/legend.test.ts::legend > adds up what is chosen, and dims nothing when none of it is on screen"
   description: ```
 List below the split space of Explore and Traceability that explains the symbols and relations shown in the graph. It shows a tag for each kind present, an arrow with the color and line style of each relation present, and mouse hints for opening with the left button and removing with the right one.
 ```
   interaction: ```
-Read-only; it follows the selection and the layers, listing only what is on screen. A relation is named by its role when it has one, else by its field, with underscores shown as spaces; references are dashed, while containment and schema relations are solid.
+Each kind and each relation is a button that stays pressed: while any is, the graph dims everything except what the pressed ones stand for, all together. A kind stands for its nodes, and a relation for its lines and the nodes that they join. Pressing it again releases it, and with none pressed the graph is seen as usual; starting over releases them all. It goes before the highlighted path of Traceability, and moves neither the nodes nor the camera. The legend follows the selection and the layers, listing only what is on screen. A relation is named by its role when it has one, else by its field, with underscores shown as spaces; references are dashed, while containment and schema relations are solid.
 ```
   kind: list
   location: "Bottom of the split space in Explore and Traceability, below boxes and graph."

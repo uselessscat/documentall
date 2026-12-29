@@ -3,8 +3,7 @@ export const VIEWS = ["explore", "table", "trace", "matrix", "checks"] as const;
 export type ViewName = (typeof VIEWS)[number];
 
 export type Route =
-  | { name: "node"; id: string; params: URLSearchParams }
-  | { name: "view"; view: ViewName; params: URLSearchParams };
+  { name: "node"; id: string; params: URLSearchParams } | { name: "view"; view: ViewName; params: URLSearchParams };
 
 /** `#/n/<ID>?...` and `#/view/<name>?...`; anything else is the default view. */
 export function parseHash(hash: string): Route {

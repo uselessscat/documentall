@@ -17,15 +17,24 @@ export function exported(revision: string, change: (node: ModelNode) => ModelNod
     })
     .join("\n");
 }
-export const titled = (title: string) => (node: ModelNode): ModelNode => {
-  if (node.id !== "FR-07") return node;
-  const value = { kind: "string" as const, value: title };
-  return { ...node, title, fields: node.fields.map((field) => (field.field === "title" ? { ...field, value } : field)) };
-};
+export const titled =
+  (title: string) =>
+  (node: ModelNode): ModelNode => {
+    if (node.id !== "FR-07") return node;
+    const value = { kind: "string" as const, value: title };
+    return {
+      ...node,
+      title,
+      fields: node.fields.map((field) => (field.field === "title" ? { ...field, value } : field)),
+    };
+  };
 
 export const renamed = (text: string, from: string, to: string) => text.replaceAll(`"${from}"`, `"${to}"`);
 /** Without a document and all that mentions its nodes. */
 export function without(text: string, gone: string): string {
   const ids = [gone, ...nodeOf(readModel(text), gone).children];
-  return text.split("\n").filter((line) => !ids.some((id) => line.includes(`"${id}"`))).join("\n");
+  return text
+    .split("\n")
+    .filter((line) => !ids.some((id) => line.includes(`"${id}"`)))
+    .join("\n");
 }

@@ -1,5 +1,5 @@
 selfdoc::user::web::action show-closed {
-  _hash: h1_f39863c91f679283edf88d9cb4c221fa
+  _hash: h1_d70c5440453b243dae68a124d1a6e466
   _ack: h2_0cf3d483add2518172d0f5a379a60da4
   _nid: n_1c185a0eb8c70d8b385325702162e8e9
   _test: "viewer/tests/e2e/explore.spec.ts::shows closed boxes without restoring all"
@@ -8,7 +8,7 @@ selfdoc::user::web::action show-closed {
 Lists the closed boxes under the box panel without restoring them.
 ```
   effect: ```
-The closed boxes appear below the Show closed button as closed boxes outside the graph, newest first, and stay closed until one is chosen to restore; pressing Show closed again hides them. Restoring one brings only that element back, while Restore closed still returns all of them.
+The closed boxes appear below the Show closed button as closed boxes outside the graph, newest first, and stay closed until one is chosen to restore; pressing Show closed again hides them. Restoring one brings only that element back without opening it or changing the current one, while Restore closed still returns all of them.
 ```
   input: ```
 Closed boxes in Explore or Traceability.

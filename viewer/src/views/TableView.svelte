@@ -6,13 +6,13 @@
   import { applyFilters, filtersFromParams } from "../lib/search/filters";
   import type { ModelNode } from "../lib/model/types";
   import { tableRows, type Row } from "../lib/presentation/table";
-  import CreateNode from "../components/CreateNode.svelte";
-  import FilterBar from "../components/FilterBar.svelte";
-  import KindTag from "../components/KindTag.svelte";
-  import RefLink from "../components/RefLink.svelte";
-  import SideCard from "../components/SideCard.svelte";
-  import SortableHead from "../components/SortableHead.svelte";
-  import Split from "../components/Split.svelte";
+  import CreateNode from "../components/editing/CreateNode.svelte";
+  import FilterBar from "../components/filters/FilterBar.svelte";
+  import KindTag from "../components/ui/KindTag.svelte";
+  import RefLink from "../components/ui/RefLink.svelte";
+  import SideCard from "../components/cards/SideCard.svelte";
+  import SortableHead from "../components/ui/SortableHead.svelte";
+  import Split from "../components/ui/Split.svelte";
 
   let { model }: { model: Model } = $props();
 

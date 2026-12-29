@@ -20,13 +20,6 @@ export interface Follow {
   mode: Following;
   /** Grows with every visit, also when it is to the same node. */
   visit: number;
-  reach?: number;
   /** Room to show next to it, when both fit. */
   beside?: number;
-}
-
-/** The square with `rect` in its middle that holds a circle of radius `reach`. */
-export function around(rect: Rect, reach: number): Rect {
-  const half = Math.max(reach, rect.width / 2, rect.height / 2);
-  return { x: rect.x + rect.width / 2 - half, y: rect.y + rect.height / 2 - half, width: 2 * half, height: 2 * half };
 }

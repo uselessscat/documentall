@@ -3,10 +3,10 @@
   import { app, type Model } from "../lib/app.svelte";
   import { kindLabel } from "../lib/model/kinds";
   import { connections, type Connection } from "../lib/model/connections";
-  import KindTag from "../components/KindTag.svelte";
-  import RefLink from "../components/RefLink.svelte";
-  import SideCard from "../components/SideCard.svelte";
-  import Split from "../components/Split.svelte";
+  import KindTag from "../components/ui/KindTag.svelte";
+  import RefLink from "../components/ui/RefLink.svelte";
+  import SideCard from "../components/cards/SideCard.svelte";
+  import Split from "../components/ui/Split.svelte";
 
   let { model }: { model: Model } = $props();
 

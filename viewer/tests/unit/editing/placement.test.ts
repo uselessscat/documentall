@@ -35,7 +35,11 @@ describe("placement", () => {
     expect(moveOp("A", "B", "start")).toEqual({ op: "move", id: "A", parent: "B", position: "start" });
     expect(moveOp("A", "B", "after:C")).toEqual({ op: "move", id: "A", parent: "B", after: "C" });
     expect(moveOp("A", "B", "after:C", true)).toEqual({
-      op: "move", id: "A", parent: "B", after: "C", external: true,
+      op: "move",
+      id: "A",
+      parent: "B",
+      after: "C",
+      external: true,
     });
   });
 

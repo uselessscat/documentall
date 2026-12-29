@@ -1,5 +1,5 @@
 selfdoc::user::web::task follow-traceability {
-  _hash: h1_6c2b2cbdb25bd06828dd6bbce823f538
+  _hash: h1_399018e65af77c2e65a3d230e4c2267c
   _ack: h2_982dbda7ec81caf374364304329e943a
   _nid: n_5619b6e4ccf3ef5c6b9fa1b43dd2971b
   goal: ```
@@ -17,7 +17,7 @@ The view shows the reached nodes, their typed edges and, if there is a target, t
   start: @traceability
   title: "Follow traceability"
   troubleshooting: ```
-If the requested start is not visible, the trace uses its type or file as a representative or falls back to the default start. A target out of scope shows no path: open the node to restart the trace from there. The graph is limited to 150 nodes and 600 edges on large traces.
+If the requested start is not visible, the trace uses its type or file as a representative or falls back to the default start. A target out of scope shows no path: open the node to restart the trace from there. The graph is limited to 5,000 nodes and 20,000 edges on large traces.
 ```
 
   selfdoc::user::web::step trace-choose-view {

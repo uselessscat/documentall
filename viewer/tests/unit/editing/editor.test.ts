@@ -27,10 +27,13 @@ describe("editor", () => {
     let text = exported("r1");
     let reachable = true;
     const editor: Editor = new Editor(
-      new LiveSession({ onpublish: (model: Model) => void editor?.update(model), onread: () => (editor.unread = false) }, async () => {
-        if (!reachable) throw new ApiError("gone", 0);
-        return { text, etag: null };
-      }),
+      new LiveSession(
+        { onpublish: (model: Model) => void editor?.update(model), onread: () => (editor.unread = false) },
+        async () => {
+          if (!reachable) throw new ApiError("gone", 0);
+          return { text, etag: null };
+        },
+      ),
       () => "token",
       changeWriter,
     );
@@ -45,7 +48,10 @@ describe("editor", () => {
     };
     return { editor, live, disk, model, disconnect: () => (reachable = false), connect: () => (reachable = true) };
   }
-  const flag = () => ({ title: "Flag", change: { type: "ops" as const, ops: [{ op: "flag" as const, id: "FR-07", flag: null }] } });
+  const flag = () => ({
+    title: "Flag",
+    change: { type: "ops" as const, ops: [{ op: "flag" as const, id: "FR-07", flag: null }] },
+  });
 
   it("confirms the proposal it previewed, once", async () => {
     const { editor, disk } = editing();
@@ -81,7 +87,8 @@ describe("editor", () => {
     await disk(exported("r1"));
     const changed = (node: ModelNode) => (node.id === "FR-07" ? { ...node, hash: "h1_now" } : node);
     answers = [
-      () => Response.json({ ok: false, diagnostics: [{ code: "E-HASH-CONFLICT", message: "changed" }] }, { status: 409 }),
+      () =>
+        Response.json({ ok: false, diagnostics: [{ code: "E-HASH-CONFLICT", message: "changed" }] }, { status: 409 }),
       () => envelope({ changed_files: ["a"] }),
     ];
     await editor.save(flag);
@@ -96,8 +103,13 @@ describe("editor", () => {
   it("keeps the preview when another program is writing", async () => {
     const { editor, disk } = editing();
     await disk(exported("r1"));
-    const busy = () => Response.json({ ok: false, diagnostics: [{ code: "E-PROJECT-BUSY", message: "busy" }] }, { status: 503 });
-    answers = [() => envelope({ proposal_id: "p1", changed_files: ["a"] }), busy, () => envelope({ changed_files: ["a"] })];
+    const busy = () =>
+      Response.json({ ok: false, diagnostics: [{ code: "E-PROJECT-BUSY", message: "busy" }] }, { status: 503 });
+    answers = [
+      () => envelope({ proposal_id: "p1", changed_files: ["a"] }),
+      busy,
+      () => envelope({ changed_files: ["a"] }),
+    ];
     await editor.propose(flag);
     await editor.confirm();
     expect(editor.proposal).toMatchObject({ writing: false, failure: { status: 503 } });
@@ -109,7 +121,10 @@ describe("editor", () => {
   it("does not confirm over a model that was not previewed", async () => {
     const { editor, disk } = editing();
     await disk(exported("r1"));
-    answers = [() => envelope({ proposal_id: "p1", changed_files: ["a"] }), () => envelope({ proposal_id: "p2", changed_files: ["a"] })];
+    answers = [
+      () => envelope({ proposal_id: "p1", changed_files: ["a"] }),
+      () => envelope({ proposal_id: "p2", changed_files: ["a"] }),
+    ];
     await editor.propose(flag);
     await disk(exported("r2"));
     expect(editor.outdated).toBe(true);
