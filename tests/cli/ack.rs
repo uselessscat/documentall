@@ -1286,6 +1286,7 @@ fn acks_of_an_earlier_version_are_said_once_and_migrated() {
     }
     overwrite_ack(root, "D.dall", "D", "h2_00000000000000000000000000000000");
 
+    crate::from_export::assert_same_answers(root);
     let found = parse_json(&run(root, &["check", "--json"]));
     assert_eq!(found["data"]["by_code"]["W-ACK-VERSION"], 1, "{found}");
     let said = diagnostic(&found, "W-ACK-VERSION").unwrap()["message"].as_str().unwrap();

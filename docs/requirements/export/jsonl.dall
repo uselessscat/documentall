@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement export-jsonl {
   _hash: h1_2e3e2694a4f3f6012013c433901807a0
-  _ack: h2_081470f9b4364f47e2f5ac97eaf33f02
+  _ack: h2_5104db70f5e8586691c208a7507a8e39
   _nid: n_13385312a4ef47ed079be1bbefb43e93
   category: functional
   derives_from: @derived-viewer
@@ -26,7 +26,7 @@ Two runs of dall export on the same project produce the same file byte for byte,
   }
 
   selfdoc::requirements::ac export-jsonl-2 {
-    _hash: h1_3dc6904382a4614ce3a77b18bb035a8b
+    _hash: h1_adc56eb2e90c7b9c6a928887808d4b46
     _nid: n_33b037050930dba793295c2b7bcb2e89
     _test: "tests/cli/export.rs::export_starts_with_manifest_and_profile_and_counts_agree"
     _test: "tests/cli/export.rs::unresolved_flag_and_ack_state_are_exported"
@@ -38,7 +38,7 @@ Two runs of dall export on the same project produce the same file byte for byte,
     _test: "tests/cli/export.rs::markdown_assets_are_collected_relative_to_the_node_file"
     _test: "tests/cli/export.rs::markdown_assets_are_found_around_code_and_by_reference"
     statement: ```
-The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, fields with their editable values, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_type, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes type, check, state, and the answers with node, status, and the detail of their evidence.
+The export emits the manifest, profile, node, relation, diagnostic, gap, and check records with their mandatory fields: node includes identity, hashes, ack, whether that ack has the previous version of the hash (`ack_outdated`), flag, the mentions without a node that nobody accepted, file, span, parent, ordered children, fields with their editable values, and assets, including files named by relative Markdown links or images; relation includes field, role, from, to, target_type, and occurrence; the fields of each type of the profile come in the order in which they were declared, after those of its components, and `position` says it for readers that do not keep the order of the keys; check includes type, check, state, and the answers with node, status, and the detail of their evidence.
 ```
     status: implemented
   }

@@ -268,13 +268,20 @@ impl AckIndex {
         // Position of the parent of each node, which comes before it.
         let mut parents: Vec<Option<usize>> = Vec::with_capacity(nodes.len());
         for root in project.roots() {
-            hashes.extend(subtree_hashes_in(root, &links));
+            if project.exported.is_none() {
+                hashes.extend(subtree_hashes_in(root, &links));
+            }
             let mut pending = vec![(root, None)];
             while let Some((node, parent)) = pending.pop() {
                 let position = parents.len();
                 parents.push(parent);
                 pending.extend(node.children.iter().rev().map(|child| (child, Some(position))));
             }
+        }
+        if let Some(exported) = &project.exported {
+            hashes.extend(nodes.iter().map(|node| {
+                exported.nodes.get(&node.id).map(|found| found.subtree_hash.clone()).unwrap_or_default()
+            }));
         }
         let mut points_to: Vec<BTreeMap<String, String>> = Vec::with_capacity(nodes.len());
         for (position, node) in nodes.iter().enumerate() {
@@ -324,7 +331,11 @@ impl AckIndex {
                 ack,
                 needs_ack: required,
                 status,
-                outdated: false,
+                outdated: project
+                    .exported
+                    .as_ref()
+                    .and_then(|exported| exported.nodes.get(&node.id))
+                    .is_some_and(|found| found.outdated),
                 incoming: incoming_refs,
                 children: node.children.len(),
                 points_to: std::mem::take(&mut points_to[position]),
@@ -347,7 +358,7 @@ impl AckIndex {
                 pending.extend(&node.children);
             }
             let own = &mut entries[start..start + size];
-            if own.iter().any(|entry| entry.status == AckStatus::Stale) {
+            if project.exported.is_none() && own.iter().any(|entry| entry.status == AckStatus::Stale) {
                 for (entry, previous) in own.iter_mut().zip(subtree_hashes_v1(root, &links)) {
                     entry.outdated = entry.status == AckStatus::Stale && entry.ack.as_deref() == Some(previous.as_str());
                 }

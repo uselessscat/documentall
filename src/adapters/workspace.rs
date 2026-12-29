@@ -10,7 +10,7 @@
 //! definition, anything else is a document). YAML sources hold documents.
 //! Project configuration lives in `documentall.toml`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -85,6 +85,29 @@ pub struct LoadedProject {
     /// whoever reads a file of the project sees it as it will be.
     #[serde(skip)]
     pub pending: BTreeMap<String, Option<String>>,
+    /// What its export says, when the project was read from one.
+    #[serde(skip)]
+    pub exported: Option<Exported>,
+}
+
+/// What cannot be computed again from an export, because the tests, the
+/// reports and the files that it is about are not in it.
+#[derive(Clone, Debug, Default)]
+pub struct Exported {
+    /// By ID.
+    pub nodes: BTreeMap<String, ExportedNode>,
+    /// Every finding of the project.
+    pub diagnostics: Vec<Diagnostic>,
+    /// Those that are checks that fail: node and message.
+    pub gaps: BTreeSet<(String, String)>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ExportedNode {
+    pub evidence: Vec<Evidence>,
+    pub subtree_hash: String,
+    /// Its `_ack` has the previous version of the hash.
+    pub outdated: bool,
 }
 
 /// A file as the project has it, or as it will after a change.
@@ -262,6 +285,9 @@ impl LoadedProject {
 
     /// What every well-formed `_test` of a node points to.
     pub fn evidence(&self, node: &Node) -> Vec<Evidence> {
+        if let Some(exported) = &self.exported {
+            return exported.nodes.get(&node.id).map(|found| found.evidence.clone()).unwrap_or_default();
+        }
         self.links(node)
             .map(|(strategy, name, target)| {
                 strategy.evidence(name, target, |path| {
@@ -801,6 +827,7 @@ fn build_project(
         registry,
         file_digests: BTreeMap::new(),
         pending,
+        exported: None,
     };
     project.read_evidence();
     Ok(project)

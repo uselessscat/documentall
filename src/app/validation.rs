@@ -8,7 +8,8 @@ use crate::domain::model::{Diagnostic, Severity};
 use crate::operations::findings::count;
 use crate::operations::{query, validate};
 
-use super::{prepare_root, ExitPolicy, Outcome};
+use super::read::{findings, open};
+use super::{prepare_root, ExitPolicy, Outcome, Source};
 
 fn path_in_scopes(path: &str, scopes: &[String]) -> bool {
     scopes
@@ -106,17 +107,12 @@ pub fn check(
     }
 }
 
-pub fn trace(base_root: &Path, strict: bool) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
+pub fn trace(source: &Source, strict: bool) -> Outcome {
+    let (project, revision) = match open(source) {
+        Ok(opened) => opened,
         Err(outcome) => return outcome,
     };
-    let project = match load_project(&root) {
-        Ok(project) => project,
-        Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
-    };
-    let revision = query::project_revision(&project);
-    let all_diagnostics = validate::validate_project(&project);
+    let all_diagnostics = findings(&project);
     let gaps = ExitPolicy::apply_strict(query::trace_gap_diagnostics(&project), strict);
     let data = query::gaps_json(&gaps);
     let all_diagnostics = ExitPolicy::apply_strict(all_diagnostics, strict);

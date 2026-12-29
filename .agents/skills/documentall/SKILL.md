@@ -30,6 +30,7 @@ dall impact REQ-1                   # everything that depends on it, at any dist
 dall trace                          # checks that documents do not meet
 ```
 
+- Without the project, the same reads work on its export: `dall --from docs.jsonl context REQ-1`, or `--from -` for the standard input. A published viewer has that file in `export.jsonl`, next to its `index.html`. Download it once and ask it; do not read it whole. It cannot be edited.
 - Read without `--json`, unless you need to parse. The node is in `.data.node`, and `fields` is a list with one item for each value:
 
   ```bash

@@ -22,11 +22,11 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::testcode::TestIndex;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StrategyKind {
     Code,
@@ -117,7 +117,7 @@ pub fn parse_link<'a>(value: &'a str, declared: &'a [String]) -> Result<(&'a str
     Ok((name, target))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceStatus {
     /// The code or the file exists; the engine knows nothing of its result.
@@ -160,7 +160,7 @@ impl EvidenceStatus {
 }
 
 /// A `_test` of a node and what is known about it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Evidence {
     pub strategy: String,
     pub target: String,

@@ -23,6 +23,7 @@ pub const EXPORT_HTML: &str = r#"<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./app.css" />
+    <link rel="alternate" type="application/jsonl" href="./export.jsonl" />
     <title>documentall</title>
     <script defer src="./data.js"></script>
     <script defer src="./app.js"></script>

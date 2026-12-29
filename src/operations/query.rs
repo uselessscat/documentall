@@ -37,13 +37,17 @@ pub fn written_value(value: &Value) -> Value {
     }
 }
 
-fn field_json(field: &Field) -> JsonValue {
-    json!({
+fn field_json(field: &Field, exported: bool) -> JsonValue {
+    let mut out = json!({
         "field": field.key,
         "value": written_value(&field.value),
         "span": { "start": field.span.start, "end": field.span.end },
-        "value_span": { "start": field.value_span.start, "end": field.value_span.end },
-    })
+    });
+    // An export does not say it, and there is no file to look it up in.
+    if !exported {
+        out["value_span"] = json!({ "start": field.value_span.start, "end": field.value_span.end });
+    }
+    out
 }
 
 pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
@@ -54,7 +58,7 @@ pub fn node_json(project: &LoadedProject, node: &Node) -> JsonValue {
         .fields
         .iter()
         .filter(|field| !is_reserved_field(&field.key))
-        .map(field_json)
+        .map(|field| field_json(field, project.exported.is_some()))
         .collect();
     let nid = explicit_nid(node).unwrap_or("").to_string();
     let index = AckIndex::build(project);
@@ -546,6 +550,12 @@ pub fn gaps_json(gaps: &[Diagnostic]) -> JsonValue {
 
 /// Why each check that fails does, in the order of the documents.
 pub fn trace_gap_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
+    if let Some(exported) = &project.exported {
+        let is_gap = |found: &&Diagnostic| {
+            found.node.as_ref().is_some_and(|node| exported.gaps.contains(&(node.clone(), found.message.clone())))
+        };
+        return exported.diagnostics.iter().filter(is_gap).cloned().collect();
+    }
     let mut found: Vec<Diagnostic> = check_gaps(project).into_iter().map(|gap| gap.diagnostic).collect();
     sort_diagnostics(&mut found);
     // The same evidence can answer several checks.

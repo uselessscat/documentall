@@ -13,6 +13,7 @@ pub mod fmt;
 pub mod migration;
 mod ops;
 pub mod query;
+pub mod read_export;
 mod rename_field;
 mod rename_type;
 pub mod resolve;

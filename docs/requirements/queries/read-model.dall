@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement query-read {
-  _hash: h1_4556b70b4e37cedceb8ba9c2247c4f7c
-  _ack: h2_e12b8c075a7eb734a958110622c90773
+  _hash: h1_f3e20a25fa8d2339de3484642eb17ff7
+  _ack: h2_e6e5b6f9314ae815836e12319562af89
   _nid: n_e77bb0cac3829785edda405bdc0e834a
   category: functional
   derives_from: @bounded-context
@@ -8,21 +8,21 @@ selfdoc::requirements::requirement query-read {
   relates: @val-refs as depends_on
   relates: @val-gates as depends_on
   statement: ```
-The queries get, search, refs, impact, context, trace, and schema operate directly on the repo files with no database or network, with deterministic output: the same project produces the same order and the same values. search is @query-search. The same thing has the same name in every command, in its options and in the operations of @edit-apply: type is that of a document, and kind the class of a value. get returns the node, its nid identity, hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and, of what was asked for, diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
+The queries get, search, refs, impact, context, trace, and schema operate directly on the repo files, or on an export with `--from` (@export-read), with no database or network, with deterministic output: the same project produces the same order and the same values. search is @query-search. The same thing has the same name in every command, in its options and in the operations of @edit-apply: type is that of a document, and kind the class of a value. get returns the node, its nid identity, hash, subtree_hash, ack, ack_status, and needs_ack, fields without reserved ones, children, parent, file, and span. refs separates outgoing and incoming typed references, derived inverses, and free mentions. impact lists dependents by incoming references and mentions, with distance, field, and role. schema describes the effective profile, without the standard definitions that nothing uses, with types, components, field origins, children, local types, checks, limits, reserved items, and the _std namespace. The --json envelope includes deterministic revision and, of what was asked for, diagnostics with code, severity, file, line, column, node, field, and message; stdout contains only the envelope and logs go to stderr. Exit codes are 0 success, 1 domain rejection, and 2 usage or IO.
 ```
   status: approved
   title: "Deterministic read model by CLI and JSON"
   verification: test
 
   selfdoc::requirements::ac query-read-1 {
-    _hash: h1_b804ca9f3fea5eb58c67d1656b4b4882
+    _hash: h1_dc44a2fbf653fa0f2085befa637474c3
     _nid: n_282db98f687c4ac42a54ae49e8a9b1df
     _test: "tests/cli/commands.rs::check_and_get_json_demo_deterministic"
     _test: "tests/cli/commands.rs::commands_are_byte_deterministic"
     _test: "tests/project/validation.rs::snapshot_symlink_outside_root_is_not_read"
     _test: "tests/project/example.rs::library_golden_files_nodes_refs_assets_order_edges_identity_and_coverage"
     statement: ```
-get returns identity and hashes, fields without reserved ones, children, parent, file, and span; the same input produces the same output and no command reads files outside the root, except the ones that the strategies of `_test` name in `documentall.toml` (@val-tests). Parent and children follow logical containment, file and span locate the physical source, and `external` identifies a child stored as a separate root.
+get returns identity and hashes, fields without reserved ones, children, parent, file, and span; the same input produces the same output and no command reads files outside the root, except the ones that the strategies of `_test` name in `documentall.toml` (@val-tests) and the export that `--from` names. Parent and children follow logical containment, file and span locate the physical source, and `external` identifies a child stored as a separate root.
 ```
     status: implemented
   }

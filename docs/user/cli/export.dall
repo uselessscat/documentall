@@ -1,11 +1,11 @@
 selfdoc::user::cli export {
-  _hash: h1_d2a87dcd71b5fd70dc916b761dcf6dd0
-  _ack: h2_ff8dfecef8c3287181842a2b5effdf11
+  _hash: h1_da42ca0bb65d8ef1e031988a741b83fb
+  _ack: h2_39cec28f4339f43fa481c280feb7f70d
   _nid: n_b7a3c7d9e5a863024a75774bdffdd097
   arguments: "No positional arguments."
   command: "export"
   description: ```
-Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. It writes them as JSON Lines, and `--json` places them in `data.records`. The options that choose nodes are those of `dall search` (@search-command): only those nodes come, with what is said of them and their types, and `filter` in the `manifest` says it. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js` and, in `assets/`, the declared assets that exist and the files named by relative Markdown links or images; it opens from `file://` or from any static server. Existing files with those names are overwritten, and those that the previous export wrote and this one does not have, according to `dall-export.sha256`, are removed unless somebody changed them; nothing else in the folder is touched. Structural graph errors fail without writing output. Full exports include unmet checks as data. With `--select`, diagnostics appear as counts on stderr or in the `--json` envelope. Exit codes: 0 success; 1 structural error, invalid filter or unknown column; 2 usage or I/O.
+Exports the full model deterministically: the same files and `dall` version produce the same bytes, with no timestamps or absolute paths. The record order is fixed: `manifest`, `profile`, then `node`, `relation`, `diagnostic`, `gap`, and `check`. It writes them as JSON Lines, and `--json` places them in `data.records`. The options that choose nodes are those of `dall search` (@search-command): only those nodes come, with what is said of them and their types, and `filter` in the `manifest` says it. `--html` writes a folder with `index.html`, `app.js`, `app.css`, `data.js`, `export.jsonl` (the same as without `--html`) and, in `assets/`, the declared assets that exist and the files named by relative Markdown links or images; it opens from `file://` or from any static server. Existing files with those names are overwritten, and those that the previous export wrote and this one does not have, according to `dall-export.sha256`, are removed unless somebody changed them; nothing else in the folder is touched. The other reads can use an export in place of the project, with `dall --from FILE` (@export-read). Structural graph errors fail without writing output. Full exports include unmet checks as data. With `--select`, diagnostics appear as counts on stderr or in the `--json` envelope. Exit codes: 0 success; 1 structural error, invalid filter or unknown column; 2 usage or I/O.
 ```
   examples: ````
 Generate JSON Lines on stdout:
@@ -26,6 +26,15 @@ Read only the columns needed for a batch:
 
 ```bash
 dall --root docs export --type selfdoc::user::cli --select id,title,file,hash
+```
+````
+  examples: ````
+Ask a published export, without its project:
+
+```bash
+curl -s https://uselessscat.github.io/documentall/export.jsonl > docs.jsonl
+dall --from docs.jsonl search hash
+dall --from docs.jsonl context id-anti-rot
 ```
 ````
   options: "--out FILE: writes the records to the given file instead of stdout."

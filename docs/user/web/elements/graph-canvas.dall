@@ -1,6 +1,6 @@
 selfdoc::user::web::element graph-canvas {
   _hash: h1_d278757704e4dd7f498ef38e24a9f17a
-  _ack: h2_9c392566fb770efaf3024216f3ab406a
+  _ack: h2_552b1e2844368ed722e5cea7b03ffb13
   _nid: n_26e3b31f5095bc4d1c79933fb06f6abb
   _test: "viewer/tests/e2e/graph.spec.ts::a node renamed on disk stays where it was in the graph"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph opens with the left button, removes with the right one and can be rearranged"

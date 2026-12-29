@@ -1,6 +1,6 @@
 selfdoc::home::home home {
-  _hash: h1_4803f623942591ccf207015723883c25
-  _ack: h2_2249d42db7c57b4677d6b2fbc146e3d5
+  _hash: h1_30045a2b629ddaeed105259666fb263e
+  _ack: h2_05dba73cb16b096e18364539af3d08cf
   _nid: n_598deb8ed1c98e15d7758b322d0efbcd
   description: ```
 documentall is a local-first system for structured, typed, queryable, and verifiable documentation, stored as `.dall` or `.dall.yml` files versioned in Git. The `dall` CLI runs without a server, database, lockfile, or network; an optional viewer is served locally by the same binary.
@@ -21,7 +21,7 @@ Approved requirements define the expected behavior and link to their acceptance 
 - Language: @lang-syntax, @lang-profile, @lang-composition, @lang-imports, @lang-canonical.
 - Identity and editing: @id-identity, @id-anti-rot, @id-flag, @edit-apply, @edit-parallel.
 - Validation and queries: @val-refs, @val-gates, @val-checks, @val-tests, @query-read, @query-search, @query-context.
-- Viewer, export, and scope: @viewer-local, @export-jsonl, @export-html, @scope-nogo.
+- Viewer, export, and scope: @viewer-local, @export-jsonl, @export-html, @export-read, @scope-nogo.
 
 ## Internal design
 

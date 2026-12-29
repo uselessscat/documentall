@@ -1,17 +1,16 @@
 //! Profile scope: `schema` inspection, of everything or of some types.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use serde_json::json;
 
-use crate::adapters::workspace::load_project;
 use crate::contract::profile_schema_json;
 use crate::domain::model::Diagnostic;
 use crate::domain::profile::Profile;
-use crate::operations::{query, validate};
+use crate::operations::validate;
 
-use super::{prepare_root, Outcome};
+use super::read::open;
+use super::{Outcome, Source};
 
 /// Types asked for by their whole name or, if only one has it, by the last
 /// segment. A type of the standard library is found although nothing uses it.
@@ -38,28 +37,23 @@ fn select(profile: &Profile, wanted: &[String]) -> Result<Profile, Diagnostic> {
 }
 
 /// `wanted` limits it to those types and `list` to the name and label of each.
-pub fn schema(base_root: &Path, wanted: &[String], list: bool) -> Outcome {
-    inspect(base_root, wanted, list, false)
+pub fn schema(source: &Source, wanted: &[String], list: bool) -> Outcome {
+    inspect(source, wanted, list, false)
 }
 
-pub fn template(base_root: &Path, name: String) -> Outcome {
-    inspect(base_root, &[name], false, true)
+pub fn template(source: &Source, name: String) -> Outcome {
+    inspect(source, &[name], false, true)
 }
 
-fn inspect(base_root: &Path, wanted: &[String], list: bool, template: bool) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
+fn inspect(source: &Source, wanted: &[String], list: bool, template: bool) -> Outcome {
+    let (project, revision) = match open(source) {
+        Ok(opened) => opened,
         Err(outcome) => return outcome,
     };
-    let project = match load_project(&root) {
-        Ok(project) => project,
-        Err(diagnostics) => return Outcome::load_failure(diagnostics, None),
-    };
     if let Some(missing) = validate::missing_start(&project) {
-        let revision = query::project_revision(&project);
         return Outcome::domain_failure(vec![missing], Some(revision));
     }
-    let revision = Some(query::project_revision(&project));
+    let revision = Some(revision);
     if list {
         let profile = project.profile_in_use();
         let types: BTreeMap<_, _> = profile.types.iter().map(|(name, def)| (name, &def.label)).collect();

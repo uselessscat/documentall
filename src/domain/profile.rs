@@ -42,7 +42,7 @@ pub const STD_NAMESPACE: &str = "_std::docs";
 /// Canonical name of the standard-library external source type.
 pub const STD_SOURCE_TYPE: &str = "_std::docs::source";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FieldType {
     String,
@@ -58,7 +58,7 @@ pub enum FieldType {
 }
 
 /// Who answers a check.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CheckKind {
     /// The document, with a field that is not empty.
@@ -83,7 +83,7 @@ impl CheckKind {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FieldDef {
     #[serde(rename = "kind")]
     pub field_type: FieldType,
@@ -111,7 +111,7 @@ fn in_declared_order<S: Serializer>(fields: &BTreeMap<String, FieldDef>, seriali
     serializer.collect_map(ordered)
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct TypeDef {
     pub label: Option<String>,
     /// Canonical component types, lexicographically sorted.
@@ -122,11 +122,11 @@ pub struct TypeDef {
     /// type accepts no children.
     pub children: Vec<String>,
     /// What its documents must have, its own checks and those of its components.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub checks: BTreeMap<String, CheckDef>,
     /// Strategies that the `_test` of its documents can use: those of its
     /// checks, sorted.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tests: Vec<String>,
     /// Canonical names of the local types nested inside this type.
     pub local_types: Vec<String>,
@@ -156,28 +156,28 @@ impl PartialEq for TypeDef {
 impl Eq for TypeDef {}
 
 /// `_check <name>` of a type: a question to each of its documents.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckDef {
     pub kind: CheckKind,
     pub strategy: String,
     /// Field that must have a value or, for `incoming`, that must refer to it.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child: Option<String>,
     /// Types whose references count; none means any.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub from: Vec<String>,
     /// Evidence that may be given but is not asked for.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when_field: Option<String>,
     /// Any of them; none means that the field has a value.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub when_value: Vec<String>,
     pub severity: Severity,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     /// Canonical name of the type that declared this check.
     pub origin: String,

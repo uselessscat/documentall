@@ -19,6 +19,7 @@ Options:\n\
 \n\
 apply, schema apply, fmt, resolve and review ack only show what they would write: --write writes it.\n\
 --ops takes a path relative to the root, or any absolute one.\n\
+--from answers get, search, refs, impact, context, trace, schema list/get and review list/explain.\n\
 `review list` finds pending reviews. Read the content before using `review ack`.\n\
 `view` is read-only unless --edit is given and never listens outside 127.0.0.1.\n\
 --strict promotes validation warnings (including pending _ack) to errors.\n\
@@ -42,6 +43,10 @@ pub(super) struct Cli {
     /// Project root (defaults to current directory)
     #[arg(long, value_name = "DIR", global = true)]
     pub(super) root: Option<PathBuf>,
+
+    /// Read from the output of `dall export` instead of a project; `-` is the standard input
+    #[arg(long, value_name = "FILE", global = true, conflicts_with = "root")]
+    pub(super) from: Option<PathBuf>,
 
     /// Promote validation warnings (including pending acknowledgements) to errors
     #[arg(long, global = true)]
@@ -283,6 +288,19 @@ pub(super) enum Command {
         #[arg(long)]
         no_open: bool,
     },
+}
+
+impl Command {
+    /// Whether it answers from an export (`--from`), which cannot be changed and
+    /// has neither the files of the project nor its tests.
+    pub(super) fn reads_exports(&self) -> bool {
+        match self {
+            Self::Get { .. } | Self::Search { .. } | Self::Refs { .. } | Self::Impact { .. } | Self::Context { .. } | Self::Trace => true,
+            Self::Schema { action } => matches!(action, SchemaAction::List | SchemaAction::Get { .. }),
+            Self::Review { action } => matches!(action, ReviewAction::List { .. } | ReviewAction::Explain { .. }),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Subcommand)]

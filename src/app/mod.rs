@@ -48,6 +48,15 @@ use std::path::{Path, PathBuf};
 use crate::adapters::workspace;
 use crate::domain::model::Diagnostic;
 
+/// Where a read gets the project from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// Its folder.
+    Folder(PathBuf),
+    /// A file with the output of `dall export`, or `-` for the standard input.
+    Export(PathBuf),
+}
+
 /// Resolve and validate the project root or return a usage/IO outcome.
 pub(crate) fn prepare_root(root: &Path) -> Result<PathBuf, Outcome> {
     workspace::resolve_root(root).map_err(Outcome::io)

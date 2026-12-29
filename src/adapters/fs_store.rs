@@ -450,6 +450,17 @@ pub fn resolve_ops_file(root: &Path, raw: &str) -> Result<PathBuf, FsError> {
     Ok(canonical)
 }
 
+/// Text of any file that the caller names, or of stdin (`-`).
+pub fn read_text(file: &Path) -> Result<String, String> {
+    if file.as_os_str() == "-" {
+        let mut text = String::new();
+        io::stdin().read_to_string(&mut text).map(|_| text)
+    } else {
+        fs::read_to_string(file)
+    }
+    .map_err(|err| err.to_string())
+}
+
 /// Read operations JSON from stdin (`-`) or from a file.
 pub fn read_ops_text(root: &Path, source: &str) -> Result<String, FsError> {
     if source == "-" {

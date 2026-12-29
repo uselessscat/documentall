@@ -1,6 +1,6 @@
 selfdoc::user::web::element type-card {
   _hash: h1_e174e350a0bcd8b4c14e8d8370428641
-  _ack: h2_bfb625acf21db37da8bcc2027a6a9b26
+  _ack: h2_ded1565b99ea9705d337512496d8cb60
   _nid: n_e9ac8a429a0a1d885d8f89cc651a70b1
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > opens types and folders as it opens nodes"
   _test: "viewer/tests/unit/model/kinds.test.ts::kinds > knows composed types"

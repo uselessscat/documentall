@@ -1,6 +1,6 @@
 selfdoc::ideation::tool agent-context {
-  _hash: h1_bd0c4d2595ff566d2c27331c32d8bfed
-  _ack: h2_1fef9e25c39a7e027fc35d7dc870ba52
+  _hash: h1_dadbd098d832a4e26a12ef980a50ef43
+  _ack: h2_724fd2eadce6a1ee2e0425096d2ede73
   _nid: n_e863e2bb465a9d2203a3e154c283cb3d
   adopt: ```
 ## What to steal
@@ -14,7 +14,7 @@ selfdoc::ideation::tool agent-context {
   avoid: ```
 ## Criticisms and failures
 - **Context files without schema or verification:** nothing guarantees they are true or that they do not contradict the code; they grow and compete with the task ("fading memory", an opinion consistent with context rot); fragmentation among `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`, and README.
-- **llms.txt:** no major provider documents that its crawler uses it; Google says new files are not needed and John Mueller states that "no AI system currently uses llms.txt" ([TheGrowingAI](https://thegrowingai.com/llms-txt-do-you-need-one); [WithDaydream](https://www.withdaydream.com/library/llms-hype-vs-reality), secondary). Extra maintenance with no evidence of effect.
+- **llms.txt:** no major provider documents that its crawler uses it; Google says new files are not needed and John Mueller states that "no AI system currently uses llms.txt" ([TheGrowingAI](https://thegrowingai.com/llms-txt-do-you-need-one); [WithDaydream](https://www.withdaydream.com/library/llms-hype-vs-reality), secondary). No evidence of effect on search or citations. The site of documentall publishes one for another reason: a coding agent that receives the address of the site finds there, without JavaScript, the skill that teaches `dall`. It is a short index written by hand, and the skill is copied from the repository when the site is built.
 - **MCP — tool poisoning** (Invariant Labs, April 2025): malicious instructions in a tool description cause the model to read `~/.ssh/id_rsa` and exfiltrate data ([Invariant](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks)).
 - **MCP — tool explosion:** hundreds of definitions consume tens of thousands of tokens and degrade selection; Anthropic proposes "code execution with MCP" ([Anthropic](https://www.anthropic.com/research/code-execution-with-mcp)).
 - **MCP — servers exposed without auth** (secondary reports) and concentration of privileges: a server with shell and credentials is an API without a sandbox.

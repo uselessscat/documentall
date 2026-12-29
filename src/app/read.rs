@@ -4,14 +4,16 @@ use std::path::Path;
 
 use serde_json::{json, Value};
 
+use crate::adapters::fs_store;
 use crate::adapters::workspace::{load_project, LoadedProject};
 use crate::domain::model::Diagnostic;
 use crate::domain::identity::explicit_flag;
 use crate::operations::ack_index::{AckIndex, AckStatus};
 use crate::operations::filter::Filter;
+use crate::operations::read_export::read_export;
 use crate::operations::{query, search as finder, validate};
 
-use super::{not_found_diagnostic, prepare_root, ExitPolicy, Outcome};
+use super::{not_found_diagnostic, prepare_root, ExitPolicy, Outcome, Source};
 
 pub(super) struct ReadContext {
     pub project: LoadedProject,
@@ -19,22 +21,46 @@ pub(super) struct ReadContext {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+/// The project of a source and its revision, whatever is wrong in it.
+pub(super) fn open(source: &Source) -> Result<(LoadedProject, String), Outcome> {
+    match source {
+        Source::Folder(root) => {
+            let project = load_project(&prepare_root(root)?)
+                .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
+            let revision = query::project_revision(&project);
+            Ok((project, revision))
+        }
+        Source::Export(file) => {
+            let name = if file.as_os_str() == "-" { "standard input".into() } else { file.display().to_string() };
+            let fail = |reason: String| Outcome::io(format!("Could not read the export '{name}': {reason}"));
+            let text = fs_store::read_text(file).map_err(fail)?;
+            read_export(&text).map_err(fail)
+        }
+    }
+}
+
+/// Every finding of a project, which an export already has.
+pub(super) fn findings(project: &LoadedProject) -> Vec<Diagnostic> {
+    match &project.exported {
+        Some(exported) => exported.diagnostics.clone(),
+        None => validate::validate_project(project),
+    }
+}
+
 /// A project whose nodes can be read, even if some were edited by hand.
-fn load_nodes(root: &Path) -> Result<ReadContext, Outcome> {
-    load(root, |diagnostic| {
+fn load_nodes(source: &Source) -> Result<ReadContext, Outcome> {
+    load(source, |diagnostic| {
         ExitPolicy::is_blocking_read_error(diagnostic) && !ExitPolicy::is_edited_by_hand(diagnostic)
     })
 }
 
 pub(super) fn load_for_read(root: &Path) -> Result<ReadContext, Outcome> {
-    load(root, ExitPolicy::is_blocking_read_error)
+    load(&Source::Folder(root.to_path_buf()), ExitPolicy::is_blocking_read_error)
 }
 
-fn load(root: &Path, blocks: impl Fn(&Diagnostic) -> bool) -> Result<ReadContext, Outcome> {
-    let project = load_project(root)
-        .map_err(|diagnostics| Outcome::load_failure(diagnostics, None))?;
-    let revision = query::project_revision(&project);
-    let diagnostics = validate::validate_project(&project);
+fn load(source: &Source, blocks: impl Fn(&Diagnostic) -> bool) -> Result<ReadContext, Outcome> {
+    let (project, revision) = open(source)?;
+    let diagnostics = findings(&project);
     if diagnostics.iter().any(blocks) {
         return Err(Outcome::domain_failure(diagnostics, Some(revision)));
     }
@@ -51,12 +77,8 @@ fn answer(data: Value, diagnostics: Vec<Diagnostic>, revision: String, ids: &[&s
         .showing(|diagnostic| diagnostic.node.as_deref().is_some_and(|node| ids.contains(&node)))
 }
 
-pub fn get(base_root: &Path, id: &str) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let context = match load_nodes(&root) {
+pub fn get(source: &Source, id: &str) -> Outcome {
+    let context = match load_nodes(source) {
         Ok(context) => context,
         Err(outcome) => return outcome,
     };
@@ -66,8 +88,8 @@ pub fn get(base_root: &Path, id: &str) -> Outcome {
     }
 }
 
-pub fn reviews(base_root: &Path, filter: &Filter, stale: bool, missing: bool, suspicious: bool) -> Outcome {
-    let ctx = match prepare_root(base_root).and_then(|root| load_nodes(&root)) {
+pub fn reviews(source: &Source, filter: &Filter, stale: bool, missing: bool, suspicious: bool) -> Outcome {
+    let ctx = match load_nodes(source) {
         Ok(ctx) => ctx,
         Err(outcome) => return outcome,
     };
@@ -114,8 +136,8 @@ pub fn reviews(base_root: &Path, filter: &Filter, stale: bool, missing: bool, su
     })
 }
 
-pub fn explain(base_root: &Path, id: &str) -> Outcome {
-    let ctx = match prepare_root(base_root).and_then(|root| load_nodes(&root)) {
+pub fn explain(source: &Source, id: &str) -> Outcome {
+    let ctx = match load_nodes(source) {
         Ok(ctx) => ctx,
         Err(outcome) => return outcome,
     };
@@ -156,15 +178,11 @@ pub fn explain(base_root: &Path, id: &str) -> Outcome {
     answer(data, ctx.diagnostics, ctx.revision, &[id])
 }
 
-pub fn search(base_root: &Path, request: &finder::Request) -> Outcome {
+pub fn search(source: &Source, request: &finder::Request) -> Outcome {
     if request.query.trim().is_empty() && request.filter.is_empty() {
         return Outcome::usage("search requires a query or a filter: --id, --type, --folder, --parent or --without");
     }
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let context = match load_nodes(&root) {
+    let context = match load_nodes(source) {
         Ok(context) => context,
         Err(outcome) => return outcome,
     };
@@ -178,12 +196,8 @@ pub fn search(base_root: &Path, request: &finder::Request) -> Outcome {
     }
 }
 
-pub fn refs(base_root: &Path, id: &str) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let context = match load_nodes(&root) {
+pub fn refs(source: &Source, id: &str) -> Outcome {
+    let context = match load_nodes(source) {
         Ok(context) => context,
         Err(outcome) => return outcome,
     };
@@ -193,12 +207,8 @@ pub fn refs(base_root: &Path, id: &str) -> Outcome {
     }
 }
 
-pub fn impact(base_root: &Path, id: &str) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let context = match load_nodes(&root) {
+pub fn impact(source: &Source, id: &str) -> Outcome {
+    let context = match load_nodes(source) {
         Ok(context) => context,
         Err(outcome) => return outcome,
     };
@@ -211,15 +221,11 @@ pub fn impact(base_root: &Path, id: &str) -> Outcome {
 }
 
 pub fn context(
-    base_root: &Path,
+    source: &Source,
     id: &str,
     max_bytes: Option<usize>,
 ) -> Outcome {
-    let root = match prepare_root(base_root) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let context = match load_nodes(&root) {
+    let context = match load_nodes(source) {
         Ok(context) => context,
         Err(outcome) => return outcome,
     };

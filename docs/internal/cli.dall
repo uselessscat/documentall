@@ -1,7 +1,7 @@
 selfdoc::internal::cli cli {
-  _hash: h1_935e1654c935ba99b61e31c218ab0ce8
+  _hash: h1_471cf38087200c29196f203c604dc780
   _nid: n_0e37d2fb78cea49c920bbc1ba4146842
-  command: "dall [--root DIR] [--json] [--strict] <subcommand> ..."
+  command: "dall [--root DIR | --from FILE] [--json] [--strict] <subcommand> ..."
   description: ```
 The CLI is documentall's input adapter and is exposed as the local `dall` binary (package `documentall`). It configures arguments with clap, dispatches each subcommand to the app layer and is the only place that prints, reads argv/environment and maps ExitClass to exit codes. It requires no server, database, lockfile or network in the core.
 ```

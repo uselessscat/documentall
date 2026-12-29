@@ -1,6 +1,6 @@
 selfdoc::user::web::element legend {
   _hash: h1_a2b96965c5967a9582440036dade29bb
-  _ack: h2_719bd521c4262524f1139b94078a5b06
+  _ack: h2_2aac738abe9452e48b6c8e974b9c6c85
   _nid: n_0fc304ceda8ba568126740e90a8f936a
   _test: "viewer/tests/e2e/graph.spec.ts::relation names appear in the legend without labels on the graph edges"
   _test: "viewer/tests/e2e/graph.spec.ts::the legend dims all but what is chosen in it"

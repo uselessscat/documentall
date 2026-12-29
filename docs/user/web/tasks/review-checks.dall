@@ -1,6 +1,6 @@
 selfdoc::user::web::task review-checks {
   _hash: h1_2ea716b335503a8640761912b8ae1bda
-  _ack: h2_366e3ce41ae7562638a43a2ab0af3a13
+  _ack: h2_ab29b20014a5b510ca79cf5f05a0c1ff
   _nid: n_5105e6da3dd1804c8381f609a0670098
   goal: ```
 Read what each type asks, find the documents that do not meet it and open them, and also review diagnostics without a node and non-canonical files.

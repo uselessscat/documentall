@@ -106,10 +106,11 @@ docs-check: _dall
 docs-reviewed: _dall
     ./target/release/dall --root docs check --strict
 
-# The site that is published, in target/docs-html
+# The site that is published, in target/docs-html, with the guide for agents
 [group('docs')]
 docs-export: _dall
     ./target/release/dall --root docs export --html target/docs-html
+    ./scripts/site.sh target/docs-html
 
 # The bump from origin/main is major, minor, patch or pre-release. Pull requests take it from their label
 [group('release')]

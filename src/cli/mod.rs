@@ -14,7 +14,7 @@ use std::path::Path;
 use clap::Parser;
 
 use crate::adapters::http::open_browser;
-use crate::app::{self, EditScope};
+use crate::app::{self, EditScope, Source};
 use crate::contract;
 use crate::operations::search::Request;
 
@@ -57,13 +57,24 @@ pub fn run() -> i32 {
         },
     };
 
+    let source = match cli.from {
+        Some(_) if !command.reads_exports() => {
+            return usage_error(
+                json_mode,
+                "--from only reads: use it with get, search, refs, impact, context, trace, schema list, schema get, review list or review explain",
+            )
+        }
+        Some(file) => Source::Export(file),
+        None => Source::Folder(base_root.clone()),
+    };
+
     match command {
         Command::Check { paths, run, summary, allow_pending } => {
             let outcome = app::check(&base_root, root_explicit, &paths, strict, run, summary, allow_pending);
             finish(json_mode, if summary { View::Summary } else { View::Check }, outcome)
         }
         Command::Get { id } => {
-            let outcome = app::get(&base_root, &id);
+            let outcome = app::get(&source, &id);
             finish(json_mode, View::Get, outcome)
         }
         Command::Search { query, level, field, filter, limit } => {
@@ -74,33 +85,33 @@ pub fn run() -> i32 {
                 upto: level.into(),
                 limit,
             };
-            let outcome = app::search(&base_root, &request);
+            let outcome = app::search(&source, &request);
             finish(json_mode, View::Search, outcome)
         }
         Command::Refs { id } => {
-            let outcome = app::refs(&base_root, &id);
+            let outcome = app::refs(&source, &id);
             finish(json_mode, View::Refs, outcome)
         }
         Command::Impact { id } => {
-            let outcome = app::impact(&base_root, &id);
+            let outcome = app::impact(&source, &id);
             finish(json_mode, View::Impact, outcome)
         }
         Command::Context {
             id,
             max_bytes,
         } => {
-            let outcome = app::context(&base_root, &id, max_bytes);
+            let outcome = app::context(&source, &id, max_bytes);
             finish(json_mode, View::Context, outcome)
         }
         Command::Trace => {
-            let outcome = app::trace(&base_root, strict);
+            let outcome = app::trace(&source, strict);
             finish(json_mode, View::Trace, outcome)
         }
         Command::Schema { action } => match action {
-            SchemaAction::Template { name } => finish(json_mode, View::Schema, app::template(&base_root, name)),
-            SchemaAction::List => finish(json_mode, View::Types, app::schema(&base_root, &[], true)),
+            SchemaAction::Template { name } => finish(json_mode, View::Schema, app::template(&source, name)),
+            SchemaAction::List => finish(json_mode, View::Types, app::schema(&source, &[], true)),
             SchemaAction::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Types, &args),
-            SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&base_root, &types, false)),
+            SchemaAction::Get { types } => finish(json_mode, View::Schema, app::schema(&source, &types, false)),
         },
         Command::Fmt { write, rehash, paths } => {
             let outcome = app::fmt(&base_root, write, rehash, &paths, strict);
@@ -110,9 +121,9 @@ pub fn run() -> i32 {
         Command::Apply(args) => apply(&base_root, json_mode, strict, EditScope::Documents, &args),
         Command::Review { action } => match action {
             ReviewAction::List { stale, missing, suspicious, filter } => {
-                finish(json_mode, View::Reviews, app::reviews(&base_root, &filter.into(), stale, missing, suspicious))
+                finish(json_mode, View::Reviews, app::reviews(&source, &filter.into(), stale, missing, suspicious))
             }
-            ReviewAction::Explain { id } => finish(json_mode, View::Explain, app::explain(&base_root, &id)),
+            ReviewAction::Explain { id } => finish(json_mode, View::Explain, app::explain(&source, &id)),
             ReviewAction::Ack { targets, at, as_text, limit, migrate, write } => {
                 let request = app::AckRequest { targets, at, as_text, limit, migrate, dry_run: !write };
                 finish(json_mode, View::Ack, app::ack(&base_root, &request))

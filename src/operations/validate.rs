@@ -986,25 +986,20 @@ pub fn unused_type_diagnostics(project: &LoadedProject) -> Vec<Diagnostic> {
         .filter_map(|name| {
             let def = project.profile.types.get(name)?;
             let file = def.file.as_deref()?;
-            let source = project
-                .profile_files
-                .iter()
-                .find(|profile_file| profile_file.path == file)
-                .map(|profile_file| profile_file.bytes.as_str())
-                .unwrap_or("");
-            let (line, column) = crate::domain::model::line_col(source, def.span.start);
-            Some(
-                Diagnostic::warning(
-                    W_TYPE_UNUSED,
-                    format!(
-                        "Unused type '{name}': no document uses it and no type is composed from it; use it or remove it with `dall schema apply`"
-                    ),
-                    file,
-                )
-                .at_span(def.span)
-                .at_line_col(line, column)
-                .on_node(name),
+            let unused = Diagnostic::warning(
+                W_TYPE_UNUSED,
+                format!(
+                    "Unused type '{name}': no document uses it and no type is composed from it; use it or remove it with `dall schema apply`"
+                ),
+                file,
             )
+            .on_node(name);
+            // An export names the file of a type, but not the place in it.
+            let Some(source) = project.profile_files.iter().find(|profile_file| profile_file.path == file) else {
+                return Some(unused);
+            };
+            let (line, column) = crate::domain::model::line_col(&source.bytes, def.span.start);
+            Some(unused.at_span(def.span).at_line_col(line, column))
         })
         .collect();
     sort_diagnostics(&mut diagnostics);

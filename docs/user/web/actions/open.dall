@@ -1,6 +1,6 @@
 selfdoc::user::web::action open {
   _hash: h1_5729832f5b879469a6ff0971ac43b8e3
-  _ack: h2_423166021b8aa96ac41388ab20f7dfca
+  _ack: h2_dbe5e8bf870ead793b883b1bf1b5af1e
   _nid: n_d6be75b4138847fe9be55588090076ac
   _test: "viewer/tests/e2e/explore.spec.ts::every node has one place, and any link or box leads to it"
   _test: "viewer/tests/e2e/explore.spec.ts::what was opened before is seen in full, and selecting it again makes it current"

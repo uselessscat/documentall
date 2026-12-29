@@ -1,6 +1,6 @@
 selfdoc::user::cli search-command {
   _hash: h1_de8609a8b396fe60ce2306e853252fb4
-  _ack: h2_1b56c5f316a9484db135568c5d535358
+  _ack: h2_c6a643ea9e2ac09f7cda16832005f8f9
   _nid: n_0ec99e633bc9e3fd1e8adc38532ceb3a
   arguments: "QUERY: words to look for, in any order; an ID or a part of it also works. Optional with --id, --type, --folder, --parent or --without."
   command: "search"

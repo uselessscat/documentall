@@ -116,6 +116,9 @@ pub struct NodeRecord {
     pub subtree_hash: String,
     pub ack: Option<String>,
     pub ack_status: &'static str,
+    /// It is stale only because its `_ack` has the previous version of the hash.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ack_outdated: bool,
     pub needs_ack: bool,
     pub flag: Option<String>,
     /// What its `_test` point to, and its state.
@@ -791,6 +794,7 @@ pub fn build_export(
             subtree_hash: ack.subtree_hash.clone(),
             ack: ack.ack.clone(),
             ack_status: ack.status.label(),
+            ack_outdated: ack.outdated,
             needs_ack: ack.needs_ack,
             flag: explicit_flag(node).map(str::to_string),
             tests: project.evidence(node),

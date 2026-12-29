@@ -143,7 +143,7 @@ fn html_export_is_a_folder_with_separate_assets_data_and_scripts() {
     let dir = out.path().join("my-site");
     dall_ok(copy.path(), &["export", "--html", dir.to_str().unwrap()]);
     assert!(dir.is_dir());
-    for file in ["index.html", "app.js", "app.css", "data.js"] {
+    for file in ["index.html", "app.js", "app.css", "data.js", "export.jsonl"] {
         assert!(dir.join(file).is_file(), "missing {file}");
     }
     let html = fs::read_to_string(dir.join("index.html")).unwrap();
@@ -151,7 +151,8 @@ fn html_export_is_a_folder_with_separate_assets_data_and_scripts() {
     assert!(!html.contains("__DALL_EXPORT__") && !html.contains("__DALL_ASSETS__"));
     assert!(html.contains("connect-src 'none'"));
     assert!(html.contains("src=\"./data.js\"") && html.contains("src=\"./app.js\""));
-    assert!(html.contains("href=\"./app.css\""));
+    assert!(html.contains("href=\"./app.css\"") && html.contains("href=\"./export.jsonl\""));
+    assert_eq!(fs::read_to_string(dir.join("export.jsonl")).unwrap(), export(copy.path()));
     assert!(!html.contains("type=\"module\""));
     for external in ["src=\"http", "href=\"http", "src=\"//", "href=\"//"] {
         assert!(!html.contains(external), "unexpected {external}");
@@ -271,7 +272,7 @@ fn html_export_that_fails_leaves_the_previous_one() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names, ["app.css", "app.js", "assets", "dall-export.sha256", "data.js", "index.html"]);
+    assert_eq!(names, ["app.css", "app.js", "assets", "dall-export.sha256", "data.js", "export.jsonl", "index.html"]);
 }
 
 #[test]

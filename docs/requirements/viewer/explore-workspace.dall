@@ -1,6 +1,6 @@
 selfdoc::requirements::requirement viewer-explore-workspace {
   _hash: h1_69065b3a0a941d9d8b422c2baa6edcea
-  _ack: h2_6cdbe3294a780cf8331fecf8de7c6796
+  _ack: h2_2f485f2cff4d46210d7042ec6d9c2749
   _nid: n_45c7dd806a7a1dd27b4d75ea1291efa5
   category: functional
   derives_from: @derived-viewer

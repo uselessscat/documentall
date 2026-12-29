@@ -133,6 +133,7 @@ fn raw_project_with_roots(root_dir: &Path, profile: Profile, roots: Vec<Node>) -
                 extra_roots: Vec::new(),
             })
             .collect(),
+        exported: None,
     }
 }
 

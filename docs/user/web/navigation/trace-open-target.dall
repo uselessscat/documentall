@@ -1,6 +1,6 @@
 selfdoc::user::web::navigation trace-open-target {
   _hash: h1_bca14da421ba3264756c4ceec975c648
-  _ack: h2_e064bcb14d3799a4feb1d02716040cf5
+  _ack: h2_2b4a47c05bffbd7aead5d2f0d03117dc
   _nid: n_e8ce8a651e3d8f1c7f2715b52a628d7a
   _test: "viewer/tests/e2e/trace.spec.ts::traces a path between distant nodes with the same boxes and graph"
   description: ```

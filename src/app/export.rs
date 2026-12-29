@@ -196,7 +196,8 @@ fn write_html(bundle: &ExportBundle, out: Option<&Path>) -> Result<Value, String
         copied.push(path);
     }
 
-    let export_js = js_json(&bundle.jsonl()?)?;
+    let jsonl = bundle.jsonl()?;
+    let export_js = js_json(&jsonl)?;
     let assets_js = js_json(&serde_json::to_string(&urls).map_err(|err| err.to_string())?)?;
     let data = format!(
         "globalThis.__DALL_EXPORT__ = {export_js};\nglobalThis.__DALL_ASSETS__ = {assets_js};\n"
@@ -206,6 +207,9 @@ fn write_html(bundle: &ExportBundle, out: Option<&Path>) -> Result<Value, String
         ("index.html", html),
         ("app.js", viewer_assets::APP_JS),
         ("app.css", viewer_assets::APP_CSS),
+        // A page opened from `file://` cannot read this one: it is for `dall --from`
+        // and other programs, and the viewer has the same in `data.js`.
+        ("export.jsonl", &jsonl),
         ("data.js", &data),
     ] {
         files.insert(path.to_string(), text.as_bytes().to_vec());

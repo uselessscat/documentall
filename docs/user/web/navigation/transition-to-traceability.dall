@@ -1,6 +1,6 @@
 selfdoc::user::web::navigation transition-to-traceability {
   _hash: h1_aeebdcb2f779f6f8bbb433b10dc641da
-  _ack: h2_7b26ccdab0d350ec476441b8f6fd0d2b
+  _ack: h2_02b0877f3b820a60229d109902f66d46
   _nid: n_ef031a8e674e80b0b168dc979db2da62
   _test: "viewer/tests/e2e/views.spec.ts::the history is the same in Explore and Traceability"
   _test: "viewer/tests/e2e/views.spec.ts::the filters stay when going to another view, until they are cleared"

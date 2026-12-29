@@ -1,0 +1,49 @@
+selfdoc::requirements::requirement export-read {
+  _hash: h1_1c578296b000480323a4f19e681d56cd
+  _ack: h2_3c08369c711813b56ab282326e836d4c
+  _nid: n_043924754f2a5d63250a12080df0c8f2
+  category: functional
+  derives_from: @derived-viewer
+  priority: should
+  relates: @export-jsonl as depends_on
+  relates: @query-read as depends_on
+  statement: ```
+`dall --from FILE` answers the reads of @query-read from the output of `dall export`, without the project: whoever has only a published export, such as an agent with the address of a site, asks for what it needs instead of reading all of it. FILE is a local file, or `-` for the standard input: `dall` still does not use the network, and downloading is up to another program. It is only for reading. What depends on files that the export does not have (the evidence of `_test`, the subtree hashes, the findings) is what the export says, never computed again.
+```
+  status: approved
+  title: "Reading from an export"
+  verification: test
+
+  selfdoc::requirements::ac export-read-1 {
+    _hash: h1_3fa03eb5dba8affeb41bfddfe1f728d1
+    _nid: n_0d06a01732d62fc4f0a9239c93d6a86a
+    _test: "tests/cli/from_export.rs::an_export_answers_every_read_as_its_project"
+    _test: "tests/cli/from_export.rs::an_export_keeps_the_evidence_and_the_reviews_that_it_cannot_compute"
+    _test: "tests/cli/from_export.rs::an_export_can_come_from_the_standard_input"
+    statement: ```
+With `--from`, get, search, refs, impact, context, trace, schema list, schema get, review list and review explain give the same data, diagnostics, revision and exit code as in the project that was exported. Only what its files say is missing: `value_span` in the fields of get, the position of an unused type, and the standard types that nothing uses.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac export-read-2 {
+    _hash: h1_189db6e879cf4a6db5fb5db54c009843
+    _nid: n_58921d8fbc2cb4afb31f4e24f77f3837
+    _test: "tests/cli/from_export.rs::what_is_not_a_whole_export_is_refused_with_the_reason"
+    _test: "tests/cli/from_export.rs::an_export_with_impossible_nesting_is_refused"
+    statement: ```
+What is not a whole export is refused with its reason and exit code 2: another file, another `profile_version`, one that was cut or does not have as many records as its manifest says, one with filters or `--select`, and nodes whose parents and children do not agree.
+```
+    status: implemented
+  }
+
+  selfdoc::requirements::ac export-read-3 {
+    _hash: h1_4fd2aab4fdaacb34c70b06e19ccd8fad
+    _nid: n_87231e68a617a03a4ca8430f902ad8ba
+    _test: "tests/cli/from_export.rs::an_export_is_only_for_reading"
+    statement: ```
+Any other command with `--from` is a usage error that lists the ones that accept it, and `--from` does not go with `--root`.
+```
+    status: implemented
+  }
+}

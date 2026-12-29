@@ -1,0 +1,70 @@
+# documentall (`dall`)
+
+> A local CLI for structured, verifiable documentation: requirements, decisions, processes and other typed documents in `.dall` files, with validated references, hashes, reviews and links to tests. No server, database or network.
+
+To use the tool, read [the skill](skill/SKILL.md) first: it is the complete guide for agents. This file is only the index and the shortest start.
+
+Two rules before touching a project:
+
+- Change documents only with `dall apply`. Editing one by hand breaks its hash and blocks later edits. Only `documentall.toml` and type definitions are written by hand.
+- Do not acknowledge reviews (`dall review ack`) unless the user asks. It states that somebody read the document.
+
+## Start
+
+Install, with Rust 1.89 or later:
+
+```bash
+cargo install documentall
+```
+
+In a project that has a `documentall.toml`, run from its folder or pass `--root DIR`:
+
+```bash
+dall check --summary      # state of the project
+dall search export csv    # find documents by words or ID
+dall context FR-1         # one document with what surrounds it
+```
+
+To start a new project, in an empty folder:
+
+```bash
+echo 'name = "my-docs"' > documentall.toml
+dall schema get _std::docs::fr    # fields of a standard type
+cat > /tmp/ops.json <<'JSON'
+{"ops": [
+  {"op": "create", "type": "_std::docs::fr", "id": "FR-1", "file": "requirements/FR-1",
+   "fields": {
+     "title": {"kind": "string", "value": "Export reports"},
+     "statement": {"kind": "prose", "value": "The system exports a report as CSV.\n"},
+     "status": {"kind": "bare", "value": "draft"}
+   }}
+]}
+JSON
+dall apply --ops /tmp/ops.json            # preview, writes nothing
+dall apply --ops /tmp/ops.json --write
+dall check
+```
+
+## Ask the documentation of documentall
+
+[export.jsonl](export.jsonl) has every document of this site, in more than 1 MB. Do not read it whole: download it and ask it with `dall`.
+
+```bash
+curl -s https://uselessscat.github.io/documentall/export.jsonl > docs.jsonl
+dall --from docs.jsonl search rename type
+dall --from docs.jsonl context schema
+```
+
+Any site made with `dall export --html` has that file.
+
+## Guide
+
+- [Skill](skill/SKILL.md): how to read, edit, validate and review, with every operation and the common diagnostics
+- [Syntax and types](skill/references/syntax.md): `.dall` syntax, own types, checks, `documentall.toml` and the standard library
+- [Examples](skill/references/examples.md): complete types, documents and batches of operations
+
+## Optional
+
+- [README](https://raw.githubusercontent.com/uselessscat/documentall/main/README.md): what it is for and the table of commands
+- [Command reference](https://github.com/uselessscat/documentall/tree/main/docs/user/cli): one readable `.dall` file for each command
+- [Viewer](index.html): the documentation of documentall itself, for people; it needs JavaScript

@@ -1,6 +1,6 @@
 selfdoc::user::web::action rearrange {
   _hash: h1_28e63529d79864f2ad594844ff88b6d1
-  _ack: h2_b7e937b6de582ed83886892cbcc0be9b
+  _ack: h2_1dd88f4709bf0cad9ce7fc8342d70ca4
   _nid: n_d0abfcf89bf85ebf561223ea8d305811
   _test: "viewer/tests/e2e/graph.spec.ts::the graph is rearranged only on request"
   _test: "viewer/tests/e2e/graph.spec.ts::the graph moves smoothly to its new arrangement"

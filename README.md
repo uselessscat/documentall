@@ -141,7 +141,15 @@ A check can also ask for a field (`strategy: field`), a child (`child`) or a ref
 
 Use `move` with `parent` to embed a document, or with `file` to make it independent. With `external: true`, `parent` keeps its physical file and `file` keeps its logical parent and order. A file can hold several roots. Deleting a node removes its entire subtree across files; only empty files disappear.
 
-Global flags: `--root DIR`, `--json`, and `--strict`.
+Global flags: `--root DIR`, `--from FILE`, `--json`, and `--strict`.
+
+`--from` reads the output of `dall export` instead of a project, or the standard input with `-`. An exported site has it in `export.jsonl`, so its documents can be asked without cloning anything:
+
+```bash
+curl -s https://uselessscat.github.io/documentall/export.jsonl | dall --from - search hash
+```
+
+It answers `get`, `search`, `refs`, `impact`, `context`, `trace`, `schema list`, `schema get`, `review list`, and `review explain`.
 
 Exit codes: `0` success, `1` domain rejection, `2` usage or I/O error.
 
