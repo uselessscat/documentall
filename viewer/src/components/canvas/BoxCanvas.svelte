@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Box } from "../../lib/exploration/boxes";
   import type { BoxActions } from "../../lib/exploration/workspace";
+  import type { Rect } from "../../lib/canvas/geometry";
   import { BOX_WIDTH, GAP_X, treeLayout } from "../../lib/exploration/tree-layout";
   import ActionBox from "./ActionBox.svelte";
   import BranchEdge from "./BranchEdge.svelte";
@@ -49,6 +50,20 @@
   );
   const byKey = $derived(new Map(boxes.map((box) => [box.key, box])));
 
+  /** Bounds of the tree with the given sizes, for Fit View to find the zoom. */
+  function layoutBounds(sizes: ReadonlyMap<string, Size>): Rect | null {
+    const places = treeLayout(boxes, sizes);
+    if (places.size === 0) return null;
+    let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const { x, y, width, height } of places.values()) {
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x + width);
+      bottom = Math.max(bottom, y + height);
+    }
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }
+
   export function reset() {
     canvas.reset();
   }
@@ -72,6 +87,7 @@
       }}
   {pin}
   {start}
+  {layoutBounds}
   instant={resizing}
   onrearrange={() => {
     onrearrange();

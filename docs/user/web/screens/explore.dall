@@ -1,6 +1,6 @@
 selfdoc::user::web::screen explore {
   _hash: h1_216b5751651a5aa7a743a2ae190255c2
-  _ack: h2_24c3c7800bcfe6af55b0e196e231aacf
+  _ack: h2_ef4efc006109b9397504964e8e6cff9c
   _nid: n_c687cc4f6e42a953b188f6baf510d9c1
   _test: "viewer/tests/e2e/explore.spec.ts::opens types, instances and references as connected boxes"
   _test: "viewer/tests/e2e/explore.spec.ts::show more continues the list from its last item"

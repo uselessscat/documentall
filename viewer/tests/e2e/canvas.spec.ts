@@ -1,5 +1,5 @@
 import { expect, go, test } from "./support/dall";
-import { at, card, FR, press } from "./support/page";
+import { at, card, FR, node, press, still, zoomOf } from "./support/page";
 
 test("text can be selected and copied", async ({ page, context, library }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -141,7 +141,7 @@ test("both sides have the same controls and share the space as wanted", async ({
     await go(page, `#/view/${view}`);
     for (const side of ["Boxes", "Graph"]) {
       const area = page.getByRole("region", { name: side, exact: true });
-      for (const name of ["Zoom In", "Zoom Out", "Fit View", "Rearrange"]) {
+      for (const name of ["Zoom In", "Zoom Out", "Fit View", "Locate", "Rearrange"]) {
         await expect(area.getByRole("button", { name, exact: true })).toHaveCount(1);
       }
     }
@@ -202,4 +202,144 @@ test("the boxes move and zoom like a canvas, without opening anything", async ({
   await page.mouse.move(before.x + 200, before.y + before.height - 60);
   await page.mouse.wheel(0, 200);
   await expect.poll(() => card(page, "FR-07").evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
+test("zooming the boxes never moves the camera to focus the open card", async ({ page, library }) => {
+  const long = Array.from({ length: 40 }, (_, line) => `Paragraph ${line}.`).join("\n\n");
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", value: long } }]);
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  const box = card(page, "FR-07");
+  await expect(box).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(700);
+
+  const viewport = page.locator(".boxes .svelte-flow__viewport");
+  const area = await page.locator(".boxes .svelte-flow").boundingBox();
+  if (!area) throw new Error("no boxes area");
+  const zoomOf = async () => {
+    const style = await viewport.getAttribute("style");
+    const match = style?.match(/scale\(([-\d.]+)\)/);
+    if (!match) throw new Error(`no zoom in ${style}`);
+    return Number(match[1]);
+  };
+  /** Where a point of a card must be after zooming around `point`, by the new zoom. */
+  const expectZoomedAbout = async (point: { x: number; y: number }, zoom: () => Promise<void>) => {
+    const before = await box.boundingBox();
+    if (!before) throw new Error("no open card");
+    const oldZoom = await zoomOf();
+    await zoom();
+    await expect.poll(zoomOf).toBeGreaterThan(oldZoom);
+    await page.waitForTimeout(900);
+    const after = await box.boundingBox();
+    if (!after) throw new Error("no open card");
+    const ratio = (await zoomOf()) / oldZoom;
+    expect(Math.abs(after.x - (point.x + (before.x - point.x) * ratio))).toBeLessThan(3);
+    expect(Math.abs(after.y - (point.y + (before.y - point.y) * ratio))).toBeLessThan(3);
+  };
+
+  const pointer = { x: area.x + area.width - 50, y: area.y + 200 };
+  await page.mouse.move(pointer.x, pointer.y);
+  await expectZoomedAbout(pointer, async () => {
+    await page.mouse.wheel(0, -200);
+  });
+  const middle = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+  await expectZoomedAbout(middle, async () => {
+    await page.locator(".boxes .svelte-flow__controls-zoomin").click();
+  });
+});
+
+test("Fit View shows every box in the boxes canvas", async ({ page, library }) => {
+  const long = Array.from({ length: 40 }, (_, line) => `Paragraph ${line}.`).join("\n\n");
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", value: long } }]);
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  const boxes = page.locator(".boxes");
+  const area = await boxes.boundingBox();
+  if (!area) throw new Error("no boxes area");
+  await expect(card(page, "FR-07")).toBeVisible();
+  await page.waitForTimeout(700);
+  await boxes.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await boxes.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await page.waitForTimeout(700);
+  await boxes.getByRole("button", { name: "Fit View", exact: true }).click();
+  const outside = async () => {
+    const rects = await boxes.locator(".box").evaluateAll((all) =>
+      all.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom };
+      }),
+    );
+    return rects.filter(
+      (rect) =>
+        rect.x < area.x || rect.y < area.y || rect.right > area.x + area.width || rect.bottom > area.y + area.height,
+    ).length;
+  };
+  await expect.poll(outside).toBe(0);
+  expect(await boxes.locator(".box").count()).toBeGreaterThan(10);
+
+  // With only a few boxes, Fit View stops at zoom 1 instead of growing larger.
+  await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN");
+  await expect(boxes.locator(".box")).toHaveCount(2);
+  await page.waitForTimeout(700);
+  const zoom = async () => {
+    const style = await boxes.locator(".svelte-flow__viewport").getAttribute("style");
+    return Number(style?.match(/scale\(([\d.]+)\)/)?.[1]);
+  };
+  await boxes.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await expect.poll(zoom).toBeGreaterThan(1.05);
+  await boxes.getByRole("button", { name: "Fit View", exact: true }).click();
+  await expect.poll(zoom).toBeLessThanOrEqual(1);
+  await expect.poll(outside).toBe(0);
+});
+
+test("Locate centers the selected element on both canvases, framing its graph circle", async ({ page, library }) => {
+  const long = Array.from({ length: 40 }, (_, line) => `Paragraph ${line}.`).join("\n\n");
+  library.apply([{ op: "set", id: "FR-07", field: "statement", value: { kind: "prose", value: long } }]);
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  const open = card(page, "FR-07");
+  await expect(open).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(700);
+
+  const boxes = page.locator(".boxes");
+  const boxArea = await boxes.boundingBox();
+  if (!boxArea) throw new Error("no boxes area");
+  await boxes.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await boxes.getByRole("button", { name: "Zoom In", exact: true }).click();
+  await boxes.getByRole("button", { name: "Locate", exact: true }).click();
+  const centeredIn = async (selector: string, area: { x: number; y: number; width: number; height: number }) => {
+    const place = await page.locator(selector).boundingBox();
+    if (!place) return Infinity;
+    return (
+      Math.abs(place.x + place.width / 2 - (area.x + area.width / 2)) +
+      Math.abs(place.y + place.height / 2 - (area.y + area.height / 2))
+    );
+  };
+  await expect.poll(() => centeredIn(".box.open", boxArea)).toBeLessThan(4);
+  await expect.poll(async () => Math.round((await boxes.locator(".box.open").boundingBox())?.width ?? 0)).toBe(544);
+
+  const map = page.locator(".map");
+  const mapArea = await map.boundingBox();
+  if (!mapArea) throw new Error("no graph area");
+  await still(page);
+  await page.mouse.move(mapArea.x + mapArea.width - 30, mapArea.y + 30);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(() => zoomOf(page)).toBeGreaterThan(1.05);
+  await expect
+    .poll(async () => {
+      const { x, y } = await node(page, "FR-07");
+      return Math.hypot(x - (mapArea.x + mapArea.width / 2), y - (mapArea.y + mapArea.height / 2));
+    })
+    .toBeGreaterThan(20);
+  await map.getByRole("button", { name: "Locate", exact: true }).click();
+  await still(page);
+  await expect
+    .poll(async () => {
+      const { x, y } = await node(page, "FR-07");
+      return Math.hypot(x - (mapArea.x + mapArea.width / 2), y - (mapArea.y + mapArea.height / 2));
+    })
+    .toBeLessThan(12);
+  const located = await zoomOf(page);
+  expect(located).toBeGreaterThan(1.2);
+  expect(located).toBeLessThanOrEqual(1.5);
 });

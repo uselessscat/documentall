@@ -1,6 +1,6 @@
 selfdoc::user::web::element split-divider {
   _hash: h1_c2dbe0e724cc6f2e5db8998219063a99
-  _ack: h2_1d3e00b6cf9b10ce417c0ff97b05241d
+  _ack: h2_3652737f5a820f2f45d586f84f537a23
   _nid: n_54dfca0ab80e4ecf5a203ad2b74e6c1f
   _test: "viewer/tests/e2e/canvas.spec.ts::both sides have the same controls and share the space as wanted"
   description: ```

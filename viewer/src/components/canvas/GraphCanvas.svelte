@@ -2,7 +2,7 @@
   // The graph of a workspace: Sigma draws it on the GPU, a worker places its
   // nodes, and here both follow what is open. Whoever moves a node wins: where
   // a hand has it, or left it, no layout takes it away.
-  import { GraphStar, Maximize, Minus, Plus } from "@lucide/svelte";
+  import { GraphStar, Locate, Maximize, Minus, Plus } from "@lucide/svelte";
   import Graph from "graphology";
   import Sigma from "sigma";
   import { untrack } from "svelte";
@@ -206,12 +206,15 @@
     }
     fit(left, top, right, bottom, time);
   }
+  function fitCircle(place: Point, time: number) {
+    const reach = focus === null ? 0 : circleOf(focus, links, radii);
+    fit(place.x - reach, place.y - reach, place.x + reach, place.y + reach, time, NEAREST);
+  }
   function frameFollowed(time: number) {
     const place = focus === null ? undefined : places.get(focus);
     if (!place || focus === null) return frameAll(time);
     if (view.following !== "fit") return look(place, zoom, time);
-    const reach = circleOf(focus, links, radii);
-    fit(place.x - reach, place.y - reach, place.x + reach, place.y + reach, time, NEAREST);
+    fitCircle(place, time);
   }
   let refit = frameAll;
   function follow(how: (time: number) => void, time: number) {
@@ -502,6 +505,15 @@
     moved = true;
     look(middle, zoom * times, 200);
   }
+
+  const canLocate = $derived(focus !== null && selection.nodes.includes(focus));
+  function locate() {
+    if (focus === null) return;
+    const place = places.get(focus);
+    if (!place) return;
+    moved = true;
+    fitCircle(place, 400);
+  }
 </script>
 
 <div
@@ -529,6 +541,9 @@
     </button>
     <button aria-label="Fit View" title="Fit View" onclick={() => follow(frameAll, 400)}>
       <Maximize size={14} aria-hidden="true" />
+    </button>
+    <button aria-label="Locate" title="Locate" disabled={!canLocate} onclick={locate}>
+      <Locate size={14} aria-hidden="true" />
     </button>
     <button aria-label="Rearrange" title="Rearrange" onclick={rearrange}>
       <GraphStar size={16} aria-hidden="true" />

@@ -1,13 +1,16 @@
 selfdoc::user::web::action zoom {
-  _hash: h1_53afa2b8c77df92013596a450df5f313
-  _ack: h2_dc13d2731886e74ef9abd3c591c14613
+  _hash: h1_b3eb25d66f87955c913cb9c4e20285c3
+  _ack: h2_104f669aebe920a268e9024fc0813fdb
   _nid: n_d05e490125c1631e6ee28b254cfb3d33
   _test: "viewer/tests/e2e/canvas.spec.ts::the boxes move and zoom like a canvas, without opening anything"
+  _test: "viewer/tests/e2e/canvas.spec.ts::zooming the boxes never moves the camera to focus the open card"
+  _test: "viewer/tests/e2e/canvas.spec.ts::Locate centers the selected element on both canvases, framing its graph circle"
+  _test: "viewer/tests/e2e/canvas.spec.ts::Fit View shows every box in the boxes canvas"
   description: ```
 Changes the zoom and framing of the visible canvas without altering the model, the selection, or the hash.
 ```
   effect: ```
-Adjusts the canvas viewport: frames what is drawn with maximum zoom 1 and minimum 0.15, or zooms in and out with the wheel. It also does not move what is open: it only changes the camera. Visiting a node in the graph also moves the camera, as its canvas says.
+Adjusts the canvas viewport: Fit View frames what is drawn with a maximum zoom of 1, the wheel zooms in and out, and Locate centers the selected element, zooming to the circle of its relations in the graph and to zoom 1 in the boxes. Zooming only changes the camera: it does not move or focus what is open. Visiting a node in the graph also moves the camera, as its canvas says.
 ```
   failure: ```
 No domain error; the canvas requires at least one drawn element to frame.

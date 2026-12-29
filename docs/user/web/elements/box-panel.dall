@@ -1,17 +1,18 @@
 selfdoc::user::web::element box-panel {
-  _hash: h1_ef6475e73ea0278edc2844e40b124b93
-  _ack: h2_3bd924a8aab9d5ec04815bc3cf2fc5d2
+  _hash: h1_65c338e05dd48f186c401f99707b0148
+  _ack: h2_f0f65ecc805e7d41911142c3c4c75dbb
   _nid: n_ae0e558bd020efd59ee9d4cdf69965b7
   _test: "viewer/tests/e2e/canvas.spec.ts::cards can be resized and dragging has momentum"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > lists more after the last one, in the same order"
   _test: "viewer/tests/unit/exploration/tree-layout.test.ts::tree layout > never overlaps boxes, whatever their size"
   _test: "viewer/tests/unit/exploration/boxes.test.ts::boxes > puts folders first, then types, then instances"
   _test: "viewer/tests/e2e/graph.spec.ts::lines go below the nodes of both sides, except those of the path over what is outside it"
+  _test: "viewer/tests/e2e/canvas.spec.ts::Locate centers the selected element on both canvases, framing its graph circle"
   description: ```
 First column of Explore and Traceability. Shows connected boxes always synchronized with the graph: opening, closing, or filtering on one side is reflected on the other. Folders come first, then types, and then the instances of a type, also within what an opened element holds; in Traceability the start stays first.
 ```
   interaction: ```
-Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. Lines always go below the boxes, and are not seen through them however faint they are. It contains its own Rearrange and zoom controls; if there are no elements it shows the empty state message. Show closed sits below Show more when there are closed boxes and lists them without restoring them; pressing one brings back only that box without opening it or changing the current one.
+Each box is dragged, resized, and opened or closed with left-click, right-click, or ×. Lines always go below the boxes, and are not seen through them however faint they are. It contains its own Rearrange, Locate, and zoom controls; Locate centers the selected box at zoom 1; if there are no elements it shows the empty state message. Show closed sits below Show more when there are closed boxes and lists them without restoring them; pressing one brings back only that box without opening it or changing the current one.
 ```
   kind: panel
   location: "Left or top side of the split space, depending on width."

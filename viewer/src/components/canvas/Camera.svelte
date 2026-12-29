@@ -9,11 +9,15 @@
     useViewport,
     type Rect,
   } from "@xyflow/svelte";
-  import { GraphStar, Maximize, Minus, Plus } from "@lucide/svelte";
+  import { GraphStar, Locate, Maximize, Minus, Plus } from "@lucide/svelte";
   import { cubicInOut, cubicOut } from "svelte/easing";
   import type { Size } from "../../lib/canvas/geometry";
 
-  let { onrearrange }: { onrearrange: () => void } = $props();
+  let {
+    onrearrange,
+    onlocate = null,
+    onfit = null,
+  }: { onrearrange: () => void; onlocate?: (() => void) | null; onfit?: (() => void) | null } = $props();
 
   const flow = useSvelteFlow();
   const store = useSvelteFlowStore();
@@ -52,6 +56,34 @@
   export function home(margin: number, duration: number) {
     void flow.setViewport({ x: margin, y: margin, zoom: 1 }, options(duration));
   }
+
+  /** Change the zoom around the middle of the canvas, keeping it in sight. */
+  export function zoomTo(next: number, area: Size, duration: number) {
+    const { x, y, zoom } = flow.getViewport();
+    const [cx, cy] = [area.width / 2, area.height / 2];
+    const [flowX, flowY] = [(cx - x) / zoom, (cy - y) / zoom];
+    void flow.setViewport({ x: cx - flowX * next, y: cy - flowY * next, zoom: next }, options(duration));
+  }
+
+  /** Put `rect` in the middle at zoom 1. */
+  export function locate(rect: Rect, area: Size, duration: number) {
+    const x = area.width / 2 - (rect.x + rect.width / 2);
+    const y = area.height / 2 - (rect.y + rect.height / 2);
+    void flow.setViewport({ x, y, zoom: 1 }, options(duration));
+  }
+
+  /** See all of `rect`, with `margin` around it, without zooming past `maxZoom`. */
+  export function fit(rect: Rect, area: Size, margin: number, maxZoom: number, duration: number) {
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    const zoom = Math.max(
+      store.minZoom,
+      Math.min(maxZoom, (area.width - 2 * margin) / width, (area.height - 2 * margin) / height),
+    );
+    const x = area.width / 2 - (rect.x + rect.width / 2) * zoom;
+    const y = area.height / 2 - (rect.y + rect.height / 2) * zoom;
+    void flow.setViewport({ x, y, zoom }, options(duration));
+  }
 </script>
 
 <Background gap={20} />
@@ -79,9 +111,13 @@
     class="svelte-flow__controls-fitview"
     aria-label="Fit View"
     title="Fit View"
-    onclick={() => flow.fitView({ duration: 400, maxZoom: 1, padding: 0.08 })}
+    disabled={!onfit}
+    onclick={() => onfit?.()}
   >
     <Maximize size={14} aria-hidden="true" />
+  </ControlButton>
+  <ControlButton aria-label="Locate" title="Locate" disabled={!onlocate} onclick={() => onlocate?.()}>
+    <Locate size={14} aria-hidden="true" />
   </ControlButton>
   <ControlButton aria-label="Rearrange" title="Rearrange" onclick={onrearrange}>
     <GraphStar size={16} aria-hidden="true" />
