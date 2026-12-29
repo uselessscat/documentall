@@ -101,10 +101,19 @@ function moreBox(parent: BoxKey, listed: readonly string[], left: number): Actio
 }
 const boxKeyOfMore = (parent: BoxKey) => `${parent}/more`;
 
-/** `roots` in the first column, and from each open element what it holds. */
-export function exploreBoxes(world: World, state: Exploration, roots: readonly string[]): Box[] {
+/**
+ * `roots` in the first column, and from each open element what it holds.
+ * With `allowed`, nothing outside that set is drawn, also when its parent is open.
+ */
+export function exploreBoxes(
+  world: World,
+  state: Exploration,
+  roots: readonly string[],
+  allowed: ReadonlySet<string> | null = null,
+): Box[] {
   const boxes: Box[] = [];
-  const visible = (id: string) => state.layers.has(layerOf(id)) && !state.closed.has(id) && world.elements.has(id);
+  const visible = (id: string) =>
+    state.layers.has(layerOf(id)) && !state.closed.has(id) && world.elements.has(id) && (!allowed || allowed.has(id));
   const first = roots.filter(visible);
   const places = seats(state, first);
   const seated = state.history.filter((id) => places.has(id));
@@ -127,7 +136,7 @@ export function exploreBoxes(world: World, state: Exploration, roots: readonly s
     const { listed, later, left } = page(state, parent, keep, order);
     // What was reached by a link comes before what the element holds, except
     // in the first column, where the list is what was asked for.
-    const linked = [...keep].filter((id) => !own.has(id));
+    const linked = [...keep].filter((id) => !own.has(id) && visible(id));
     const shown = parent ? [...linked, ...listed].sort((a, b) => cardRank(a) - cardRank(b)) : listed;
     for (const id of shown) add(id, parent);
     boxes.push(...moreBox(parent, listed, left));

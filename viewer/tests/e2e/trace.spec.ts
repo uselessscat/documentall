@@ -41,6 +41,8 @@ test("a trace fades with distance, shows structure and keeps its links", async (
   await layer(page, "Nodes").click();
   await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN-1");
   await expect(at(page, "n:AC-LOAN-1")).toHaveCount(0);
+  // Traceability's filter keeps only the matches, not their neighbors.
+  await expect(at(page, "n:FR-07")).toHaveCount(0);
   await page.getByRole("spinbutton").fill("3");
   await page.getByRole("spinbutton").press("Enter");
   await expect(at(page, "n:AC-LOAN-1")).toContainText("3 steps away");

@@ -122,39 +122,73 @@ export const isFiltering = ({ q, values }: Filters): boolean =>
   q.trim() !== "" || Object.values(values).some((accepted) => accepted.length > 0);
 
 /**
- * Everything that passes the filters, in the visible layers. Types, folders
- * and files pass when the filters name them; without nodes to show, the type
- * and the file of each match stand for it.
+ * IDs selected for a filter, in the visible layers. Types, folders and files
+ * pass when the filters name them, and without the Nodes layer the type and
+ * file of each match stand for it. With `context`, each match also brings its
+ * type, its file and its neighbors one hop away, so its parents, children,
+ * references and mentions stay visible.
  */
+function filteredIds(
+  world: World,
+  filters: Filters,
+  matches: readonly ModelNode[],
+  layers: ReadonlySet<Layer>,
+  context: boolean,
+): string[] {
+  const { q, values } = filters;
+  const { kind = [], field = [], attention: reasons = [] } = values;
+  const named = new Set(q.trim() ? findStructures(world, q).map(({ id }) => id) : world.elements.keys());
+  const standing = new Set<string>();
+  const around = new Set<string>();
+  for (const node of matches) {
+    if (context || !layers.has("nodes")) {
+      standing.add(typeId(node.type));
+      standing.add(pathId(node.file));
+    }
+    if (context && world.graph.hasNode(node.id)) {
+      world.graph.forEachNeighbor(node.id, (other) => {
+        if (other !== node.id) around.add(other);
+      });
+    }
+  }
+  const structures = [...world.elements.keys()].filter((id) => {
+    const layer = layerOf(id);
+    if (layer === "nodes" || !layers.has(layer)) return false;
+    if (standing.has(id) || around.has(id)) return true;
+    // Only nodes have fields and reasons.
+    if (field.length > 0 || reasons.length > 0 || !named.has(id)) return false;
+    return kind.length === 0 || (layer === "types" && kind.includes(kindOf(id)));
+  });
+  const matched = new Set(matches.map(({ id }) => id));
+  const neighbors = layers.has("nodes")
+    ? [...around].filter((id) => layerOf(id) === "nodes" && !matched.has(id)).sort()
+    : [];
+  // Files often have the name of their node, which comes first.
+  const isFile = (id: string) => world.elements.get(id)?.kind === FILE;
+  return [
+    ...structures.filter((id) => !isFile(id)).sort((a, b) => cardRank(a) - cardRank(b)),
+    ...(layers.has("nodes") ? matches.map((node) => node.id) : []),
+    ...neighbors,
+    ...structures.filter(isFile),
+  ];
+}
+
+/** IDs that pass the filters themselves, for Traceability and other filtered views. */
 export function matchingIds(
   world: World,
   filters: Filters,
   matches: readonly ModelNode[],
   layers: ReadonlySet<Layer>,
 ): string[] {
-  const { q, values } = filters;
-  const { kind = [], field = [], attention: reasons = [] } = values;
-  const named = new Set(q.trim() ? findStructures(world, q).map(({ id }) => id) : world.elements.keys());
-  const standing = new Set<string>();
-  if (!layers.has("nodes")) {
-    for (const node of matches) {
-      standing.add(typeId(node.type));
-      standing.add(pathId(node.file));
-    }
-  }
-  const structures = [...world.elements.keys()].filter((id) => {
-    const layer = layerOf(id);
-    if (layer === "nodes" || !layers.has(layer)) return false;
-    if (standing.has(id)) return true;
-    // Only nodes have fields and reasons.
-    if (field.length > 0 || reasons.length > 0 || !named.has(id)) return false;
-    return kind.length === 0 || (layer === "types" && kind.includes(kindOf(id)));
-  });
-  // Files often have the name of their node, which comes first.
-  const isFile = (id: string) => world.elements.get(id)?.kind === FILE;
-  return [
-    ...structures.filter((id) => !isFile(id)).sort((a, b) => cardRank(a) - cardRank(b)),
-    ...(layers.has("nodes") ? matches.map((node) => node.id) : []),
-    ...structures.filter(isFile),
-  ];
+  return filteredIds(world, filters, matches, layers, false);
+}
+
+/** IDs that Explore shows with a filter: whatever matches, with its one-hop context. */
+export function shownIds(
+  world: World,
+  filters: Filters,
+  matches: readonly ModelNode[],
+  layers: ReadonlySet<Layer>,
+): string[] {
+  return filteredIds(world, filters, matches, layers, true);
 }

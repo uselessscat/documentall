@@ -10,6 +10,7 @@ selfdoc::user::web::element filter-bar {
   _test: "viewer/tests/unit/search/filters.test.ts::filters > asks for a field by its name, whatever the type"
   _test: "viewer/tests/unit/search/filters.test.ts::filters > finds the options of a facet by what is read in them or by their name"
   _test: "viewer/tests/unit/model/kinds.test.ts::kinds > names a type by the end that no other has"
+  _test: "viewer/tests/unit/search/filters.test.ts::filters > brings around each match its type, file, neighbors, references and mentions"
   description: ```
 Shared search and facets control: text field by ID or text; one dropdown for type, one for field and one for what requires attention, each with a search over its options and a count per option; Clear button when filters are active and counter `N of M nodes`. Each type goes with the end of its name that tells it apart. The fields are those that some document fills in, by name: `title` is one option for all the types that have it.
 ```

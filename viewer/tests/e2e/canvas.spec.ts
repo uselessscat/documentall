@@ -278,8 +278,12 @@ test("Fit View shows every box in the boxes canvas", async ({ page, library }) =
   expect(await boxes.locator(".box").count()).toBeGreaterThan(10);
 
   // With only a few boxes, Fit View stops at zoom 1 instead of growing larger.
+  await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN");
-  await expect(boxes.locator(".box")).toHaveCount(2);
+  const show = page.getByRole("group", { name: "Show" });
+  await show.getByRole("button", { name: "Types" }).click();
+  await show.getByRole("button", { name: "Folders" }).click();
+  await expect(boxes.locator(".box")).toHaveCount(3);
   await page.waitForTimeout(700);
   const zoom = async () => {
     const style = await boxes.locator(".svelte-flow__viewport").getAttribute("style");

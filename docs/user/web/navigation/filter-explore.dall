@@ -1,5 +1,5 @@
 selfdoc::user::web::navigation filter-explore {
-  _hash: h1_19793c186bb6390d9036c58f9b93e0f8
+  _hash: h1_5eee6e04886ce9c57b890805dba8fb45
   _ack: h2_31b003715133852a2bbc8d0796195d1d
   _nid: n_7c401cbd3ddbbc7a21009d265b6d3dff
   _test: "viewer/tests/e2e/explore.spec.ts::a filter leaves what it asks for in the first column"
@@ -7,7 +7,7 @@ selfdoc::user::web::navigation filter-explore {
   _test: "viewer/tests/unit/exploration/explorer.test.ts::explorer > sets aside what was open before filtering"
   _test: "viewer/tests/unit/exploration/surroundings.test.ts::graph next to the boxes > shows what was opened aged, with the neighbors of unfolded ones, and capped"
   description: ```
-Applying a text filter or a facet in Explore leaves what the filter requests in both the boxes and the graph, with folders before types and instances, and temporarily sets aside what was opened before, also when Explore opened directly on an element. While the filter is active, only the matching elements are drawn, without the surroundings of open elements or the links between types; the view does not lose the exploration state and, when cleared, what was set aside returns with those surroundings and links.
+Applying a text filter or a facet in Explore leaves what the filter requests in both the boxes and the graph, each matching node with its type, file, parent, children, references and mentions one hop away, with folders before types and instances, and temporarily sets aside what was opened before, also when Explore opened directly on an element. While the filter is active, only the matching elements and that one-hop context are drawn; an already open context element lists only what the filter selected, and there are no further surroundings of open elements or links between types. The view does not lose the exploration state and, when cleared, what was set aside returns with those surroundings and links.
 ```
   failure: ```
 If the filter matches nothing, the no-results state is shown; the graph and boxes remain empty until the filter is clarified.

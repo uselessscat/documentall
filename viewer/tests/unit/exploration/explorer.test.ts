@@ -12,8 +12,9 @@ import {
   type Exploration,
 } from "../../../src/lib/exploration/explorer";
 import { shownGraph } from "../../../src/lib/exploration/surroundings";
+import { exploreBoxes } from "../../../src/lib/exploration/boxes";
 import { pathId, type Layer } from "../../../src/lib/model/ids";
-import { applyFilters, filtersFromParams, matchingIds } from "../../../src/lib/search/filters";
+import { applyFilters, filtersFromParams, shownIds } from "../../../src/lib/search/filters";
 import { createSearch } from "../../../src/lib/search/search";
 import { AC, boxesOf, bundle, FR, keys, LENDING, LOAN_FILE, start, world } from "../support/library";
 
@@ -40,7 +41,7 @@ describe("explorer", () => {
     expect(shown.edges).toContain(JSON.stringify([standardFR, "child", AC]));
     const closed = close(EMPTY, standardFR);
     expect(shownGraph(world, closed, boxesOf(closed), 100).nodes).not.toContain(standardFR);
-    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, [FR]), 100, false).nodes).toEqual([FR]);
+    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, [FR]), 100, "listed").nodes).toEqual([FR]);
   });
 
   it("expands folders and files one by one, like everything else", () => {
@@ -126,13 +127,22 @@ describe("explorer", () => {
   it("leaves what a filter asks for in the first column", () => {
     const roots = (query: string, state = EMPTY) => {
       const filters = filtersFromParams(new URLSearchParams(query));
-      return matchingIds(world, filters, applyFilters(bundle, createSearch(bundle), filters), state.layers);
+      return shownIds(world, filters, applyFilters(bundle, createSearch(bundle), filters), state.layers);
     };
-    // Nested nodes too, even when a type or their parent is open.
+    // Nested nodes too, even when a type or their parent is open; each one
+    // brings its type, file, parent, children, references and mentions.
     const asked = roots("kind=_std::docs::ac", start);
-    expect(asked).toEqual([AC, "AC-LOAN-1", "AC-LOAN-2"]);
+    expect(asked).toEqual([AC, "AC-LOAN-1", "AC-LOAN-2", "FR-07", pathId("requirements/FR-07.dall")]);
     expect(keys(start, asked).slice(0, 3)).toEqual([AC, "n:AC-LOAN-1", "n:AC-LOAN-2"]);
-    expect(shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100, false).nodes.sort()).toEqual(asked.toSorted());
+    const graph = shownGraph(world, EMPTY, boxesOf(EMPTY, asked), 100, "filtered");
+    expect(graph.nodes.sort()).toEqual(asked.toSorted());
+    const ends = graph.edges.map((key) => [world.graph.source(key), world.graph.target(key)] as string[]);
+    expect(ends).toEqual(
+      expect.arrayContaining([
+        [AC, "AC-LOAN-1"],
+        ["FR-07", "AC-LOAN-1"],
+      ]),
+    );
     expect(roots("q=processes")).toContain(pathId("processes"));
     // What a filter leaves in the first column also puts folders before types.
     const filtered = roots("q=e");
@@ -146,6 +156,16 @@ describe("explorer", () => {
     // An open card moves to the first column with its own below it.
     const seated = keys(visit(start, world, "ADR-CARD-2"), ["FR-07"]);
     expect(seated).toEqual(expect.arrayContaining(["n:FR-07", "n:FR-07/n:ADR-CARD-2"]));
+    // A context parent left open does not bring its other children (two hops away).
+    const parentOpen = visit(EMPTY, world, "BOOK-LOAN");
+    const check = roots("q=BOOK-LOAN.CHECK-1", parentOpen);
+    expect(check).toEqual(expect.arrayContaining(["BOOK-LOAN.CHECK-1", "BOOK-LOAN"]));
+    const narrowState = narrow(parentOpen, check, parentOpen.visits);
+    const narrowBoxes = exploreBoxes(world, narrowState, check, new Set(check));
+    const narrowGraph = shownGraph(world, narrowState, narrowBoxes, 100, "filtered");
+    expect(narrowGraph.nodes).toEqual(expect.arrayContaining(["BOOK-LOAN.CHECK-1", "BOOK-LOAN"]));
+    expect(narrowGraph.nodes).not.toContain("BOOK-LOAN.METRIC-1");
+    expect(narrowGraph.nodes).not.toContain("BOOK-LOAN.BOUNDARY-1");
   });
 
   it("sets aside what was open before filtering", () => {

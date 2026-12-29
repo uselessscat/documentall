@@ -331,9 +331,12 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   await expect(card(page, FR)).toBeVisible();
   await page.getByRole("button", { name: "Needs attention" }).click();
   await page.getByRole("option", { name: /flagged/ }).click();
-  await expect(page.locator(".boxes .box")).toHaveCount(1);
+  // The flagged node, its type, its file and its parent.
+  await expect(page.locator(".boxes .box")).toHaveCount(4);
   await expect(at(page, "n:AC-LOAN-2")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".graph li")).toHaveCount(1);
+  await expect(at(page, "n:FR-07")).toBeVisible();
+  await expect(at(page, "t:_std::docs::ac")).toBeVisible();
+  await expect(page.locator(".graph li")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await at(page, "n:AC-LOAN-2").locator(".face").click();
   await expect(card(page, "AC-LOAN-2")).toBeVisible();
@@ -346,11 +349,14 @@ test("a filter leaves what it asks for in the first column", async ({ page, libr
   await go(page, "#/n/FR-07");
   await expect(card(page, "FR-07")).toBeVisible();
   await page.getByRole("searchbox", { name: "Filter" }).fill("AC-LOAN");
-  await expect(page.locator(".boxes .box")).toHaveCount(2);
-  await expect(at(page, "n:FR-07")).toHaveCount(0);
-  await expect(page.locator(".graph li")).toHaveCount(2);
+  // Both children, their type, their file and their parent, one hop from the
+  // matches; the open FR-07 lists the children below it.
+  await expect(page.locator(".boxes .box")).toHaveCount(7);
+  await expect(page.locator(".graph li")).toHaveCount(5);
   await expect(symbol(page, "AC-LOAN-1")).toBeVisible();
-  await expect(symbol(page, "FR-07")).toHaveCount(0);
+  await expect(symbol(page, "t:_std::docs::ac")).toBeVisible();
+  await expect(symbol(page, "FR-07")).toBeVisible();
+  await expect(symbol(page, "BOOK-LOAN")).toHaveCount(0);
 });
 
 test("the history leads back to what was opened, most recent first", async ({ page, library }) => {

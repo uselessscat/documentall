@@ -9,9 +9,18 @@ export interface Shown extends Selection {
   ages: Map<string, number>;
 }
 
+/** What the graph adds around the listed boxes. */
+export type GraphScope =
+  /** What was opened, its neighbors and the connected types. */
+  | "full"
+  /** Only the listed boxes, apart from schema links and lines of boxes that hang from each other. */
+  | "listed"
+  /** The listed boxes, with the context edges that a filter brings around its matches. */
+  | "filtered";
+
 /**
  * The graph next to `boxes`: the same elements and their schema links.
- * With surroundings on, include what has been opened, its neighbors and the
+ * With `"full"`, include what has been opened, its neighbors and the
  * connected types. Open elements take precedence when space runs out.
  */
 export function shownGraph(
@@ -19,8 +28,9 @@ export function shownGraph(
   state: Exploration,
   boxes: readonly Box[],
   cap: number,
-  surroundings = true,
+  scope: GraphScope = "full",
 ): Shown {
+  const surroundings = scope === "full";
   const { graph } = world;
   const visible = (id: string) => state.layers.has(layerOf(id)) && !state.closed.has(id);
   const ages = new Map<string, number>();
@@ -69,7 +79,14 @@ export function shownGraph(
     graph.forEachOutEdge(id, (key, attributes, _source, target) => {
       if (!nodes.has(target)) return;
       const open = ages.has(id) || ages.has(target);
-      if (open || attributes.type === "schema" || (attributes.type === "contains" && joined.has(`${id} ${target}`)))
+      // While filtering, the listed context is connected around each match.
+      const context = scope === "filtered" && listed.has(id) && listed.has(target);
+      if (
+        open ||
+        context ||
+        attributes.type === "schema" ||
+        (attributes.type === "contains" && joined.has(`${id} ${target}`))
+      )
         edges.push(key);
     });
   }

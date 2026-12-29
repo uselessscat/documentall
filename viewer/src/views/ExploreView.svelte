@@ -4,7 +4,7 @@
   import { exploreBoxes, type ElementBox } from "../lib/exploration/boxes";
   import { narrow, topIds } from "../lib/exploration/explorer";
   import { shownGraph } from "../lib/exploration/surroundings";
-  import { applyFilters, filtersFromParams, isFiltering, matchingIds } from "../lib/search/filters";
+  import { applyFilters, filtersFromParams, isFiltering, shownIds } from "../lib/search/filters";
   import { MAX_NODES, type GraphView } from "../lib/exploration/workspace";
   import CreateNode from "../components/editing/CreateNode.svelte";
   import Workspace from "../components/Workspace.svelte";
@@ -20,7 +20,7 @@
   // The first column is what the filters ask for, else where everything starts.
   const roots = $derived(
     filtering
-      ? matchingIds(model.world, filters, matches, app.explorer.state.layers)
+      ? shownIds(model.world, filters, matches, app.explorer.state.layers)
       : topIds(model.world, app.explorer.state.layers),
   );
   // What was open before filtering waits; an address with both shows both.
@@ -33,13 +33,21 @@
     return from;
   });
   const explorer = $derived(filtering ? narrow(app.explorer.state, roots, since) : app.explorer.state);
-  const boxes = $derived(exploreBoxes(model.world, explorer, roots));
+  // While filtering, an open box lists only what the one-hop filter selected,
+  // plus what was opened after filtering, such as an arriving node.
+  const selected = $derived.by(() => {
+    if (!filtering) return roots;
+    const ids = [...roots];
+    for (const [id, seen] of explorer.seen) if (seen > since && !ids.includes(id)) ids.push(id);
+    return ids;
+  });
+  const boxes = $derived(exploreBoxes(model.world, explorer, selected, filtering ? new Set(selected) : null));
   const missing = $derived(
     app.navigator.route.name === "node" && !model.world.elements.has(app.navigator.route.id)
       ? app.navigator.route.id
       : null,
   );
-  const shown = $derived(shownGraph(model.world, explorer, boxes, MAX_NODES, !filtering));
+  const shown = $derived(shownGraph(model.world, explorer, boxes, MAX_NODES, filtering ? "filtered" : "full"));
   const current = $derived(boxes.find((box): box is ElementBox => box.type === "element" && box.current));
   const focus = $derived(shown.ages.keys().next().value ?? null);
   const view = $derived<GraphView>({
@@ -47,7 +55,7 @@
     selection: shown,
     focus,
     following: "fit",
-    named: new Set([...shown.ages.keys(), ...(filtering ? roots : [])]),
+    named: new Set([...shown.ages.keys(), ...(filtering ? selected : [])]),
     // Something already listed opens where it is.
     onopen: (id) => app.openNode(id, boxes.find((box) => box.type === "element" && box.id === id)?.key),
     onremove: (id) => app.closeNode(id),
