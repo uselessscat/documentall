@@ -25,6 +25,7 @@ export function linkedNodes(bundle: Bundle, node: ModelNode): Map<string, string
   if (node.parent) add(node.parent, "part of");
   for (const { to, role, field } of bundle.outgoing.get(node.id) ?? []) add(to, `${role ?? field} →`);
   for (const { from, role, field } of bundle.incoming.get(node.id) ?? []) add(from, `← ${role ?? field}`);
+  for (const { target } of node.mentions) add(target, "mention →");
   for (const { from } of bundle.mentionedBy.get(node.id) ?? []) add(from, "mentioned in");
   for (const child of node.children) add(child, "contains");
   return new Map([...found].map(([id, names]) => [id, [...names]]));

@@ -1,10 +1,11 @@
 selfdoc::user::web::element matrix-grid {
-  _hash: h1_3e46112f8a8b1fe57a3e5dc41b859a92
-  _ack: h2_b69792119334088f5d3fa0cc691585ae
+  _hash: h1_7ffa94c60ed72538eae563b0707d6271
+  _ack: h2_dc524bcc280c3732b42f127893f35214
   _nid: n_434fca154a756e05d3378e6056f1e27b
   _test: "viewer/tests/unit/model/connections.test.ts::connections > summarizes relations by type"
+  _test: "viewer/tests/unit/model/connections.test.ts::connections > counts prose mentions as a mention relation between types"
   description: ```
-Table whose rows and columns are profile types. Each cell shows the percentage of nodes of the source type that link to the destination type, or is left empty if that link does not exist; the numbers do not round to 0% or 100% what is not.
+Table whose rows and columns are profile types. Each cell shows the percentage of nodes of the source type that link to the destination type, or is left empty if that link does not exist; the numbers do not round to 0% or 100% what is not. Typed references and prose mentions count as links, and mentions appear as the `mention` relation.
 ```
   interaction: ```
 Cells are buttons with `aria-pressed` and an accessible label with linked and total counts. Selecting a cell opens the detail; pressing the same one closes it.

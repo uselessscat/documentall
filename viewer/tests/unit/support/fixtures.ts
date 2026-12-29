@@ -8,6 +8,26 @@ export const golden = (name: "library" | "demo") =>
 
 export const library = (): Bundle => parseExport(golden("library"));
 
+/** The library export with one more prose mention in a node. */
+export function withMention(id: string, field: string, target: string): Bundle {
+  const text = golden("library")
+    .trimEnd()
+    .split("\n")
+    .map((line) => {
+      const record = JSON.parse(line) as {
+        record?: string;
+        id?: string;
+        mentions?: { field: string; target: string }[];
+      };
+      if (record.record === "node" && record.id === id) {
+        record.mentions = [...(record.mentions ?? []), { field, target }];
+      }
+      return JSON.stringify(record);
+    })
+    .join("\n");
+  return parseExport(text);
+}
+
 export function nodeOf(bundle: Bundle, id: string): ModelNode {
   const node = bundle.byId.get(id);
   if (!node) throw new Error(`missing ${id}`);

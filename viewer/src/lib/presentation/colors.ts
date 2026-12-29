@@ -37,7 +37,8 @@ export function kindStyles(bundle: Bundle): Map<string, NodeStyle> {
 export function edgeTypes(bundle: Bundle): string[] {
   const types = new Set(bundle.relations.map((relation) => relation.role ?? relation.field));
   const contains = bundle.nodes.some((node) => node.children.length > 0) ? ["contains"] : [];
-  return [...contains, ...[...types].sort()];
+  const mentions = bundle.nodes.some((node) => node.mentions.length > 0) ? ["mention"] : [];
+  return [...contains, ...[...types].sort(), ...mentions];
 }
 
 export function edgeColor(types: string[], edge: EdgeAttributes): string {

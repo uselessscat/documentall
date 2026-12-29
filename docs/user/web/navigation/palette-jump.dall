@@ -1,6 +1,6 @@
 selfdoc::user::web::navigation palette-jump {
   _hash: h1_223c86231f43baab4d18b0acbb7223de
-  _ack: h2_46280d4a72041ff8344623a0b7115c5f
+  _ack: h2_d274d9c98d09d140ca4e263040ec8c76
   _nid: n_ae9109867eff547bf88e6fb69c4ae3c6
   _test: "viewer/tests/unit/navigation/router.test.ts::routes > round-trips IDs and parameters"
   description: ```

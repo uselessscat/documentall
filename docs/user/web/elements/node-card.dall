@@ -1,12 +1,14 @@
 selfdoc::user::web::element node-card {
-  _hash: h1_4b47130a35380f69920074782b4befd0
-  _ack: h2_98f71a8c9229a2cc9d6f6d89f4d4c141
+  _hash: h1_c8fd3f497e8f6a79b91e14bbf480d7bf
+  _ack: h2_9f9cf7d2b66e196764b1a4eda903ffc7
   _nid: n_cb67b1edcfe2cdc94bab50ce7c452af4
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > groups relations from both sides"
   _test: "viewer/tests/e2e/evidence.spec.ts::a card shows what its tests point to and their state"
   _test: "viewer/tests/e2e/explore.spec.ts::a card opens its element in Traceability and in Table"
   _test: "viewer/tests/unit/presentation/checks.test.ts::checks of the types > gives a document the answers of its checks, what needs work first"
   _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > keeps the fields in the order of their type, without references"
+  _test: "viewer/tests/unit/presentation/node.test.ts::card of a node > lists the nodes named in prose as outgoing mentions"
+  _test: "viewer/tests/e2e/graph.spec.ts::a prose mention is a dashed relation in the graph, the legend, the card and the table"
   description: ```
 Main reading unit for a node. Its header says the type and the ID, with a copy button, links to the other views and, only when something needs attention, the flag, the acknowledgement and the errors.
 
@@ -16,7 +18,7 @@ The viewer knows no field by its name: a title is one more field, which may not 
 - Checks, folded: a mark for each check of its type, with the answer of the engine for this node; unfolded, why it is asked and the evidence of its `_test`.
 - Diagnostics, when there are some.
 - Fields: their values, in the order in which the type declares them.
-- Links: what it is part of, its references, what refers to it or mentions it, and what it contains, by ID.
+- Links: what it is part of, its references, what it mentions in prose, what refers to it or mentions it, and what it contains, by ID.
 ```
   interaction: ```
 It is resized from the edges, moved from the header, and text can be selected. The links of Links and of the location open their destination, and the name of a check opens its type. In edit mode it shows the node's action bar.

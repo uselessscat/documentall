@@ -36,13 +36,16 @@ function group(
 
 const written = (relation: Relation) => (relation.role ? `${relation.field} as ${relation.role}` : relation.field);
 
-/** What a node refers to, by role. */
+/** What a node refers to, by role, and the nodes its prose mentions. */
 export function references(bundle: Bundle, id: string): RelationGroup[] {
-  return group(
+  const groups = group(
     bundle.outgoing.get(id) ?? [],
     (relation) => ({ label: relation.role ?? relation.field, hint: relation.role ? relation.field : "" }),
     "to",
   );
+  const mentions = (bundle.byId.get(id)?.mentions ?? []).map((mention) => mention.target);
+  if (mentions.length > 0) groups.push({ label: "mention", hint: "free text", ids: [...new Set(mentions)] });
+  return groups.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** What refers to a node, read from its side. */

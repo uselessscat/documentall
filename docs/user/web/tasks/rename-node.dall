@@ -1,6 +1,6 @@
 selfdoc::user::web::task rename-node {
   _hash: h1_514374528bd69da488b64b41e125ffbd
-  _ack: h2_9bbe029001c9af23543a6c276979061c
+  _ack: h2_3ff35e7977032d576a2bb63ea7fb6969
   _nid: n_2385600ffab15d4d6516ce6286a5397f
   goal: ```
 Change the visible ID of a node and update all the references and mentions that point to it in the same change.

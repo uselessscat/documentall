@@ -1,13 +1,13 @@
 selfdoc::requirements::requirement viewer-graph-schema {
-  _hash: h1_723dea45238ff3399698c18058c1cde0
-  _ack: h2_0944840f8b0b2146d6dd55f93e72ffb5
+  _hash: h1_e3e85c1cea7a1f160feeeed160209524
+  _ack: h2_38170cdb3f35aa7ce2ecc3a2f210133e
   _nid: n_dc998ae847f73699ba82e242b4840235
   category: functional
   derives_from: @derived-viewer
   priority: should
   relates: @viewer-local as refines
   statement: ```
-The viewer's graph shows schema links alongside containment and references: each type is linked to its components and to the types it explicitly allows as children, even when those types have no documents. Explore shows those type links from the start together with the surroundings of open elements, the legend names the kinds and relations on screen instead of writing relation names on edges, and the detail of an edge tells references by field and role and structural or schema links by relation kind.
+The viewer's graph shows schema links alongside containment and references: each type is linked to its components and to the types it explicitly allows as children, even when those types have no documents. Explore shows those type links from the start together with the surroundings of open elements, the legend names the kinds and relations on screen instead of writing relation names on edges, the detail of an edge tells references by field and role, prose mentions by field, and structural or schema links by relation kind, and prose mentions of existing nodes are `mention` relations drawn dashed like references.
 ```
   status: implemented
   title: "Type schema links and relation legend in the viewer graph"
@@ -27,11 +27,14 @@ The graph builds one `composes` edge from each type to each of its components an
   }
 
   selfdoc::requirements::ac viewer-graph-schema-2 {
-    _hash: h1_33e4021057d0c49c5f9df34bc3088bf2
+    _hash: h1_0a70e7ea09217cb25cb352661de466f0
     _nid: n_0a5619b37c1dd91e4d992e16ace1f792
     _test: "viewer/tests/e2e/graph.spec.ts::relation names appear in the legend without labels on the graph edges"
+    _test: "viewer/tests/unit/model/graph.test.ts::semantic graph > adds a dashed mention edge for each named node in prose"
+    _test: "viewer/tests/e2e/graph.spec.ts::a prose mention is a dashed relation in the graph, the legend, the card and the table"
+    _test: "viewer/tests/unit/exploration/tracing.test.ts::tracing > names prose mentions in a trace in both directions"
     statement: ```
-Relation names are not written on graph edges. The legend lists the kinds and relations currently visible, using a tag per kind and an arrow with the color and dashed line of each relation, and clicking an edge opens its detail with origin and destination, the field and role of a reference, or the kind of a containment or schema relation.
+Relation names are not written on graph edges. The legend lists the kinds and relations currently visible, using a tag per kind and an arrow with the color and dashed line of each relation, and clicking an edge opens its detail with origin and destination, the field and role of a reference, the field of a prose mention, or the kind of a containment or schema relation.
 ```
     status: implemented
     title: "Relation legend and edge detail"

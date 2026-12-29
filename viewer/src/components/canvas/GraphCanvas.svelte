@@ -15,6 +15,7 @@
   import LayoutWorker from "../../lib/canvas/layout-worker?worker&inline";
   import { FADE } from "../../lib/exploration/fade";
   import type { GraphView } from "../../lib/exploration/workspace";
+  import { isDashed } from "../../lib/model/graph";
   import { edgeColor } from "../../lib/presentation/colors";
   import { renames } from "../../lib/session/model";
   import { writeNames } from "./graph-names";
@@ -301,7 +302,7 @@
         color,
         size: lit && view.highlight?.path ? 3 : 1.5,
         opacity: view.highlight && !lit ? DIMMED : Math.max(strength(source), strength(target)),
-        gap: attributes.type === "ref" ? `${color}00` : color,
+        gap: isDashed(attributes) ? `${color}00` : color,
         layer: lit ? "litLines" : "lines",
       } as const;
       // After a rename, the same key may join other names.

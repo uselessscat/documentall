@@ -1,6 +1,6 @@
 selfdoc::user::web::navigation trace-open-target {
-  _hash: h1_bca14da421ba3264756c4ceec975c648
-  _ack: h2_2b4a47c05bffbd7aead5d2f0d03117dc
+  _hash: h1_ded5089d1328bba090890e6233184619
+  _ack: h2_574a36a9b1652f40d090d2f39875d6d6
   _nid: n_e8ce8a651e3d8f1c7f2715b52a628d7a
   _test: "viewer/tests/e2e/trace.spec.ts::traces a path between distant nodes with the same boxes and graph"
   description: ```
@@ -12,7 +12,7 @@ In Traceability, opening a box or a link within what is reached shows the path f
   path: "Reached box or link"
   title: "Open a reached node and show its path"
   to: @traceability
-  trigger: "Click a box in the trace or a reference inside its card."
+  trigger: "Click a box in the trace or a reference or mention inside its card."
   url_behavior: ```
 Adds `to=<ID>` to the Traceability hash when the node is reached; for an out-of-scope destination it replaces `from` with that ID and removes `to`. Clear path removes `to`.
 ```

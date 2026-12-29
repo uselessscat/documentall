@@ -1,7 +1,7 @@
 // What a trace shows: where it starts, what it reaches and the lines between.
 
 import type { Bundle } from "../model/bundle";
-import type { Selection, SemanticGraph } from "../model/graph";
+import { edgeType, type Selection, type SemanticGraph } from "../model/graph";
 import { layerOf, pathId, typeId } from "../model/ids";
 import { pathTo, trace, type Direction, type TraceStep } from "../model/trace";
 import type { World } from "../model/world";
@@ -80,8 +80,8 @@ export function reachedGraph(graph: SemanticGraph, { nearest, truncated }: Reach
 export function stepLabel(graph: SemanticGraph, { edge, id }: TraceStep): string {
   if (!edge) return "";
   const edgeOf = graph.getEdgeAttributes(edge);
-  const name = edgeOf.role ?? edgeOf.field;
-  const inverse = edgeOf.type === "ref" ? "" : edgeOf.inverse;
+  const name = edgeType(edgeOf);
+  const inverse = edgeOf.type === "ref" || edgeOf.type === "mention" ? "" : edgeOf.inverse;
   const text = graph.target(edge) === id ? `${name} →` : inverse ? `${inverse} →` : `← ${name}`;
   return text.replaceAll("_", " ");
 }

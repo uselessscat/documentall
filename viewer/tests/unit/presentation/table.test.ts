@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { tableRows } from "../../../src/lib/presentation/table";
+import { linkedNodes, tableRows } from "../../../src/lib/presentation/table";
+import { withMention } from "../support/fixtures";
 import { bundle, node } from "../support/library";
 
 const rows = (...unfolded: string[]) =>
@@ -18,6 +19,17 @@ describe("rows of the table", () => {
       "  contains AC-LOAN-2",
       "OBL-07",
     ]);
+  });
+
+  it("shows an outgoing mention and keeps incoming mentions when unfolding", () => {
+    const mentioned = withMention("FR-07", "statement", "OBL-07");
+    const fr = mentioned.byId.get("FR-07");
+    const obl = mentioned.byId.get("OBL-07");
+    if (!fr || !obl) throw new Error("missing fixture node");
+    expect(linkedNodes(mentioned, fr).get("OBL-07")).toEqual(["mention →"]);
+    expect(linkedNodes(mentioned, obl).get("FR-07")).toContain("mentioned in");
+    const rows = tableRows(mentioned, [fr], new Set(["FR-07"]));
+    expect(rows.map(({ relation, node: { id } }) => `${relation} ${id}`)).toContain("mention → OBL-07");
   });
 
   it("unfolds a link too, without leading back to where it comes from", () => {

@@ -2,7 +2,7 @@
   import { ArrowRight, Circle, Mouse } from "@lucide/svelte";
   import type { Model } from "../../lib/app.svelte";
   import { edgeColor } from "../../lib/presentation/colors";
-  import { edgeLabel } from "../../lib/model/graph";
+  import { edgeLabel, isDashed } from "../../lib/model/graph";
   import { toggle } from "../../lib/exploration/explorer";
   import type { Chosen } from "../../lib/exploration/legend";
   import type { GraphView } from "../../lib/exploration/workspace";
@@ -20,7 +20,7 @@
       const attributes = model.world.graph.getEdgeAttributes(key);
       found.set(edgeLabel(attributes), {
         color: edgeColor(model.edgeTypes, attributes),
-        dashed: attributes.type === "ref",
+        dashed: isDashed(attributes),
       });
     }
     return [...found].sort(([a], [b]) => a.localeCompare(b));
@@ -61,7 +61,7 @@
         aria-pressed={chosen.relations.has(name)}
         onclick={() => (chosen = { ...chosen, relations: toggle(chosen.relations, name) })}
       >
-        <ArrowRight strokeDasharray={dashed ? "5 3" : undefined} size={16} {color} aria-hidden="true" />
+        <ArrowRight stroke-dasharray={dashed ? "5 3" : undefined} size={16} {color} aria-hidden="true" />
         {name}
       </button>
     </li>

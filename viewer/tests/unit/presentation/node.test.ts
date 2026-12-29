@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { backlinks, fieldGroups, references } from "../../../src/lib/presentation/node";
-import { typeOf } from "../support/fixtures";
+import { typeOf, withMention } from "../support/fixtures";
 import { bundle, node } from "../support/library";
 
 describe("card of a node", () => {
@@ -12,6 +12,14 @@ describe("card of a node", () => {
     expect(backlinks(bundle, "OBL-07")).toMatchObject([
       { label: "relates as satisfies (incoming)", ids: ["ADR-CARD-2"] },
     ]);
+  });
+
+  it("lists the nodes named in prose as outgoing mentions", () => {
+    expect(references(withMention("FR-07", "statement", "OBL-07"), "FR-07")).toContainEqual({
+      label: "mention",
+      hint: "free text",
+      ids: ["OBL-07"],
+    });
   });
 
   it("keeps the fields in the order of their type, without references", () => {

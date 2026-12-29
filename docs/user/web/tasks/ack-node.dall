@@ -1,6 +1,6 @@
 selfdoc::user::web::task ack-node {
   _hash: h1_6c8059c98a894c004062a5b5c8ae0b51
-  _ack: h2_6948c0fb092a55c597b275573797cb60
+  _ack: h2_1a60ad1eceeb7807c3ca3b1d99ceef9e
   _nid: n_1f927a45e576966b31a672d9432b53c7
   goal: ```
 Register an explicit acknowledgement of the node with its current `subtree_hash` to record that its content and dependencies were reviewed.

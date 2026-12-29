@@ -61,6 +61,50 @@ test("the selected and hovered nodes stay above the rest with a readable label",
   }
 });
 
+test("a prose mention is a dashed relation in the graph, the legend, the card and the table", async ({
+  page,
+  library,
+}) => {
+  library.apply([
+    {
+      op: "set",
+      id: "FR-07",
+      field: "statement",
+      value: {
+        kind: "prose",
+        value: "The system must check the library card before lending a book.\n\nSee @OBL-07.\n",
+      },
+    },
+  ]);
+  await page.goto(await library.view());
+  await go(page, "#/n/FR-07");
+  const outgoing = card(page, "FR-07").getByTestId("outgoing");
+  await expect(outgoing).toContainText("mention");
+  await expect(outgoing.getByRole("link", { name: "OBL-07", exact: true })).toBeVisible();
+  const legend = page.getByRole("list", { name: "Legend" });
+  const mention = legend.getByRole("button", { name: "mention", exact: true });
+  await expect(mention).toBeVisible();
+  await expect(mention.locator("svg")).toHaveAttribute("stroke-dasharray", "5 3");
+  await still(page);
+  const edges = await page.locator(".graph-stage").evaluate((stage) => {
+    const { sigma } = stage as unknown as {
+      sigma: { getGraph: () => { mapEdges: (fn: (key: string, look: Record<string, unknown>) => unknown) => unknown } };
+    };
+    return sigma.getGraph().mapEdges((key, look) => ({ key, gap: look["gap"] as string })) as {
+      key: string;
+      gap: string;
+    }[];
+  });
+  const mentionEdge = edges.find((edge) => edge.key.includes('"mention"'));
+  expect(mentionEdge?.gap).toMatch(/00$/);
+
+  await go(page, "#/view/table?q=FR-07");
+  await page.getByRole("button", { name: "Links of FR-07", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Nodes" }).getByRole("rowheader", { name: "mention → OBL-07", exact: true }),
+  ).toBeVisible();
+});
+
 test("lines are seen on screen: whole when one contains the other, and with dashes when it refers to it", async ({
   page,
   library,

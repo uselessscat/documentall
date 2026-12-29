@@ -3,7 +3,7 @@
 
 import { attention } from "./attention";
 import type { Bundle } from "./bundle";
-import type { SemanticGraph } from "./graph";
+import { edgeType, type SemanticGraph } from "./graph";
 import { FILE, FOLDER, folderOf, kindOf, layerOf, pathId, pathOf, typeId, type Layer } from "./ids";
 import { kindLabel } from "./kinds";
 
@@ -134,7 +134,7 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
     hold(typeId(node.type), node.id, "instance");
     const inside = [typeId(node.type)];
     for (let at = node.file; at; at = folderOf(at)) inside.push(pathId(at));
-    const degree = (bundle.outgoing.get(node.id)?.length ?? 0) + (bundle.incoming.get(node.id)?.length ?? 0);
+    const degree = semantic.degree(node.id);
     for (const id of inside) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
       links.set(id, (links.get(id) ?? 0) + degree);
@@ -150,7 +150,7 @@ export function buildWorld(bundle: Bundle, semantic: SemanticGraph): World {
   // Types are linked as their nodes are, once per pair and kind of link.
   semantic.forEachEdge((_key, attributes, _source, _target, source, target) => {
     if (attributes.type === "contains" || source.kind === target.kind) return;
-    const key = `${attributes.role ?? attributes.field} ${source.kind} ${target.kind}`;
+    const key = `${edgeType(attributes)} ${source.kind} ${target.kind}`;
     graph.mergeEdgeWithKey(key, typeId(source.kind), typeId(target.kind), attributes);
   });
 

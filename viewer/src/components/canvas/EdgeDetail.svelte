@@ -40,8 +40,18 @@
       <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         <dt class="text-muted">From</dt>
         <dd class="wrap-anywhere"><RefLink id={source} /></dd>
-        <dt class="text-muted">{attributes.type === "ref" ? "Field" : "Relation"}</dt>
-        <dd class="wrap-anywhere">{attributes.type === "ref" ? attributes.field : STRUCTURE[attributes.field]}</dd>
+        {#if attributes.type === "ref"}
+          <dt class="text-muted">Field</dt>
+          <dd class="wrap-anywhere">{attributes.field}</dd>
+        {:else if attributes.type === "mention"}
+          <dt class="text-muted">Relation</dt>
+          <dd class="wrap-anywhere">mention</dd>
+          <dt class="text-muted">Field</dt>
+          <dd class="wrap-anywhere">{attributes.field}</dd>
+        {:else}
+          <dt class="text-muted">Relation</dt>
+          <dd class="wrap-anywhere">{STRUCTURE[attributes.field]}</dd>
+        {/if}
         {#if attributes.role}
           <dt class="text-muted">Role</dt>
           <dd class="wrap-anywhere">{attributes.role}</dd>

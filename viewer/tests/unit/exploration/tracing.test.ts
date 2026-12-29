@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bestConnected, reach, reachedGraph, stepLabel, visibleStart } from "../../../src/lib/exploration/tracing";
+import { buildGraph, mentionKey } from "../../../src/lib/model/graph";
 import { pathId, typeId, type Layer } from "../../../src/lib/model/ids";
+import { withMention } from "../support/fixtures";
 import { bundle, graph, world } from "../support/library";
 
 describe("tracing", () => {
@@ -21,6 +23,17 @@ describe("tracing", () => {
     expect([...found.nearest.keys()]).toEqual(["OBL-07", "ADR-CARD-2", "FR-07"]);
     expect([found.reached, found.truncated]).toEqual([1, false]);
     expect(stepLabel(world.graph, found.nearest.get("ADR-CARD-2")!)).toBe("← satisfies");
+  });
+
+  it("names prose mentions in a trace in both directions", () => {
+    const mentioned = buildGraph(withMention("FR-07", "statement", "OBL-07"));
+    const edge = mentionKey("FR-07", "statement", "OBL-07");
+    expect(stepLabel(mentioned, { id: "OBL-07", depth: 1, previous: "FR-07", edge, climbing: false })).toBe(
+      "mention →",
+    );
+    expect(stepLabel(mentioned, { id: "FR-07", depth: 1, previous: "OBL-07", edge, climbing: false })).toBe(
+      "← mention",
+    );
   });
 
   it("says when the cap leaves something out, and skips what was closed", () => {
